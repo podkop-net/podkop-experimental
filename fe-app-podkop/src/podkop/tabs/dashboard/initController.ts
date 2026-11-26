@@ -1,6 +1,7 @@
 import { onMount, preserveScrollForPage } from '../../../helpers';
 import { prettyBytes } from '../../../helpers/prettyBytes';
 import { CustomPodkopMethods, PodkopShellMethods } from '../../methods';
+import { latencyMembers } from '../../methods/custom/ruleTiles';
 import { logger, store, StoreType } from '../../services';
 import { renderBitTorrent, renderSections, renderWidget } from './partials';
 import { bitTorrentTable } from './helpers/bitTorrentTable';
@@ -802,9 +803,6 @@ async function proxyLatency(tag: string): Promise<number> {
 // many as a round of the URL test of the engine tests (urlTestConcurrency of its group)
 const LATENCY_TESTS_AT_ONCE = 10;
 
-// the Clash API types of tiles a test of latency says nothing of
-const NO_LATENCY = ['Direct', 'Block', 'Reject'];
-
 // latencyEach tests the servers each alone, in their order, LATENCY_TESTS_AT_ONCE at a time
 async function latencyEach(members: string[]): Promise<Record<string, number>> {
   const results: Record<string, number> = {};
@@ -934,12 +932,7 @@ async function renderSectionsWidget() {
       latencyNow: store.get().latencyNow,
       onTestLatency: (tag) => {
         if (section.withTagSelect) {
-          return handleTestGroupLatency(
-            tag,
-            section.outbounds
-              .filter((outbound) => !NO_LATENCY.includes(outbound.type))
-              .map((outbound) => outbound.code),
-          );
+          return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
         }
 
         return handleTestProxyLatency(tag);

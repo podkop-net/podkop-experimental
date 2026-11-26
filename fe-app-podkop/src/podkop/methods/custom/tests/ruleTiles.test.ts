@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { lossOf, routeLabel, ruleOutbounds, ruleTiles } from '../ruleTiles';
+import {
+  latencyMembers,
+  lossOf,
+  routeLabel,
+  ruleOutbounds,
+  ruleTiles,
+} from '../ruleTiles';
 
 const proxy = (name: string, extra: Record<string, unknown> = {}) =>
   ({ name, type: 'VLESS', udp: true, history: [], ...extra }) as never;
@@ -229,5 +235,26 @@ describe('the tone of the loss and the tags of a rule not running', () => {
       selector: 'rule3-out',
       test: 'rule3-urltest-out',
     });
+  });
+});
+
+describe('latencyMembers', () => {
+  const tile = (code: string, type: string) =>
+    ({ code, type, displayName: code, latency: 0 }) as never;
+
+  it('tests an interface source, which the Clash API names Direct', () => {
+    expect(latencyMembers([tile('src1', 'Direct')])).toEqual(['src1']);
+  });
+
+  it('leaves out the outbound without a proxy and a block', () => {
+    expect(
+      latencyMembers([
+        tile('a', 'VLESS'),
+        tile('src4', 'Direct'),
+        tile('direct-out', 'Direct'),
+        tile('block', 'Reject'),
+        tile('rule2-block', 'Block'),
+      ]),
+    ).toEqual(['a', 'src4']);
   });
 });

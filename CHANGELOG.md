@@ -7,6 +7,15 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.24 — not released yet
+
+- **Test latency of an interface works again:** a rule whose server is an interface source (WARP,
+  AmneziaWG and other tunnels) got no delay from the dashboard's Test latency since 0.8.21, and
+  its tile stayed at N/A; in a rule with other servers too, the interface was left out of the
+  test. A rule with one server and no fallback is still not tested in the background: it has
+  nothing to choose from, so its tile shows a delay only after Test latency, the diagnostics or
+  the global check.
+
 ## 0.8.23 — 2026-11-25
 
 Engine r29. In the server choices that count loss (avoiding loss, balance) the loss checks run only

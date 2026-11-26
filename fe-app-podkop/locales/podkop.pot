@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-24 23:35+0000\n"
-"PO-Revision-Date: 2026-11-24 23:35+0000\n"
+"POT-Creation-Date: 2026-11-26 08:32+0000\n"
+"PO-Revision-Date: 2026-11-26 08:32+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/podkop/tabs/dashboard/initController.ts:710
+#: src/podkop/tabs/dashboard/initController.ts:711
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr ""
 
@@ -53,7 +53,7 @@ msgstr ""
 msgid "%d of %d, first %d of %d"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:101
+#: src/podkop/methods/custom/ruleTiles.ts:115
 msgid "%d probes"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "%d servers, %d can be used"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:101
+#: src/podkop/methods/custom/ruleTiles.ts:115
 msgid "%dh"
 msgstr ""
 
@@ -189,19 +189,19 @@ msgstr ""
 msgid "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1101
+#: src/podkop/tabs/dashboard/initController.ts:1094
 msgid "✔ Enabled"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1090
+#: src/podkop/tabs/dashboard/initController.ts:1083
 msgid "✔ Running"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1102
+#: src/podkop/tabs/dashboard/initController.ts:1095
 msgid "✘ Disabled"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1091
+#: src/podkop/tabs/dashboard/initController.ts:1084
 msgid "✘ Stopped"
 msgstr ""
 
@@ -297,7 +297,7 @@ msgstr ""
 msgid "A whole configuration of sing-box"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1051
+#: src/podkop/tabs/dashboard/initController.ts:1044
 msgid "Active Connections"
 msgstr ""
 
@@ -383,8 +383,8 @@ msgstr ""
 msgid "Applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:436
-#: src/podkop/tabs/dashboard/initController.ts:764
+#: src/podkop/tabs/dashboard/initController.ts:437
+#: src/podkop/tabs/dashboard/initController.ts:765
 msgid "Apply"
 msgstr ""
 
@@ -460,7 +460,7 @@ msgstr ""
 msgid "Automatically: as the provider advises, otherwise once a day"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1099
+#: src/podkop/tabs/dashboard/initController.ts:1092
 msgid "Autostart"
 msgstr ""
 
@@ -472,7 +472,7 @@ msgstr ""
 msgid "Back to automatic choice"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:52
+#: src/podkop/methods/custom/ruleTiles.ts:66
 msgid "Balance"
 msgstr ""
 
@@ -500,7 +500,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:69
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:544
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:424
-#: src/podkop/methods/custom/ruleTiles.ts:156
+#: src/podkop/methods/custom/ruleTiles.ts:170
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:85
 msgid "Block"
 msgstr ""
@@ -550,7 +550,7 @@ msgid "Cache file path cannot be empty"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1025
-#: src/podkop/tabs/dashboard/initController.ts:329
+#: src/podkop/tabs/dashboard/initController.ts:330
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:314
 msgid "Cancel"
 msgstr ""
@@ -578,8 +578,8 @@ msgstr ""
 msgid "Check problem servers"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:341
-#: src/podkop/tabs/dashboard/initController.ts:780
+#: src/podkop/tabs/dashboard/initController.ts:342
+#: src/podkop/tabs/dashboard/initController.ts:781
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:159
 msgid "Check server"
 msgstr ""
@@ -597,7 +597,7 @@ msgid "Checked just now"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:605
-#: src/podkop/tabs/dashboard/initController.ts:730
+#: src/podkop/tabs/dashboard/initController.ts:731
 msgid "Checking now…"
 msgstr ""
 
@@ -643,7 +643,7 @@ msgstr ""
 
 #: src/podkop/linkCheck.ts:195
 #: src/partials/modal/renderModal.ts:26
-#: src/podkop/tabs/dashboard/initController.ts:753
+#: src/podkop/tabs/dashboard/initController.ts:754
 msgid "Close"
 msgstr ""
 
@@ -683,7 +683,7 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:387
+#: src/podkop/tabs/dashboard/initController.ts:388
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr ""
 
@@ -764,7 +764,7 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:66
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:543
-#: src/podkop/methods/custom/ruleTiles.ts:155
+#: src/podkop/methods/custom/ruleTiles.ts:169
 msgid "Directly"
 msgstr ""
 
@@ -853,8 +853,8 @@ msgstr ""
 msgid "Dont Touch My DHCP!"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:985
-#: src/podkop/tabs/dashboard/initController.ts:1019
+#: src/podkop/tabs/dashboard/initController.ts:978
+#: src/podkop/tabs/dashboard/initController.ts:1012
 msgid "Downlink"
 msgstr ""
 
@@ -907,7 +907,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:702
+#: src/podkop/tabs/dashboard/initController.ts:703
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr ""
 
@@ -1007,10 +1007,10 @@ msgstr ""
 msgid "Failed to copy!"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:416
-#: src/podkop/tabs/dashboard/initController.ts:449
-#: src/podkop/tabs/dashboard/initController.ts:484
-#: src/podkop/tabs/dashboard/initController.ts:499
+#: src/podkop/tabs/dashboard/initController.ts:417
+#: src/podkop/tabs/dashboard/initController.ts:450
+#: src/podkop/tabs/dashboard/initController.ts:485
+#: src/podkop/tabs/dashboard/initController.ts:500
 #: src/podkop/tabs/diagnostic/initController.ts:241
 #: src/podkop/tabs/diagnostic/initController.ts:245
 #: src/podkop/tabs/diagnostic/initController.ts:276
@@ -1029,8 +1029,8 @@ msgid "Fallback"
 msgstr ""
 
 #: src/podkop/methods/custom/ruleTiles.ts:42
-#: src/podkop/methods/custom/ruleTiles.ts:67
-#: src/podkop/methods/custom/ruleTiles.ts:283
+#: src/podkop/methods/custom/ruleTiles.ts:81
+#: src/podkop/methods/custom/ruleTiles.ts:297
 msgid "Fallback %s"
 msgstr ""
 
@@ -1057,14 +1057,14 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1287
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1460
 #: src/podkop/methods/custom/ruleTiles.ts:39
-#: src/podkop/methods/custom/ruleTiles.ts:53
-#: src/podkop/methods/custom/ruleTiles.ts:223
+#: src/podkop/methods/custom/ruleTiles.ts:67
+#: src/podkop/methods/custom/ruleTiles.ts:237
 msgid "Fastest"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1289
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1461
-#: src/podkop/methods/custom/ruleTiles.ts:51
+#: src/podkop/methods/custom/ruleTiles.ts:65
 msgid "Fastest, avoiding loss"
 msgstr ""
 
@@ -1072,7 +1072,7 @@ msgstr ""
 msgid "Fastest: by the delay of the server check. Avoid loss: the delay is weighed by the loss that downloads of 256 KB through the servers count, and a faster server is checked with 1 MB before the switch. Balance: the devices are spread over the best servers by their address, a device keeps its server, servers with loss are left out. Loss checks download about 50 MB a day per rule at the interval of 30 minutes"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:672
+#: src/podkop/tabs/dashboard/initController.ts:673
 msgid "Find a mask"
 msgstr ""
 
@@ -1092,7 +1092,7 @@ msgstr ""
 msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:481
+#: src/podkop/tabs/dashboard/initController.ts:482
 msgid "Found a mask: %s"
 msgstr ""
 
@@ -1374,7 +1374,7 @@ msgstr ""
 msgid "Log Level"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:113
+#: src/podkop/methods/custom/ruleTiles.ts:127
 msgid "Loss"
 msgstr ""
 
@@ -1403,7 +1403,7 @@ msgstr ""
 msgid "Make sure the port is not used by another service"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:280
+#: src/podkop/methods/custom/ruleTiles.ts:294
 msgid "Manual"
 msgstr ""
 
@@ -1423,7 +1423,7 @@ msgstr ""
 msgid "Matched"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1055
+#: src/podkop/tabs/dashboard/initController.ts:1048
 msgid "Memory Usage"
 msgstr ""
 
@@ -1514,7 +1514,7 @@ msgstr ""
 msgid "Network Interface"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:376
+#: src/podkop/tabs/dashboard/initController.ts:377
 msgid "New connections through this server may hang for a couple of minutes after the check starts."
 msgstr ""
 
@@ -1618,7 +1618,7 @@ msgstr ""
 msgid "no TLS"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:643
+#: src/podkop/tabs/dashboard/initController.ts:644
 msgid "No treatment"
 msgstr ""
 
@@ -1653,7 +1653,7 @@ msgstr ""
 msgid "Not implement yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:301
+#: src/podkop/tabs/dashboard/initController.ts:302
 msgid "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone."
 msgstr ""
 
@@ -1728,7 +1728,7 @@ msgstr ""
 msgid "One link per field"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:539
+#: src/podkop/tabs/dashboard/initController.ts:540
 msgid "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts."
 msgstr ""
 
@@ -1855,7 +1855,7 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1088
+#: src/podkop/tabs/dashboard/initController.ts:1081
 msgid "Podkop"
 msgstr ""
 
@@ -1897,7 +1897,7 @@ msgstr ""
 msgid "Prefer IPv4: IPv6 only for a name without IPv4 (default)"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:108
+#: src/podkop/methods/custom/ruleTiles.ts:122
 msgid "preliminary: too few probes yet"
 msgstr ""
 
@@ -1955,11 +1955,11 @@ msgstr ""
 msgid "Reload without the cache"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:514
+#: src/podkop/tabs/dashboard/initController.ts:515
 msgid "Remove them"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:598
+#: src/podkop/tabs/dashboard/initController.ts:599
 msgid "Remove treatment"
 msgstr ""
 
@@ -2040,7 +2040,7 @@ msgstr ""
 msgid "Save & Apply first: the router downloads the address it runs with"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:508
+#: src/podkop/tabs/dashboard/initController.ts:509
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
@@ -2048,7 +2048,7 @@ msgstr ""
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:469
+#: src/podkop/tabs/dashboard/initController.ts:470
 msgid "Searching…"
 msgstr ""
 
@@ -2109,7 +2109,7 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:319
+#: src/podkop/tabs/dashboard/initController.ts:320
 msgid "Server check"
 msgstr ""
 
@@ -2184,7 +2184,7 @@ msgstr ""
 msgid "Servers: %d, usable: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1084
+#: src/podkop/tabs/dashboard/initController.ts:1077
 msgid "Services info"
 msgstr ""
 
@@ -2323,7 +2323,7 @@ msgstr ""
 msgid "Supported"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1048
+#: src/podkop/tabs/dashboard/initController.ts:1041
 msgid "System info"
 msgstr ""
 
@@ -2537,7 +2537,7 @@ msgstr ""
 msgid "The last check failed"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:103
+#: src/podkop/methods/custom/ruleTiles.ts:117
 msgid "The last probe could not count"
 msgstr ""
 
@@ -2949,7 +2949,7 @@ msgstr ""
 msgid "This server is reached through another one; masking needs its own connection, which a relay does not give."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:391
+#: src/podkop/tabs/dashboard/initController.ts:392
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr ""
 
@@ -2957,7 +2957,7 @@ msgstr ""
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:393
+#: src/podkop/tabs/dashboard/initController.ts:394
 msgid "This server's TLS hello will be split into two records."
 msgstr ""
 
@@ -3006,7 +3006,7 @@ msgstr ""
 msgid "Torrent clients on the router itself"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:982
+#: src/podkop/tabs/dashboard/initController.ts:975
 #: src/podkop/tabs/dashboard/partials/renderBitTorrent.ts:73
 msgid "Traffic"
 msgstr ""
@@ -3015,7 +3015,7 @@ msgstr ""
 msgid "Traffic resets %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:1012
+#: src/podkop/tabs/dashboard/initController.ts:1005
 msgid "Traffic Total"
 msgstr ""
 
@@ -3031,21 +3031,21 @@ msgstr ""
 msgid "Traffic: %s, no limit"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:412
+#: src/podkop/tabs/dashboard/initController.ts:413
 msgid "Treatment applied."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:588
-#: src/podkop/tabs/dashboard/initController.ts:680
+#: src/podkop/tabs/dashboard/initController.ts:589
+#: src/podkop/tabs/dashboard/initController.ts:681
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:181
 msgid "Treatment for this server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:446
+#: src/podkop/tabs/dashboard/initController.ts:447
 msgid "Treatment removed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:496
+#: src/podkop/tabs/dashboard/initController.ts:497
 msgid "Treatments removed."
 msgstr ""
 
@@ -3065,7 +3065,7 @@ msgstr ""
 msgid "Turn on the uTLS fallback (switch the fingerprint)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:524
+#: src/podkop/tabs/dashboard/initController.ts:525
 msgid "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one."
 msgstr ""
 
@@ -3133,8 +3133,8 @@ msgstr ""
 msgid "Update now"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:984
-#: src/podkop/tabs/dashboard/initController.ts:1015
+#: src/podkop/tabs/dashboard/initController.ts:977
+#: src/podkop/tabs/dashboard/initController.ts:1008
 msgid "Uplink"
 msgstr ""
 
@@ -3240,7 +3240,7 @@ msgstr ""
 msgid "Waiting for a link"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:732
+#: src/podkop/tabs/dashboard/initController.ts:733
 msgid "Waiting for its turn."
 msgstr ""
 

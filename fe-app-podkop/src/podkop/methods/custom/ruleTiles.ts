@@ -46,6 +46,20 @@ function outboundName(
 const DIRECT_TAG = 'direct-out';
 const BLOCK_TAG = 'block';
 
+// latencyMembers are the tiles of a rule a test of latency says something of: not the outbound
+// without a proxy nor a block. An interface source is a direct outbound of its own (the Clash API
+// names it Direct too) and is tested as a server is.
+export function latencyMembers(outbounds: Podkop.Outbound[]): string[] {
+  return outbounds
+    .filter(
+      (outbound) =>
+        outbound.code !== DIRECT_TAG &&
+        outbound.type !== 'Block' &&
+        outbound.type !== 'Reject',
+    )
+    .map((outbound) => outbound.code);
+}
+
 // the name of a mode of a URL test
 function modeName(mode?: string): string {
   if (mode === 'loss') return _('Fastest, avoiding loss');

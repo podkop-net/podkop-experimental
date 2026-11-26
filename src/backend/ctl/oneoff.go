@@ -206,16 +206,19 @@ func outboundDelay(caller *clashCaller, tag string, links []string, try time.Dur
 
 // selectorDelays tests the choices of a selector without a URL test, each alone (serverDelay),
 // testsAtOnce at a time: different servers, each with its tries one after the other. A group, a
-// block and the direct outbound are left out. A choice that did not answer is 0, so that a
-// reader does not take the answer for a group in a round of its own. It tells whether the Clash
-// API answered.
+// block and the outbound without a proxy are left out; the outbound of an interface source is
+// tested as a server is, though the Clash API names it Direct as well. A choice that did not
+// answer is 0, so that a reader does not take the answer for a group in a round of its own. It
+// tells whether the Clash API answered.
 func selectorDelays(caller *clashCaller, proxies map[string]clashProxy, choices []string, links []string, try time.Duration, deadline time.Time) (map[string]int, bool) {
 	var servers []string
 	for _, choice := range choices {
 		switch proxies[choice].Type {
-		case "Selector", "URLTest", "Direct", "Reject", "Block":
+		case "Selector", "URLTest", "Reject", "Block":
 		default:
-			servers = append(servers, choice)
+			if choice != directTag {
+				servers = append(servers, choice)
+			}
 		}
 	}
 	delays := make(map[string]int, len(servers))

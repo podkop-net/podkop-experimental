@@ -157,7 +157,11 @@ func TestGroupLatency(t *testing.T) {
 		"busy-urltest-out":    {"type": "URLTest", "now": "a", "all": []string{"a"}},
 		"one-out":             {"type": "Selector", "now": "s1", "all": []string{"s1"}},
 		"none-out":            {"type": "Selector", "now": "block", "all": []string{"block"}},
+		"wan-out":             {"type": "Selector", "now": "src4", "all": []string{"src4"}},
+		"plain-out":           {"type": "Selector", "now": "direct-out", "all": []string{"direct-out"}},
 		"block":               {"type": "Reject"},
+		"direct-out":          {"type": "Direct"},
+		"src4":                {"type": "Direct"},
 		"a":                   {"type": "VLESS"},
 		"b":                   {"type": "VLESS"},
 		"c":                   {"type": "VLESS"},
@@ -203,6 +207,16 @@ func TestGroupLatency(t *testing.T) {
 	require.Equal(t, []string{"s1 www.gstatic.com 5000", "s1 cp.cloudflare.com 5000"}, tests)
 	// a block is not tested
 	delays, tests, status = latency(&fakeClash{proxies: proxies}, "none-out")
+	require.Zero(t, status)
+	require.Empty(t, delays)
+	require.Empty(t, tests)
+	// an interface source is a direct outbound of its own: tested as a server (0.8.21-0.8.23 left
+	// it out, and its tile never got a delay); the outbound without a proxy is not
+	delays, tests, status = latency(&fakeClash{proxies: proxies}, "wan-out")
+	require.Zero(t, status)
+	require.Equal(t, map[string]int{"src4": 120}, delays)
+	require.Equal(t, []string{"src4 www.gstatic.com 5000"}, tests)
+	delays, tests, status = latency(&fakeClash{proxies: proxies}, "plain-out")
 	require.Zero(t, status)
 	require.Empty(t, delays)
 	require.Empty(t, tests)

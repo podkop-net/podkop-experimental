@@ -1657,6 +1657,11 @@ function outboundName(code, rule, sources, tags) {
 }
 var DIRECT_TAG = "direct-out";
 var BLOCK_TAG = "block";
+function latencyMembers(outbounds) {
+  return outbounds.filter(
+    (outbound) => outbound.code !== DIRECT_TAG && outbound.type !== "Block" && outbound.type !== "Reject"
+  ).map((outbound) => outbound.code);
+}
 function modeName(mode) {
   if (mode === "loss") return _("Fastest, avoiding loss");
   if (mode === "balance") return _("Balance");
@@ -4977,7 +4982,6 @@ async function proxyLatency(tag) {
   return Number.isFinite(delay) && delay > 0 ? delay : 0;
 }
 var LATENCY_TESTS_AT_ONCE = 10;
-var NO_LATENCY = ["Direct", "Block", "Reject"];
 async function latencyEach(members) {
   const results = {};
   let next = 0;
@@ -5083,10 +5087,7 @@ async function renderSectionsWidget() {
       latencyNow: store.get().latencyNow,
       onTestLatency: (tag) => {
         if (section.withTagSelect) {
-          return handleTestGroupLatency(
-            tag,
-            section.outbounds.filter((outbound) => !NO_LATENCY.includes(outbound.type)).map((outbound) => outbound.code)
-          );
+          return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
         }
         return handleTestProxyLatency(tag);
       },
