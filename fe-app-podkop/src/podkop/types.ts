@@ -98,6 +98,18 @@ export namespace Podkop {
     SUBSCRIPTION_STATUS = 'subscription_status',
     SUBSCRIPTION_UPDATE_START = 'subscription_update_start',
     GROUP_CHECK = 'group_check',
+    COMMUNITY_LISTS = 'community_lists',
+  }
+
+  // the community lists a rule can take (community_lists): the names built into the backend and
+  // those of the latest release of allow-domains it asked for (released; empty before the first
+  // asking that answered)
+  export interface CommunityLists {
+    lists: string[];
+    release?: string;
+    fetched?: string;
+    built_in: string[];
+    released: string[];
   }
 
   export enum AvailableClashAPIMethods {

@@ -139,6 +139,36 @@ describe('the choices of Only for devices', () => {
   });
 });
 
+describe('the choices of Community Lists', () => {
+  it('are the lists the page knows when the backend does not tell its catalogue', () => {
+    const view = loadView('rules.js', { rule1: { '.type': 'section' } });
+    view.exports.createRulesContent(view.section, [], null, []);
+    const lists = view.section.lookup('community_lists');
+    expect(lists.keylist).toContain('google_meet');
+    expect(lists.vallist).toContain('Google Meet');
+  });
+
+  it('are the lists of the release the backend keeps, a new one by its name', () => {
+    const view = loadView('rules.js', { rule1: { '.type': 'section' } });
+    view.exports.createRulesContent(view.section, [], null, [], {
+      lists: [],
+      built_in: ['youtube', 'russia_inside'],
+      released: ['youtube', 'brand_new_list', 'russia_inside'],
+    });
+    const lists = view.section.lookup('community_lists');
+    expect(lists.keylist).toEqual([
+      'russia_inside',
+      'youtube',
+      'brand_new_list',
+    ]);
+    expect(lists.vallist).toEqual([
+      'Russia inside',
+      'Youtube',
+      'brand_new_list',
+    ]);
+  });
+});
+
 // The rows of a rule: the field Protocols of the tabs Servers and Fallback, the line of a row in the
 // list, and Matched
 const VLESS = 'vless://u@203.0.113.7:443#NL%201';

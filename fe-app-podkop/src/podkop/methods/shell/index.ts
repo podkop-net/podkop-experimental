@@ -122,6 +122,10 @@ export const PodkopShellMethods = {
     ),
   getSingBoxFeatures: async () =>
     callBaseMethod<string[]>(Podkop.AvailableMethods.GET_SING_BOX_FEATURES),
+  getCommunityLists: async () =>
+    callBaseMethod<Podkop.CommunityLists>(
+      Podkop.AvailableMethods.COMMUNITY_LISTS,
+    ),
   // the router downloads the list of an address of the form: directly, or through its
   // servers when the provider is blocked; LuCI aborts a call after 20 s
   subscriptionLoad: async (address: string, request?: Podkop.ListRequest) =>

@@ -12,11 +12,7 @@
 // servers are chosen by, and the source its connections go through.
 
 // the lists Russia inside holds already: podkop does not let them be chosen with it
-const IN_RUSSIA_INSIDE = Object.keys(main.DOMAIN_LIST_OPTIONS).filter(
-  (key) =>
-    !main.ALLOWED_WITH_RUSSIA_INSIDE.includes(key) &&
-    !main.REGIONAL_OPTIONS.includes(key),
-);
+const IN_RUSSIA_INSIDE = main.IN_RUSSIA_INSIDE;
 
 function sourceOf(name) {
   const found = name ? uci.get("podkop", name) : null;
@@ -29,7 +25,7 @@ function ruleLabel(name) {
 }
 
 function listLabel(key) {
-  return main.DOMAIN_LIST_OPTIONS[key] || key;
+  return main.communityListLabel(key);
 }
 
 // A field of the login of a mixed proxy: browsers and password managers are asked to leave
@@ -775,6 +771,7 @@ function createRulesContent(
   singBoxFeatures = [],
   hostHints = null,
   routerMacs = [],
+  communityLists = null,
 ) {
   section.modaltitle = function (section_id) {
     return _("Rules") + " » " + ruleLabel(section_id);
@@ -877,8 +874,10 @@ function createRulesContent(
   o.placeholder = "Service list";
   // the names of the community lists, as the lists call themselves, in every language (as
   // upstream's page shows them): through _() the list "Block" took the translation of the
-  // action Block ("Блокировать"), the only name that met a msgid of its own
-  Object.entries(main.DOMAIN_LIST_OPTIONS).forEach(([key, label]) => {
+  // action Block ("Блокировать"), the only name that met a msgid of its own. Those of the
+  // latest release of allow-domains the backend asked for (community_lists); a new one by its name
+  const listOptions = main.communityListOptions(communityLists);
+  listOptions.forEach(([key, label]) => {
     o.value(key, label);
   });
   o.rmempty = true;
@@ -915,13 +914,11 @@ function createRulesContent(
       }
 
       if (newValues.includes("russia_inside")) {
-        const removedServices = newValues.filter(
-          (v) => !main.ALLOWED_WITH_RUSSIA_INSIDE.includes(v),
-        );
+        // a list the page does not know goes with Russia inside (main.russiaInsideOverlap)
+        const overlap = main.russiaInsideOverlap(newValues);
+        const removedServices = overlap.removed;
         if (removedServices.length > 0) {
-          newValues = newValues.filter((v) =>
-            main.ALLOWED_WITH_RUSSIA_INSIDE.includes(v),
-          );
+          newValues = overlap.kept;
           notifications.push(
             E("p", {}, [
               E("strong", {}, _("Russia inside restrictions")),
@@ -929,11 +926,7 @@ function createRulesContent(
               _(
                 "Warning: Russia inside can only be used with %s. %s already in Russia inside and have been removed from selection.",
               ).format(
-                main.ALLOWED_WITH_RUSSIA_INSIDE.map(
-                  (key) => main.DOMAIN_LIST_OPTIONS[key],
-                )
-                  .filter((label) => label !== "Russia inside")
-                  .join(", "),
+                main.withRussiaInsideLabels(listOptions).join(", "),
                 removedServices.join(", "),
               ),
             ]),

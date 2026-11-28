@@ -4,6 +4,7 @@ import * as constants from '../../constants';
 import * as validators from '../../validators';
 import * as devices from '../devices';
 import * as sources from '../sources';
+import * as communityLists from '../communityLists';
 
 // A hand-written view of the page (luci-app-podkop/.../view/podkop/*.js) run as LuCI runs it:
 // its text is the body of a function that gets the modules it requires. LuCI itself is faked as
@@ -395,7 +396,14 @@ export function loadView(
   const ui = { addNotification: () => undefined };
   const elements: Record<string, FakeNode> = {};
   const bundle = new Proxy(
-    { ...constants, ...validators, ...devices, ...sources, ...main },
+    {
+      ...constants,
+      ...validators,
+      ...devices,
+      ...sources,
+      ...communityLists,
+      ...main,
+    },
     {
       get(target: Record<string, unknown>, key: string) {
         if (!(key in target)) throw new Error(`main.${key} is not faked`);

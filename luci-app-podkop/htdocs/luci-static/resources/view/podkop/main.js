@@ -985,6 +985,7 @@ var Podkop;
     AvailableMethods2["SUBSCRIPTION_STATUS"] = "subscription_status";
     AvailableMethods2["SUBSCRIPTION_UPDATE_START"] = "subscription_update_start";
     AvailableMethods2["GROUP_CHECK"] = "group_check";
+    AvailableMethods2["COMMUNITY_LISTS"] = "community_lists";
   })(AvailableMethods = Podkop2.AvailableMethods || (Podkop2.AvailableMethods = {}));
   let AvailableClashAPIMethods;
   ((AvailableClashAPIMethods2) => {
@@ -1100,6 +1101,9 @@ var PodkopShellMethods = {
     Podkop.AvailableMethods.GET_SYSTEM_INFO
   ),
   getSingBoxFeatures: async () => callBaseMethod(Podkop.AvailableMethods.GET_SING_BOX_FEATURES),
+  getCommunityLists: async () => callBaseMethod(
+    Podkop.AvailableMethods.COMMUNITY_LISTS
+  ),
   // the router downloads the list of an address of the form: directly, or through its
   // servers when the provider is blocked; LuCI aborts a call after 20 s
   subscriptionLoad: async (address, request) => callBaseMethod(
@@ -1961,6 +1965,12 @@ async function getSingBoxFeatures() {
   return success && Array.isArray(data) ? data : [];
 }
 
+// src/podkop/methods/custom/getCommunityLists.ts
+async function getCommunityLists() {
+  const { data, success } = await PodkopShellMethods.getCommunityLists();
+  return success && data && typeof data === "object" && Array.isArray(data.lists) ? data : null;
+}
+
 // src/helpers/downloadAsTxt.ts
 function downloadAsTxt(text, filename) {
   const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
@@ -2190,6 +2200,7 @@ var CustomPodkopMethods = {
   getUsedTags,
   getClashApiSecret,
   getSingBoxFeatures,
+  getCommunityLists,
   getVerdicts,
   forceDetect,
   setCure,
@@ -2225,7 +2236,8 @@ var ALLOWED_WITH_RUSSIA_INSIDE = [
   "hodca",
   "roblox",
   "digitalocean",
-  "cloudfront"
+  "cloudfront",
+  "google_meet"
 ];
 var DOMAIN_LIST_OPTIONS = {
   russia_inside: "Russia inside",
@@ -2251,7 +2263,8 @@ var DOMAIN_LIST_OPTIONS = {
   hetzner: "Hetzner ASN",
   ovh: "OVH ASN",
   digitalocean: "Digital Ocean ASN",
-  cloudfront: "CloudFront ASN"
+  cloudfront: "CloudFront ASN",
+  google_meet: "Google Meet"
 };
 var UPDATE_INTERVAL_OPTIONS = {
   "1h": "Every hour",
@@ -8799,6 +8812,44 @@ function createVersionBar(page = PODKOP_LUCI_APP_VERSION) {
   return bar;
 }
 
+// src/podkop/communityLists.ts
+var LABELS = DOMAIN_LIST_OPTIONS;
+var NAME = /^[a-z0-9_]{1,64}$/;
+var IN_RUSSIA_INSIDE = Object.keys(LABELS).filter(
+  (key) => !ALLOWED_WITH_RUSSIA_INSIDE.includes(key) && !REGIONAL_OPTIONS.includes(key)
+);
+function communityListLabel(name) {
+  return LABELS[name] || name;
+}
+function communityListOptions(catalogue) {
+  let offered = Object.keys(LABELS);
+  if (catalogue && Array.isArray(catalogue.released) && catalogue.released.length) {
+    offered = catalogue.released;
+  } else if (catalogue && Array.isArray(catalogue.built_in) && catalogue.built_in.length) {
+    offered = catalogue.built_in;
+  }
+  const known = Object.keys(LABELS).filter((name) => offered.includes(name));
+  const added = offered.filter((name) => !(name in LABELS) && NAME.test(name)).filter((name, index, all) => all.indexOf(name) === index).sort();
+  return [...known, ...added].map((name) => [name, communityListLabel(name)]);
+}
+function russiaInsideOverlap(values) {
+  if (!values.includes("russia_inside")) {
+    return { kept: values, removed: [] };
+  }
+  const removed = values.filter(
+    (value) => value !== "russia_inside" && (IN_RUSSIA_INSIDE.includes(value) || REGIONAL_OPTIONS.includes(value))
+  );
+  return {
+    kept: values.filter((value) => !removed.includes(value)),
+    removed
+  };
+}
+function withRussiaInsideLabels(options) {
+  return options.filter(
+    ([name]) => name !== "russia_inside" && !IN_RUSSIA_INSIDE.includes(name) && !REGIONAL_OPTIONS.includes(name)
+  ).map(([, label]) => label);
+}
+
 // src/styles.ts
 var GlobalStyles = `
 ${DashboardTab.styles}
@@ -9175,6 +9226,7 @@ return baseclass.extend({
   ERROR_POLL_INTERVAL,
   FAKEIP_CHECK_SUFFIX,
   FETCH_TIMEOUT,
+  IN_RUSSIA_INSIDE,
   Logger,
   MAX_AGENT,
   MAX_CUSTOM,
@@ -9204,6 +9256,8 @@ return baseclass.extend({
   checkLinksBeforeSave,
   choosesProtocols,
   clockOf,
+  communityListLabel,
+  communityListOptions,
   coreService,
   countChanges,
   createApplyBar,
@@ -9261,6 +9315,7 @@ return baseclass.extend({
   ruleDevices,
   ruleExit,
   ruleRowProblems,
+  russiaInsideOverlap,
   sameRequest,
   serverDisplayName,
   showLinkProblems,
@@ -9309,6 +9364,7 @@ return baseclass.extend({
   validateVlessUrl,
   validateVmessUrl,
   versionText,
+  withRussiaInsideLabels,
   withTimeout,
   wrapApply
 });

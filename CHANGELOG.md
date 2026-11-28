@@ -15,6 +15,16 @@ notes, with the measurements and the limits, are on the
   test. A rule with one server and no fallback is still not tested in the background: it has
   nothing to choose from, so its tile shows a delay only after Test latency, the diagnostics or
   the global check.
+- **Community lists from allow-domains' latest release:** the backend asks GitHub for the lists of
+  the latest release of [allow-domains](https://github.com/itdoginfo/allow-domains) (its `.srs`
+  files) when it has none kept, at the lists' update interval (a day by default) and with
+  `podkop list_update`, and keeps them in `/usr/share/podkop/community_lists.json`; the rule's
+  Community Lists offers them. A list the release adds is offered by its name and can be chosen
+  with any other, Russia inside too, with no new podkop; the lists the page knows keep their names
+  and rules (one regional list, the lists Russia inside holds). Google Meet is among the built-in
+  names now. Until the release was asked for once, the built-in names are offered. Settings that
+  name a list neither built in nor of the release are refused as before; when a later release has
+  it, they are applied again.
 
 ## 0.8.23 — 2026-11-25
 

@@ -207,12 +207,15 @@ const EntryPoint = {
 
     // Options of features the installed sing-box does not have are not created. The devices the
     // router knows are offered in "Only for devices" of a rule, none when it does not tell them,
-    // and not the router itself (the MACs of its own interfaces); all are asked at once.
-    const [singBoxFeatures, hostHints, routerDevices] = await Promise.all([
-      main.CustomPodkopMethods.getSingBoxFeatures(),
-      L.resolveDefault(network.getHostHints(), null),
-      L.resolveDefault(network.getDevices(), []),
-    ]);
+    // and not the router itself (the MACs of its own interfaces); the community lists of the
+    // latest release of allow-domains the backend keeps; all are asked at once.
+    const [singBoxFeatures, hostHints, routerDevices, communityLists] =
+      await Promise.all([
+        main.CustomPodkopMethods.getSingBoxFeatures(),
+        L.resolveDefault(network.getHostHints(), null),
+        L.resolveDefault(network.getDevices(), []),
+        L.resolveDefault(main.CustomPodkopMethods.getCommunityLists(), null),
+      ]);
     const routerMacs = (routerDevices || [])
       .map((device) => (device && device.getMAC ? device.getMAC() : null))
       .filter(Boolean);
@@ -263,6 +266,7 @@ const EntryPoint = {
       singBoxFeatures,
       hostHints,
       routerMacs,
+      communityLists,
     );
     gridSection(rulesSection, "rule", {
       added: (name) => rules.ruleAdded(name),

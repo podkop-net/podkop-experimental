@@ -28,6 +28,7 @@ export const ALLOWED_WITH_RUSSIA_INSIDE = [
   'roblox',
   'digitalocean',
   'cloudfront',
+  'google_meet',
 ];
 
 export const DOMAIN_LIST_OPTIONS = {
@@ -55,6 +56,7 @@ export const DOMAIN_LIST_OPTIONS = {
   ovh: 'OVH ASN',
   digitalocean: 'Digital Ocean ASN',
   cloudfront: 'CloudFront ASN',
+  google_meet: 'Google Meet',
 };
 
 export const UPDATE_INTERVAL_OPTIONS = {
