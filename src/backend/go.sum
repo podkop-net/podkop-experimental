@@ -214,8 +214,8 @@ github.com/pkg/sftp v1.13.10/go.mod h1:bJ1a7uDhrX/4OII+agvy28lzRvQrmIQuaHrcI1Hbe
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/podkop-net/quic-go v0.61.0-sing-box-mod.15-pdk.1 h1:aIb3IFFEOOfgJBsE/ZeOq6Rqif2SfTSPuCMtJagOV7w=
 github.com/podkop-net/quic-go v0.61.0-sing-box-mod.15-pdk.1/go.mod h1:hmLC8GJPp+BrpBgrgJnacvI4fZGIhasuy1ROJJ8GR4E=
-github.com/podkop-net/sing-box v1.14.7-0.20261128142840-46c12294356a h1:lDJ/5qySB+5OTq/KQPBu8FGwC6tTiwhCNALPjGD5MhM=
-github.com/podkop-net/sing-box v1.14.7-0.20261128142840-46c12294356a/go.mod h1:u7uzOqAq6mQYB3I0T/uNq/XnDH/GtinjGT1JieUc7kA=
+github.com/podkop-net/sing-box v0.0.0-20261128180042-d9a9a9a216d7 h1:xeLXYyYswaX2Wiycp6cwOa51+a8iwaJkMtK0dPo/xe8=
+github.com/podkop-net/sing-box v0.0.0-20261128180042-d9a9a9a216d7/go.mod h1:u7uzOqAq6mQYB3I0T/uNq/XnDH/GtinjGT1JieUc7kA=
 github.com/podkop-net/sing-quic v0.7.2-pdk.2 h1:1LU7jofbsWC1y7EF8mYZYq3g7Gj0cInJd25X+aWquKs=
 github.com/podkop-net/sing-quic v0.7.2-pdk.2/go.mod h1:AOO1skHj0z1Iwz58ozMfJNY7p5dVg9O/HiSyWKTyrwY=
 github.com/prometheus/client_model v0.0.0-20190812154241-14fe0d1b01d4/go.mod h1:xMI15A0UPsDsEKsMN9yxemIoYk6Tm2C1GtYGdfGttqA=
