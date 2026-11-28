@@ -1387,11 +1387,11 @@ func (x *xrayConversion) sockopt(settings *object) {
 // on it), udp (one with UDP of its own: both) or hysteria (QUIC: the masks of TCP never act).
 func (x *xrayConversion) finalMask(mask *object, on string) {
 	var tcp, udp []json.RawMessage
-	if on != "hysteria" {
-		tcp = append(tcp, x.fragments...)
-	}
-	// the masks of the dialer act on the connection it makes as the outbound's own do
-	for _, masks := range []*object{x.relayMask, mask} {
+	// in the order Xray's writes pass them, which is the order of a list of masks (the first one
+	// takes the writes first, the last one is next to the socket): the outbound's own masks wrap
+	// the connection its dialer gives, the dialer writes through its fragment, then through its
+	// own masks to the socket
+	add := func(masks *object) {
 		for _, item := range masks.list("tcp") {
 			// the filter is a listener's: on a client it does nothing (finalmask/filter)
 			if on != "hysteria" && !strings.EqualFold(objectOf(item).text("type"), "filter") {
@@ -1404,6 +1404,11 @@ func (x *xrayConversion) finalMask(mask *object, on string) {
 			}
 		}
 	}
+	add(mask)
+	if on != "hysteria" {
+		tcp = append(tcp, x.fragments...)
+	}
+	add(x.relayMask)
 	final := make(map[string]any)
 	if len(tcp) > 0 {
 		final["tcp"] = tcp

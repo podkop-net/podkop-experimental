@@ -647,6 +647,22 @@ func TestXrayFreedomForms(t *testing.T) {
 	require.Equal(t, "the masks of the provider's dialer are too large to be taken", large.Reason)
 }
 
+// The masks of a server and of its dialer go into one list in the order Xray's writes pass them,
+// the order the engine reads a list in since r30 (the last one next to the socket): the server's
+// own, the dialer's fragment, the dialer's own.
+func TestXrayMasksInXrayOrder(t *testing.T) {
+	t.Parallel()
+	server := serversOf(t, `[{"remarks":"F","outbounds":[{"tag":"proxy","protocol":"vless","settings":{"address":"a.example.net","port":443,"id":"c0ffee00-0000-4000-8000-000000000001","encryption":"none"},"streamSettings":{"security":"tls","tlsSettings":{"serverName":"a.example.net"},"sockopt":{"dialerProxy":"frag"},`+
+		`"finalmask":{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","length":"10-20","delay":"0"}},{"type":"fragment","settings":{"packets":"1-1","length":"128-256","maxSplit":"2"}}]}}},`+
+		`{"tag":"frag","protocol":"freedom","settings":{"fragment":{"packets":"1-3","length":"5"}},"streamSettings":{"finalmask":{"tcp":[{"type":"fragment","settings":{"packets":"4-5","length":"7"}}]}}}]}]`)[0]
+	require.True(t, server.Usable(), server.Reason)
+	var packets []any
+	for _, mask := range outboundAt(t, server, "finalmask").(map[string]any)["tcp"].([]any) {
+		packets = append(packets, mask.(map[string]any)["packets"])
+	}
+	require.Equal(t, []any{"tlshello", "1-1", "1-3", "4-5"}, packets)
+}
+
 // An HTTPS proxy of Xray says Chrome's hello when it names none, as the others do.
 func TestXrayHTTPSFingerprint(t *testing.T) {
 	t.Parallel()
