@@ -27,8 +27,12 @@ export async function callBaseMethod<T>(
     }
   }
 
+  // why there is no answer: what the command printed on its error output, the call cut by its
+  // timeout (executeShellCommand), or its exit status
   return {
     success: false,
-    error: '',
+    error:
+      response.stderr?.trim() ||
+      (response.code ? `exit status ${response.code}` : ''),
   };
 }

@@ -99,6 +99,7 @@ export namespace Podkop {
     SUBSCRIPTION_UPDATE_START = 'subscription_update_start',
     GROUP_CHECK = 'group_check',
     COMMUNITY_LISTS = 'community_lists',
+    OUTBOUND_CHECK_STATE = 'outbound_check_state',
   }
 
   // the community lists a rule can take (community_lists): the names built into the backend and
@@ -571,6 +572,18 @@ export namespace Podkop {
   }
 
   // a download of a list for the page, under way or done (subscription_load_start, _state)
+  // the tests of the outbounds of a global check that go on in the backend after its report
+  // (outbound_check_state): each test's line while it waits and the line it has come to
+  export interface OutboundCheck {
+    id: string;
+    left_ms: number;
+    planned: boolean;
+    done: boolean;
+    pending: number;
+    items?: { waiting: string; line: string }[];
+    lines?: string[];
+  }
+
   export interface LoadJob {
     id: string;
     state: 'running' | 'done' | 'failed' | 'canceled';

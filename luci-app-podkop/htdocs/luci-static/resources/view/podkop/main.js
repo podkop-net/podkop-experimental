@@ -949,7 +949,7 @@ async function callBaseMethod(method, args = [], command = "/usr/bin/podkop", ti
   }
   return {
     success: false,
-    error: ""
+    error: response.stderr?.trim() || (response.code ? `exit status ${response.code}` : "")
   };
 }
 
@@ -986,6 +986,7 @@ var Podkop;
     AvailableMethods2["SUBSCRIPTION_UPDATE_START"] = "subscription_update_start";
     AvailableMethods2["GROUP_CHECK"] = "group_check";
     AvailableMethods2["COMMUNITY_LISTS"] = "community_lists";
+    AvailableMethods2["OUTBOUND_CHECK_STATE"] = "outbound_check_state";
   })(AvailableMethods = Podkop2.AvailableMethods || (Podkop2.AvailableMethods = {}));
   let AvailableClashAPIMethods;
   ((AvailableClashAPIMethods2) => {
@@ -1081,6 +1082,11 @@ var PodkopShellMethods = {
     "/usr/bin/podkop",
     // LuCI aborts a call after 20 s whatever is asked here
     19e3
+  ),
+  // how the tests of the outbounds a global check could not wait for go on in the backend
+  outboundCheckState: async (id) => callBaseMethod(
+    Podkop.AvailableMethods.OUTBOUND_CHECK_STATE,
+    [id]
   ),
   // the version of the backend that runs (of the installed program when none runs), '' when
   // nothing answers. A line of text, not JSON, which a build named by its date (0.24112026) is
@@ -6882,22 +6888,24 @@ function copyToClipboard(text) {
 
 // src/partials/modal/renderModal.ts
 function renderModal(text, name) {
+  const renderedCode = E("code", {}, [text]);
+  const shown = () => renderedCode.textContent ?? text;
   return E(
     "div",
     { class: "pdk-partial-modal__body" },
     E("div", {}, [
-      E("pre", { class: "pdk-partial-modal__content" }, E("code", {}, [text])),
+      E("pre", { class: "pdk-partial-modal__content" }, renderedCode),
       E("div", { class: "pdk-partial-modal__footer" }, [
         renderButton({
           classNames: ["cbi-button-apply"],
           text: _("Download"),
-          onClick: () => downloadAsTxt(text, name)
+          onClick: () => downloadAsTxt(shown(), name)
         }),
         renderButton({
           classNames: ["cbi-button-apply"],
           text: _("Copy"),
           onClick: () => copyToClipboard(` \`\`\`${name} 
- ${text}  
+ ${shown()}  
  \`\`\``)
         }),
         renderButton({
@@ -7547,6 +7555,55 @@ async function getLatestRelease(page) {
   return tag;
 }
 
+// src/podkop/tabs/diagnostic/lateOutbounds.ts
+var JOB = /\(podkop outbound_check_state ([0-9a-f]{12})\)/;
+var SUMMARY = /^⏳ (\d+) of (\d+) not tested in time: their tests go on in the background \(podkop outbound_check_state [0-9a-f]{12}\)$/m;
+var UNPLANNED = /^⏳ The outbounds were not tested in time: .*\(podkop outbound_check_state [0-9a-f]{12}\)$/m;
+var LATE_POLL_MS = 1e3;
+var LATE_SLACK_MS = 5e3;
+var LATE_MOST_MS = 6e4;
+function lateCheckId(report) {
+  return JOB.exec(report)?.[1];
+}
+function fillLateOutbounds(report, check) {
+  let text = report;
+  if (check.planned && UNPLANNED.test(text)) {
+    const lines = [...check.lines ?? []];
+    if (check.pending > 0) {
+      lines.push(
+        `\u23F3 ${check.pending} of ${check.items?.length ?? 0} not tested in time: their tests go on in the background (podkop outbound_check_state ${check.id})`
+      );
+    }
+    text = text.replace(UNPLANNED, () => lines.join("\n"));
+  }
+  for (const item of check.items ?? []) {
+    if (item.line !== item.waiting)
+      text = text.split(item.waiting).join(item.line);
+  }
+  if (check.done) {
+    text = text.replace(
+      SUMMARY,
+      (_match, late, all) => `\u2139\uFE0F ${late} of ${all} tested after the report, in the background`
+    );
+  }
+  return text;
+}
+async function fillInLateOutbounds(code, report, id, ask2, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), shown = () => code.isConnected) {
+  let text = report;
+  let until = Date.now() + LATE_MOST_MS;
+  while (Date.now() < until && shown()) {
+    await wait(LATE_POLL_MS);
+    if (!shown()) break;
+    const state = await ask2(id);
+    if (!state.success) break;
+    text = fillLateOutbounds(text, state.data);
+    code.textContent = text;
+    if (state.data.done) break;
+    until = Math.min(until, Date.now() + state.data.left_ms + LATE_SLACK_MS);
+  }
+  return text;
+}
+
 // src/podkop/tabs/diagnostic/initController.ts
 async function fetchSystemInfo() {
   const [systemInfo, latest] = await Promise.all([
@@ -7730,17 +7787,33 @@ async function handleShowGlobalCheck() {
       knock2.port
     );
     if (globalCheck.success) {
-      ui.showModal(
-        _("Global check"),
-        renderModal(globalCheck.data, "global_check")
-      );
+      const report = globalCheck.data;
+      const modal = renderModal(report, "global_check");
+      ui.showModal(_("Global check"), modal);
+      const late = lateCheckId(report);
+      const code = modal.querySelector(".pdk-partial-modal__content code");
+      if (late && code)
+        void fillInLateOutbounds(
+          code,
+          report,
+          late,
+          PodkopShellMethods.outboundCheckState
+        );
     } else {
       logger.error("[DIAGNOSTIC]", "handleShowGlobalCheck - e", globalCheck);
-      showToast(_("Failed to execute!"), "error");
+      showToast(
+        _("Global check failed: %s").format(
+          globalCheck.error || _("no output")
+        ),
+        "error"
+      );
     }
   } catch (e) {
     logger.error("[DIAGNOSTIC]", "handleShowGlobalCheck - e", e);
-    showToast(_("Failed to execute!"), "error");
+    showToast(
+      _("Global check failed: %s").format(e?.message ?? String(e)),
+      "error"
+    );
   } finally {
     knock2.stop();
     store.set({

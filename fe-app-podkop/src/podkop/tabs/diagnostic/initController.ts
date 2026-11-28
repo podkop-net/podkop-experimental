@@ -21,6 +21,7 @@ import { renderWikiDisclaimer } from './partials/renderWikiDisclaimer';
 import { runSectionsCheck } from './checks/runSectionsCheck';
 import { getPodkopVersionRow } from './helpers/getPodkopVersionRow';
 import { getLatestRelease } from '../../../helpers/getLatestRelease';
+import { fillInLateOutbounds, lateCheckId } from './lateOutbounds';
 
 async function fetchSystemInfo() {
   // the latest release is asked of GitHub by the browser, not by the router, and kept for the
@@ -232,17 +233,35 @@ async function handleShowGlobalCheck() {
     );
 
     if (globalCheck.success) {
-      ui.showModal(
-        _('Global check'),
-        renderModal(globalCheck.data as string, 'global_check'),
-      );
+      const report = globalCheck.data as string;
+      const modal = renderModal(report, 'global_check');
+      ui.showModal(_('Global check'), modal);
+      // the outbounds not tested by the report's deadline: their lines come from the backend
+      const late = lateCheckId(report);
+      const code = modal.querySelector('.pdk-partial-modal__content code');
+      if (late && code)
+        void fillInLateOutbounds(
+          code,
+          report,
+          late,
+          PodkopShellMethods.outboundCheckState,
+        );
     } else {
       logger.error('[DIAGNOSTIC]', 'handleShowGlobalCheck - e', globalCheck);
-      showToast(_('Failed to execute!'), 'error');
+      // why: the program's error output, the call cut by the page's 19 s, or its exit status
+      showToast(
+        _('Global check failed: %s').format(
+          globalCheck.error || _('no output'),
+        ),
+        'error',
+      );
     }
   } catch (e) {
     logger.error('[DIAGNOSTIC]', 'handleShowGlobalCheck - e', e);
-    showToast(_('Failed to execute!'), 'error');
+    showToast(
+      _('Global check failed: %s').format((e as Error)?.message ?? String(e)),
+      'error',
+    );
   } finally {
     knock.stop();
     store.set({

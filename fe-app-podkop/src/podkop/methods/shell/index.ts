@@ -98,6 +98,12 @@ export const PodkopShellMethods = {
       // LuCI aborts a call after 20 s whatever is asked here
       19000,
     ),
+  // how the tests of the outbounds a global check could not wait for go on in the backend
+  outboundCheckState: async (id: string) =>
+    callBaseMethod<Podkop.OutboundCheck>(
+      Podkop.AvailableMethods.OUTBOUND_CHECK_STATE,
+      [id],
+    ),
   // the version of the backend that runs (of the installed program when none runs), '' when
   // nothing answers. A line of text, not JSON, which a build named by its date (0.24112026) is
   showVersion: async () => {

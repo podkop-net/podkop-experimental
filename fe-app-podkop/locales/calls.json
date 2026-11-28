@@ -1080,7 +1080,7 @@
     "key": "Close",
     "places": [
       "src/podkop/linkCheck.ts:195",
-      "src/partials/modal/renderModal.ts:26",
+      "src/partials/modal/renderModal.ts:30",
       "src/podkop/tabs/dashboard/initController.ts:758"
     ]
   },
@@ -1166,7 +1166,7 @@
     "key": "Copy",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:971",
-      "src/partials/modal/renderModal.ts:20"
+      "src/partials/modal/renderModal.ts:24"
     ]
   },
   {
@@ -1463,7 +1463,7 @@
     "call": "Download",
     "key": "Download",
     "places": [
-      "src/partials/modal/renderModal.ts:15"
+      "src/partials/modal/renderModal.ts:19"
     ]
   },
   {
@@ -1727,12 +1727,10 @@
       "src/podkop/tabs/dashboard/initController.ts:454",
       "src/podkop/tabs/dashboard/initController.ts:489",
       "src/podkop/tabs/dashboard/initController.ts:504",
-      "src/podkop/tabs/diagnostic/initController.ts:241",
-      "src/podkop/tabs/diagnostic/initController.ts:245",
-      "src/podkop/tabs/diagnostic/initController.ts:276",
-      "src/podkop/tabs/diagnostic/initController.ts:280",
-      "src/podkop/tabs/diagnostic/initController.ts:317",
-      "src/podkop/tabs/diagnostic/initController.ts:321",
+      "src/podkop/tabs/diagnostic/initController.ts:295",
+      "src/podkop/tabs/diagnostic/initController.ts:299",
+      "src/podkop/tabs/diagnostic/initController.ts:336",
+      "src/podkop/tabs/diagnostic/initController.ts:340",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:380",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:586",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:618"
@@ -1926,7 +1924,15 @@
     "call": "Global check",
     "key": "Global check",
     "places": [
-      "src/podkop/tabs/diagnostic/initController.ts:236"
+      "src/podkop/tabs/diagnostic/initController.ts:238"
+    ]
+  },
+  {
+    "call": "Global check failed: %s",
+    "key": "Global check failed: %s",
+    "places": [
+      "src/podkop/tabs/diagnostic/initController.ts:253",
+      "src/podkop/tabs/diagnostic/initController.ts:262"
     ]
   },
   {
@@ -2715,6 +2721,13 @@
     "key": "No other marking rules found",
     "places": [
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:102"
+    ]
+  },
+  {
+    "call": "no output",
+    "key": "no output",
+    "places": [
+      "src/podkop/tabs/diagnostic/initController.ts:254"
     ]
   },
   {
@@ -3805,7 +3818,7 @@
     "call": "Show sing-box config",
     "key": "Show sing-box config",
     "places": [
-      "src/podkop/tabs/diagnostic/initController.ts:305",
+      "src/podkop/tabs/diagnostic/initController.ts:324",
       "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:116"
     ]
   },
@@ -5326,13 +5339,13 @@
     "call": "unknown",
     "key": "unknown",
     "places": [
-      "src/podkop/tabs/diagnostic/initController.ts:39",
-      "src/podkop/tabs/diagnostic/initController.ts:46",
+      "src/podkop/tabs/diagnostic/initController.ts:40",
       "src/podkop/tabs/diagnostic/initController.ts:47",
       "src/podkop/tabs/diagnostic/initController.ts:48",
       "src/podkop/tabs/diagnostic/initController.ts:49",
       "src/podkop/tabs/diagnostic/initController.ts:50",
       "src/podkop/tabs/diagnostic/initController.ts:51",
+      "src/podkop/tabs/diagnostic/initController.ts:52",
       "src/podkop/tabs/diagnostic/helpers/getPodkopVersionRow.ts:10"
     ]
   },
@@ -5534,7 +5547,7 @@
     "call": "View logs",
     "key": "View logs",
     "places": [
-      "src/podkop/tabs/diagnostic/initController.ts:271",
+      "src/podkop/tabs/diagnostic/initController.ts:290",
       "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:107"
     ]
   },

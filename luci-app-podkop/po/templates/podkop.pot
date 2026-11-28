@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:44+0000\n"
-"PO-Revision-Date: 2026-11-28 20:44+0000\n"
+"POT-Creation-Date: 2026-11-28 21:38+0000\n"
+"PO-Revision-Date: 2026-11-28 21:38+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -646,7 +646,7 @@ msgid "Clients that hide: devices told by the burst of their connections: %d, co
 msgstr ""
 
 #: src/podkop/linkCheck.ts:195
-#: src/partials/modal/renderModal.ts:26
+#: src/partials/modal/renderModal.ts:30
 #: src/podkop/tabs/dashboard/initController.ts:758
 msgid "Close"
 msgstr ""
@@ -696,7 +696,7 @@ msgid "Copied"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:971
-#: src/partials/modal/renderModal.ts:20
+#: src/partials/modal/renderModal.ts:24
 msgid "Copy"
 msgstr ""
 
@@ -870,7 +870,7 @@ msgstr ""
 msgid "Downlink"
 msgstr ""
 
-#: src/partials/modal/renderModal.ts:15
+#: src/partials/modal/renderModal.ts:19
 msgid "Download"
 msgstr ""
 
@@ -1023,12 +1023,10 @@ msgstr ""
 #: src/podkop/tabs/dashboard/initController.ts:454
 #: src/podkop/tabs/dashboard/initController.ts:489
 #: src/podkop/tabs/dashboard/initController.ts:504
-#: src/podkop/tabs/diagnostic/initController.ts:241
-#: src/podkop/tabs/diagnostic/initController.ts:245
-#: src/podkop/tabs/diagnostic/initController.ts:276
-#: src/podkop/tabs/diagnostic/initController.ts:280
-#: src/podkop/tabs/diagnostic/initController.ts:317
-#: src/podkop/tabs/diagnostic/initController.ts:321
+#: src/podkop/tabs/diagnostic/initController.ts:295
+#: src/podkop/tabs/diagnostic/initController.ts:299
+#: src/podkop/tabs/diagnostic/initController.ts:336
+#: src/podkop/tabs/diagnostic/initController.ts:340
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:380
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:586
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:618
@@ -1144,8 +1142,13 @@ msgstr ""
 msgid "Get global check"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:236
+#: src/podkop/tabs/diagnostic/initController.ts:238
 msgid "Global check"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/initController.ts:253
+#: src/podkop/tabs/diagnostic/initController.ts:262
+msgid "Global check failed: %s"
 msgstr ""
 
 #: src/validators/validateRequestHeader.ts:266
@@ -1607,6 +1610,10 @@ msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:102
 msgid "No other marking rules found"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/initController.ts:254
+msgid "no output"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:85
@@ -2246,7 +2253,7 @@ msgstr ""
 msgid "Show links"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:305
+#: src/podkop/tabs/diagnostic/initController.ts:324
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:116
 msgid "Show sing-box config"
 msgstr ""
@@ -3125,13 +3132,13 @@ msgstr ""
 msgid "unavailable through a relay"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:39
-#: src/podkop/tabs/diagnostic/initController.ts:46
+#: src/podkop/tabs/diagnostic/initController.ts:40
 #: src/podkop/tabs/diagnostic/initController.ts:47
 #: src/podkop/tabs/diagnostic/initController.ts:48
 #: src/podkop/tabs/diagnostic/initController.ts:49
 #: src/podkop/tabs/diagnostic/initController.ts:50
 #: src/podkop/tabs/diagnostic/initController.ts:51
+#: src/podkop/tabs/diagnostic/initController.ts:52
 #: src/podkop/tabs/diagnostic/helpers/getPodkopVersionRow.ts:10
 msgid "unknown"
 msgstr ""
@@ -3255,7 +3262,7 @@ msgstr ""
 msgid "via %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:271
+#: src/podkop/tabs/diagnostic/initController.ts:290
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:107
 msgid "View logs"
 msgstr ""
