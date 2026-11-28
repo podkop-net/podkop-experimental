@@ -3,6 +3,7 @@ import {
   checkedAgo,
   cureBadge,
   cureChoice,
+  cureHint,
   cureLabel,
   forceDetectProblem,
   isWeakVerdict,
@@ -517,7 +518,10 @@ describe('cureChoice', () => {
     ['freeze', 'active', [], '', true],
     ['none', 'active', [], '', false],
     ['unreachable', 'active', [], '', false],
-    ['hellodrop', 'active', [], '', false],
+    ['hellodrop', 'active', [], '', true],
+    ['hellodrop', 'active', [], 'relay-nl', true],
+    ['hellodrop', 'active', ['relay_silent'], '', false],
+    ['hellodrop', 'passive', [], '', false],
     ['pathblock', 'active', [], '', false],
     ['wrongparams', 'active', [], '', false],
     ['unknown', 'active', ['inconclusive'], '', false],
@@ -529,6 +533,28 @@ describe('cureChoice', () => {
       );
     },
   );
+
+  it('hellodrop direct: hello_cut default, no mask field', () => {
+    const c = cureChoice(verdict('hellodrop', 'active'), '');
+    expect(c.options).toEqual([
+      { kind: 'hello_cut', enabled: true, recommended: true },
+    ]);
+    expect(c.default).toBe('hello_cut');
+    expect(c.mask).toBe(false);
+  });
+
+  it('hellodrop through a relay or an interface: hello_cut greyed', () => {
+    for (const viaInterface of [false, true]) {
+      const c = cureChoice(
+        verdict('hellodrop', 'active'),
+        'wan2',
+        viaInterface,
+      );
+      expect(c.options).toEqual([{ kind: 'hello_cut', enabled: false }]);
+      expect(c.default).toBeUndefined();
+      expect(cureHint(c.options[0])).toBe('only for a server reached directly');
+    }
+  });
 
   it('limit direct: spoof default, mask on', () => {
     const c = cureChoice(verdict('limit', 'active'), '');
@@ -662,6 +688,9 @@ describe('cureBadge', () => {
   });
   it('record_fragment', () => {
     expect(cureBadge({ kind: 'record_fragment' })).toContain('record fragment');
+  });
+  it('hello_cut', () => {
+    expect(cureBadge({ kind: 'hello_cut' })).toContain('hello cut');
   });
   it('detour names its source', () => {
     expect(cureBadge({ kind: 'detour', through: 'relay' })).toContain('relay');

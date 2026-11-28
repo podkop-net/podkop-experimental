@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 08:32+0000\n"
-"PO-Revision-Date: 2026-11-26 08:32+0000\n"
+"POT-Creation-Date: 2026-11-28 19:33+0000\n"
+"PO-Revision-Date: 2026-11-28 19:33+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -392,6 +392,9 @@ msgstr "Браузер не использует FakeIP"
 msgid "Browser is using FakeIP correctly"
 msgstr "Браузер использует FakeIP"
 
+msgid "bypass: hello cut"
+msgstr "обход: нарезка приветствия"
+
 msgid "bypass: record fragment"
 msgstr "обход: дробление записи"
 
@@ -508,6 +511,12 @@ msgstr "Временно недоступно"
 
 msgid "Custom URL"
 msgstr "Своя ссылка"
+
+msgid "Cut the TLS hello into small records"
+msgstr "Нарезать TLS-приветствие на мелкие записи"
+
+msgid "Cut the TLS hello of its servers"
+msgstr "Нарезать TLS-приветствие его серверов"
 
 msgid "Dashboard"
 msgstr "Дашборд"
@@ -772,6 +781,9 @@ msgstr "Отпечаток %s не проходит или зависает пр
 
 msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings."
 msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку. Включите uTLS-fallback в настройках."
+
+msgid "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept"
+msgstr "Для сети, которая отбрасывает TLS-приветствие этих серверов целиком («нет TLS», нет ответа): приветствие уходит мелкими записями, двумя TCP-кусками, как его режет finalmask в Xray. Только серверы с TLS поверх TCP, к которым подключаются напрямую; собственный finalmask сервера и лечение, выбранное для сервера на панели, сохраняются"
 
 msgid "Found a mask: %s"
 msgstr "Найдена маска: %s"
@@ -1231,6 +1243,9 @@ msgstr "Один запрос проходит, следующие за ним �
 
 msgid "only %s"
 msgstr "только %s"
+
+msgid "only for a server reached directly"
+msgstr "только для сервера, к которому подключаются напрямую"
 
 msgid "Only for devices"
 msgstr "Только для устройств"
@@ -2105,11 +2120,17 @@ msgstr "Этого сервера уже нет в работающей конф
 msgid "This server is reached through another one; masking needs its own connection, which a relay does not give."
 msgstr "Этот сервер доступен через другой; маскировке нужно собственное соединение, а промежуточный сервер его не даёт."
 
+msgid "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
+msgstr "Этот сервер доступен через другой источник; нарезке нужно собственное соединение, а промежуточный сервер или интерфейс его не даёт."
+
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr "В сети этот сервер будет выглядеть как сайт из белого списка."
 
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr "У протокола этого сервера нет TLS-рукопожатия по TCP, на которое мог бы подействовать этот обход."
+
+msgid "This server's TLS hello will be cut into small records, sent in two pieces."
+msgstr "TLS-приветствие этого сервера будет нарезано на мелкие записи и отправлено двумя кусками."
 
 msgid "This server's TLS hello will be split into two records."
 msgstr "TLS-приветствие этого сервера будет разбито на две записи."

@@ -3,7 +3,7 @@
     "call": "“%s” is not a host name, such as packagist.org.",
     "key": "“%s” is not a host name, such as packagist.org.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:711"
+      "src/podkop/tabs/dashboard/initController.ts:715"
     ]
   },
   {
@@ -302,28 +302,28 @@
     "call": "✔ Enabled",
     "key": "✔ Enabled",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1094"
+      "src/podkop/tabs/dashboard/initController.ts:1098"
     ]
   },
   {
     "call": "✔ Running",
     "key": "✔ Running",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1083"
+      "src/podkop/tabs/dashboard/initController.ts:1087"
     ]
   },
   {
     "call": "✘ Disabled",
     "key": "✘ Disabled",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1095"
+      "src/podkop/tabs/dashboard/initController.ts:1099"
     ]
   },
   {
     "call": "✘ Stopped",
     "key": "✘ Stopped",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1084"
+      "src/podkop/tabs/dashboard/initController.ts:1088"
     ]
   },
   {
@@ -414,7 +414,7 @@
     "call": "A probe of this server ran recently; try again in %d s.",
     "key": "A probe of this server ran recently; try again in %d s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:574"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:602"
     ]
   },
   {
@@ -428,7 +428,7 @@
     "call": "A search for another server is running; try again when it ends.",
     "key": "A search for another server is running; try again when it ends.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:582"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:610"
     ]
   },
   {
@@ -491,7 +491,7 @@
     "call": "Active Connections",
     "key": "Active Connections",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1044"
+      "src/podkop/tabs/dashboard/initController.ts:1048"
     ]
   },
   {
@@ -637,8 +637,8 @@
     "call": "Apply",
     "key": "Apply",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:437",
-      "src/podkop/tabs/dashboard/initController.ts:765"
+      "src/podkop/tabs/dashboard/initController.ts:441",
+      "src/podkop/tabs/dashboard/initController.ts:769"
     ]
   },
   {
@@ -747,7 +747,7 @@
     "key": "At most 64 characters",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:865",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1905"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1921"
     ]
   },
   {
@@ -768,7 +768,7 @@
     "call": "Autostart",
     "key": "Autostart",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1092"
+      "src/podkop/tabs/dashboard/initController.ts:1096"
     ]
   },
   {
@@ -896,10 +896,17 @@
     ]
   },
   {
+    "call": "bypass: hello cut",
+    "key": "bypass: hello cut",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:545"
+    ]
+  },
+  {
     "call": "bypass: record fragment",
     "key": "bypass: record fragment",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:521"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:543"
     ]
   },
   {
@@ -968,7 +975,7 @@
     "key": "Check server",
     "places": [
       "src/podkop/tabs/dashboard/initController.ts:342",
-      "src/podkop/tabs/dashboard/initController.ts:781",
+      "src/podkop/tabs/dashboard/initController.ts:785",
       "src/podkop/tabs/dashboard/partials/renderSections.ts:159"
     ]
   },
@@ -998,7 +1005,7 @@
     "key": "Checking now…",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:605",
-      "src/podkop/tabs/dashboard/initController.ts:731"
+      "src/podkop/tabs/dashboard/initController.ts:735"
     ]
   },
   {
@@ -1074,7 +1081,7 @@
     "places": [
       "src/podkop/linkCheck.ts:195",
       "src/partials/modal/renderModal.ts:26",
-      "src/podkop/tabs/dashboard/initController.ts:754"
+      "src/podkop/tabs/dashboard/initController.ts:758"
     ]
   },
   {
@@ -1095,7 +1102,7 @@
     "call": "Connect through %s",
     "key": "Connect through %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:483"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:500"
     ]
   },
   {
@@ -1181,6 +1188,20 @@
     "key": "Custom URL",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:706"
+    ]
+  },
+  {
+    "call": "Cut the TLS hello into small records",
+    "key": "Cut the TLS hello into small records",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:506"
+    ]
+  },
+  {
+    "call": "Cut the TLS hello of its servers",
+    "key": "Cut the TLS hello of its servers",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1890"
     ]
   },
   {
@@ -1434,8 +1455,8 @@
     "call": "Downlink",
     "key": "Downlink",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:978",
-      "src/podkop/tabs/dashboard/initController.ts:1012"
+      "src/podkop/tabs/dashboard/initController.ts:982",
+      "src/podkop/tabs/dashboard/initController.ts:1016"
     ]
   },
   {
@@ -1485,7 +1506,7 @@
     "call": "Empty: the name is made from the address, the link or the interface",
     "key": "Empty: the name is made from the address, the link or the interface",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1891"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1907"
     ]
   },
   {
@@ -1527,7 +1548,7 @@
     "call": "Enter a whitelisted name, or press “Find a mask”.",
     "key": "Enter a whitelisted name, or press “Find a mask”.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:703"
+      "src/podkop/tabs/dashboard/initController.ts:707"
     ]
   },
   {
@@ -1702,10 +1723,10 @@
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:417",
-      "src/podkop/tabs/dashboard/initController.ts:450",
-      "src/podkop/tabs/dashboard/initController.ts:485",
-      "src/podkop/tabs/dashboard/initController.ts:500",
+      "src/podkop/tabs/dashboard/initController.ts:421",
+      "src/podkop/tabs/dashboard/initController.ts:454",
+      "src/podkop/tabs/dashboard/initController.ts:489",
+      "src/podkop/tabs/dashboard/initController.ts:504",
       "src/podkop/tabs/diagnostic/initController.ts:241",
       "src/podkop/tabs/diagnostic/initController.ts:245",
       "src/podkop/tabs/diagnostic/initController.ts:276",
@@ -1713,8 +1734,8 @@
       "src/podkop/tabs/diagnostic/initController.ts:317",
       "src/podkop/tabs/diagnostic/initController.ts:321",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:380",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:558",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:590"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:586",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:618"
     ]
   },
   {
@@ -1800,7 +1821,7 @@
     "call": "Find a mask",
     "key": "Find a mask",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:673"
+      "src/podkop/tabs/dashboard/initController.ts:677"
     ]
   },
   {
@@ -1832,10 +1853,17 @@
     ]
   },
   {
+    "call": "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept",
+    "key": "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1891"
+    ]
+  },
+  {
     "call": "Found a mask: %s",
     "key": "Found a mask: %s",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:482"
+      "src/podkop/tabs/dashboard/initController.ts:486"
     ]
   },
   {
@@ -2191,7 +2219,7 @@
     "call": "Keep the fingerprint, split the TLS record",
     "key": "Keep the fingerprint, split the TLS record",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:487"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:504"
     ]
   },
   {
@@ -2382,14 +2410,14 @@
     "call": "Mask as a whitelisted site",
     "key": "Mask as a whitelisted site",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:485"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:502"
     ]
   },
   {
     "call": "mask: %s",
     "key": "mask: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:519"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:541"
     ]
   },
   {
@@ -2403,7 +2431,7 @@
     "call": "Memory Usage",
     "key": "Memory Usage",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1048"
+      "src/podkop/tabs/dashboard/initController.ts:1052"
     ]
   },
   {
@@ -2501,7 +2529,7 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:802",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:851",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1286",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1890"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1906"
     ]
   },
   {
@@ -2736,14 +2764,14 @@
     "call": "No treatment",
     "key": "No treatment",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:644"
+      "src/podkop/tabs/dashboard/initController.ts:648"
     ]
   },
   {
     "call": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "key": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:570"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:598"
     ]
   },
   {
@@ -2918,7 +2946,7 @@
     "call": "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts.",
     "key": "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:540"
+      "src/podkop/tabs/dashboard/initController.ts:544"
     ]
   },
   {
@@ -2941,6 +2969,13 @@
     "key": "only %s",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:94"
+    ]
+  },
+  {
+    "call": "only for a server reached directly",
+    "key": "only for a server reached directly",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:516"
     ]
   },
   {
@@ -3132,7 +3167,7 @@
     "call": "Podkop",
     "key": "Podkop",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1081"
+      "src/podkop/tabs/dashboard/initController.ts:1085"
     ]
   },
   {
@@ -3154,8 +3189,8 @@
     "key": "Podkop is not running.",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:376",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:554",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:586"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:582",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:614"
     ]
   },
   {
@@ -3269,7 +3304,7 @@
     "call": "recommended",
     "key": "recommended",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:496"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:518"
     ]
   },
   {
@@ -3304,14 +3339,14 @@
     "call": "Remove them",
     "key": "Remove them",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:515"
+      "src/podkop/tabs/dashboard/initController.ts:519"
     ]
   },
   {
     "call": "Remove treatment",
     "key": "Remove treatment",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:599"
+      "src/podkop/tabs/dashboard/initController.ts:603"
     ]
   },
   {
@@ -3452,7 +3487,7 @@
     "call": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "key": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:509"
+      "src/podkop/tabs/dashboard/initController.ts:513"
     ]
   },
   {
@@ -3466,7 +3501,7 @@
     "call": "Searching…",
     "key": "Searching…",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:470"
+      "src/podkop/tabs/dashboard/initController.ts:474"
     ]
   },
   {
@@ -3698,7 +3733,7 @@
     "call": "Services info",
     "key": "Services info",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1077"
+      "src/podkop/tabs/dashboard/initController.ts:1081"
     ]
   },
   {
@@ -3778,7 +3813,7 @@
     "call": "simplest",
     "key": "simplest",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:497"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:519"
     ]
   },
   {
@@ -3936,7 +3971,7 @@
     "call": "System info",
     "key": "System info",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1041"
+      "src/podkop/tabs/dashboard/initController.ts:1045"
     ]
   },
   {
@@ -4707,14 +4742,14 @@
     "call": "The search is still running; its result did not come in time.",
     "key": "The search is still running; its result did not come in time.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:580"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:608"
     ]
   },
   {
     "call": "The search was stopped.",
     "key": "The search was stopped.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:578"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:606"
     ]
   },
   {
@@ -4904,14 +4939,14 @@
     "call": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "key": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:549"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:577"
     ]
   },
   {
     "call": "The treatment does not fit this server.",
     "key": "The treatment does not fit this server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:552"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:580"
     ]
   },
   {
@@ -5003,7 +5038,7 @@
     "call": "This server has changed since the page was drawn; reopen it and try again.",
     "key": "This server has changed since the page was drawn; reopen it and try again.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:540"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:568"
     ]
   },
   {
@@ -5017,7 +5052,14 @@
     "call": "This server is reached through another one; masking needs its own connection, which a relay does not give.",
     "key": "This server is reached through another one; masking needs its own connection, which a relay does not give.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:536"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:564"
+    ]
+  },
+  {
+    "call": "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give.",
+    "key": "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:561"
     ]
   },
   {
@@ -5031,7 +5073,14 @@
     "call": "This server’s protocol has no TLS handshake over TCP for this treatment to act on.",
     "key": "This server’s protocol has no TLS handshake over TCP for this treatment to act on.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:544"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:572"
+    ]
+  },
+  {
+    "call": "This server's TLS hello will be cut into small records, sent in two pieces.",
+    "key": "This server's TLS hello will be cut into small records, sent in two pieces.",
+    "places": [
+      "src/podkop/tabs/dashboard/initController.ts:396"
     ]
   },
   {
@@ -5102,7 +5151,7 @@
     "call": "through: %s",
     "key": "through: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:523"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:547"
     ]
   },
   {
@@ -5123,7 +5172,7 @@
     "call": "Traffic",
     "key": "Traffic",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:975",
+      "src/podkop/tabs/dashboard/initController.ts:979",
       "src/podkop/tabs/dashboard/partials/renderBitTorrent.ts:73"
     ]
   },
@@ -5138,7 +5187,7 @@
     "call": "Traffic Total",
     "key": "Traffic Total",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1005"
+      "src/podkop/tabs/dashboard/initController.ts:1009"
     ]
   },
   {
@@ -5166,15 +5215,15 @@
     "call": "Treatment applied.",
     "key": "Treatment applied.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:413"
+      "src/podkop/tabs/dashboard/initController.ts:417"
     ]
   },
   {
     "call": "Treatment for this server",
     "key": "Treatment for this server",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:589",
-      "src/podkop/tabs/dashboard/initController.ts:681",
+      "src/podkop/tabs/dashboard/initController.ts:593",
+      "src/podkop/tabs/dashboard/initController.ts:685",
       "src/podkop/tabs/dashboard/partials/renderSections.ts:181"
     ]
   },
@@ -5182,14 +5231,14 @@
     "call": "Treatment removed.",
     "key": "Treatment removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:447"
+      "src/podkop/tabs/dashboard/initController.ts:451"
     ]
   },
   {
     "call": "Treatments removed.",
     "key": "Treatments removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:497"
+      "src/podkop/tabs/dashboard/initController.ts:501"
     ]
   },
   {
@@ -5217,14 +5266,14 @@
     "call": "Turn on the uTLS fallback (switch the fingerprint)",
     "key": "Turn on the uTLS fallback (switch the fingerprint)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:489"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:508"
     ]
   },
   {
     "call": "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one.",
     "key": "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:525"
+      "src/podkop/tabs/dashboard/initController.ts:529"
     ]
   },
   {
@@ -5270,7 +5319,7 @@
     "call": "unavailable through a relay",
     "key": "unavailable through a relay",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:495"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:517"
     ]
   },
   {
@@ -5334,8 +5383,8 @@
     "call": "Uplink",
     "key": "Uplink",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:977",
-      "src/podkop/tabs/dashboard/initController.ts:1008"
+      "src/podkop/tabs/dashboard/initController.ts:981",
+      "src/podkop/tabs/dashboard/initController.ts:1012"
     ]
   },
   {
@@ -5507,7 +5556,7 @@
     "call": "Waiting for its turn.",
     "key": "Waiting for its turn.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:733"
+      "src/podkop/tabs/dashboard/initController.ts:737"
     ]
   },
   {
@@ -5633,7 +5682,7 @@
     "call": "Your account may view this page but may not change a server.",
     "key": "Your account may view this page but may not change a server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:556"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:584"
     ]
   },
   {
@@ -5647,7 +5696,7 @@
     "call": "Your account may view this page but may not start a search.",
     "key": "Your account may view this page but may not start a search.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:588"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:616"
     ]
   },
   {

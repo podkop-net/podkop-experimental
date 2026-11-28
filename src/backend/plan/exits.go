@@ -421,8 +421,11 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	stableHash := serverid.Canonical(raw)
 	b.tags.Outbounds[tag] = TagOf{Source: server.source, Server: server.shown, Via: through, StableHash: stableHash}
 	cure := b.config.Cure(stableHash, through)
+	// the hello cut of the whole source reaches the servers without a treatment of their own
+	source := b.config.Source(server.source)
+	sourceCut := cure == nil && source != nil && source.HelloCut
 	outbound := server.outbound
-	if via != "" || tag != server.tag || cure != nil {
+	if via != "" || tag != server.tag || cure != nil || sourceCut {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
@@ -437,6 +440,12 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	} else if cure != nil {
 		if err := b.applyCure(tag, outbound, cure, through); err != nil {
 			return "", err
+		}
+	} else if sourceCut {
+		// the server's own finalmask (a provider's fm) is the provider's cure: it is kept, as a
+		// server the cut does not act on is left alone, without a word for each
+		if _, own := outbound.get("finalmask"); !own && b.helloCutActs(outbound, through) == "" {
+			b.setHelloCut(outbound)
 		}
 	}
 	// a server whose link or JSON already carries spoof, or a cure that slipped through, reaches a
@@ -642,8 +651,50 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 		tls.set("spoof", cure.SNI)
 	case model.CureRecordFragment:
 		tls.set("record_fragment", true)
+	case model.CureHelloCut:
+		if why := b.helloCutActs(outbound, through); why != "" {
+			b.warnOnce("server ", tag, ": the cut of the hello ", why, "; it is left off")
+			return nil
+		}
+		// in place of a finalmask of the server's own: the treatment is what was chosen for it
+		b.setHelloCut(outbound)
 	}
 	return nil
+}
+
+// helloCutActs tells why the hello cut would not act on an outbound reached this way, or "" when
+// it does. The masks are put on by the default dialer of the outbound (engine 0701), which an
+// outbound with a detour does not have: a server reached through another source (a proxy, and an
+// interface too, which is a detour to its direct outbound) or with a detour of its own gets no cut;
+// neither does QUIC (hysteria, hysteria2, tuic) or NaiveProxy, which dials with its own network
+// stack.
+func (b *builder) helloCutActs(outbound *object, through string) string {
+	if value, _ := outbound.get("tls"); value == nil {
+		return "needs TLS, which this server has none of"
+	}
+	kind, _ := outbound.get("type")
+	switch kind {
+	case "hysteria", "hysteria2", "tuic":
+		return "acts on TCP, and this server connects over QUIC"
+	case "naive":
+		return "does not act on NaiveProxy, which opens its connections with a network stack of its own"
+	}
+	if through != "" {
+		return "acts only on a server reached directly, not through another source"
+	}
+	if detour, _ := outbound.get("detour"); detour != nil && detour != "" {
+		return "acts only on a server reached directly, not through its detour"
+	}
+	return ""
+}
+
+// setHelloCut puts the finalmask of the hello cut (model.HelloCutMask) on an outbound.
+func (b *builder) setHelloCut(outbound *object) {
+	mask, err := parseValue([]byte(model.HelloCutMask))
+	if err != nil {
+		panic(err)
+	}
+	outbound.set("finalmask", mask)
 }
 
 // applyDetour connects a server whose path from here is cut and which answers through another one

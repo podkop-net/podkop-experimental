@@ -78,7 +78,8 @@ type suggestScan struct {
 // host name other than the server's own; a detour goes through another live server, of any
 // source, which itself connects directly and has no detour of its own), or a mask or a detour is
 // asked of a server reached through a proxy (via_detour: a mask needs the server's own socket, an
-// interface gives one; a detoured server already goes another way). through is the tag of the
+// interface gives one; a detoured server already goes another way), or a hello cut of a server
+// reached through any other source (via_detour: the cut needs the server's own dialer). through is the tag of the
 // server a detour connects through (the one a pathblock answered through); that server is stored
 // by its stable identity, with its source. wantHash, when the page sends it, must still name the
 // same server (unknown on a mismatch — the config changed under the page).
@@ -136,6 +137,11 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 		}
 	} else if sni != "" {
 		return CureResult{State: CureInvalid}
+	}
+	if kind == model.CureHelloCut && identity.Via != "" {
+		// the masks are put on by the server's own dialer, which a server reached through another
+		// source has none of: an interface is a detour to its direct outbound too
+		return CureResult{State: CureViaDetour}
 	}
 	if err := r.writeCure(cure); err != nil {
 		r.host.log("warn", "set the treatment of ", tag, ": ", err)

@@ -394,7 +394,7 @@ export function stopsChecks(
 // white SNI drops a working limit flow from 64 KB to ~13 KB) is impossible by construction. No cure
 // UI appears for a passive, missing or weak-active verdict. spoof needs the server's own socket, so
 // it is disabled on a server reached through a proxy; an interface gives one, and record_fragment is
-// carried through either.
+// carried through either. hello_cut (a hellodrop) needs the server's own dialer: only directly.
 
 export type CureOptionKind = Podkop.CureKind | 'fallback';
 
@@ -472,7 +472,24 @@ export function cureChoice(
           mask: false,
         };
   }
-  // every other block (none/unreachable/hellodrop/dead/rejected/wrongparams/unknown)
+  if (verdict.block === 'hellodrop') {
+    // a hello not answered through working servers either is not this network's doing: a cut would
+    // not help
+    if ((verdict.notes ?? []).includes('relay_silent')) return none;
+    return direct
+      ? {
+          show: true,
+          options: [{ kind: 'hello_cut', enabled: true, recommended: true }],
+          default: 'hello_cut',
+          mask: false,
+        }
+      : {
+          show: true,
+          options: [{ kind: 'hello_cut', enabled: false }],
+          mask: false,
+        };
+  }
+  // every other block (none/unreachable/dead/rejected/wrongparams/unknown)
   return none;
 }
 
@@ -485,6 +502,8 @@ export function cureLabel(kind: CureOptionKind, through = ''): string {
       return _('Mask as a whitelisted site');
     case 'record_fragment':
       return _('Keep the fingerprint, split the TLS record');
+    case 'hello_cut':
+      return _('Cut the TLS hello into small records');
     case 'fallback':
       return _('Turn on the uTLS fallback (switch the fingerprint)');
   }
@@ -492,7 +511,10 @@ export function cureLabel(kind: CureOptionKind, through = ''): string {
 
 // cureHint is the small note beside an option; nothing when it has none
 export function cureHint(opt: CureOption): string | undefined {
-  if (!opt.enabled) return _('unavailable through a relay');
+  if (!opt.enabled)
+    return opt.kind === 'hello_cut'
+      ? _('only for a server reached directly')
+      : _('unavailable through a relay');
   if (opt.recommended) return _('recommended');
   if (opt.kind === 'fallback') return _('simplest');
   return undefined;
@@ -519,6 +541,8 @@ export function cureBadge(cure: Podkop.Cure, name?: string): string {
       return _('mask: %s').format(cure.sni ?? '');
     case 'record_fragment':
       return _('bypass: record fragment');
+    case 'hello_cut':
+      return _('bypass: hello cut');
     case 'detour':
       return _('through: %s').format(cure.relay || name || cure.through || '');
   }
@@ -533,9 +557,13 @@ export function setCureProblem(
     case 'ok':
       return undefined;
     case 'via_detour':
-      return _(
-        'This server is reached through another one; masking needs its own connection, which a relay does not give.',
-      );
+      return kind === 'hello_cut'
+        ? _(
+            'This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give.',
+          )
+        : _(
+            'This server is reached through another one; masking needs its own connection, which a relay does not give.',
+          );
     case 'unknown':
       return _(
         'This server has changed since the page was drawn; reopen it and try again.',

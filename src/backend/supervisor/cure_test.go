@@ -267,6 +267,7 @@ func TestSetCureNoTLS(t *testing.T) {
 	for _, tag := range []string{"ss", "hy2"} {
 		require.Equal(t, CureNoTLS, s.SetCure(ctx, tag, "spoof", "packagist.org", "", "").State, tag)
 		require.Equal(t, CureNoTLS, s.SetCure(ctx, tag, "record_fragment", "", "", "").State, tag)
+		require.Equal(t, CureNoTLS, s.SetCure(ctx, tag, "hello_cut", "", "", "").State, tag)
 	}
 	require.Empty(t, parseFile(t, path).SectionsOfType("cure"), "nothing stored")
 	// a detour has nothing to do with TLS: it goes through another server
@@ -285,6 +286,24 @@ func TestSetCureMaskRules(t *testing.T) {
 	stored := cureByHash(parseFile(t, path), "h3", "wan2")
 	require.NotNil(t, stored)
 	require.Equal(t, "packagist.org", stored.Get("sni"), "the name is stored trimmed and in lower case")
+}
+
+// The hello cut is stored for a server reached directly and refused through any other source: the
+// masks are the server's own dialer's, which a detour (an interface's direct outbound too) has not.
+func TestSetCureHelloCut(t *testing.T) {
+	s, path := liveSupervisor(t, &fakeInstance{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	require.Equal(t, CureInvalid, s.SetCure(ctx, "srv", "hello_cut", "x.example", "", "").State, "a cut with an sni")
+	require.Equal(t, CureInvalid, s.SetCure(ctx, "srv", "hello_cut", "", "", "px1").State, "a cut with a way")
+	require.Equal(t, CureViaDetour, s.SetCure(ctx, "srvVia", "hello_cut", "", "", "").State, "through a proxy")
+	require.Equal(t, CureViaDetour, s.SetCure(ctx, "srvIf", "hello_cut", "", "", "").State, "through an interface")
+	require.Empty(t, parseFile(t, path).SectionsOfType("cure"), "nothing stored")
+	require.Equal(t, CureOK, s.SetCure(ctx, "srv", "hello_cut", "", "", "").State)
+	stored := cureByHash(parseFile(t, path), "h1", "")
+	require.NotNil(t, stored)
+	require.Equal(t, "hello_cut", stored.Get("kind"))
+	require.Empty(t, stored.Get("sni"))
 }
 
 // Clearing a server with no treatment writes nothing and asks for no rebuild.

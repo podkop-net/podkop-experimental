@@ -392,6 +392,10 @@ function cureWarning(kind: Podkop.CureKind, through = ''): string {
       return _('This server will be masked as a whitelisted site on the wire.');
     case 'record_fragment':
       return _("This server's TLS hello will be split into two records.");
+    case 'hello_cut':
+      return _(
+        "This server's TLS hello will be cut into small records, sent in two pieces.",
+      );
   }
 }
 

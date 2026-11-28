@@ -68,6 +68,10 @@ func TestExitCure(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, true, tlsOf(t, result, "Own")["record_fragment"])
 
+	result, err = buildRules(t, base+cure("hello_cut", ""), nil)
+	require.NoError(t, err)
+	require.JSONEq(t, model.HelloCutMask, finalMaskOf(t, result, "Own"))
+
 	// a mask the engine would refuse (the server's own name, or no host name) is left off: the
 	// build does not fail for a row written by hand
 	for _, bad := range []string{"a.example", "not a name"} {
@@ -85,6 +89,81 @@ func TestExitCure(t *testing.T) {
 	result, err = buildRules(t, base+"\nconfig cure\n\toption hash '000000000000000000000000'\n\toption kind 'spoof'\n\toption sni 'x.example'\n", nil)
 	require.NoError(t, err)
 	require.Nil(t, tlsOf(t, result, "Own")["spoof"])
+}
+
+// finalMaskOf is the finalmask of the outbound a tag names, as JSON ("" when it has none).
+func finalMaskOf(t *testing.T, result *Result, tag string) string {
+	t.Helper()
+	var config struct {
+		Outbounds []map[string]json.RawMessage `json:"outbounds"`
+	}
+	require.NoError(t, json.Unmarshal(result.Config, &config))
+	var tags []string
+	for _, outbound := range config.Outbounds {
+		var name string
+		require.NoError(t, json.Unmarshal(outbound["tag"], &name))
+		if name == tag {
+			return string(outbound["finalmask"])
+		}
+		tags = append(tags, name)
+	}
+	t.Fatalf("no outbound tagged %q of %q", tag, tags)
+	return ""
+}
+
+// TestExitHelloCut puts the hello cut on what it acts on: the cut of a source reaches its servers
+// with TLS over TCP reached directly, not one with a finalmask of its own (the provider's), a QUIC
+// one, one with a treatment of its own, or a use through another source (an interface too: the
+// masks are the server's own dialer's); the cure of one server replaces a finalmask of its own, and
+// one reached another way is left off with a warning.
+func TestExitHelloCut(t *testing.T) {
+	t.Parallel()
+	own := `{"type":"vless","server":"b.example","server_port":443,"uuid":"c0ffee00-0000-4000-8000-000000000001",` +
+		`"tls":{"enabled":true,"server_name":"b.example"},"finalmask":{"tcp":[{"type":"fragment","packets":"tlshello","length":"10-20"}]}}`
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\toption label 'own'\n\toption hello_cut '1'\n" +
+		"\tlist link 'vless://u@a.example:443?security=tls#A'\n" +
+		"\tlist link 'hy2://p@c.example:443?security=tls#C'\n" +
+		"\tlist link 'vless://u@d.example:443?security=tls#D'\n" +
+		"\nconfig source 'js'\n\toption type 'json'\n\toption label 'js'\n\toption hello_cut '1'\n\toption outbound_json '" + own + "'\n" +
+		"\nconfig source 'wan2'\n\toption type 'interface'\n\toption interface 'wan2'\n"
+	rules := ruleText("link", row("server", "own"), row("server", "js")) + ruleText("viaif", row("server", "own", "via wan2"))
+	result, err := buildRules(t, sources+rules, nil)
+	require.NoError(t, err)
+	jsTag := ""
+	for tag, of := range result.Tags.Outbounds {
+		if of.Source == "js" && of.Via == "" {
+			jsTag = tag
+		}
+	}
+	require.NotEmpty(t, jsTag)
+	require.JSONEq(t, model.HelloCutMask, finalMaskOf(t, result, "own: A"))
+	require.JSONEq(t, model.HelloCutMask, finalMaskOf(t, result, "own: D"))
+	require.NotContains(t, finalMaskOf(t, result, jsTag), "1-1", "the server's own mask is kept")
+	require.Contains(t, finalMaskOf(t, result, jsTag), "10-20")
+	require.Equal(t, "", finalMaskOf(t, result, "own: C"), "QUIC")
+	viaTag := "own: A via wan2"
+	require.Equal(t, "wan2", result.Tags.Outbounds[viaTag].Via)
+	require.Equal(t, "", finalMaskOf(t, result, viaTag), "through an interface the masks would not act")
+
+	// a treatment of its own wins over the cut of the source; the cure of the JSON server replaces
+	// its own mask
+	d, b := result.Tags.Outbounds["own: D"].StableHash, result.Tags.Outbounds[jsTag].StableHash
+	cures := "\nconfig cure\n\toption hash '" + d + "'\n\toption kind 'record_fragment'\n" +
+		"\nconfig cure\n\toption hash '" + b + "'\n\toption kind 'hello_cut'\n"
+	result, err = buildRules(t, sources+rules+cures, nil)
+	require.NoError(t, err)
+	require.Equal(t, "", finalMaskOf(t, result, "own: D"))
+	require.Equal(t, true, tlsOf(t, result, "own: D")["record_fragment"])
+	require.JSONEq(t, model.HelloCutMask, finalMaskOf(t, result, jsTag))
+
+	// the cure of one server reached through the interface is left off, with a warning
+	viaHash := result.Tags.Outbounds[viaTag].StableHash
+	viaCure := "\nconfig cure\n\toption hash '" + viaHash + "'\n\toption via 'wan2'\n\toption kind 'hello_cut'\n"
+	result, err = buildRules(t, strings.ReplaceAll(sources, "\toption hello_cut '1'\n", "")+rules+viaCure, nil)
+	require.NoError(t, err)
+	require.Equal(t, "", finalMaskOf(t, result, viaTag))
+	require.Equal(t, "", finalMaskOf(t, result, "own: A"), "no cut without the switch")
+	require.Contains(t, strings.Join(result.Warnings, "\n"), "acts only on a server reached directly")
 }
 
 // TestExitCureDetour connects a server through the servers of another source when its detour cure

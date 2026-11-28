@@ -3180,6 +3180,19 @@ function cureChoice(verdict, via, viaInterface = false) {
       mask: false
     };
   }
+  if (verdict.block === "hellodrop") {
+    if ((verdict.notes ?? []).includes("relay_silent")) return none;
+    return direct ? {
+      show: true,
+      options: [{ kind: "hello_cut", enabled: true, recommended: true }],
+      default: "hello_cut",
+      mask: false
+    } : {
+      show: true,
+      options: [{ kind: "hello_cut", enabled: false }],
+      mask: false
+    };
+  }
   return none;
 }
 function cureLabel(kind, through = "") {
@@ -3190,12 +3203,15 @@ function cureLabel(kind, through = "") {
       return _("Mask as a whitelisted site");
     case "record_fragment":
       return _("Keep the fingerprint, split the TLS record");
+    case "hello_cut":
+      return _("Cut the TLS hello into small records");
     case "fallback":
       return _("Turn on the uTLS fallback (switch the fingerprint)");
   }
 }
 function cureHint(opt) {
-  if (!opt.enabled) return _("unavailable through a relay");
+  if (!opt.enabled)
+    return opt.kind === "hello_cut" ? _("only for a server reached directly") : _("unavailable through a relay");
   if (opt.recommended) return _("recommended");
   if (opt.kind === "fallback") return _("simplest");
   return void 0;
@@ -3210,6 +3226,8 @@ function cureBadge(cure, name) {
       return _("mask: %s").format(cure.sni ?? "");
     case "record_fragment":
       return _("bypass: record fragment");
+    case "hello_cut":
+      return _("bypass: hello cut");
     case "detour":
       return _("through: %s").format(cure.relay || name || cure.through || "");
   }
@@ -3219,7 +3237,9 @@ function setCureProblem(reply, kind) {
     case "ok":
       return void 0;
     case "via_detour":
-      return _(
+      return kind === "hello_cut" ? _(
+        "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
+      ) : _(
         "This server is reached through another one; masking needs its own connection, which a relay does not give."
       );
     case "unknown":
@@ -4654,6 +4674,10 @@ function cureWarning(kind, through = "") {
       return _("This server will be masked as a whitelisted site on the wire.");
     case "record_fragment":
       return _("This server's TLS hello will be split into two records.");
+    case "hello_cut":
+      return _(
+        "This server's TLS hello will be cut into small records, sent in two pieces."
+      );
   }
 }
 async function doApplyCure(outbound, kind, sni, through) {

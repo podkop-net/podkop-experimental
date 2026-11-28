@@ -1883,6 +1883,22 @@ function createSourceContent(section) {
   o.default = "0";
   o.rmempty = true;
 
+  // the hello cut of every server of the source: for a subscription whose links cannot be edited
+  o = section.option(
+    form.Flag,
+    "hello_cut",
+    _("Cut the TLS hello of its servers"),
+    _(
+      "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept",
+    ),
+  );
+  o.modalonly = true;
+  o.default = "0";
+  o.rmempty = true;
+  o.depends("type", "subscription");
+  o.depends("type", "links");
+  o.depends("type", "json");
+
   // the name it is shown by
   o = section.option(
     form.Value,

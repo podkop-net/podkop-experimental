@@ -72,6 +72,10 @@ type Source struct {
 	// subscription of little traffic, a test one kept as the last reserve of a rule, a tunnel to
 	// a closed network, a local helper): plan.NoDownloads.
 	SkipDownloads bool
+	// HelloCut puts the hello cut (CureHelloCut, HelloCutMask) on every server of the source with
+	// TLS over TCP that has no treatment and no finalmask of its own: for a subscription whose
+	// links cannot be edited, behind an ISP that drops their ClientHello whole.
+	HelloCut bool
 }
 
 // Filled tells whether the source names servers: a source the page added and the user has
@@ -484,6 +488,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 			DomainResolverDNSType:   get(section, "domain_resolver_dns_type", "udp"),
 			DomainResolverDNSServer: section.Get("domain_resolver_dns_server"),
 			SkipDownloads:           section.Bool("skip_downloads", false),
+			HelloCut:                section.Bool("hello_cut", false),
 		})
 	}
 	for _, row := range parsed.SectionsOfType("dns_server") {

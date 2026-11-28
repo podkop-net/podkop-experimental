@@ -166,9 +166,11 @@ export namespace Podkop {
 
   // the treatment set on a server (detect.Cure / model.Cure). spoof = tls.spoof for the limit;
   // record_fragment is the freeze cure that keeps the fingerprint; detour connects a server whose
-  // path from here is cut through the working server it answered through. spoof needs the server's own
-  // socket, so the backend refuses it through a proxy (an interface gives one).
-  export type CureKind = 'spoof' | 'record_fragment' | 'detour';
+  // path from here is cut through the working server it answered through; hello_cut gets a hello that
+  // is dropped whole past the box (finalmask: small records in two TCP pieces). spoof needs the server's
+  // own socket, so the backend refuses it through a proxy (an interface gives one); hello_cut needs the
+  // server's own dialer, refused through any other source.
+  export type CureKind = 'spoof' | 'record_fragment' | 'hello_cut' | 'detour';
 
   export interface Cure {
     kind: CureKind;
@@ -397,6 +399,7 @@ export namespace Podkop {
     domain_resolver_dns_type?: string;
     domain_resolver_dns_server?: string;
     skip_downloads?: string;
+    hello_cut?: string;
   }
 
   // a "config member" block: a row of the servers or of the fallbacks of a rule, in the
