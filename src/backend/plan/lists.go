@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
-	E "github.com/sagernet/sing/common/exceptions"
 )
 
 func ruleSetTag(section string, name string, kind string) string {
@@ -47,9 +46,9 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 	}
 
 	for _, list := range section.CommunityLists {
-		if !slices.Contains(communityLists, list) {
+		if !slices.Contains(communityLists, list) && !slices.Contains(b.options.CommunityLists, list) {
 			// as the shell backend: a name of no list would be retried for ever
-			return E.New("rule ", b.names.RuleText(section.Name), ": no community list is named \"", list, "\"")
+			return &UnknownCommunityList{Rule: b.names.RuleText(section.Name), Name: list}
 		}
 		tag := ruleSetTag(section.Name, list, "community")
 		b.addRemoteRuleSet(tag, "binary", urlCommunityLists+"/"+list+".srs")

@@ -1,0 +1,69 @@
+$ podkop community_lists
+# a release kept: the built-in names, then its new ones
+exit 0
+--- stdout
+{
+  "lists": [
+    "russia_inside",
+    "russia_outside",
+    "ukraine_inside",
+    "geoblock",
+    "block",
+    "porn",
+    "news",
+    "anime",
+    "youtube",
+    "hdrezka",
+    "tiktok",
+    "google_ai",
+    "google_play",
+    "hodca",
+    "discord",
+    "meta",
+    "twitter",
+    "cloudflare",
+    "cloudfront",
+    "digitalocean",
+    "hetzner",
+    "ovh",
+    "telegram",
+    "roblox",
+    "google_meet",
+    "brand_new_list"
+  ],
+  "release": "2026-11-23_20-28",
+  "fetched": "2026-11-28T10:00:00Z",
+  "built_in": [
+    "russia_inside",
+    "russia_outside",
+    "ukraine_inside",
+    "geoblock",
+    "block",
+    "porn",
+    "news",
+    "anime",
+    "youtube",
+    "hdrezka",
+    "tiktok",
+    "google_ai",
+    "google_play",
+    "hodca",
+    "discord",
+    "meta",
+    "twitter",
+    "cloudflare",
+    "cloudfront",
+    "digitalocean",
+    "hetzner",
+    "ovh",
+    "telegram",
+    "roblox",
+    "google_meet"
+  ],
+  "released": [
+    "anime",
+    "brand_new_list",
+    "google_meet",
+    "youtube"
+  ]
+}

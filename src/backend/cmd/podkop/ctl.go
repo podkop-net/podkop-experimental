@@ -8,8 +8,10 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/ctl"
+	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	C "github.com/sagernet/sing-box/constant"
 
 	"github.com/spf13/cobra"
@@ -40,6 +42,8 @@ func ctlEnvironment() ctl.Environment {
 		AutostartPath:  "/etc/rc.d/S99podkop",
 		ServicePath:    "/etc/init.d/podkop",
 		CheckLink:      engine.CheckLink,
+		// the names of the community lists the backend keeps (supervisor.Options.CommunityListsPath)
+		CommunityListsPath: dataplane.DataDir + "/" + lists.CommunityFile,
 	}
 }
 

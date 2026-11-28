@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/probe"
@@ -57,6 +59,10 @@ type Environment struct {
 	// (netcfg.IPv6Loopback when nil): podkop device builds the route rules with it, as the
 	// backend does.
 	IPv6 func() bool
+	// CommunityListsPath is the file the backend keeps the names of the community lists of the
+	// latest release of allow-domains in (supervisor.Options.CommunityListsPath); none: the
+	// built-in names only.
+	CommunityListsPath string
 }
 
 // LinkCheck is what check_links tells of a link: whether the engine takes it, and why not.
@@ -514,6 +520,37 @@ func (c *Call) listStatus() (any, error) {
 		return nil, errors.New("the backend does not run: " + err.Error())
 	}
 	return states, nil
+}
+
+// communityListsAnswer is what community_lists answers: the names a rule can take, those built
+// in first in their order and then the new ones of the release, sorted; the release they came
+// from and when it was asked (none before the first asking that answered); and those of the
+// names that the release does not have (built in, gone from the release or not asked yet).
+type communityListsAnswer struct {
+	Lists    []string   `json:"lists"`
+	Release  string     `json:"release,omitempty"`
+	Fetched  *time.Time `json:"fetched,omitempty"`
+	BuiltIn  []string   `json:"built_in"`
+	Released []string   `json:"released"`
+}
+
+func (c *Call) communityLists() (any, error) {
+	builtIn := plan.CommunityLists()
+	answer := communityListsAnswer{Lists: slices.Clone(builtIn), BuiltIn: builtIn, Released: []string{}}
+	if c.env.CommunityListsPath == "" {
+		return answer, nil
+	}
+	kept := lists.ReadCommunity(c.env.CommunityListsPath)
+	if kept == nil {
+		return answer, nil
+	}
+	answer.Release, answer.Fetched, answer.Released = kept.Release, &kept.Fetched, kept.Lists
+	for _, name := range kept.Lists {
+		if !slices.Contains(answer.Lists, name) {
+			answer.Lists = append(answer.Lists, name)
+		}
+	}
+	return answer, nil
 }
 
 func (c *Call) updateLists() int {

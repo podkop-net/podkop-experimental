@@ -1,0 +1,149 @@
+package supervisor
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/lists"
+
+	"github.com/stretchr/testify/require"
+)
+
+const communityRelease = `{"tag_name": "2026-11-23_20-28", "assets": [{"name": "youtube.srs"}, {"name": "google_meet.srs"}, {"name": "brand_new_list.srs"}, {"name": "youtube.lst"}]}`
+
+func communitySupervisor(t *testing.T, source *maskSource) (*Supervisor, string, *[]string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), lists.CommunityFile)
+	logged := new([]string)
+	s := New(Options{ConfigDir: t.TempDir(), CommunityListsPath: path, Download: source.download, Log: func(level string, message string) {
+		*logged = append(*logged, "["+level+"] "+message)
+	}})
+	return s, path, logged
+}
+
+// awaitCommunity takes the outcome of the asking under way, as the goroutine of Run takes it.
+func awaitCommunity(t *testing.T, s *Supervisor) {
+	t.Helper()
+	select {
+	case result := <-s.community.results:
+		s.takeCommunity(result)
+	case <-time.After(5 * time.Second):
+		t.Fatal("no outcome of the asking of the release")
+	}
+}
+
+// With no names kept the release is asked for at the first tick, with the Accept of GitHub's API;
+// the names are kept in the file and taken by the builder. Then it is not asked for again until
+// the update interval of the lists has passed.
+func TestCommunityAskedAndKept(t *testing.T) {
+	source := &maskSource{body: communityRelease}
+	s, path, logged := communitySupervisor(t, source)
+	require.Nil(t, s.community.names())
+	now := time.Now()
+	s.communityDue(now)
+	require.True(t, s.community.fetching)
+	awaitCommunity(t, s)
+	require.False(t, s.community.fetching)
+	require.Equal(t, "application/vnd.github+json", source.header.Get("Accept"))
+	require.Equal(t, []string{"brand_new_list", "google_meet", "youtube"}, s.community.names())
+	kept := lists.ReadCommunity(path)
+	require.NotNil(t, kept)
+	require.Equal(t, "2026-11-23_20-28", kept.Release)
+	require.Equal(t, []string{"[info] community lists: 3 in the release 2026-11-23_20-28"}, *logged)
+
+	s.communityDue(now.Add(time.Hour))
+	require.False(t, s.community.fetching, "a day has not passed")
+	s.communityDue(kept.Fetched.Add(24*time.Hour + time.Second))
+	require.True(t, s.community.fetching, "a day after the asking")
+	awaitCommunity(t, s)
+
+	// a backend started later reads them from the file
+	again := New(Options{CommunityListsPath: path, Download: source.download})
+	require.Equal(t, s.community.names(), again.community.names())
+}
+
+// An asking that fails keeps the names there were and is tried again after the backoff of the
+// subscriptions; the line of the outcome tells it.
+func TestCommunityFailureKeepsNames(t *testing.T) {
+	source := &maskSource{body: communityRelease}
+	s, _, logged := communitySupervisor(t, source)
+	s.communityDue(time.Now())
+	awaitCommunity(t, s)
+	before := s.community.names()
+
+	source.err = errors.New("no way to api.github.com")
+	s.community.kept.Fetched = time.Now().Add(-48 * time.Hour)
+	told := s.fetchCommunity(time.Now())
+	require.NotNil(t, told)
+	require.Nil(t, s.fetchCommunity(time.Now()), "one asking at a time")
+	awaitCommunity(t, s)
+	require.Equal(t, before, s.community.names())
+	require.Equal(t, 1, s.community.failures)
+	line := <-told
+	require.Contains(t, line, "cannot be asked: no way to api.github.com; the names of 2026-11-23_20-28 stay")
+	require.Contains(t, (*logged)[len(*logged)-1], "[warn] community lists: the latest release")
+
+	s.communityDue(time.Now())
+	require.False(t, s.community.fetching, "within the backoff")
+	s.communityDue(time.Now().Add(downloadBackoff(1) + time.Second))
+	require.True(t, s.community.fetching, "after the backoff")
+	awaitCommunity(t, s)
+
+	// an answer that is no release is a failure too
+	source.err = nil
+	source.body = `{"message": "API rate limit exceeded"}`
+	s.fetchCommunity(time.Now())
+	awaitCommunity(t, s)
+	require.Equal(t, before, s.community.names())
+}
+
+// The settings name a list the kept release lacks: the release is asked for again once an hour.
+func TestCommunityMissingAskedHourly(t *testing.T) {
+	source := &maskSource{body: communityRelease}
+	s, _, _ := communitySupervisor(t, source)
+	now := time.Now()
+	s.communityDue(now)
+	awaitCommunity(t, s)
+	s.community.missing = "newer_list"
+	s.communityDue(now.Add(10 * time.Minute))
+	require.False(t, s.community.fetching)
+	s.communityDue(now.Add(communityMissingRetry + time.Second))
+	require.True(t, s.community.fetching)
+	awaitCommunity(t, s)
+	// a list the release has is not missing from it
+	s.community.missing = "youtube"
+	s.communityDue(now.Add(3 * communityMissingRetry))
+	require.False(t, s.community.fetching)
+}
+
+// No file for the names: the release is never asked for, the built-in names alone are taken.
+func TestCommunityWithoutFile(t *testing.T) {
+	source := &maskSource{body: communityRelease}
+	s := New(Options{Download: source.download})
+	s.communityDue(time.Now())
+	require.False(t, s.community.fetching)
+	require.Nil(t, s.fetchCommunity(time.Now()))
+}
+
+// Settings that name a list neither built in nor kept are refused; the release that brings it
+// applies them again, and they run.
+func TestCommunityListBroughtByTheRelease(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	s.options.CommunityListsPath = filepath.Join(f.directory, lists.CommunityFile)
+	f.settings("", oneName+"\tlist community_lists 'brand_new_list'\n")
+	s.Boot()
+	require.False(t, s.Running())
+	require.True(t, f.logged(`no community list is named "brand_new_list"`), "%v", f.lines())
+	require.Equal(t, "brand_new_list", s.community.missing)
+	f.system.take()
+
+	s.takeCommunity(communityResult{community: &lists.Community{Release: "r", Fetched: time.Now(), Lists: []string{"brand_new_list"}}})
+	require.True(t, f.logged("the release has the list brand_new_list the settings name: they are applied again"), "%v", f.lines())
+	require.Empty(t, s.community.missing)
+	require.True(t, s.Running(), "%v", f.lines())
+	require.Contains(t, string(s.current.result.Config), "brand_new_list.srs")
+	s.Stop()
+}

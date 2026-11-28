@@ -28,6 +28,7 @@ cmd/podkop -> dnsmasq
 cmd/podkop -> engine
 cmd/podkop -> engine/bittorrent
 cmd/podkop -> firewall
+cmd/podkop -> lists          # the file of the names of the community lists (lists.CommunityFile)
 cmd/podkop -> logbuf
 cmd/podkop -> migrate
 cmd/podkop -> model
@@ -47,6 +48,7 @@ ctl -> dataplane
 ctl -> diag
 ctl -> engine
 ctl -> firewall             # noted: a command reaches the kernel itself besides asking the daemon (ctl/device.go)
+ctl -> lists                 # community_lists reads the names of the community lists the backend keeps
 ctl -> model
 ctl -> netcfg               # noted: commands reach the kernel themselves (ctl/global.go, interfaces.go, mtu.go)
 ctl -> plan

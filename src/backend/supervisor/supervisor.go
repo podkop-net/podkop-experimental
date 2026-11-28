@@ -307,6 +307,10 @@ type Options struct {
 	Device         subscription.Device
 	Version        string
 	SingBoxVersion string
+	// CommunityListsPath is the file the names of the community lists of the latest release of
+	// allow-domains are kept in (lists.CommunityFile in dataplane.DataDir); none: the built-in
+	// names only, and the release is not asked for.
+	CommunityListsPath string
 	// Download downloads a list in place of subscription.Download (a test).
 	Download func(ctx context.Context, address string, header http.Header, routes []subscription.Route, plan subscription.Plan, report func([]subscription.Try)) (*subscription.Answer, []subscription.Try, error)
 }
@@ -416,6 +420,9 @@ type Supervisor struct {
 	detector *detectorRuntime
 	// subscriptions are the lists of the subscriptions and their downloads, with a lock of their own
 	subscriptions *subscriptionRuntime
+	// community is the names of the community lists of the latest release of allow-domains and
+	// their downloads (community.go), of the goroutine of Run
+	community *communityRuntime
 	// bitTorrent is the detector of BitTorrent in the firewall table and what the reads of its
 	// traffic came to
 	bitTorrent *bitTorrentRuntime
@@ -478,6 +485,7 @@ func New(options Options) *Supervisor {
 	s.subscriptions = newSubscriptionRuntime(&s.options, s)
 	s.bitTorrent = newBitTorrentRuntime(&s.options, s)
 	s.detector = newDetectorRuntime(&s.options, s)
+	s.community = newCommunityRuntime(&s.options)
 	return s
 }
 
@@ -642,9 +650,18 @@ func (s *Supervisor) UpdateLists(ctx context.Context) ListsUpdate {
 // is over. The goroutine of Run is not held: the settings can be applied meanwhile, and
 // an update of a state that was replaced ends with that state.
 func (s *Supervisor) updateLists(reply chan<- ListsUpdate) {
+	// the names of the community lists are asked for with them: a list the release added is
+	// offered after the update (community.go)
+	community := s.fetchCommunity(time.Now())
 	current := s.current
 	if current == nil {
-		reply <- ListsUpdate{Lines: []string{"nothing runs: there are no lists to update"}}
+		if community == nil {
+			reply <- ListsUpdate{Lines: []string{"nothing runs: there are no lists to update"}}
+			return
+		}
+		go func() {
+			reply <- ListsUpdate{Lines: []string{"nothing runs: there are no lists to update", <-community}}
+		}()
 		return
 	}
 	instance := current.instance
@@ -671,6 +688,15 @@ func (s *Supervisor) updateLists(reply chan<- ListsUpdate) {
 		}
 		if len(result.Lines) == 0 {
 			result.Lines = []string{"the settings have no list that is downloaded"}
+		}
+		if community != nil {
+			// bounded by communityFetchTimeout; a failure to ask for the names is told, the
+			// lists themselves were updated
+			select {
+			case line := <-community:
+				result.Lines = append(result.Lines, line)
+			case <-ctx.Done():
+			}
 		}
 		level := "info"
 		if !result.OK {
@@ -1086,6 +1112,9 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			}
 		case now := <-subscriptionTicker.C:
 			s.downloadDue(now, "")
+			s.communityDue(now)
+		case result := <-s.community.results:
+			s.takeCommunity(result)
 		case result := <-s.subscriptions.downloads:
 			s.takeList(result)
 		case request := <-s.subscriptions.requests:
@@ -1267,13 +1296,19 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	build := func(ruleSetDir string) (*plan.Result, error) {
 		options := plan.Options{RuleSetDir: ruleSetDir, DecodeLink: engine.DecodeLink, CheckList: s.checkList(used), DownloadURL: s.options.DownloadURL,
-			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers}
+			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names()}
 		if s.options.Watcher != nil {
 			options.CheckNames = plan.CheckNames{Suffix: probe.Suffix, DeadEndAddress: probe.DeadEndAddress, DeadEndPort: probe.DeadEndPort}
 		}
 		return plan.Build(settings, facts, options)
 	}
 	result, err := build(s.options.RuleSetDir)
+	// a list the release the backend keeps does not have: a release asked for later may
+	// bring it (takeCommunity)
+	s.community.missing = ""
+	if unknown := (*plan.UnknownCommunityList)(nil); errors.As(err, &unknown) {
+		s.community.missing = unknown.Name
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -158,6 +158,8 @@ var Methods = []Method{
 		Help: "Download every list now instead of at the update interval"},
 	{Name: "restore_routing", Class: Write, Print: (*Call).restoreRouting,
 		Help: "Put back the routing rule and route, the firewall table and the DNS of the LAN when the network took them, apply the settings again when the network changed under them, try a start that failed again (the hotplug script of the package runs it at every ifup)"},
+	{Name: "community_lists", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).communityLists,
+		Help: "The community lists a rule can take, as JSON: {lists, release, fetched, built_in, released}: the names built in and those of the latest release of allow-domains the backend asked for"},
 	{Name: "list_status", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).listStatus,
 		Help: "Each list of what runs, as JSON: who fills it, its URL or file, when it was last downloaded, the last error of each plain list's URL"},
 	{Name: "reload", Class: Write, Print: (*Call).reload,

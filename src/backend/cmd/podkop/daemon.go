@@ -19,6 +19,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine/bittorrent"
 	"github.com/podkop-net/podkop-experimental/src/backend/firewall"
+	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/logbuf"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/netcfg"
@@ -116,10 +117,13 @@ var commandDaemon = &cobra.Command{
 			// the lists of the subscriptions stay over a reboot: a start without the
 			// network has the servers
 			SubscriptionDir: dataplane.DataDir + "/subscriptions",
-			Device:          subscription.ReadDevice("/"),
-			Version:         podkop.Version,
-			SingBoxVersion:  C.Version,
-			Log:             say,
+			// the names of the community lists of the latest release of allow-domains, over a
+			// reboot too: a list the release added stays offered and taken
+			CommunityListsPath: dataplane.DataDir + "/" + lists.CommunityFile,
+			Device:             subscription.ReadDevice("/"),
+			Version:            podkop.Version,
+			SingBoxVersion:     C.Version,
+			Log:                say,
 			EngineLog: func(level string, message string) {
 				logs.Write("sing-box", level, message)
 			},

@@ -381,6 +381,12 @@ func TestRecordedAnswers(t *testing.T) {
 		"socks5://192.0.2.1:1080", "vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=kcp", "vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443")
 
 	// the lists and the subscriptions
+	// the names of the community lists: built in, then with those of a release the backend kept
+	community := running
+	community.CommunityListsPath = filepath.Join(directory, "community_lists.json")
+	r.record("community_lists-built-in", "no release asked for yet: the built-in names", community, "community_lists")
+	require.NoError(r.t, os.WriteFile(community.CommunityListsPath, []byte(`{"release": "2026-11-23_20-28", "fetched": "2026-11-28T10:00:00Z", "lists": ["anime", "brand_new_list", "google_meet", "youtube"]}`), 0o644))
+	r.record("community_lists", "a release kept: the built-in names, then its new ones", community, "community_lists")
 	r.record("list_status", "the lists of what runs", running, "list_status")
 	r.record("list_status-stopped", "no backend answers", stopped, "list_status")
 	r.record("subscription_status", "the subscriptions: one with its list, one whose provider refuses it", running, "subscription_status")

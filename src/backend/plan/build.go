@@ -49,12 +49,31 @@ const (
 	DirectOutbound  = tagDirectOutbound
 )
 
-// communityLists are the names of the community lists, as the shell backend of podkop
-// 0.7.24 knows them (COMMUNITY_SERVICES of its constants.sh): it refuses any other name.
+// communityLists are the names of the community lists built into the backend: those the shell
+// backend of podkop 0.7.24 knows (COMMUNITY_SERVICES of its constants.sh), and google_meet of
+// the release of 2026-11-23. A rule takes these and the names of the latest release of
+// allow-domains the backend keeps (Options.CommunityLists); it refuses any other name.
 var communityLists = []string{
 	"russia_inside", "russia_outside", "ukraine_inside", "geoblock", "block", "porn", "news", "anime", "youtube",
 	"hdrezka", "tiktok", "google_ai", "google_play", "hodca", "discord", "meta", "twitter", "cloudflare",
-	"cloudfront", "digitalocean", "hetzner", "ovh", "telegram", "roblox",
+	"cloudfront", "digitalocean", "hetzner", "ovh", "telegram", "roblox", "google_meet",
+}
+
+// CommunityLists are the names of the community lists built into the backend, in their order.
+func CommunityLists() []string {
+	return slices.Clone(communityLists)
+}
+
+// UnknownCommunityList is the error of a rule that names a community list that is neither
+// built in nor of the release the backend keeps: a name of no list would be retried for ever.
+// A release asked for later may bring it (the supervisor applies the settings again then).
+type UnknownCommunityList struct {
+	Rule string
+	Name string
+}
+
+func (e *UnknownCommunityList) Error() string {
+	return "rule " + e.Rule + ": no community list is named \"" + e.Name + "\""
 }
 
 // What a caller that runs the configuration has to know of it besides the values of
@@ -127,6 +146,10 @@ type Options struct {
 	// sing-box can use, in the order of the list of the provider; a subscription whose list
 	// was never taken has none.
 	Servers map[string][]SubscriptionServer
+	// CommunityLists are the names of the community lists of the latest release of
+	// allow-domains the backend keeps (lists.Community); a rule takes them besides those built
+	// in (CommunityLists). None: the built-in names only, as before the release is asked.
+	CommunityLists []string
 }
 
 // CheckNames is a domain of names made up for checks: none of them exists, every one is

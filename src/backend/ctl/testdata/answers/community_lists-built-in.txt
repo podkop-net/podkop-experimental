@@ -1,0 +1,61 @@
+$ podkop community_lists
+# no release asked for yet: the built-in names
+exit 0
+--- stdout
+{
+  "lists": [
+    "russia_inside",
+    "russia_outside",
+    "ukraine_inside",
+    "geoblock",
+    "block",
+    "porn",
+    "news",
+    "anime",
+    "youtube",
+    "hdrezka",
+    "tiktok",
+    "google_ai",
+    "google_play",
+    "hodca",
+    "discord",
+    "meta",
+    "twitter",
+    "cloudflare",
+    "cloudfront",
+    "digitalocean",
+    "hetzner",
+    "ovh",
+    "telegram",
+    "roblox",
+    "google_meet"
+  ],
+  "built_in": [
+    "russia_inside",
+    "russia_outside",
+    "ukraine_inside",
+    "geoblock",
+    "block",
+    "porn",
+    "news",
+    "anime",
+    "youtube",
+    "hdrezka",
+    "tiktok",
+    "google_ai",
+    "google_play",
+    "hodca",
+    "discord",
+    "meta",
+    "twitter",
+    "cloudflare",
+    "cloudfront",
+    "digitalocean",
+    "hetzner",
+    "ovh",
+    "telegram",
+    "roblox",
+    "google_meet"
+  ],
+  "released": []
+}
