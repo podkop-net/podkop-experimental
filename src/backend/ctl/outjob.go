@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 )
 
@@ -55,9 +57,32 @@ func checkOf(id string, job *outboundJob) outboundCheck {
 	return outboundCheck{ID: id, LeftMS: max(time.Until(job.run.deadline).Milliseconds(), 0), outboundState: job.run.state()}
 }
 
+// inBackend tells whether the call runs inside the backend, where the jobs are kept: a program
+// started from a shell runs a command the backend answers itself in a process of its own.
+func (c *Call) inBackend() bool {
+	_, direct := c.client.(api.Direct)
+	return direct
+}
+
+// fromBackend is the answer of the backend to this command, for a program that is not the
+// backend (podkop outbound_check_state from a shell).
+func (c *Call) fromBackend() (any, error) {
+	result, err := c.client.Run(c.Name, c.Arguments, stateWaitOfRun)
+	if err != nil {
+		return nil, err
+	}
+	if result.Code != 0 {
+		return nil, errors.New(strings.TrimSpace(result.Stderr))
+	}
+	return json.RawMessage(strings.TrimSpace(result.Stdout)), nil
+}
+
 // startOutboundCheck starts the tests of the outbounds of the settings in the backend and
 // answers at once.
 func (c *Call) startOutboundCheck() (any, error) {
+	if !c.inBackend() {
+		return c.fromBackend()
+	}
 	if !c.running() {
 		return nil, errors.New("sing-box does not run")
 	}
@@ -92,6 +117,9 @@ func (c *Call) outboundCheckState() (any, error) {
 	id := c.argument(0)
 	if id == "" {
 		return nil, errUsage
+	}
+	if !c.inBackend() {
+		return c.fromBackend()
 	}
 	outboundJobs.Lock()
 	job := outboundJobs.byID[id]

@@ -139,6 +139,15 @@ func TestOutboundsByHandsOnWhatHasNotEnded(t *testing.T) {
 	}, 5*time.Second, 50*time.Millisecond)
 	require.Equal(t, []outboundItem{{Waiting: lines[0], Line: "✅ Main: 120 ms"}, {Waiting: "⏳ direct (without a proxy): not tested in time, its test goes on in the background", Line: lines[1]}}, check.Items)
 	require.Positive(t, check.LeftMS)
+	// from a shell the program asks the backend, where the job is
+	var output, errorOutput strings.Builder
+	require.Zero(t, Run(env, []string{"outbound_check_state", found[1]}, &output, &errorOutput), errorOutput.String())
+	var asked outboundCheck
+	require.NoError(t, json.Unmarshal([]byte(output.String()), &asked))
+	require.Equal(t, check.Items, asked.Items)
+	output.Reset()
+	require.Equal(t, 1, Run(env, []string{"outbound_check_state", "000000000000"}, &output, &errorOutput))
+	require.Contains(t, errorOutput.String(), "no such check")
 	result, _ := running.RunCommand("outbound_check_state", []string{"000000000000"})
 	require.Equal(t, 1, result.Code)
 	require.Contains(t, result.Stderr, "no such check")
