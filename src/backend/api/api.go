@@ -316,6 +316,31 @@ type Backend interface {
 	ResetBitTorrentStats() btstats.Report
 }
 
+// Runner is a backend that also answers the commands it answers itself on ubus (the method run of
+// its object "podkop"): a program asks it through the socket for work that has to outlive the
+// program, the tests of the outbounds a global check hands on. Known is false for a command the
+// backend does not answer itself.
+type Runner interface {
+	RunCommand(command string, params []string) (result RunResult, known bool)
+}
+
+// RunResult is what such a command printed and its exit status, as rpcd's file.exec answers.
+type RunResult struct {
+	Code   int    `json:"code"`
+	Stdout string `json:"stdout"`
+	Stderr string `json:"stderr"`
+}
+
+// runAsked is the request of a command: its name and its arguments.
+type runAsked struct {
+	Command string   `json:"command"`
+	Params  []string `json:"params"`
+}
+
+// errNotRun is the answer for a command the backend does not answer itself, or a backend that
+// answers none.
+var errNotRun = E.New("the backend does not answer this command itself")
+
 // Serve listens on the socket until the context ends. The socket is for root only: who
 // can write to it can make the backend apply the settings, and Facts has the key of the
 // Clash API.
@@ -430,6 +455,21 @@ func Serve(ctx context.Context, path string, backend Backend, logs *logbuf.Buffe
 		}
 		answer(writer, backend.CheckGroup(request.Context(), check))
 	})
+	if runner, ok := backend.(Runner); ok {
+		mux.HandleFunc("POST /run", func(writer http.ResponseWriter, request *http.Request) {
+			var asked runAsked
+			if json.NewDecoder(io.LimitReader(request.Body, 64<<10)).Decode(&asked) != nil || asked.Command == "" {
+				http.Error(writer, "the request is not JSON", http.StatusBadRequest)
+				return
+			}
+			result, known := runner.RunCommand(asked.Command, asked.Params)
+			if !known {
+				http.Error(writer, errNotRun.Error(), http.StatusNotFound)
+				return
+			}
+			answer(writer, result)
+		})
+	}
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
@@ -541,6 +581,17 @@ func (c Client) send(method string, path string, timeout time.Duration, body any
 		return E.New("the backend answers ", response.Status)
 	}
 	return json.NewDecoder(response.Body).Decode(result)
+}
+
+// Run asks the backend to answer a command itself, as the method run of its object on ubus
+// does; an error when it does not (an older backend, a command it does not answer itself).
+func (c Client) Run(command string, params []string, timeout time.Duration) (*RunResult, error) {
+	result := new(RunResult)
+	err := c.send(http.MethodPost, "/run", timeout, runAsked{Command: command, Params: params}, result)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 // Status returns the state of the backend; an error when none runs.

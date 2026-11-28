@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
@@ -59,7 +60,38 @@ func counted(value bool, text string) string {
 //
 // engine tells what the sing-box inside is (podkop.Engine); outbounds tests the outbound of
 // every section and the direct one (outboundLines).
-func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
+// checkDeadline is when, counted from the start of the program (processStarted), the global check
+// stops waiting for what it asks the network: what has not answered by then is told as not
+// checked in time, and the tests of the outbounds go on in the backend (outboundsBy). The page
+// waits 19 s for the report and LuCI ends a call at 20 s; after the deadline the report still
+// reads every process of the router (diag.Listeners), the firewall and the files, and goes through
+// rpcd and uhttpd. Provisional (2026-11-28): on the x86 stand that took 0.3 s (lab/runs/2026-11-28-
+// gc-timing: 15.3 s with the outbound tests cut at 15 s); on a slow router it is not measured yet
+// (lab/v0824/gc-router-time.sh), and 5 s of the 19 are left to it.
+const checkDeadline = 14 * time.Second
+
+// probeBy asks probe, waiting for it no longer than deadline: late tells that it had not answered
+// by then.
+func probeBy(deadline time.Time, probe func() (bool, bool)) (works bool, answered bool, late bool) {
+	type got struct{ works, answered bool }
+	answer := make(chan got, 1)
+	go func() {
+		w, a := probe()
+		answer <- got{w, a}
+	}()
+	timer := time.NewTimer(max(time.Until(deadline), 0))
+	defer timer.Stop()
+	select {
+	case g := <-answer:
+		return g.works, g.answered, false
+	case <-timer.C:
+		return false, false, true
+	}
+}
+
+// globalCheck is the report. What waits for the network waits until deadline at the most; marks,
+// when not nil, is told when the asks have ended and when the report is made.
+func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
 	settings := &config.Settings
 	var lines []string
 	add := func(text ...string) { lines = append(lines, text...) }
@@ -89,6 +121,7 @@ func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, ve
 		dns             *diag.DNS
 		tables          *diag.Firewall
 		works, answered bool
+		fakeIPLate      bool
 		address         string
 		outboundResults []string
 		choiceResults   []string
@@ -117,7 +150,7 @@ func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, ve
 		},
 		func() { tables = diag.CheckFirewall(ctx, nil) },
 		func() { clockReport = clockLines(ctx, routerClockFacts) },
-		func() { works, answered = routerFakeIP() },
+		func() { works, answered, fakeIPLate = probeBy(deadline, routerFakeIP) },
 		func() { address = diag.FakeIPAddress(ctx) },
 		func() {
 			if running && outbounds != nil {
@@ -148,6 +181,9 @@ func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, ve
 		}()
 	}
 	asked.Wait()
+	if marks != nil {
+		marks("asks")
+	}
 	// read once the asks are done, not before them: the trace of the device check is armed
 	// first, a scan of every process of the router is slow on a slow one
 	listeners := diag.Listeners()
@@ -303,7 +339,9 @@ func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, ve
 	}
 
 	add(rule, "🥸 FakeIP status")
-	if !answered {
+	if fakeIPLate {
+		add("⏳ The router's own connections were not checked in time")
+	} else if !answered {
 		add("❌ Failed to get FakeIP info")
 	} else {
 		add(mark(works, "✅ The router's own connections go through podkop (its DNS answers with FakeIP)",
@@ -326,6 +364,9 @@ func globalCheck(ctx context.Context, paths diag.Paths, config *model.Config, ve
 		add(rule, "🌐 This device")
 		add(deviceLines...)
 		add(deviceRuleLines(config, client)...)
+	}
+	if marks != nil {
+		marks("report")
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

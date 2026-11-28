@@ -24,6 +24,12 @@ Engine r30 (sing-box 1.14.6).
   the dialer it goes through (`dialerProxy`) are read in the order Xray applies them, the order
   engine r30 reads a list in; with engine r29 a list of two masks (tlshello, then 1-1) sent the hello
   whole, and behind a block of whole hellos the server failed with "no TLS".
+- **The global check always gives its report:** with dead servers or the provider cut off it ended
+  with "Failed to execute!" once it ran past the 19 s the page waits. Now the report comes within
+  14 s of the start of the check: an outbound not tested by then is shown as "⏳ not tested in
+  time", its test goes on in the background, and its line is filled in on the page when it ends
+  (the dashboard shows its delay too). When the check fails all the same, the message says why
+  (what the program printed, or that the page stopped waiting).
 - **Test latency of an interface works again:** a rule whose server is an interface source (WARP,
   AmneziaWG and other tunnels) got no delay from the dashboard's Test latency since 0.8.21, and
   its tile stayed at N/A; in a rule with other servers too, the interface was left out of the

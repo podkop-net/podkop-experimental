@@ -58,6 +58,11 @@ func byLoss(choice string) bool {
 // last day. Nothing when no rule chooses so. The fallbacks are told by their servers while they are
 // in use only: until then no loss of them is probed.
 func choiceLines(caller *clashCaller, config *model.Config) []string {
+	return choiceLinesBy(caller, config, time.Now().Add(10*time.Second))
+}
+
+// choiceLinesBy is choiceLines, the Clash API waited for until deadline at the most.
+func choiceLinesBy(caller *clashCaller, config *model.Config, deadline time.Time) []string {
 	names := config.Names()
 	var choosing []*model.Section
 	for index := range config.Sections {
@@ -69,11 +74,17 @@ func choiceLines(caller *clashCaller, config *model.Config) []string {
 	if len(choosing) == 0 {
 		return nil
 	}
-	_, content := caller.call(http.MethodGet, "/proxies", "", 10*time.Second)
+	if time.Until(deadline) <= 0 {
+		return []string{"⏳ The server choice was not read in time"}
+	}
+	_, content := caller.call(http.MethodGet, "/proxies", "", min(10*time.Second, time.Until(deadline)))
 	var listed struct {
 		Proxies map[string]choiceProxy `json:"proxies"`
 	}
 	if json.Unmarshal(content, &listed) != nil || len(listed.Proxies) == 0 {
+		if time.Until(deadline) <= 0 {
+			return []string{"⏳ The server choice was not read in time"}
+		}
 		return []string{"❌ The server choice could not be read: the Clash API of podkop does not answer"}
 	}
 	tags := caller.tags()

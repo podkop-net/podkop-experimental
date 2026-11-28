@@ -195,3 +195,18 @@ func (d Direct) CheckGroup(check GroupCheck, wait time.Duration) (*GroupPreview,
 		return &preview, nil
 	})
 }
+
+// Run is Client.Run: a backend that is a Runner answers the command itself.
+func (d Direct) Run(command string, params []string, timeout time.Duration) (*RunResult, error) {
+	runner, ok := d.Backend.(Runner)
+	if !ok {
+		return nil, errNotRun
+	}
+	return ask(d, timeout, func(ctx context.Context) (*RunResult, error) {
+		result, known := runner.RunCommand(command, params)
+		if !known {
+			return nil, errNotRun
+		}
+		return &result, nil
+	})
+}

@@ -29,6 +29,8 @@ type fakeClash struct {
 	failing []string
 	delays  map[string]int
 	hold    time.Duration
+	// holds hold the delay test of these outbounds this long
+	holds map[string]time.Duration
 
 	access sync.Mutex
 	// "tag host timeout" of each test of an outbound, "group tag host timeout" of a group
@@ -44,6 +46,13 @@ func (f *fakeClash) tests() []string {
 }
 
 func (f *fakeClash) caller(t *testing.T) *clashCaller {
+	t.Helper()
+	running := &backend{facts: api.Facts{ClashAPI: f.serve(t)}}
+	return &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
+}
+
+// serve serves the Clash API and answers its address.
+func (f *fakeClash) serve(t *testing.T) string {
 	t.Helper()
 	clash := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
@@ -61,6 +70,9 @@ func (f *fakeClash) caller(t *testing.T) *clashCaller {
 			f.access.Unlock()
 			if f.hold > 0 {
 				time.Sleep(f.hold)
+			}
+			if hold := f.holds[tag]; hold > 0 {
+				time.Sleep(hold)
 			}
 			f.access.Lock()
 			f.busy--
@@ -95,8 +107,7 @@ func (f *fakeClash) caller(t *testing.T) *clashCaller {
 		}
 	}))
 	t.Cleanup(clash.Close)
-	running := &backend{facts: api.Facts{ClashAPI: strings.TrimPrefix(clash.URL, "http://")}}
-	return &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
+	return strings.TrimPrefix(clash.URL, "http://")
 }
 
 // outboundsCaller is fakeClash with the proxies, the answers of the delay test of the groups, and

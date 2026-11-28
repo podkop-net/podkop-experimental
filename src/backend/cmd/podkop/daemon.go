@@ -14,6 +14,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/clock"
+	"github.com/podkop-net/podkop-experimental/src/backend/ctl"
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/dnsmasq"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
@@ -132,14 +133,19 @@ var commandDaemon = &cobra.Command{
 			// confirms known to the firewall, both by the firewall's own code
 			EngineServices: engine.Services{BitTorrent: bittorrent.Hooks{EndOlder: firewall.EndUndecidedFlows, KeepKnown: firewall.KnowBitTorrentHost}},
 		})
+		// the commands the backend answers itself, also for a program through the socket: the
+		// tests a global check hands on (ctl.InProcess)
+		served := &runningBackend{Supervisor: backend}
+		direct := api.Direct{Backend: served, Log: logs}
+		served.run = ctl.InProcess(ctlEnvironment(), direct, methods(backend))
 		go func() {
-			err := api.Serve(ctx, api.SocketPath, backend, logs)
+			err := api.Serve(ctx, api.SocketPath, served, logs)
 			if err != nil {
 				os.Stdout.WriteString("[warn] the socket for commands is not there: " + err.Error() + "\n")
 			}
 		}()
 		// the commands of the page answered here, with no program started for a call
-		go ubus.Serve(ctx, ubus.Socket(), busObject(ctlEnvironment(), api.Direct{Backend: backend, Log: logs}, backend), func(message string) {
+		go ubus.Serve(ctx, ubus.Socket(), busObject(ctlEnvironment(), direct, backend), func(message string) {
 			say("warn", message)
 		})
 		if err := backend.Run(ctx, reload); err != nil {
@@ -271,4 +277,16 @@ func parentName() string {
 		return ""
 	}
 	return strings.TrimSpace(string(content))
+}
+
+// runningBackend is the supervisor with the commands the backend answers itself, for a program
+// that asks them through the socket (api.Runner).
+type runningBackend struct {
+	*supervisor.Supervisor
+	run func(command string, params []string) (api.RunResult, bool)
+}
+
+// RunCommand is api.Runner.
+func (b *runningBackend) RunCommand(command string, params []string) (api.RunResult, bool) {
+	return b.run(command, params)
 }

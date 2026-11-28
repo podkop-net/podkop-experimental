@@ -26,10 +26,10 @@ const (
 	groupSlots = 4
 	// groupWaitMax is the most a delay test of the groups waits.
 	groupWaitMax = 12 * time.Second
-	// outboundsBudget is the most all the tests of the outbounds take, from the first request on: what
-	// follows a round that used its whole wait gets only what is left of it. Of the 19 s the page asks
-	// for, 4 s are left to the rest of the report: a sum of waits leaves that to chance, and an overrun
-	// loses the whole report. Not measured on a slow router.
+	// outboundsBudget is the most all the tests of outboundLines take, from the first request on:
+	// what follows a round that used its whole wait gets only what is left of it. The global check
+	// has its own deadline, counted from the start of its program (checkDeadline), and the tests
+	// that have not ended by then go on in the backend (outboundsBy).
 	outboundsBudget = 15 * time.Second
 	// leastProxyTest is the least worth a test of what a rule goes through: with less left, it is not
 	// made.
@@ -58,21 +58,46 @@ const (
 // tested: the URL test with a round of its own, the one server of the rule, or what is pinned on
 // the dashboard, with the first URL and then the second (serverDelay). A test of the selector
 // itself would test every server of every fallback with them. The direct one is tested with all
-// the URLs at once (directDelay). The tests run at once.
+// the URLs at once (directDelay). The tests run at once, all within outboundsBudget.
 func outboundLines(caller *clashCaller, config *model.Config, links []string) []string {
-	deadline := time.Now().Add(outboundsBudget)
+	return outboundLinesBy(caller, config, links, time.Now().Add(outboundsBudget))
+}
+
+// outboundLinesBy is outboundLines with the tests cut at deadline: what did not answer by then
+// is told as it is, a server that gave no delay. The global check takes it when the backend
+// cannot test for it (outboundCheck).
+func outboundLinesBy(caller *clashCaller, config *model.Config, links []string, deadline time.Time) []string {
+	run := startOutbounds(caller, config, links, deadline, false)
+	<-run.done
+	return run.state().Lines
+}
+
+// outboundTest is a test of what a rule goes through, or of the direct one.
+type outboundTest struct {
+	label, tag, kind string
+	direct           bool
+}
+
+// outboundPlan is what is tested: the tests, the lines of the rules whose connections are
+// refused, how long a round of the URL tests waits (groupWait); failure is the one line when
+// nothing can be tested.
+type outboundPlan struct {
+	tests   []outboundTest
+	refused []string
+	proxies map[string]clashProxy
+	wait    time.Duration
+	failure string
+}
+
+func planOutbounds(caller *clashCaller, config *model.Config) outboundPlan {
 	_, content := caller.call(http.MethodGet, "/proxies", "", 10*time.Second)
 	var listed struct {
 		Proxies map[string]clashProxy `json:"proxies"`
 	}
 	if json.Unmarshal(content, &listed) != nil || len(listed.Proxies) == 0 {
-		return []string{"❌ The outbounds could not be tested: the Clash API of podkop does not answer"}
+		return outboundPlan{failure: "❌ The outbounds could not be tested: the Clash API of podkop does not answer"}
 	}
-	type test struct {
-		label, tag, kind string
-		direct           bool
-	}
-	var tests []test
+	var tests []outboundTest
 	var refused []string
 	// the outbounds of a rule are those the backend that runs tells; without, those the
 	// settings make
@@ -95,7 +120,7 @@ func outboundLines(caller *clashCaller, config *model.Config, links []string) []
 			refused = append(refused, "⛔ "+outbounds.Name+": its sources name no server now, and its connections are refused")
 			continue
 		}
-		item := test{label: outbounds.Name, tag: outbounds.Selector, kind: proxy.Type}
+		item := outboundTest{label: outbounds.Name, tag: outbounds.Selector, kind: proxy.Type}
 		var details []string
 		if proxy.Type == "Selector" && proxy.Now != "" {
 			item.tag, item.kind = proxy.Now, listed.Proxies[proxy.Now].Type
@@ -111,7 +136,7 @@ func outboundLines(caller *clashCaller, config *model.Config, links []string) []
 		tests = append(tests, item)
 	}
 	if _, found := listed.Proxies[directTag]; found {
-		tests = append(tests, test{label: "direct (without a proxy)", tag: directTag, kind: "Direct", direct: true})
+		tests = append(tests, outboundTest{label: "direct (without a proxy)", tag: directTag, kind: "Direct", direct: true})
 	}
 	// the rounds run at once and share the slots of the engine
 	servers := 0
@@ -120,30 +145,121 @@ func outboundLines(caller *clashCaller, config *model.Config, links []string) []
 			servers += serversOfGroup(listed.Proxies, item.tag, map[string]bool{})
 		}
 	}
-	wait := groupWait(servers)
-	results := make([]string, len(tests))
-	var tested sync.WaitGroup
-	for index, item := range tests {
-		tested.Add(1)
-		go func() {
-			defer tested.Done()
-			switch {
-			case item.kind == "URLTest":
-				proxy := listed.Proxies[item.tag]
-				results[index] = urlTestLine(caller, item.label, item.tag, proxy.All[:max(len(proxy.All)-len(proxy.Fallbacks), 0)], proxy.Fallbacks, links, wait, deadline)
-			case item.direct:
-				results[index] = directLine(caller, item.label, links, deadline)
-			default:
-				results[index] = proxyLine(caller, item.label, item.tag, links, deadline)
-			}
-		}()
+	return outboundPlan{tests: tests, refused: refused, proxies: listed.Proxies, wait: groupWait(servers)}
+}
+
+// test makes the line of a test of the plan.
+func (p *outboundPlan) test(caller *clashCaller, item outboundTest, links []string, deadline time.Time) string {
+	switch {
+	case item.kind == "URLTest":
+		proxy := p.proxies[item.tag]
+		return urlTestLine(caller, item.label, item.tag, proxy.All[:max(len(proxy.All)-len(proxy.Fallbacks), 0)], proxy.Fallbacks, links, p.wait, deadline)
+	case item.direct:
+		return directLine(caller, item.label, links, deadline)
 	}
-	tested.Wait()
-	results = append(results, refused...)
-	if len(results) == 0 {
-		return []string{"⚠️ No rule has an outbound"}
+	return proxyLine(caller, item.label, item.tag, links, deadline)
+}
+
+// outboundRun is a run of the tests of the outbounds, each on a goroutine of its own, all within
+// deadline: their lines as they come. Until the Clash API has told what there is to test the run
+// holds no test; a test that has not ended is told by its waiting line (waitingLine).
+type outboundRun struct {
+	// background: the tests go on after the report that waited for them (a job of the backend,
+	// outboundCheck), and the waiting line says so
+	background bool
+	deadline   time.Time
+	done       chan struct{}
+	access     sync.Mutex
+	planned    bool
+	plan       outboundPlan
+	lines      []string
+	ended      []bool
+}
+
+// startOutbounds starts the tests and returns at once; done closes when all have ended.
+func startOutbounds(caller *clashCaller, config *model.Config, links []string, deadline time.Time, background bool) *outboundRun {
+	run := &outboundRun{background: background, deadline: deadline, done: make(chan struct{})}
+	go func() {
+		defer close(run.done)
+		made := planOutbounds(caller, config)
+		run.access.Lock()
+		run.plan, run.planned = made, true
+		run.lines, run.ended = make([]string, len(made.tests)), make([]bool, len(made.tests))
+		run.access.Unlock()
+		var tested sync.WaitGroup
+		for index, item := range made.tests {
+			tested.Add(1)
+			go func() {
+				defer tested.Done()
+				line := made.test(caller, item, links, deadline)
+				run.access.Lock()
+				run.lines[index], run.ended[index] = line, true
+				run.access.Unlock()
+			}()
+		}
+		tested.Wait()
+	}()
+	return run
+}
+
+// waitingLine is the line of a test that has not ended: "⏳ main (urltest): not tested in time".
+func waitingLine(label string, background bool) string {
+	if background {
+		return "⏳ " + label + ": not tested in time, its test goes on in the background"
 	}
-	return results
+	return "⏳ " + label + ": not tested in time"
+}
+
+// outboundItem is a test as a report tells it: the line it waits with, and the one it has come
+// to (the waiting line until it ends).
+type outboundItem struct {
+	Waiting string `json:"waiting"`
+	Line    string `json:"line"`
+}
+
+// outboundState is what a run has come to: its tests, how many have not ended, and the lines of a
+// report, those of the tests and of the rules whose connections are refused.
+type outboundState struct {
+	Planned bool           `json:"planned"`
+	Done    bool           `json:"done"`
+	Pending int            `json:"pending"`
+	Items   []outboundItem `json:"items"`
+	Lines   []string       `json:"lines"`
+}
+
+func (r *outboundRun) state() outboundState {
+	var state outboundState
+	select {
+	case <-r.done:
+		state.Done = true
+	default:
+	}
+	r.access.Lock()
+	defer r.access.Unlock()
+	state.Planned = r.planned
+	if !r.planned {
+		return state
+	}
+	if r.plan.failure != "" {
+		state.Lines = []string{r.plan.failure}
+		return state
+	}
+	for index, item := range r.plan.tests {
+		waiting := waitingLine(item.label, r.background)
+		line := waiting
+		if r.ended[index] {
+			line = r.lines[index]
+		} else {
+			state.Pending++
+		}
+		state.Items = append(state.Items, outboundItem{Waiting: waiting, Line: line})
+		state.Lines = append(state.Lines, line)
+	}
+	state.Lines = append(state.Lines, r.plan.refused...)
+	if len(state.Lines) == 0 {
+		state.Lines = []string{"⚠️ No rule has an outbound"}
+	}
+	return state
 }
 
 // ruleTest is the tag the URL test of a rule has when the backend did not tell it.

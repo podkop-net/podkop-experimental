@@ -38,6 +38,7 @@ var runWrites = map[string]string{
 	"subscription_load_start":   "the list of a subscription shown in its form before a save: nothing is taken",
 	"subscription_load_cancel":  "the end of such a download",
 	"subscription_update_start": "Update now of a subscription",
+	"outbound_check_start":      "the tests of the outbounds of the global check, started by its program through the socket: they only test, as the check does",
 }
 
 // pageUncalled are the methods of methods/shell no part of the page calls.

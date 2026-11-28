@@ -150,11 +150,13 @@ func (r *recorder) keep(name string, command string, about string, code int, std
 
 // unrecorded are the commands no case records: what they print is of the host.
 var unrecorded = map[string]string{
-	"global_check":     "the kernel, the network and the system log",
-	"check_nft":        "the nft program",
-	"hwid":             "the files of the host",
-	"show_system_info": "the files of the host",
-	"yacd_builtin":     "the files of the host",
+	"global_check":         "the kernel, the network and the system log",
+	"outbound_check_start": "the delays of the servers through a running sing-box (TestOutboundsByHandsOnWhatHasNotEnded)",
+	"outbound_check_state": "a job of outbound_check_start (TestOutboundsByHandsOnWhatHasNotEnded)",
+	"check_nft":            "the nft program",
+	"hwid":                 "the files of the host",
+	"show_system_info":     "the files of the host",
+	"yacd_builtin":         "the files of the host",
 }
 
 // finish fails for a file of answersDir no case wrote, and for a command no case records (the name

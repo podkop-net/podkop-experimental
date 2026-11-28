@@ -65,6 +65,20 @@ var runCommand = &BusMethod{
 	},
 }
 
+// InProcess answers, inside the backend, a command it answers itself (Method.InProcess), as the
+// method run of the bus does: for a program that asks it through the socket (api.Runner). What
+// it asks of the backend it asks by direct, with no context of a call: work it starts may go on.
+func InProcess(env Environment, direct api.Direct, methods []Method) func(command string, params []string) (api.RunResult, bool) {
+	direct.Context = nil
+	return func(command string, params []string) (api.RunResult, bool) {
+		if method := find(methods, command); method == nil || !method.InProcess {
+			return api.RunResult{}, false
+		}
+		result := runSafely(&Call{Name: command, Arguments: params, Context: context.Background(), methods: methods, env: env, client: direct})
+		return api.RunResult{Code: result.Code, Stdout: result.Stdout, Stderr: result.Stderr}, true
+	}
+}
+
 // runSafely runs a command inside the backend: a panic of the command ends the command, not
 // the backend.
 func runSafely(c *Call) (result ExecResult) {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -136,6 +137,8 @@ type daemon interface {
 	LoadState(id string) (*api.LoadJob, error)
 	CancelLoad(id string) (*api.LoadJob, error)
 	CheckGroup(check api.GroupCheck, wait time.Duration) (*api.GroupPreview, error)
+	// Run asks the backend for a command it answers itself (api.Runner).
+	Run(command string, params []string, timeout time.Duration) (*api.RunResult, error)
 }
 
 // errUsage ends a command whose arguments are not those of its help: the help is printed.
@@ -430,11 +433,23 @@ func (c *Call) globalCheck() int {
 			device = &deviceCheck{label: c.Arguments[0], port: uint16(port), probe: c.client.Probe, sources: config.Settings.SourceNetworkInterfaces}
 		}
 	}
-	return c.print(globalCheck(c.Context, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, c.running(), func() (bool, bool) {
+	// the deadline is counted from the start of the program: its own start is part of the 19 s
+	// the page waits (checkDeadline); PODKOP_CHECK_TIMES prints when each part has ended, counted
+	// from there, on the error output
+	started := processStarted()
+	deadline := started.Add(checkDeadline)
+	var marks func(stage string)
+	if os.Getenv("PODKOP_CHECK_TIMES") != "" {
+		marks = func(stage string) {
+			fmt.Fprintf(c.Errors, "%s %.2f s\n", stage, time.Since(started).Seconds())
+		}
+		marks("start")
+	}
+	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, c.running(), func() (bool, bool) {
 		result, err := c.client.ProbeSelf()
 		return err == nil && result.DNS && result.Connection, err == nil
-	}, func() []string { return outboundLines(&clashCaller{client: c.client}, config, c.links()) },
-		func() []string { return choiceLines(&clashCaller{client: c.client}, config) }, func() []string {
+	}, func() []string { return c.outboundsBy(config, deadline) },
+		func() []string { return choiceLinesBy(&clashCaller{client: c.client}, config, deadline) }, func() []string {
 			states, err := c.client.Subscriptions()
 			if err != nil {
 				return nil
@@ -446,7 +461,12 @@ func (c *Call) globalCheck() int {
 				return []string{"❌ What BitTorrent's traffic came to was not read: " + err.Error()}
 			}
 			return btstats.Lines(report)
-		}, device))
+		}, device)
+	code := c.print(report)
+	if marks != nil {
+		marks("written")
+	}
+	return code
 }
 
 func (c *Call) showDevice() int {

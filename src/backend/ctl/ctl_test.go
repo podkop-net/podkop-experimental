@@ -92,7 +92,7 @@ func (b *backend) Request(context.Context) api.Result {
 	return b.result
 }
 
-func serve(t *testing.T, running *backend, logs *logbuf.Buffer) string {
+func serve(t *testing.T, running api.Backend, logs *logbuf.Buffer) string {
 	path := filepath.Join(t.TempDir(), "ctl.sock")
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
