@@ -9,6 +9,21 @@ notes, with the measurements and the limits, are on the
 
 ## 0.8.24 — not released yet
 
+Engine r30 (sing-box 1.14.6).
+
+- **The hello cut (new):** for a server whose ClientHello the network drops whole (the verdict "no
+  TLS"/hellodrop on the dashboard), the verdict window offers "Cut the TLS hello into small
+  records": the hello goes in TLS records of 11 to 23 bytes, written in two TCP pieces, as Xray's
+  finalmask cuts it. Where two ISPs dropped the hello of some servers, this form passed 165 of 168
+  times; record_fragment passed none there. A source has the same as an option (Servers → a source
+  → Cut the TLS hello of its servers), for a subscription whose links cannot be edited: its
+  servers with TLS over TCP get it, except one with a finalmask of its own or a treatment chosen
+  on the dashboard. Only for a server reached directly: through another source, an interface too,
+  the engine has no dialer of the server's own to cut with.
+- **Two masks of a provider's Xray configuration in Xray's order:** the masks of a server and of
+  the dialer it goes through (`dialerProxy`) are read in the order Xray applies them, the order
+  engine r30 reads a list in; with engine r29 a list of two masks (tlshello, then 1-1) sent the hello
+  whole, and behind a block of whole hellos the server failed with "no TLS".
 - **Test latency of an interface works again:** a rule whose server is an interface source (WARP,
   AmneziaWG and other tunnels) got no delay from the dashboard's Test latency since 0.8.21, and
   its tile stayed at N/A; in a rule with other servers too, the interface was left out of the
