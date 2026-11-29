@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/lists"
+	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
 
 	"github.com/stretchr/testify/require"
 )
@@ -64,8 +65,8 @@ func TestCommunityAskedAndKept(t *testing.T) {
 	require.Equal(t, s.community.names(), again.community.names())
 }
 
-// An asking that fails keeps the names there were and is tried again after the backoff of the
-// subscriptions; the line of the outcome tells it.
+// An asking that fails keeps the names there were and is tried again an hour later; the line of the
+// outcome tells it.
 func TestCommunityFailureKeepsNames(t *testing.T) {
 	source := &maskSource{body: communityRelease}
 	s, _, logged := communitySupervisor(t, source)
@@ -86,9 +87,11 @@ func TestCommunityFailureKeepsNames(t *testing.T) {
 	require.Contains(t, (*logged)[len(*logged)-1], "[warn] community lists: the latest release")
 
 	s.communityDue(time.Now())
-	require.False(t, s.community.fetching, "within the backoff")
-	s.communityDue(time.Now().Add(downloadBackoff(1) + time.Second))
-	require.True(t, s.community.fetching, "after the backoff")
+	require.False(t, s.community.fetching, "at once")
+	s.communityDue(time.Now().Add(downloadBackoff(5) + time.Second))
+	require.False(t, s.community.fetching, "not at the backoff of a subscription")
+	s.communityDue(time.Now().Add(communityRetry + time.Second))
+	require.True(t, s.community.fetching, "an hour later")
 	awaitCommunity(t, s)
 
 	// an answer that is no release is a failure too
@@ -146,4 +149,26 @@ func TestCommunityListBroughtByTheRelease(t *testing.T) {
 	require.True(t, s.Running(), "%v", f.lines())
 	require.Contains(t, string(s.current.result.Config), "brand_new_list.srs")
 	s.Stop()
+}
+
+// The release is asked directly, or through the way that brought the lists last and then directly:
+// never through the other ways, each the group of a rule, which a request would wake (r29).
+func TestCommunityRoutes(t *testing.T) {
+	direct := subscription.Route{Name: "direct", Tag: "direct-out", Direct: true}
+	a := subscription.Route{Name: "a", Tag: "a-out"}
+	b := subscription.Route{Name: "b", Tag: "b-out"}
+	names := func(routes []subscription.Route) []string {
+		var out []string
+		for _, route := range routes {
+			out = append(out, route.Name)
+		}
+		return out
+	}
+	require.Equal(t, []string{"direct"}, names(communityRoutes([]subscription.Route{direct, a, b})))
+	require.Equal(t, []string{"a", "direct"}, names(communityRoutes([]subscription.Route{a, direct, b})), "a brought the lists last")
+	require.Equal(t, []string{"a"}, names(communityRoutes([]subscription.Route{a, b})))
+	require.Empty(t, communityRoutes(nil))
+	routes := []subscription.Route{a, b, direct}
+	_ = append(communityRoutes(routes), b)
+	require.Equal(t, []string{"a", "b", "direct"}, names(routes), "the ways given are left as they were")
 }

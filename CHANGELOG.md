@@ -49,7 +49,8 @@ Engine r30 (sing-box 1.14.6).
 - **Community lists from allow-domains' latest release:** the backend asks GitHub for the lists of
   the latest release of [allow-domains](https://github.com/itdoginfo/allow-domains) (its `.srs`
   files) when it has none kept, at the lists' update interval (a day by default) and with
-  `podkop list_update`, and keeps them in `/usr/share/podkop/community_lists.json`; the rule's
+  `podkop list_update` (directly, or through the way the lists themselves came last: no idle rule
+  is woken for it; after a failure, an hour later), and keeps them in `/usr/share/podkop/community_lists.json`; the rule's
   Community Lists offers them. A list the release adds is offered by its name and can be chosen
   with any other, Russia inside too, with no new podkop; the lists the page knows keep their names
   and rules (one regional list, the lists Russia inside holds). Google Meet is among the built-in

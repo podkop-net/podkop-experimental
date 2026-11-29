@@ -16,8 +16,16 @@ import (
 // The names of the community lists of the latest release of allow-domains (lists.Community):
 // asked of GitHub when none are kept, when those kept are older than the update interval of the
 // lists, when the settings name a list they lack (once an hour at most), and with an update of
-// the lists asked for; kept over a reboot (Options.CommunityListsPath). A rule takes them besides
-// the built-in names (plan.Options.CommunityLists); the page offers them (ctl community_lists).
+// the lists asked for; after a failure, an hour later; kept over a reboot
+// (Options.CommunityListsPath). A rule takes them besides the built-in names
+// (plan.Options.CommunityLists); the page offers them (ctl community_lists).
+//
+// The asking goes directly, or through the way that last brought the lists themselves
+// (communityRoutes): every other way of the lists' downloader is the group of a rule, and a
+// request through an idle group is its first connection, which starts the group's loss checks
+// (engine r29: 1 MiB to each of its servers). An asking of a few KB for names is to wake no group
+// the lists themselves do not go through (lab/runs/2026-11-29-0824-battery: through the server
+// of an idle rule, every minute, on a stand where GitHub answers no direct connection).
 
 const (
 	// communityFetchTimeout bounds one asking of the release: the answer is a few KB
@@ -25,6 +33,13 @@ const (
 	// communityMissingRetry is how often a release is asked for again for a list the settings
 	// name and the kept release lacks (a newer release may add it)
 	communityMissingRetry = time.Hour
+	// communityRetry is how long an asking that failed waits for the next one: the built-in names
+	// are offered meanwhile, and the backoff of a subscription (1 to 10 minutes) would ask through
+	// the way of the lists that often
+	communityRetry = time.Hour
+	// communityListsHost is the host the rule sets of the community lists come from (plan
+	// urlCommunityLists): the lists' downloader remembers the way that brought them from it
+	communityListsHost = "github.com"
 )
 
 // communityRuntime is what the supervisor knows of the community lists of the release. All but
@@ -72,7 +87,7 @@ func (s *Supervisor) communityDue(now time.Time) {
 	if c.options.CommunityListsPath == "" || c.fetching {
 		return
 	}
-	if c.failures > 0 && now.Sub(c.triedAt) < downloadBackoff(c.failures) {
+	if c.failures > 0 && now.Sub(c.triedAt) < communityRetry {
 		return
 	}
 	interval := 24 * time.Hour
@@ -106,7 +121,8 @@ func (s *Supervisor) fetchCommunity(now time.Time) <-chan string {
 		download = subscription.Download
 	}
 	host := hostOf(lists.CommunityReleaseAPI)
-	routes, through, together := s.routes(previewProxies, "", host)
+	routes, through, together := s.routes(previewProxies, "", communityListsHost)
+	routes = communityRoutes(routes)
 	way := subscription.DefaultPlan
 	way.Together = together
 	go func() {
@@ -128,6 +144,22 @@ func (s *Supervisor) fetchCommunity(now time.Time) <-chan string {
 		result.err = err
 	}()
 	return told
+}
+
+// communityRoutes are the ways the release is asked through, of the ways of the lists' downloader
+// to the host of the lists in its order: directly when that comes first (nothing else brought the
+// lists last); else the way that brought them last, then directly.
+func communityRoutes(routes []subscription.Route) []subscription.Route {
+	if len(routes) == 0 || routes[0].Direct {
+		return routes[:min(len(routes), 1)]
+	}
+	kept := routes[:1:1]
+	for _, route := range routes[1:] {
+		if route.Direct {
+			return append(kept, route)
+		}
+	}
+	return kept
 }
 
 // takeCommunity takes the outcome of an asking of the release: the names are kept, and the
