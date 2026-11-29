@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.24 — not released yet
+## 0.8.24 — 2026-11-29
 
 Engine r30 (sing-box 1.14.6).
 
