@@ -172,3 +172,24 @@ func TestCommunityRoutes(t *testing.T) {
 	_ = append(communityRoutes(routes), b)
 	require.Equal(t, []string{"a", "b", "direct"}, names(routes), "the ways given are left as they were")
 }
+
+// Settings that wait for a list the kept names lack are refused until the release has it: a failed
+// asking is tried again at the backoff of a subscription, not an hour later.
+func TestCommunityFailureWithSettingsWaiting(t *testing.T) {
+	source := &maskSource{body: communityRelease, err: errors.New("503")}
+	s, _, _ := communitySupervisor(t, source)
+	// a name the release lacks too: one it had would apply the settings, which this backend has none of
+	s.community.missing = "newer_list"
+	now := time.Now()
+	s.communityDue(now)
+	awaitCommunity(t, s)
+	require.Equal(t, 1, s.community.failures)
+	s.communityDue(time.Now())
+	require.False(t, s.community.fetching, "at once")
+	source.err = nil
+	s.communityDue(time.Now().Add(downloadBackoff(1) + time.Second))
+	require.True(t, s.community.fetching, "after the backoff of a subscription")
+	awaitCommunity(t, s)
+	require.Zero(t, s.community.failures)
+	require.Contains(t, s.community.names(), "brand_new_list")
+}

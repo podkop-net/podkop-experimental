@@ -33,9 +33,9 @@ const (
 	// communityMissingRetry is how often a release is asked for again for a list the settings
 	// name and the kept release lacks (a newer release may add it)
 	communityMissingRetry = time.Hour
-	// communityRetry is how long an asking that failed waits for the next one: the built-in names
-	// are offered meanwhile, and the backoff of a subscription (1 to 10 minutes) would ask through
-	// the way of the lists that often
+	// communityRetry is how long an asking that failed waits for the next one when no settings wait
+	// for it: the built-in names are offered meanwhile, and the backoff of a subscription (1 to 10
+	// minutes) would ask through the way of the lists that often
 	communityRetry = time.Hour
 	// communityListsHost is the host the rule sets of the community lists come from (plan
 	// urlCommunityLists): the lists' downloader remembers the way that brought them from it
@@ -87,8 +87,18 @@ func (s *Supervisor) communityDue(now time.Time) {
 	if c.options.CommunityListsPath == "" || c.fetching {
 		return
 	}
-	if c.failures > 0 && now.Sub(c.triedAt) < communityRetry {
-		return
+	if c.failures > 0 {
+		retry := communityRetry
+		if c.missing != "" {
+			// the settings wait for a list the kept names lack and are refused until a release has
+			// it: a router restored from a backup whose WAN was not up yet would stay without podkop
+			// for the hour (lab/runs/2026-11-29-0824-battery, lists L6). Nothing runs then, or what
+			// runs is asked through as the lists go, so the backoff of a subscription wakes no group
+			retry = downloadBackoff(c.failures)
+		}
+		if now.Sub(c.triedAt) < retry {
+			return
+		}
 	}
 	interval := 24 * time.Hour
 	if s.current != nil && s.current.settings != nil {
