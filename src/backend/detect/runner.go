@@ -48,6 +48,9 @@ type ProbeRequest struct {
 	Fingerprint string
 	// Detour is the outbound the copy dials through.
 	Detour string
+	// FinalMask is the finalmask (JSON) the copy dials with in place of the server's own; none: the
+	// server's own.
+	FinalMask string
 	// URL is what is asked for; none: only the dial, which is the handshake for most protocols.
 	URL string
 }
@@ -71,6 +74,9 @@ type RunOptions struct {
 	Fallback bool
 	// Relays are the servers to ask through, the first ones first (RelayCandidates).
 	Relays []Server
+	// CutMask is the finalmask of the treatment hello_cut: a hello drop of a server it acts on
+	// (Server.HelloCut) is asked once more with it. None: not asked.
+	CutMask string
 }
 
 // Run probes a server and names its block. It sends real connections, a burst among them, which
@@ -78,7 +84,7 @@ type RunOptions struct {
 func Run(ctx context.Context, prober Prober, server Server, options RunOptions) Verdict {
 	policy := DefaultPolicy
 	stages := &Stages{Kind: server.Kind, Fallback: options.Fallback, Reality: server.Reality, LazyDial: server.LazyDial, UpgradeInDial: server.UpgradeInDial,
-		Framed: server.Framed, DownloadLeg: server.DownloadLeg}
+		Framed: server.Framed, DownloadLeg: server.DownloadLeg, CutApplies: server.HelloCut && options.CutMask != ""}
 	if server.Fingerprint != "" {
 		stages.Fingerprint = ProbeFingerprint(server.Fingerprint)
 		stages.Alternate = AlternateFingerprint(stages.Fingerprint)
@@ -87,12 +93,15 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 	for {
 		verdict, step := ClassifyStages(stages, policy)
 		if step == StepDone {
+			verdict.Burst = stages.burstSent()
 			return verdict
 		}
 		runStep(ctx, prober, server, options, stages, step)
 		if ctx.Err() != nil {
 			// what an attempt cut by the budget met says nothing of the server
-			return inconclusive("the probe ran out of time")
+			verdict := inconclusive("the probe ran out of time")
+			verdict.Burst = stages.burstSent()
+			return verdict
 		}
 	}
 }
@@ -135,12 +144,20 @@ func runStep(ctx context.Context, prober Prober, server Server, options RunOptio
 			result = relay(ctx, prober, server, stages.Fingerprint, options.Relays)
 		}
 		stages.Relay = &result
+	case StepHelloCut:
+		attempt := fetchWithin(ctx, prober, server, ProbeRequest{Fingerprint: stages.Fingerprint, URL: ProbeTarget, FinalMask: options.CutMask}, singleTimeout)
+		stages.Cut = &attempt
 	case StepControl:
 		attemptCtx, cancel := context.WithTimeout(ctx, singleTimeout)
 		defer cancel()
 		attempt := prober.Control(attemptCtx, server.Tag, ProbeSecondTarget)
 		stages.Control = &attempt
 	}
+}
+
+// burstSent tells that a burst went out (the requests of a pooled server one after another too).
+func (s *Stages) burstSent() bool {
+	return s.Burst != nil || s.AlternateBurst != nil
 }
 
 func fetchWithin(ctx context.Context, prober Prober, server Server, request ProbeRequest, timeout time.Duration) Attempt {

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 21:38+0000\n"
-"PO-Revision-Date: 2026-11-28 21:38+0000\n"
+"POT-Creation-Date: 2026-11-29 07:45+0000\n"
+"PO-Revision-Date: 2026-11-29 07:45+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -512,6 +512,12 @@ msgstr "Временно недоступно"
 msgid "Custom URL"
 msgstr "Своя ссылка"
 
+msgid "Cut into small records, the hello gets no answer either: cutting the hello does not help."
+msgstr "Нарезанное на мелкие записи приветствие тоже остаётся без ответа: нарезка не поможет."
+
+msgid "Cut into small records, the hello gets through from here: cutting the hello helps this server."
+msgstr "Нарезанное на мелкие записи приветствие отсюда проходит: этому серверу поможет нарезка приветствия."
+
 msgid "Cut the TLS hello into small records"
 msgstr "Нарезать TLS-приветствие на мелкие записи"
 
@@ -817,6 +823,7 @@ msgstr "Глобальная проверка"
 
 msgid "Global check failed: %s"
 msgstr "Глобальная проверка не удалась: %s"
+
 msgid "Header %d"
 msgstr "Заголовок %d"
 
@@ -1146,6 +1153,7 @@ msgstr "Другие правила маркировки не найдены"
 
 msgid "no output"
 msgstr "нет вывода"
+
 msgid "no path"
 msgstr "нет пути"
 
@@ -1856,6 +1864,9 @@ msgstr "имя не найдено в DNS"
 
 msgid "The outbound JSON of %s connects through the deleted source (detour): change its detour"
 msgstr "Outbound JSON у %s подключается через удалённый источник (detour): поменяйте его detour"
+
+msgid "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way."
+msgstr "Порт открыт, но на TLS-приветствие отсюда нет ответа; через другой ваш сервер рукопожатие проходит. Сервер включён; приветствие отбрасывает провайдер по пути."
 
 msgid "The port is open, but the TLS hello gets no answer. It looks like a block by SNI or address."
 msgstr "Порт открыт, но на TLS-приветствие нет ответа. Похоже на блокировку по SNI или адресу."

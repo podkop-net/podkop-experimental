@@ -87,6 +87,14 @@ const (
 	// NoteServerSilent: a real handshake completed, and a request over it got no byte in the time of
 	// the attempt.
 	NoteServerSilent = "server_silent"
+	// NoteHelloDrop: with a pathblock: what got no answer from here was the hello (TCP connected),
+	// not the port.
+	NoteHelloDrop = "hello_drop"
+	// NoteCutPasses: with a hello drop (a hellodrop, or a pathblock with hello_drop): the hello cut
+	// into small records, as the treatment hello_cut sends it, went through from here.
+	NoteCutPasses = "cut_passes"
+	// NoteCutFails: with a hello drop: the hello cut so got no answer either.
+	NoteCutFails = "cut_fails"
 )
 
 // The sources of a verdict.
@@ -116,6 +124,9 @@ type Verdict struct {
 	// Why is the reason in English, for the log and the command line: no secrets, counts and
 	// fingerprint names only.
 	Why string `json:"why,omitempty"`
+	// Burst: the probe that reached it sent a burst, which may freeze the server for a while (the
+	// interval between probes of a destination is for that). Not in the report.
+	Burst bool `json:"-"`
 }
 
 func (v *Verdict) note(codes ...string) {
@@ -203,6 +214,9 @@ type Server struct {
 	// DownloadLeg: xhttp with the download on a leg of its own, maybe another server and over UDP:
 	// what is asked of the main server says nothing of it.
 	DownloadLeg bool
+	// HelloCut: the hello cut (a finalmask) can act on it: a TLS handshake over TCP from its own
+	// dialer (no detour, not QUIC, not NaiveProxy), with no finalmask of its own.
+	HelloCut bool
 	// Content is the outbound as the configuration has it. It holds the secrets of the server:
 	// it goes to the probe and nowhere else.
 	Content []byte `json:"-"`

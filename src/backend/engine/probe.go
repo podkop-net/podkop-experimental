@@ -84,6 +84,10 @@ type ProbeOptions struct {
 	// Spoof sets tls.spoof on the copy: a forged ClientHello of this whitelisted name goes before
 	// the real one, to probe whether it lifts a 16-20KB limit (SuggestMask).
 	Spoof string
+	// FinalMask (JSON) is the finalmask of the copy in place of the outbound's own: the hello cut,
+	// to probe whether it gets a dropped hello through. The default dialer puts it on, so a copy
+	// through a detour has none.
+	FinalMask string
 }
 
 // ProbeOutbound is a throw-away copy of an outbound; Close lets it go.
@@ -112,6 +116,12 @@ func (i *Instance) decodeProbeOutbound(content []byte, options ProbeOptions) (op
 		return option.Outbound{}, err
 	}
 	delete(fields, "multiplex")
+	if options.FinalMask != "" {
+		if !json.Valid([]byte(options.FinalMask)) {
+			return option.Outbound{}, E.New("the finalmask of a probe is no JSON")
+		}
+		fields["finalmask"] = json.RawMessage(options.FinalMask)
+	}
 	one, err := json.Marshal(map[string]any{"outbounds": []any{fields}})
 	if err != nil {
 		return option.Outbound{}, err
@@ -580,7 +590,7 @@ func (p instanceProber) Fetch(ctx context.Context, server detect.Server, request
 	if err != nil {
 		return detect.Attempt{Class: detect.ClassOther}
 	}
-	outbound, err := p.instance.NewProbeOutbound(server.Content, ProbeOptions{Fingerprint: request.Fingerprint, Detour: request.Detour})
+	outbound, err := p.instance.NewProbeOutbound(server.Content, ProbeOptions{Fingerprint: request.Fingerprint, Detour: request.Detour, FinalMask: request.FinalMask})
 	if err != nil {
 		return detect.Attempt{Class: classAt(ctx, err)}
 	}

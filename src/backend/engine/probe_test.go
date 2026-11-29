@@ -239,6 +239,23 @@ func TestDecodeProbeOutbound(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "packagist.org", spoofed.Options.(*option.VLESSOutboundOptions).TLS.Spoof)
 
+	// FinalMask puts the hello cut on the copy, in place of the outbound's own finalmask
+	const cut = `{"tcp": [{"type": "fragment", "packets": "tlshello", "length": "11-24", "delay": "0"}, {"type": "fragment", "packets": "1-1", "length": "100-200", "max_split": "2"}]}`
+	masked, err := instance.decodeProbeOutbound(content, ProbeOptions{FinalMask: cut})
+	require.NoError(t, err)
+	mask := masked.Options.(*option.VLESSOutboundOptions).FinalMask
+	require.NotNil(t, mask)
+	require.Len(t, mask.TCP, 2)
+	require.Equal(t, "tlshello", mask.TCP[0].Packets)
+	require.Nil(t, plain.Options.(*option.VLESSOutboundOptions).FinalMask)
+	own := []byte(`{"type": "vless", "tag": "a", "server": "192.0.2.1", "server_port": 443, "uuid": "` + probeUUID + `",
+		"tls": {"enabled": true}, "finalmask": {"tcp": [{"type": "fragment", "packets": "tlshello", "length": "5-9"}]}}`)
+	replaced, err := instance.decodeProbeOutbound(own, ProbeOptions{FinalMask: cut})
+	require.NoError(t, err)
+	require.Len(t, replaced.Options.(*option.VLESSOutboundOptions).FinalMask.TCP, 2)
+	_, err = instance.decodeProbeOutbound(content, ProbeOptions{FinalMask: `{"tcp": [`})
+	require.Error(t, err)
+
 	_, err = instance.decodeProbeOutbound([]byte(`{"type": "no-such-type", "tag": "a"}`), ProbeOptions{})
 	require.Error(t, err)
 }

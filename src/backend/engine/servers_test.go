@@ -106,6 +106,19 @@ func TestServersOf(t *testing.T) {
 	require.Equal(t, "[2001:db8::1]:8388", byTag["plain"].Destination)
 	require.Equal(t, "ws", byTag["reality via ws"].Detour)
 	require.Equal(t, "wan2", byTag["reality via wan2"].Detour)
+	// the hello cut acts on TLS over TCP from the outbound's own dialer (plan helloCutActs)
+	for _, tag := range []string{"reality", "ws", "upgrade", "plain-tls", "xhttp", "grpc", "mux", "xhttp h3 h2"} {
+		require.True(t, byTag[tag].HelloCut, tag)
+	}
+	for _, tag := range []string{"http", "hy2", "tuic", "plain", "socks", "reality via ws", "reality via wan2", "quic", "xhttp h3", "xhttp h3 as text", "ws plain"} {
+		require.False(t, byTag[tag].HelloCut, tag)
+	}
+	own, _ := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "fm", "server": "192.0.2.1", "server_port": 443, "tls": {"enabled": true},
+		"finalmask": {"tcp": [{"type": "fragment", "packets": "tlshello", "length": "5-9"}]}},
+		{"type": "naive", "tag": "naive", "server": "192.0.2.2", "server_port": 443, "tls": {"enabled": true}}]}`))
+	require.Len(t, own, 2)
+	require.False(t, own[0].HelloCut, "a finalmask of its own is the provider's treatment")
+	require.False(t, own[1].HelloCut, "NaiveProxy dials with a network stack of its own")
 
 	// a tag that names another server has another hash
 	other, _ := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "reality", "server": "192.0.2.99", "server_port": 443}]}`))

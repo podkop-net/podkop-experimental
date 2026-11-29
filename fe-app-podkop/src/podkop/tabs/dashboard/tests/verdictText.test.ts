@@ -521,6 +521,10 @@ describe('cureChoice', () => {
     ['hellodrop', 'active', [], '', true],
     ['hellodrop', 'active', [], 'relay-nl', true],
     ['hellodrop', 'active', ['relay_silent'], '', false],
+    ['hellodrop', 'active', ['cut_passes'], '', true],
+    ['hellodrop', 'active', ['relay_silent', 'cut_passes'], '', true],
+    ['hellodrop', 'active', ['cut_fails'], '', false],
+    ['hellodrop', 'active', ['relay_silent', 'cut_fails'], '', false],
     ['hellodrop', 'passive', [], '', false],
     ['pathblock', 'active', [], '', false],
     ['wrongparams', 'active', [], '', false],
@@ -541,6 +545,19 @@ describe('cureChoice', () => {
     ]);
     expect(c.default).toBe('hello_cut');
     expect(c.mask).toBe(false);
+  });
+
+  it('hellodrop whose cut passed, relays silent or not: hello_cut recommended', () => {
+    for (const notes of [
+      ['cut_passes'],
+      ['relay_silent', 'cut_passes'],
+    ] as Podkop.VerdictNote[][]) {
+      const c = cureChoice(verdict('hellodrop', 'active', { notes }), '');
+      expect(c.options).toEqual([
+        { kind: 'hello_cut', enabled: true, recommended: true },
+      ]);
+      expect(c.default).toBe('hello_cut');
+    }
   });
 
   it('hellodrop through a relay or an interface: hello_cut greyed', () => {
@@ -642,6 +659,39 @@ describe('cureChoice', () => {
     expect(viaRow.default).toBeUndefined();
     expect(cureChoice(verdict('pathblock', 'active'), '').show).toBe(false);
     expect(cureLabel('detour', 'Relay')).toContain('Relay');
+  });
+
+  it('pathblock of a dropped hello whose cut passed: the cut first, connect through it second', () => {
+    const notes: Podkop.VerdictNote[] = ['hello_drop', 'cut_passes'];
+    const c = cureChoice(
+      verdict('pathblock', 'active', { via: 'Relay', notes }),
+      '',
+    );
+    expect(c.options).toEqual([
+      { kind: 'hello_cut', enabled: true, recommended: true },
+      { kind: 'detour', enabled: true },
+    ]);
+    expect(c.default).toBe('hello_cut');
+    expect(c.mask).toBe(false);
+    // through another source the cut does not act, and a detoured server cannot take a detour
+    const viaRow = cureChoice(
+      verdict('pathblock', 'active', { via: 'Relay', notes }),
+      'relay-nl',
+    );
+    expect(viaRow.options).toEqual([{ kind: 'detour', enabled: false }]);
+    // the cut failed, or the drop was not of the hello: connect through it, as before
+    for (const other of [
+      ['hello_drop', 'cut_fails'],
+      ['hello_drop'],
+      ['cut_passes'],
+    ] as Podkop.VerdictNote[][]) {
+      expect(
+        cureChoice(
+          verdict('pathblock', 'active', { via: 'Relay', notes: other }),
+          '',
+        ).options,
+      ).toEqual([{ kind: 'detour', enabled: true, recommended: true }]);
+    }
   });
 
   it('no cure UI for undefined, passive, or weak-active verdicts', () => {
@@ -792,5 +842,43 @@ describe('validMaskName', () => {
     ]) {
       expect(validMaskName(name)).toBe(false);
     }
+  });
+});
+
+describe('verdictLines of a hello drop and its cut', () => {
+  it('tells what the cut came to, and that a cut that passed is no fault of the server', () => {
+    const passes = verdictLines(
+      verdict('hellodrop', 'active', {
+        notes: ['relay_silent', 'cut_passes'],
+        n: 2,
+      }),
+    );
+    expect(passes.join(' ')).toContain('the hello gets through from here');
+    expect(passes.join(' ')).not.toContain('fault of the server');
+    expect(passes.join(' ')).toContain('TLS hello gets no answer');
+    const fails = verdictLines(
+      verdict('hellodrop', 'active', { notes: ['cut_fails'] }),
+    );
+    expect(fails.join(' ')).toContain('does not help');
+    expect(
+      verdictLines(verdict('hellodrop', 'active')).join(' '),
+    ).not.toContain('Cut into small records');
+  });
+
+  it('a pathblock of a dropped hello says so, with the cut and the relay notice', () => {
+    const lines = verdictLines(
+      verdict('pathblock', 'active', {
+        via: 'Relay',
+        notes: ['hello_drop', 'cut_passes'],
+      }),
+    );
+    expect(lines[0]).toContain('drops the hello on the way');
+    expect(lines[1]).toContain('the hello gets through from here');
+    expect(lines).toHaveLength(3);
+    const plain = verdictLines(
+      verdict('pathblock', 'active', { via: 'Relay' }),
+    );
+    expect(plain[0]).toContain('cuts the path');
+    expect(plain).toHaveLength(2);
   });
 });

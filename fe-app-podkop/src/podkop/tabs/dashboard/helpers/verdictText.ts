@@ -151,7 +151,8 @@ function freezeLine(notes: Podkop.VerdictNote[], fp: string): string {
 // such server may itself be unstable, as deadRelays of detect/stages.go has it for a server without
 // TCP, so it is no ground to name a fault.
 function helloDropLine(notes: Podkop.VerdictNote[], relays: number): string {
-  if (notes.includes('relay_silent')) {
+  // a hello that passes cut into small records is no fault of the server, whatever the relays met
+  if (notes.includes('relay_silent') && !notes.includes('cut_passes')) {
     return relays >= 2
       ? _(
           'TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover.',
@@ -168,6 +169,21 @@ function helloDropLine(notes: Podkop.VerdictNote[], relays: number): string {
   return _(
     'The port is open, but the TLS hello gets no answer. It looks like a block by SNI or address.',
   );
+}
+
+// cutLine is what the try with the hello cut came to, for a hello drop: "" when there was none
+function cutLine(notes: Podkop.VerdictNote[]): string {
+  if (notes.includes('cut_passes')) {
+    return _(
+      'Cut into small records, the hello gets through from here: cutting the hello helps this server.',
+    );
+  }
+  if (notes.includes('cut_fails')) {
+    return _(
+      'Cut into small records, the hello gets no answer either: cutting the hello does not help.',
+    );
+  }
+  return '';
 }
 
 // verdictLines is what the window of a chip says: the verdict, then its notes
@@ -221,16 +237,22 @@ export function verdictLines(verdict: Podkop.Verdict): string[] {
       break;
     case 'hellodrop':
       lines.push(helloDropLine(notes, verdict.n ?? 0));
+      if (cutLine(notes)) lines.push(cutLine(notes));
       // relay_silent: a relay was asked, so its operator may have seen the address
       if (notes.includes('relay_silent')) lines.push(relayNotice());
       break;
     case 'pathblock':
       lines.push(
-        _(
-          'It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network.',
-        ),
-        relayNotice(),
+        notes.includes('hello_drop')
+          ? _(
+              'The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way.',
+            )
+          : _(
+              'It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network.',
+            ),
       );
+      if (cutLine(notes)) lines.push(cutLine(notes));
+      lines.push(relayNotice());
       break;
     case 'dead':
       lines.push(
@@ -394,7 +416,8 @@ export function stopsChecks(
 // white SNI drops a working limit flow from 64 KB to ~13 KB) is impossible by construction. No cure
 // UI appears for a passive, missing or weak-active verdict. spoof needs the server's own socket, so
 // it is disabled on a server reached through a proxy; an interface gives one, and record_fragment is
-// carried through either. hello_cut (a hellodrop) needs the server's own dialer: only directly.
+// carried through either. hello_cut (a hello drop: a hellodrop, or a pathblock whose cut passed)
+// needs the server's own dialer: only directly.
 
 export type CureOptionKind = Podkop.CureKind | 'fallback';
 
@@ -425,8 +448,9 @@ export function cureChoice(
     return none;
   }
   const detour = !direct && !viaInterface;
+  const notes = verdict.notes ?? [];
   // a protocol without a TLS handshake over TCP gives a mask nothing to act on
-  if (verdict.block === 'limit' && (verdict.notes ?? []).includes('no_mask')) {
+  if (verdict.block === 'limit' && notes.includes('no_mask')) {
     return none;
   }
   if (verdict.block === 'limit') {
@@ -444,7 +468,6 @@ export function cureChoice(
         };
   }
   if (verdict.block === 'freeze') {
-    const notes = verdict.notes ?? [];
     // the uTLS fallback already gets around a cured freeze: nothing to set
     if (notes.includes('cured')) return none;
     const options: CureOption[] = [
@@ -459,23 +482,41 @@ export function cureChoice(
     // the server answered through a working one: connect through that server, of any source. A
     // server that goes another way already (a row with "via") cannot take it.
     if (!verdict.via) return none;
-    return direct
-      ? {
-          show: true,
-          options: [{ kind: 'detour', enabled: true, recommended: true }],
-          default: 'detour',
-          mask: false,
-        }
-      : {
-          show: true,
-          options: [{ kind: 'detour', enabled: false }],
-          mask: false,
-        };
+    if (!direct) {
+      return {
+        show: true,
+        options: [{ kind: 'detour', enabled: false }],
+        mask: false,
+      };
+    }
+    // a dropped hello that got through cut: the cut keeps the server direct, with no second hop and
+    // no other operator, so it comes first; the relay stays a choice
+    if (notes.includes('hello_drop') && notes.includes('cut_passes')) {
+      return {
+        show: true,
+        options: [
+          { kind: 'hello_cut', enabled: true, recommended: true },
+          { kind: 'detour', enabled: true },
+        ],
+        default: 'hello_cut',
+        mask: false,
+      };
+    }
+    return {
+      show: true,
+      options: [{ kind: 'detour', enabled: true, recommended: true }],
+      default: 'detour',
+      mask: false,
+    };
   }
   if (verdict.block === 'hellodrop') {
-    // a hello not answered through working servers either is not this network's doing: a cut would
-    // not help
-    if ((verdict.notes ?? []).includes('relay_silent')) return none;
+    // the cut was tried and got no answer either: it would not help
+    if (notes.includes('cut_fails')) return none;
+    // a hello not answered through working servers either is not this network's doing, unless the
+    // cut was tried and got through: then it helps, wherever the hello is dropped
+    if (notes.includes('relay_silent') && !notes.includes('cut_passes')) {
+      return none;
+    }
     return direct
       ? {
           show: true,

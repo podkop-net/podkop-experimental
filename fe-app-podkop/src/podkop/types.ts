@@ -156,7 +156,13 @@ export namespace Podkop {
     | 'upgrade_in_dial'
     // with a limit: the server has no TLS handshake over TCP (no TLS, or QUIC): no mask acts on it
     | 'no_mask'
-    | 'server_silent';
+    | 'server_silent'
+    // with a pathblock: what got no answer from here was the hello (TCP connected)
+    | 'hello_drop'
+    // with a hello drop: the hello cut into small records (the treatment hello_cut) went through,
+    // or got no answer either
+    | 'cut_passes'
+    | 'cut_fails';
 
   // what the page shows of a verdict; the English why of the backend is for logs and the CLI
   export interface Verdict {

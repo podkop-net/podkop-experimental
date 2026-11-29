@@ -20,6 +20,16 @@ Engine r30 (sing-box 1.14.6).
   servers with TLS over TCP get it, except one with a finalmask of its own or a treatment chosen
   on the dashboard. Only for a server reached directly: through another source, an interface too,
   the engine has no dialer of the server's own to cut with.
+- **The check of a server tries the cut:** when a server's hello gets no answer, "Check server"
+  tries it once more cut and says whether that got through. The window offers the cut when it did
+  (also when your other servers get no answer from the server either), and not when it did not.
+  When another server of yours reaches the server (the verdict "no path"), the window offers the
+  cut first and connecting through that server second; 0.8.23 offered only the latter there, so
+  on a router with other working servers the cut was hardly ever offered.
+- **The tile shows the server as it works after a treatment:** once a treatment is applied or
+  removed, the server is checked again on its own, and its tile shows the outcome within seconds.
+  Before, the verdict that led to the treatment stayed (a red "no TLS" next to "bypass: hello cut")
+  until traffic went through the server, which a rule that does not use it never sends.
 - **Two masks of a provider's Xray configuration in Xray's order:** the masks of a server and of
   the dialer it goes through (`dialerProxy`) are read in the order Xray applies them, the order
   engine r30 reads a list in; with engine r29 a list of two masks (tlshello, then 1-1) sent the hello

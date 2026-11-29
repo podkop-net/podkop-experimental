@@ -9,6 +9,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
 )
 
@@ -91,6 +92,11 @@ type diagnosis struct {
 	active map[string]activeVerdict
 	// lastByDestination is when a probe of a destination started
 	lastByDestination map[string]time.Time
+	// quiet are the destinations whose last probe sent no burst: nothing of it is left for a probe
+	// to measure, so a recheck after a treatment need not wait for the interval (recheck)
+	quiet map[string]bool
+	// rechecks are the servers of the queue asked for by recheck
+	rechecks map[string]bool
 	// current is the server a probe runs on, while a worker runs; queue those after it
 	current string
 	queue   []string
@@ -284,6 +290,39 @@ func (r *detectorRuntime) passiveVerdicts(snapshot detectSnapshot) map[string]de
 // later report. cancel empties the queue instead, the probe that runs goes on: its burst is
 // out already. It answers at once and may be called from any goroutine.
 func (r *detectorRuntime) force(tag string, cancel bool) detect.ForceAnswer {
+	return r.forceWith(tag, cancel, false)
+}
+
+// recheckDelay is how long a recheck waits past the interval of its destination, for the probe
+// that holds the interval to have ended (detect.Budget bounds it; the interval is longer).
+const recheckDelay = time.Second
+
+// recheck asks for a probe of a server whose treatment was just set or removed (setCure,
+// clearCure): the verdict the page shows is of the outbound it had, whose hash is gone, and
+// without a probe it stands until traffic through the server tells otherwise (the passive
+// verdict), which may never come for a server a selector does not use. After a probe of its
+// destination that sent no burst (a hello drop, a path block, a refusal), there is nothing for this
+// one to measure: it runs now. After a burst it waits for the interval, on a timer.
+func (r *detectorRuntime) recheck(tag string) detect.ForceAnswer {
+	answer := r.forceWith(tag, false, true)
+	if answer.State == detect.ForceThrottled && answer.RetryAfter > 0 {
+		r.recheckIn(tag, time.Duration(answer.RetryAfter)*time.Second)
+	}
+	return answer
+}
+
+// recheckIn asks for the recheck of a server again after a wait (the rest of an interval).
+func (r *detectorRuntime) recheckIn(tag string, wait time.Duration) {
+	time.AfterFunc(wait+recheckDelay, func() {
+		defer r.host.survive("the recheck of a server", nil)
+		r.forceWith(tag, false, true)
+	})
+}
+
+// forceWith is force; with recheck (recheck), a destination whose last probe sent no burst is not
+// held back by the interval, and a server a probe runs on now is queued after it: that probe is
+// of the outbound it had.
+func (r *detectorRuntime) forceWith(tag string, cancel bool, recheck bool) detect.ForceAnswer {
 	d := &r.diag
 	if cancel {
 		d.access.Lock()
@@ -303,12 +342,21 @@ func (r *detectorRuntime) force(tag string, cancel bool) detect.ForceAnswer {
 	d.access.Lock()
 	defer d.access.Unlock()
 	switch {
+	case d.current == tag && recheck:
+		d.markRecheck(tag)
+		if !slices.Contains(d.queue, tag) {
+			d.queue = append(d.queue, tag)
+		}
+		return detect.ForceAnswer{State: detect.ForceQueued}
 	case d.current == tag:
 		return detect.ForceAnswer{State: detect.ForceRunning}
 	case slices.Contains(d.queue, tag):
+		if recheck {
+			d.markRecheck(tag)
+		}
 		return detect.ForceAnswer{State: detect.ForceQueued}
 	}
-	if left := d.throttled(server.Destination, now); left > 0 {
+	if left := d.throttled(server.Destination, now); left > 0 && !(recheck && d.quiet[server.Destination]) {
 		return detect.ForceAnswer{State: detect.ForceThrottled, RetryAfter: secondsUp(left)}
 	}
 	if d.current != "" {
@@ -323,12 +371,23 @@ func (r *detectorRuntime) force(tag string, cancel bool) detect.ForceAnswer {
 		if len(d.queue) >= diagnoseQueueLimit {
 			return detect.ForceAnswer{State: detect.ForceThrottled, RetryAfter: secondsUp(DiagnoseMinInterval)}
 		}
+		if recheck {
+			d.markRecheck(tag)
+		}
 		d.queue = append(d.queue, tag)
 		return detect.ForceAnswer{State: detect.ForceQueued}
 	}
 	d.begin(tag, server.Destination, now)
 	go r.diagnoseWorker(tag)
 	return detect.ForceAnswer{State: detect.ForceStarted}
+}
+
+// markRecheck marks a server of the queue as asked for by a recheck. The caller holds the lock.
+func (d *diagnosis) markRecheck(tag string) {
+	if d.rechecks == nil {
+		d.rechecks = make(map[string]bool)
+	}
+	d.rechecks[tag] = true
 }
 
 // throttled is how long a destination has to wait for its next probe. The caller holds the lock.
@@ -390,14 +449,23 @@ func (r *detectorRuntime) nextDiagnosis() string {
 	for len(d.queue) > 0 {
 		tag := d.queue[0]
 		d.queue = d.queue[1:]
+		recheck := d.rechecks[tag]
+		delete(d.rechecks, tag)
 		server, found := findServer(snapshot.servers, tag)
-		if !found || server.Kind == detect.KindNone || d.throttled(server.Destination, now) > 0 {
+		if !found || server.Kind == detect.KindNone {
+			continue
+		}
+		if left := d.throttled(server.Destination, now); left > 0 && !(recheck && d.quiet[server.Destination]) {
+			if recheck {
+				// after a burst: the recheck comes when the interval is over
+				r.recheckIn(tag, left)
+			}
 			continue
 		}
 		d.begin(tag, server.Destination, now)
 		return tag
 	}
-	d.queue = nil
+	d.queue, d.rechecks = nil, nil
 	return ""
 }
 
@@ -411,14 +479,20 @@ func (r *detectorRuntime) diagnoseServer(tag string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), detect.Budget)
 	defer cancel()
-	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Fallback: snapshot.fallback, Relays: r.relaysFor(server, snapshot)})
+	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Fallback: snapshot.fallback, Relays: r.relaysFor(server, snapshot), CutMask: model.HelloCutMask})
+	d := &r.diag
+	d.access.Lock()
+	if d.quiet == nil {
+		d.quiet = make(map[string]bool)
+	}
+	d.quiet[server.Destination] = !verdict.Burst
+	d.access.Unlock()
 	latest := r.host.detectSnapshot()
 	current, found := findServer(latest.servers, tag)
 	if latest.instance != snapshot.instance || !found || current.Hash != server.Hash {
 		return
 	}
 	now := time.Now()
-	d := &r.diag
 	d.access.Lock()
 	for known, old := range d.active {
 		if now.Sub(old.at) >= activeVerdictTTL {

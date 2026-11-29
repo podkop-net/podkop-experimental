@@ -2952,7 +2952,7 @@ function freezeLine(notes, fp) {
   ).format(fp);
 }
 function helloDropLine(notes, relays) {
-  if (notes.includes("relay_silent")) {
+  if (notes.includes("relay_silent") && !notes.includes("cut_passes")) {
     return relays >= 2 ? _(
       "TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover."
     ) : _(
@@ -2967,6 +2967,19 @@ function helloDropLine(notes, relays) {
   return _(
     "The port is open, but the TLS hello gets no answer. It looks like a block by SNI or address."
   );
+}
+function cutLine(notes) {
+  if (notes.includes("cut_passes")) {
+    return _(
+      "Cut into small records, the hello gets through from here: cutting the hello helps this server."
+    );
+  }
+  if (notes.includes("cut_fails")) {
+    return _(
+      "Cut into small records, the hello gets no answer either: cutting the hello does not help."
+    );
+  }
+  return "";
 }
 function verdictLines(verdict) {
   const notes = verdict.notes ?? [];
@@ -3014,15 +3027,19 @@ function verdictLines(verdict) {
       break;
     case "hellodrop":
       lines.push(helloDropLine(notes, verdict.n ?? 0));
+      if (cutLine(notes)) lines.push(cutLine(notes));
       if (notes.includes("relay_silent")) lines.push(relayNotice());
       break;
     case "pathblock":
       lines.push(
-        _(
+        notes.includes("hello_drop") ? _(
+          "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way."
+        ) : _(
           "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
-        ),
-        relayNotice()
+        )
       );
+      if (cutLine(notes)) lines.push(cutLine(notes));
+      lines.push(relayNotice());
       break;
     case "dead":
       lines.push(
@@ -3160,7 +3177,8 @@ function cureChoice(verdict, via, viaInterface = false) {
     return none;
   }
   const detour = !direct && !viaInterface;
-  if (verdict.block === "limit" && (verdict.notes ?? []).includes("no_mask")) {
+  const notes = verdict.notes ?? [];
+  if (verdict.block === "limit" && notes.includes("no_mask")) {
     return none;
   }
   if (verdict.block === "limit") {
@@ -3176,7 +3194,6 @@ function cureChoice(verdict, via, viaInterface = false) {
     };
   }
   if (verdict.block === "freeze") {
-    const notes = verdict.notes ?? [];
     if (notes.includes("cured")) return none;
     const options = [
       { kind: "record_fragment", enabled: true, recommended: true }
@@ -3188,19 +3205,36 @@ function cureChoice(verdict, via, viaInterface = false) {
   }
   if (verdict.block === "pathblock") {
     if (!verdict.via) return none;
-    return direct ? {
+    if (!direct) {
+      return {
+        show: true,
+        options: [{ kind: "detour", enabled: false }],
+        mask: false
+      };
+    }
+    if (notes.includes("hello_drop") && notes.includes("cut_passes")) {
+      return {
+        show: true,
+        options: [
+          { kind: "hello_cut", enabled: true, recommended: true },
+          { kind: "detour", enabled: true }
+        ],
+        default: "hello_cut",
+        mask: false
+      };
+    }
+    return {
       show: true,
       options: [{ kind: "detour", enabled: true, recommended: true }],
       default: "detour",
       mask: false
-    } : {
-      show: true,
-      options: [{ kind: "detour", enabled: false }],
-      mask: false
     };
   }
   if (verdict.block === "hellodrop") {
-    if ((verdict.notes ?? []).includes("relay_silent")) return none;
+    if (notes.includes("cut_fails")) return none;
+    if (notes.includes("relay_silent") && !notes.includes("cut_passes")) {
+      return none;
+    }
     return direct ? {
       show: true,
       options: [{ kind: "hello_cut", enabled: true, recommended: true }],

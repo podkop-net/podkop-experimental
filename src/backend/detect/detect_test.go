@@ -513,6 +513,30 @@ func TestClassifyStages(t *testing.T) {
 		}), block: BlockPathBlock, via: "relay: px1"},
 		{name: "pathblock: a hello drop, proven through a relay", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.Single, s.AlternateSingle, s.Relay = &zero, &zero, &RelayResult{Tested: 2, Proven: true}
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop}},
+		{name: "hellodrop: the cut passes, no relay", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &full, &RelayResult{}
+		}), block: BlockHelloDrop, notes: []string{NoteCutPasses}},
+		{name: "hellodrop: a handshake through the cut is enough", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &Attempt{Handshake: true, Class: ClassCut}, &RelayResult{}
+		}), block: BlockHelloDrop, notes: []string{NoteCutPasses}},
+		{name: "hellodrop: a lazy dial's handshake through the cut is not", stages: stagesOf(KindPooled, func(s *Stages) {
+			s.LazyDial, s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, true, &zero, &zero, &Attempt{Handshake: true, Class: ClassNoHello}, &RelayResult{}
+		}), block: BlockHelloDrop, notes: []string{NoteCutFails}},
+		{name: "hellodrop: the cut passes, relays silent", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &full, &RelayResult{Tested: 1}
+		}), block: BlockHelloDrop, notes: []string{NoteRelaySilent, NoteCutPasses}, n: 1},
+		{name: "hellodrop: the cut fails, relays silent", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &zero, &RelayResult{Tested: 2}
+		}), block: BlockHelloDrop, notes: []string{NoteRelaySilent, NoteCutFails}, n: 2},
+		{name: "pathblock: a hello drop, the cut passes and a relay proves it", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &full, &RelayResult{Tested: 1, Proven: true, Via: "relay: px1"}
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop, NoteCutPasses}, via: "relay: px1"},
+		{name: "pathblock: a hello drop, the cut fails", stages: stagesOf(KindTLS, func(s *Stages) {
+			s.CutApplies, s.Single, s.Cut, s.Relay = true, &zero, &zero, &RelayResult{Tested: 1, Proven: true}
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop, NoteCutFails}},
+		{name: "pathblock: no TCP is no hello drop, nor a matter for the cut", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.TCP, s.Uplink, s.Relay = true, &noTCP, &yes, &RelayResult{Tested: 1, Proven: true}
 		}), block: BlockPathBlock},
 		{name: "dead: relays work, the server stays silent", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.TCP, s.Uplink, s.Relay = &noTCP, &yes, &RelayResult{Tested: 2}
@@ -535,7 +559,7 @@ func TestClassifyStages(t *testing.T) {
 		}), block: BlockHelloDrop, notes: []string{NoteUpgradeInDial, NoteRelaySilent}, n: 2},
 		{name: "upgrade_in_dial: a relay proves more", stages: stagesOf(KindTLS, func(s *Stages) {
 			s.UpgradeInDial, s.Single, s.Relay = true, &zero, &RelayResult{Tested: 1, Proven: true}
-		}), block: BlockPathBlock},
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop}},
 		{name: "upgrade_in_dial: no TCP is no hello drop", stages: stagesOf(KindTLS, func(s *Stages) {
 			s.UpgradeInDial, s.TCP, s.Uplink, s.Relay = true, &noTCP, &yes, &RelayResult{}
 		}), block: BlockUnreachable},
@@ -774,6 +798,9 @@ func TestClassifyStagesSteps(t *testing.T) {
 	require.Equal(t, StepAlternateSingle, step(stagesOf(KindFingerprint, func(s *Stages) { s.Single = &zero })))
 	require.Equal(t, StepSecond, step(stagesOf(KindFingerprint, func(s *Stages) { s.Single = &closed })))
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.AlternateSingle = &zero, &zero })))
+	require.Equal(t, StepHelloCut, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.Single, s.AlternateSingle = true, &zero, &zero })), "the cut before the relays")
+	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.Single, s.AlternateSingle, s.Cut = true, &zero, &zero, &full })))
+	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.TCP = true, &noTCP })), "no TCP: no cut")
 	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP = &noTCP })))
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &yes })))
 	require.Equal(t, StepUplink, step(stagesOf(KindUDP, func(s *Stages) { s.Single = &zero })))

@@ -802,3 +802,101 @@ func TestLiveServers(t *testing.T) {
 	require.Empty(t, after.servers)
 	require.Greater(t, after.epoch, snapshot.epoch)
 }
+
+// dropProber answers a probe as a server whose hellos are dropped: TCP connects, no hello is
+// answered, no burst goes out.
+type dropProber struct{}
+
+func (dropProber) TCP(context.Context, detect.Server) detect.ErrorClass { return detect.ClassNone }
+func (dropProber) Fetch(context.Context, detect.Server, detect.ProbeRequest) detect.Attempt {
+	return detect.Attempt{Class: detect.ClassNoHello}
+}
+func (dropProber) Control(context.Context, string, string) detect.Attempt { return detect.Attempt{} }
+func (dropProber) Reachable(context.Context, string) bool                 { return true }
+
+// A treatment set or removed asks for a probe of the server (recheck): at once after a probe of
+// its destination that sent no burst, as the hello drop that offered the treatment did; after a
+// burst it waits for the interval.
+func TestRecheckAfterATreatment(t *testing.T) {
+	a := probed("a", "192.0.2.1:443")
+	s, fake, prober := diagnoseFixture(t, a)
+	close(prober.release)
+	fake.access.Lock()
+	fake.prober = dropProber{}
+	fake.access.Unlock()
+	require.Equal(t, detect.ForceStarted, s.ForceDetect("a", false).State)
+	waitIdle(t, s)
+	require.Equal(t, detect.BlockHelloDrop, s.Detect().Verdicts["a"].Block)
+	require.Equal(t, detect.ForceThrottled, s.ForceDetect("a", false).State, "a check from the page waits for the interval")
+	require.Equal(t, detect.ForceStarted, s.detector.recheck("a").State, "a recheck after no burst does not")
+	waitIdle(t, s)
+
+	// after a burst (a healthy server: the burst is how a limit is looked for) a recheck waits
+	b := probed("b", "192.0.2.2:443")
+	setServers(s, a, b)
+	fake.access.Lock()
+	fake.prober = prober
+	fake.access.Unlock()
+	require.Equal(t, detect.ForceStarted, s.ForceDetect("b", false).State)
+	waitIdle(t, s)
+	require.Equal(t, detect.BlockNone, s.Detect().Verdicts["b"].Block)
+	answer := s.detector.recheck("b")
+	require.Equal(t, detect.ForceThrottled, answer.State)
+	require.Greater(t, answer.RetryAfter, 170)
+}
+
+// heldDropProber is dropProber whose first request is held until the test lets it go, and which
+// counts the probes (their first request, of the fingerprint configured).
+type heldDropProber struct {
+	dropProber
+	access  sync.Mutex
+	probes  int
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (p *heldDropProber) Fetch(ctx context.Context, server detect.Server, request detect.ProbeRequest) detect.Attempt {
+	if request.Fingerprint == "chrome" && request.Detour == "" && request.FinalMask == "" && request.URL == detect.ProbeTarget {
+		p.access.Lock()
+		p.probes++
+		first := p.probes == 1
+		p.access.Unlock()
+		if first {
+			p.entered <- struct{}{}
+			select {
+			case <-p.release:
+			case <-ctx.Done():
+				return detect.Attempt{Class: detect.ClassCanceled}
+			}
+		}
+	}
+	return detect.Attempt{Class: detect.ClassNoHello}
+}
+
+func (p *heldDropProber) count() int {
+	p.access.Lock()
+	defer p.access.Unlock()
+	return p.probes
+}
+
+// A recheck asked while a probe of the same server runs is queued after it, as that probe is of the
+// outbound before the treatment; the page's own check is told that one runs.
+func TestRecheckQueuedBehindItsOwnProbe(t *testing.T) {
+	a := probed("a", "192.0.2.1:443")
+	s, fake, prober := diagnoseFixture(t, a)
+	close(prober.release)
+	held := &heldDropProber{entered: make(chan struct{}, 4), release: make(chan struct{})}
+	fake.access.Lock()
+	fake.prober = held
+	fake.access.Unlock()
+	require.Equal(t, detect.ForceStarted, s.ForceDetect("a", false).State)
+	<-held.entered
+	require.Equal(t, detect.ForceRunning, s.ForceDetect("a", false).State)
+	require.Equal(t, detect.ForceQueued, s.detector.recheck("a").State)
+	require.Equal(t, []string{"a"}, s.Detect().Queued)
+	// the probe that runs ends with no burst: the recheck runs right after it
+	close(held.release)
+	require.Eventually(t, func() bool { return held.count() == 2 }, 10*time.Second, 5*time.Millisecond, "the recheck ran")
+	waitIdle(t, s)
+	require.Empty(t, s.Detect().Queued)
+}

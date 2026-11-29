@@ -40,6 +40,7 @@ type serverHead struct {
 	Multiplex *struct {
 		Enabled bool `json:"enabled"`
 	} `json:"multiplex"`
+	FinalMask present `json:"finalmask"`
 }
 
 // alpnList is the ALPN of an outbound, a list or one text as the engine takes it
@@ -110,7 +111,7 @@ func ServersOf(configuration []byte) ([]detect.Server, bool) {
 		}
 		server := detect.Server{Tag: head.Tag, Hash: hashOf(parsed.Outbounds[index]), Kind: head.kind(types), Detour: head.Detour,
 			TestInterval: intervals[head.Tag], Reality: head.reality(), LazyDial: head.lazyDial(), UpgradeInDial: head.upgradeInDial(),
-			Framed: head.framed() || head.chunked(), DownloadLeg: head.downloadLeg(), Content: parsed.Outbounds[index]}
+			Framed: head.framed() || head.chunked(), DownloadLeg: head.downloadLeg(), HelloCut: head.helloCut(), Content: parsed.Outbounds[index]}
 		if head.Server != "" {
 			server.Destination = M.ParseSocksaddrHostPort(head.Server, head.ServerPort).String()
 		}
@@ -130,6 +131,14 @@ func ServersOf(configuration []byte) ([]detect.Server, bool) {
 		servers = append(servers, server)
 	}
 	return servers, fallback
+}
+
+// helloCut tells an outbound the hello cut can act on, as the plan puts it on (plan helloCutActs): a
+// TLS handshake over TCP from the outbound's own dialer, the default one, which puts the masks on:
+// no detour (a server through another source, an interface too), not QUIC, not NaiveProxy (a
+// network stack of its own); and no finalmask of its own, which is the provider's treatment.
+func (h serverHead) helloCut() bool {
+	return h.TLS != nil && h.TLS.Enabled && !h.overQUIC() && h.Type != C.TypeNaive && h.Detour == "" && !bool(h.FinalMask)
 }
 
 // usesUTLS tells a ClientHello of a fingerprint: QUIC has its own.

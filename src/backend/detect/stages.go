@@ -73,6 +73,10 @@ type Stages struct {
 	AlternateBurst  []Attempt
 	Uplink          *bool
 	Relay           *RelayResult
+	// CutApplies: a hello drop is asked once more with the hello cut (Server.HelloCut and a mask
+	// given); Cut is what that request came to.
+	CutApplies bool
+	Cut        *Attempt
 }
 
 // deadRelays is how many working servers have to get no answer from a server without TCP for it to
@@ -93,6 +97,7 @@ const (
 	StepUplink
 	StepRelay
 	StepControl
+	StepHelloCut
 )
 
 // ClassifyStages names the block from the stages so far, or the stage it needs next. No burst is
@@ -195,7 +200,25 @@ func (s *Stages) noBytes() (Verdict, Step) {
 	if s.DownloadLeg {
 		return noAnswerOfALeg(), StepDone
 	}
+	// the treatment of a hello drop is the hello cut: whether it gets through is asked before the
+	// relays, so that both are known to the page
+	if s.CutApplies && s.Cut == nil {
+		return Verdict{}, StepHelloCut
+	}
 	return s.noWay(BlockHelloDrop, "TCP connects, no ClientHello is answered")
+}
+
+// cutNote is what the request with the hello cut came to: cut_passes when its hello got through (an
+// answer, or for a protocol whose dial is a handshake, the handshake), cut_fails when not, "" when
+// it was not asked.
+func (s *Stages) cutNote() string {
+	switch {
+	case s.Cut == nil:
+		return ""
+	case s.Cut.Bytes > 0, s.Cut.Handshake && !s.LazyDial:
+		return NoteCutPasses
+	}
+	return NoteCutFails
 }
 
 // noAnswerOfALeg is no answer on a transport with a leg of its own for the download: the check of
@@ -359,6 +382,12 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 	case s.Relay.Proven:
 		verdict := finished(BlockPathBlock, "no way from here, through another server it answers")
 		verdict.Via = s.Relay.Via
+		if base == BlockHelloDrop {
+			verdict.note(NoteHelloDrop)
+			if note := s.cutNote(); note != "" {
+				verdict.note(note)
+			}
+		}
 		return verdict, StepDone
 	case s.Relay.Tested >= deadRelays && base == BlockUnreachable:
 		verdict := finished(BlockDead, "no answer from here, nor through "+workingServers(s.Relay.Tested))
@@ -378,6 +407,13 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 			verdict.N = s.Relay.Tested
 			verdict.note(NoteRelaySilent)
 			verdict.Why += ", nor through " + workingServers(s.Relay.Tested)
+		}
+		switch s.cutNote() {
+		case NoteCutPasses:
+			verdict.note(NoteCutPasses)
+			verdict.Why += "; cut into small records it is"
+		case NoteCutFails:
+			verdict.note(NoteCutFails)
 		}
 	}
 	return verdict, StepDone
