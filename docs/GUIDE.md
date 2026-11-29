@@ -313,10 +313,14 @@ of it (give them the router's DNS server in the DHCP settings of the LAN).
   |---|---|
   | limit (connections cut after about 16–20 KB) | a mask: a forged TLS hello of a whitelisted site goes first. **Find a mask** looks for a name that works on this server |
   | freeze | the TLS hello is split into two records, or the uTLS fallback |
-  | no path | connect through the server the check reached it through |
+  | no TLS (the hello gets no answer) | the TLS hello cut into small records, when the check found that a cut hello gets through |
+  | no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
 
-  A treatment belongs to the server and survives a rename. A mark on the tile opens the window,
-  where the treatment can be removed.
+  A treatment belongs to the server and survives a rename. Once it is applied or removed, the
+  server is checked again on its own and its tile shows the outcome. A mark on the tile opens the
+  window, where the treatment can be removed. A source can cut the hello of all its servers
+  (Servers → a source → **Cut the TLS hello of its servers**); the cut acts only on a server reached
+  directly.
 - The **BitTorrent** card (when BitTorrent is not "As the other traffic") shows the traffic of
   BitTorrent clients: by kind (DHT and trackers, uTP, TCP, incoming) and by the way it went, with
   what the devices sent and received, the connections, and a total. The router counts IPv4 with
