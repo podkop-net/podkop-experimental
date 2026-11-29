@@ -65,9 +65,11 @@ func counted(value bool, text string) string {
 // checked in time, and the tests of the outbounds go on in the backend (outboundsBy). The page
 // waits 19 s for the report and LuCI ends a call at 20 s; after the deadline the report still
 // reads every process of the router (diag.Listeners), the firewall and the files, and goes through
-// rpcd and uhttpd. Provisional (2026-11-28): on the x86 stand that took 0.3 s (lab/runs/2026-11-28-
-// gc-timing: 15.3 s with the outbound tests cut at 15 s); on a slow router it is not measured yet
-// (lab/v0824/gc-router-time.sh), and 5 s of the 19 are left to it.
+// rpcd and uhttpd. Measured (2026-11-29, lab/runs/2026-11-29-gc-slow): with the stand's router held
+// to 0.25 and 0.08 of an x86 CPU (a Filogic 820's and an MT7621's class) the report came 0.01 s
+// after the deadline, at 0.04 0.5 s and at 0.02 0.8 s; the page had it 14.2-15.0 s after the click
+// with nothing answering, 16.8 s at 0.02. Field routers (Filogic 820 and 830) ran the whole check in
+// 0.9-3.1 s and started the program in 0.02 s (lab/runs/2026-11-29-gc-router-time).
 const checkDeadline = 14 * time.Second
 
 // probeBy asks probe, waiting for it no longer than deadline: late tells that it had not answered
