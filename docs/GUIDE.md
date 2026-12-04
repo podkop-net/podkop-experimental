@@ -111,6 +111,18 @@ Server choice:
 Loss is checked only while the servers are in use: that of the fallbacks only after the rule has
 switched to them, and that of a rule without traffic not at all.
 
+**Server check URLs of this rule** (tab Extra) is for a rule whose sites a server may fail to
+reach while it answers the common check: a local bypass tool, a server that one service blocks.
+With URLs there, the servers of the rule are checked with them in place of the URLs of the
+settings, and apart from the same servers in other rules: a server that fails this rule's URLs is
+left by this rule and stays in use in the others. The best URL is a page of one of the rule's own
+sites that answers quickly. Left empty, the rule is checked as every other.
+
+UDP is watched apart from TCP. When packets sent through the server in use get no answers (QUIC,
+calls, games), podkop asks 1.1.1.1 and 8.8.8.8 a DNS question over UDP through that server. If
+none answers, the rule's UDP goes through another server whose UDP works, while TCP stays where
+it is; the server is asked again from time to time and takes UDP back when it answers.
+
 ### A rule for some devices
 
 **Only for devices** (tab Main) makes a rule take the traffic of the devices listed there, IPv4 or
@@ -204,6 +216,7 @@ The tab is one list; here its fields are grouped by topic.
 | IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |
 | Server check | the URLs, the interval and the tolerance of the delay checks of every rule; the download check |
 | uTLS-fallback | on by default: the link's fingerprint is tried first without the X25519MLKEM768 key share, then firefox, then as it is; the first that passes is kept for the server and checked again once a day |
+| Cipher order of the Chrome fingerprints | shown only on a router whose processor has no AES instructions (MT7621 and other MIPS, 32-bit ARM). There the fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: TLS connections to the servers run faster (3.25 against 1.8–2.0 MB/s measured on an MT7621). **AES first** keeps the order of a desktop browser: a more common fingerprint, a slower connection |
 | BitTorrent | **As the other traffic**, **Past podkop**, **Block** or **Through the servers of a rule**; the last two apply to what podkop takes or to the whole LAN. See [BitTorrent](#bittorrent) |
 | Public lists of masks | where "Find a mask" takes the names of whitelisted sites |
 | Interfaces | the LAN interface podkop serves, and an output interface for its own connections |
@@ -329,7 +342,9 @@ an encrypted DNS server to ask in place of the router.
   fallback 2 …
 - A tile shows the delay. With a loss mode it also shows the loss (`~` while the checks are
   few) and the devices in the balance (`⇄N`).
-- Click a tile to pin that server. **Back to automatic choice** removes the pin. **Test latency**
+- Click a tile to pin that server. The connections of the rule that are open are closed, and the
+  applications open them again through the pinned server. **Back to automatic choice** removes
+  the pin. **Test latency**
   tests the servers now and shows the result next to the median. For a rule of several servers it
   is a round of the server check, as the rule's own rounds go (each server with the URL of the
   round, the next one when that does not answer), and the result is the new median. A rule of one
