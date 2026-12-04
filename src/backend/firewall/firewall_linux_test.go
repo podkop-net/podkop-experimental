@@ -79,6 +79,8 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		"add rule "+table+" mangle_output ip daddr @localv4 return",
 		"add rule "+table+" mangle_output meta mark & 0x00200000 == 0x00200000 counter return",
 		"add rule "+table+" mangle_output ip daddr != 198.18.0.0/15 udp dport 123 return",
+		// the backend's own: no answer of a connection that came to the router
+		"add rule "+table+" mangle_output meta nfproto ipv4 ct direction reply return",
 		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00400000 counter",
 		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00400000 counter",
 		"add rule "+table+" mangle_output ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00400000 counter",

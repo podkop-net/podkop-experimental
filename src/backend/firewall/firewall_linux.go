@@ -614,6 +614,15 @@ func Apply(plan *Plan) error {
 	// be set. A FakeIP address has no other way than sing-box; the DNS gives the names of
 	// the NTP servers their own addresses (plan, ledger item 16).
 	add(mangleOutput, ipv4(), addressNotWithin(offsetDestination, rangeFakeIP), protocol(unix.IPPROTO_UDP), destinationPort(123), returns)
+	// no answer of a connection: what the router answers to a connection that came to it (LuCI or
+	// ssh opened to the WAN, a VPN server on the router) goes back the way the connection came.
+	// The address that asked may be in a list (a rule with the subnets of a country): with the
+	// router's mark its answers went to sing-box and never left (0.8.24 and before; IPv6 had the
+	// return). A connection the router opens is in its original direction and is marked as before
+	add(mangleOutput, ipv4(), []expr.Any{
+		&expr.Ct{Register: 1, Key: expr.CtKeyDIRECTION},
+		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{ctDirectionReply}},
+	}, returns)
 	for _, destination := range [][]expr.Any{toSubnets, toFakeIP} {
 		for _, transport := range transports {
 			add(mangleOutput, destination, protocol(transport), markWith(markRouter))

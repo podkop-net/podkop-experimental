@@ -110,6 +110,7 @@ table inet PodkopTable {
 		ip daddr @localv4 return
 		meta mark & 0x00200000 == 0x00200000 counter packets 0 bytes 0 return
 		ip daddr != 198.18.0.0/15 udp dport 123 return
+		meta nfproto ipv4 ct direction reply return
 		ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
