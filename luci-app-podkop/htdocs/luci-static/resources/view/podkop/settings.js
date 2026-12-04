@@ -464,10 +464,11 @@ function createSettingsContent(section, singBoxFeatures = []) {
       "tls_cipher_order",
       _("Cipher order of the Chrome fingerprints"),
       _(
-        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: TLS connections to the servers are faster (1.7 times on an MT7621). AES first: the order of a desktop browser, a more common fingerprint and a slower connection",
+        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
       ),
     );
-    o.value("", _("ChaCha20 first (default)"));
+    o.value("", _("ChaCha20 first for TLS (default)"));
+    o.value("chacha20_first", _("ChaCha20 first, with REALITY too"));
     o.value("aes_first", _("AES first"));
     o.rmempty = true;
   }

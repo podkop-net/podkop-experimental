@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 22:24+0000\n"
-"PO-Revision-Date: 2026-12-04 22:24+0000\n"
+"POT-Creation-Date: 2026-12-04 23:55+0000\n"
+"PO-Revision-Date: 2026-12-04 23:55+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -20,7 +20,7 @@ msgstr ""
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:629
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:630
 msgid "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names"
 msgstr ""
 
@@ -80,11 +80,11 @@ msgstr ""
 msgid "%s (not in this build)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:540
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:541
 msgid "%s (off)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:545
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:546
 msgid "%s (the rule is deleted)"
 msgstr ""
 
@@ -185,7 +185,7 @@ msgstr ""
 msgid "~: too few checks yet"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:527
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:528
 msgid "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:585
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:586
 msgid "A client set up without DHT, uTP and peer exchange, with encryption required, shows the router no sign of BitTorrent. With this on, a device that opens connections to many new addresses on uncommon ports at once has its new connections checked through sing-box; when three of them turn out to be BitTorrent, the device is taken as running a client and the connections it opened before are closed. Not found: a download whose tracker names about 20 peers or fewer. An I2P router is taken for BitTorrent. Connections under the check are not offloaded"
 msgstr ""
 
@@ -281,7 +281,7 @@ msgstr ""
 msgid "A tunnel, a modem or a second WAN. A tunnel that is not up now is not in the list: type its name. Empty: the main route"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:615
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:616
 msgid "A user name: letters, digits, ., - and _"
 msgstr ""
 
@@ -315,11 +315,11 @@ msgstr ""
 msgid "Addresses in DNS answers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:640
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:641
 msgid "Addresses of the lists of masks"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:471
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:472
 msgid "AES first"
 msgstr ""
 
@@ -396,7 +396,7 @@ msgstr ""
 msgid "Applying the settings…"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:497
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:498
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:89
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:111
 msgid "As the other traffic"
@@ -489,7 +489,7 @@ msgstr ""
 msgid "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:775
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:776
 msgid "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped"
 msgstr ""
 
@@ -497,13 +497,13 @@ msgstr ""
 msgid "best of %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:492
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:493
 msgid "BitTorrent"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:65
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:540
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:499
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:500
 #: src/podkop/methods/custom/ruleTiles.ts:170
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:85
 msgid "Block"
@@ -549,11 +549,11 @@ msgstr ""
 msgid "bypass: record fragment"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:840
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841
 msgid "Cache File Path"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:851
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:852
 msgid "Cache file path cannot be empty"
 msgstr ""
 
@@ -579,7 +579,11 @@ msgid "certificate"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:470
-msgid "ChaCha20 first (default)"
+msgid "ChaCha20 first for TLS (default)"
+msgstr ""
+
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:471
+msgid "ChaCha20 first, with REALITY too"
 msgstr ""
 
 #: src/podkop/applyBar.ts:199
@@ -720,7 +724,7 @@ msgstr ""
 msgid "Currently unavailable"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:781
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:782
 msgid "Custom URL"
 msgstr ""
 
@@ -748,7 +752,7 @@ msgstr ""
 msgid "Dashboard currently unavailable"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:779
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:780
 msgid "Default"
 msgstr ""
 
@@ -804,18 +808,18 @@ msgstr ""
 msgid "Disable autostart"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:478
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:479
 msgid "Disable QUIC"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:479
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:480
 msgid "Disable the QUIC protocol to improve compatibility or fix issues with video streaming"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:978
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1059
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:455
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:780
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:781
 msgid "Disabled"
 msgstr ""
 
@@ -891,7 +895,7 @@ msgstr ""
 msgid "done in %s s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:831
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:832
 msgid "Dont Touch My DHCP!"
 msgstr ""
 
@@ -904,11 +908,11 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:774
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:775
 msgid "Download Check"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:787
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:788
 msgid "Download Check URL"
 msgstr ""
 
@@ -977,7 +981,7 @@ msgstr ""
 msgid "Enter subnets in CIDR notation or single IP addresses, separated by commas, spaces, or newlines. You can add comments using //"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:725
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:726
 msgid "Every 1 minute"
 msgstr ""
 
@@ -993,15 +997,15 @@ msgstr ""
 msgid "Every 3 hours"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:726
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:727
 msgid "Every 3 minutes"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:724
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:725
 msgid "Every 30 seconds"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:727
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:728
 msgid "Every 5 minutes"
 msgstr ""
 
@@ -1025,11 +1029,11 @@ msgstr ""
 msgid "Every hour"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:889
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:890
 msgid "Exclude NTP"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:890
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891
 msgid "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN"
 msgstr ""
 
@@ -1120,7 +1124,7 @@ msgstr ""
 msgid "Find a mask"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:584
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:585
 msgid "Find clients that hide"
 msgstr ""
 
@@ -1353,8 +1357,8 @@ msgstr ""
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:518
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:524
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:519
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:525
 msgid "Its servers carry the BitTorrent traffic podkop takes"
 msgstr ""
 
@@ -1411,7 +1415,7 @@ msgstr ""
 msgid "Link or subscription"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:817
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:818
 msgid "List Update Frequency"
 msgstr ""
 
@@ -1431,7 +1435,7 @@ msgstr ""
 msgid "Load"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:874
 msgid "Log Level"
 msgstr ""
 
@@ -1524,7 +1528,7 @@ msgstr ""
 msgid "Mixed Proxy User Name"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:767
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:768
 msgid "Must be a number in the range of 50 - 1000"
 msgstr ""
 
@@ -1563,7 +1567,7 @@ msgstr ""
 msgid "Name: value is expected"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:617
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:618
 msgid "Nearly every program of the router runs as root: it cannot be told apart"
 msgstr ""
 
@@ -1775,13 +1779,13 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:510
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:575
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:511
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:576
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:79
 msgid "On the whole LAN"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:669
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:670
 msgid "One check for the servers of every rule. Each round tests every server with the next URL of the list; the delay of a server is the median of a full cycle, so one slow URL or one stray test does not change the server in use. A server is unavailable when two URLs do not answer through it. URLs of different companies are best. “Test latency” on the dashboard runs a round of this check; a server tested alone, there and in the global check, gets the first https:// URL of the list, and the next one when it does not answer. Without a proxy, Diagnostics and the global check ask all the https:// URLs at once and show their median"
 msgstr ""
 
@@ -1789,7 +1793,7 @@ msgstr ""
 msgid "One DNS server is needed at least: change this one, or add another first."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:641
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:642
 msgid "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru"
 msgstr ""
 
@@ -1842,8 +1846,8 @@ msgstr ""
 msgid "Only Latin letters, digits, spaces and the signs of the keyboard"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:509
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:574
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:510
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:575
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:80
 msgid "Only what podkop takes"
 msgstr ""
@@ -1898,7 +1902,7 @@ msgstr ""
 msgid "Packets: sent %d, received %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:498
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:499
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:64
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:83
 msgid "Past podkop"
@@ -1912,15 +1916,15 @@ msgstr ""
 msgid "Path cannot be empty"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:855
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:856
 msgid "Path must be absolute (start with /)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:864
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:865
 msgid "Path must contain at least one directory (like /tmp/cache.db)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:859
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:860
 msgid "Path must end with cache.db"
 msgstr ""
 
@@ -1966,7 +1970,7 @@ msgstr ""
 msgid "Podkop Settings"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:832
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:833
 msgid "Podkop will not modify your DHCP configuration"
 msgstr ""
 
@@ -1991,7 +1995,7 @@ msgstr ""
 msgid "Protocols"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:628
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:629
 msgid "Public lists of masks"
 msgstr ""
 
@@ -2068,7 +2072,7 @@ msgstr ""
 msgid "Router DNS is routed through podkop"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:900
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901
 msgid "Routing Excluded IPs"
 msgstr ""
 
@@ -2141,7 +2145,7 @@ msgstr ""
 msgid "Select a predefined list for routing"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:818
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:819
 msgid "Select how often the domain or subnet lists are updated automatically. A list is downloaded directly first, then through the servers of the rules, those that brought it before first; a source marked “Do not use for downloading lists and subscriptions” never carries it"
 msgstr ""
 
@@ -2149,7 +2153,7 @@ msgstr ""
 msgid "Select or enter DNS server address"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:842
 msgid "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing"
 msgstr ""
 
@@ -2165,7 +2169,7 @@ msgstr ""
 msgid "Select the list type for adding custom subnets"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:874
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:875
 msgid "Select the log level for sing-box"
 msgstr ""
 
@@ -2194,15 +2198,15 @@ msgstr ""
 msgid "Server check"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:718
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:719
 msgid "Server check interval"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:745
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:746
 msgid "Server check tolerance, ms"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:668
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:669
 msgid "Server check URLs"
 msgstr ""
 
@@ -2348,7 +2352,7 @@ msgstr ""
 msgid "Source Network Interface"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:902
 msgid "Specify a local IP address to be excluded from routing"
 msgstr ""
 
@@ -2538,7 +2542,7 @@ msgstr ""
 msgid "The deleted source was used by the rules: %s. Their rows show it as deleted: choose another source there"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:600
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:601
 msgid "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart"
 msgstr ""
 
@@ -2606,7 +2610,7 @@ msgstr ""
 msgid "The headers together are longer than %d bytes"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:719
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:720
 msgid "The interval between connectivity tests"
 msgstr ""
 
@@ -2691,7 +2695,7 @@ msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:466
-msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: TLS connections to the servers are faster (1.7 times on an MT7621). AES first: the order of a desktop browser, a more common fingerprint and a slower connection"
+msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:756
@@ -2852,7 +2856,7 @@ msgstr ""
 msgid "The rule «%s» chosen for BitTorrent in the settings is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:517
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:518
 msgid "The rule for BitTorrent"
 msgstr ""
 
@@ -2904,7 +2908,7 @@ msgstr ""
 msgid "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:746
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:747
 msgid "The server in use changes only for one faster by this much"
 msgstr ""
 
@@ -2981,7 +2985,7 @@ msgstr ""
 msgid "The treatment does not fit this server."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:788
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:789
 msgid "The URL must serve at least 64 KiB or announce a shorter length"
 msgstr ""
 
@@ -3090,7 +3094,7 @@ msgstr ""
 msgid "Through the rule %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:500
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:501
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:87
 msgid "Through the servers of a rule"
 msgstr ""
@@ -3103,7 +3107,7 @@ msgstr ""
 msgid "Time in seconds for DNS record caching (default: 60)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:599
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:600
 msgid "Torrent clients on the router itself"
 msgstr ""
 
@@ -3370,11 +3374,11 @@ msgstr ""
 msgid "What changed: renamed %d, other server under the name %d, removed %d, added %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:493
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:494
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:507
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:508
 msgid "Where to block BitTorrent"
 msgstr ""
 
@@ -3386,7 +3390,7 @@ msgstr ""
 msgid "Which sites go through which servers. When a site is in several rules, the upper one works. Drag ☰ to change the order. The server in use is shown on the dashboard."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:572
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:573
 msgid "Whose BitTorrent goes through the rule"
 msgstr ""
 
