@@ -127,7 +127,12 @@ func (b *builder) buildExit(section *model.Section) error {
 			}
 		}
 	}
-	b.outbounds = append(b.outbounds, newObject("type", "selector", "tag", tags.Selector, "outbounds", stringsToAny(choices), "default", choices[0]))
+	// interrupt_exist_connections: a server chosen by hand on the dashboard takes the open
+	// connections of the rule too (they are closed, the applications open them again through
+	// the choice); the URL test under the selector does not have it, so a change of its own
+	// choice closes only what a dead server left silent (ledger 20)
+	b.outbounds = append(b.outbounds, newObject("type", "selector", "tag", tags.Selector, "outbounds", stringsToAny(choices), "default", choices[0],
+		"interrupt_exist_connections", true))
 	b.swappable[tags.Selector] = true
 	b.tags.Rules[section.Name] = tags
 	b.tags.Outbounds[tags.Selector] = TagOf{Rule: section.Name}

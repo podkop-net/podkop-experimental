@@ -270,7 +270,8 @@
         "Subscription: DE Trojan",
         "Subscription: DE TUIC"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "socks",
@@ -308,7 +309,8 @@
         "Subscription: SE Hysteria",
         "Subscription: US SOCKS"
       ],
-      "default": "typed-urltest-out"
+      "default": "typed-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "vless",
@@ -379,7 +381,8 @@
         "through-urltest-out",
         "Subscription: DE Trojan via DE WS"
       ],
-      "default": "through-urltest-out"
+      "default": "through-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

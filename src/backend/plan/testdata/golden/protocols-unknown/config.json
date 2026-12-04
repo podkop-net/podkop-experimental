@@ -176,7 +176,8 @@
         "typo-urltest-out",
         "Subscription: DE Trojan"
       ],
-      "default": "typo-urltest-out"
+      "default": "typo-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -184,7 +185,8 @@
       "outbounds": [
         "block"
       ],
-      "default": "block"
+      "default": "block",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -192,7 +194,8 @@
       "outbounds": [
         "block"
       ],
-      "default": "block"
+      "default": "block",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

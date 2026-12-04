@@ -130,7 +130,8 @@
       "outbounds": [
         "block"
       ],
-      "default": "block"
+      "default": "block",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -138,7 +139,8 @@
       "outbounds": [
         "block"
       ],
-      "default": "block"
+      "default": "block",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

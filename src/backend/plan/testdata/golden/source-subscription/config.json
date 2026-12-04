@@ -255,7 +255,8 @@
         "Subscription: FI Hy2",
         "DE WS"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -283,7 +284,8 @@
         "Subscription: 🇳🇱 NL 1",
         "Subscription: 🇳🇱 NL 1 #2"
       ],
-      "default": "nl-urltest-out"
+      "default": "nl-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

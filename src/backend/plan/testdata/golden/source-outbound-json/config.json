@@ -184,7 +184,8 @@
         "socks via NL Reality",
         "Plain JSON"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -201,7 +202,8 @@
       "outbounds": [
         "selector"
       ],
-      "default": "selector"
+      "default": "selector",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

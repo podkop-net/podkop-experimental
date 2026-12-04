@@ -166,7 +166,8 @@
         "awg",
         "Main route"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "direct",
@@ -180,7 +181,8 @@
       "outbounds": [
         "wg0"
       ],
-      "default": "wg0"
+      "default": "wg0",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

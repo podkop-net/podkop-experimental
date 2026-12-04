@@ -220,7 +220,8 @@
         "DE WS",
         "FI gRPC"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -250,7 +251,8 @@
         "NL Reality",
         "DE WS"
       ],
-      "default": "odd-urltest-out"
+      "default": "odd-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -278,7 +280,8 @@
         "DE WS",
         "FI gRPC"
       ],
-      "default": "unknown-urltest-out"
+      "default": "unknown-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

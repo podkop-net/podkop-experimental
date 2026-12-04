@@ -975,3 +975,33 @@ func TestLegacyTagsAndAdoptions(t *testing.T) {
 	require.Equal(t, "Dogs-out", selectors["Cats-out"])
 	require.Equal(t, "Dogs-urltest-out", members["Cats-urltest-out"])
 }
+
+// TestExitSelectorTakesOpenConnections: the selector of a rule closes the open connections when
+// its choice changes (a server chosen by hand); the URL test under it does not.
+func TestExitSelectorTakesOpenConnections(t *testing.T) {
+	t.Parallel()
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\toption label 'own'\n" +
+		"\tlist link 'vless://u@a.example:443?security=tls#A'\n" +
+		"\tlist link 'vless://u@b.example:443?security=tls#B'\n" +
+		"\nconfig source 'one'\n\toption type 'links'\n\toption label 'one'\n" +
+		"\tlist link 'vless://u@c.example:443?security=tls#C'\n"
+	result, err := buildRules(t, sources+ruleText("two", row("server", "own"))+ruleText("single", row("server", "one")), nil)
+	require.NoError(t, err)
+	var config struct {
+		Outbounds []map[string]any `json:"outbounds"`
+	}
+	require.NoError(t, json.Unmarshal(result.Config, &config))
+	selectors, tests := 0, 0
+	for _, outbound := range config.Outbounds {
+		switch outbound["type"] {
+		case "selector":
+			selectors++
+			require.Equal(t, true, outbound["interrupt_exist_connections"], outbound["tag"])
+		case "urltest":
+			tests++
+			require.NotContains(t, outbound, "interrupt_exist_connections", outbound["tag"])
+		}
+	}
+	require.Equal(t, 2, selectors)
+	require.Equal(t, 1, tests)
+}

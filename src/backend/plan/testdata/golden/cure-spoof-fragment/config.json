@@ -199,7 +199,8 @@
         "socks",
         "trojan"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "vless",
@@ -230,7 +231,8 @@
       "outbounds": [
         "vless (b) via vless (relay)"
       ],
-      "default": "vless (b) via vless (relay)"
+      "default": "vless (b) via vless (relay)",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

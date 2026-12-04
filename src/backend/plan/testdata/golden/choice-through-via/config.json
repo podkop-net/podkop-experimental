@@ -296,7 +296,8 @@
         "FI gRPC via My servers",
         "DE WS"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -304,7 +305,8 @@
       "outbounds": [
         "NL Reality"
       ],
-      "default": "NL Reality"
+      "default": "NL Reality",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

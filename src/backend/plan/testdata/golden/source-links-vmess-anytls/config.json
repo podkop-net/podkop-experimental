@@ -177,7 +177,8 @@
         "vmess link",
         "AnyTLS"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

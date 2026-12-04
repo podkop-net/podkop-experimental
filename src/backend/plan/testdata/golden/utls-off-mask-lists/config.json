@@ -144,7 +144,8 @@
       "outbounds": [
         "NL Reality"
       ],
-      "default": "NL Reality"
+      "default": "NL Reality",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

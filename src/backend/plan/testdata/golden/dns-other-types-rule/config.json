@@ -206,7 +206,8 @@
         "main-urltest-out",
         "NL Reality"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "shadowsocks",
@@ -222,7 +223,8 @@
       "outbounds": [
         "SS classic"
       ],
-      "default": "SS classic"
+      "default": "SS classic",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

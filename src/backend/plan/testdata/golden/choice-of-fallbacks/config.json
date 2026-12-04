@@ -307,7 +307,8 @@
         "DE WS",
         "awg0"
       ],
-      "default": "order-urltest-out"
+      "default": "order-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -364,7 +365,8 @@
         "DE WS",
         "awg0"
       ],
-      "default": "fastest-urltest-out"
+      "default": "fastest-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -425,7 +427,8 @@
         "DE WS",
         "awg0"
       ],
-      "default": "loss-urltest-out"
+      "default": "loss-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -490,7 +493,8 @@
         "DE WS",
         "awg0"
       ],
-      "default": "balance-urltest-out"
+      "default": "balance-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -541,7 +545,8 @@
         "My servers (reserve): R1",
         "My servers (reserve): R2"
       ],
-      "default": "twice-urltest-out"
+      "default": "twice-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -574,7 +579,8 @@
         "My servers: B",
         "DE WS"
       ],
-      "default": "one-urltest-out"
+      "default": "one-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -604,7 +610,8 @@
         "none-urltest-out",
         "DE WS"
       ],
-      "default": "none-urltest-out"
+      "default": "none-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -655,7 +662,8 @@
         "My servers (reserve): R2",
         "DE WS"
       ],
-      "default": "only-urltest-out"
+      "default": "only-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "urltest",
@@ -708,7 +716,8 @@
         "My servers (reserve): R2",
         "DE WS"
       ],
-      "default": "unknown-urltest-out"
+      "default": "unknown-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

@@ -193,7 +193,8 @@
         "My servers: NL 1",
         "My servers: NL 1 #2"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "vless",
@@ -221,7 +222,8 @@
       "outbounds": [
         "My servers: US AI-1"
       ],
-      "default": "My servers: US AI-1"
+      "default": "My servers: US AI-1",
+      "interrupt_exist_connections": true
     },
     {
       "type": "selector",
@@ -229,7 +231,8 @@
       "outbounds": [
         "block"
       ],
-      "default": "block"
+      "default": "block",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

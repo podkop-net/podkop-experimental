@@ -109,6 +109,12 @@ import (
 //     the servers of the rule the name belongs to (builder.otherTypes). SVCB is refused for
 //     every name, as HTTPS is. The shell backend sent every question of a name of the lists
 //     but HTTPS to FakeIP, which answers address questions only: the others got no answer.
+// 20. The selector of a rule has interrupt_exist_connections (0.8.25): a server chosen by
+//     hand on the dashboard takes the open connections of the rule as well; they are closed
+//     and the applications open them again through the choice. Without it a stream opened
+//     before the choice kept running through the server of before for as long as it lasted.
+//     The URL test under the selector does not have the option: a change of its own choice
+//     cuts nothing that still receives (the engine closes what a dead server left silent).
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,

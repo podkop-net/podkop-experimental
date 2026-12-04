@@ -201,7 +201,8 @@
         "My servers: NL 1",
         "My servers: NL 3"
       ],
-      "default": "mixed-urltest-out"
+      "default": "mixed-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "shadowsocks",
@@ -217,7 +218,8 @@
       "outbounds": [
         "One"
       ],
-      "default": "One"
+      "default": "One",
+      "interrupt_exist_connections": true
     },
     {
       "type": "http",
@@ -231,7 +233,8 @@
       "outbounds": [
         "Proxy JSON"
       ],
-      "default": "Proxy JSON"
+      "default": "Proxy JSON",
+      "interrupt_exist_connections": true
     },
     {
       "type": "hysteria2",
@@ -250,7 +253,8 @@
       "outbounds": [
         "My servers: NL 2"
       ],
-      "default": "My servers: NL 2"
+      "default": "My servers: NL 2",
+      "interrupt_exist_connections": true
     },
     {
       "type": "direct",
@@ -263,7 +267,8 @@
       "outbounds": [
         "Second WAN"
       ],
-      "default": "Second WAN"
+      "default": "Second WAN",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {

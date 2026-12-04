@@ -277,7 +277,8 @@
         "Subscription: RU SOCKS",
         "Subscription: US SOCKS"
       ],
-      "default": "main-urltest-out"
+      "default": "main-urltest-out",
+      "interrupt_exist_connections": true
     },
     {
       "type": "shadowsocks",
@@ -345,7 +346,8 @@
         "Subscription: SE 1",
         "Subscription: SE Hysteria"
       ],
-      "default": "later-urltest-out"
+      "default": "later-urltest-out",
+      "interrupt_exist_connections": true
     }
   ],
   "route": {
