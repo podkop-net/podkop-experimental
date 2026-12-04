@@ -56,7 +56,10 @@
     "rules": [
       {
         "action": "reject",
-        "query_type": "HTTPS"
+        "query_type": [
+          "HTTPS",
+          "SVCB"
+        ]
       },
       {
         "action": "reject",
@@ -76,6 +79,10 @@
         "action": "route",
         "server": "fakeip-server",
         "rewrite_ttl": 60,
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
         "rule_set": "main-user-domains-ruleset"
       },
       {
@@ -91,6 +98,11 @@
         "server": "fakeip-server",
         "rewrite_ttl": 60,
         "domain_suffix": "fakeipchecker.podkop.net"
+      },
+      {
+        "action": "predefined",
+        "rcode": "NOERROR",
+        "rule_set": "main-user-domains-ruleset"
       }
     ],
     "final": "dns-server",

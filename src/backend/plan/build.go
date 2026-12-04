@@ -487,8 +487,11 @@ type builder struct {
 	clashAPI    string
 	clashSecret string
 
-	// the DNS rule that sends the names of the lists to FakeIP
+	// the DNS rule that sends the address questions of the names of the lists to FakeIP
 	fakeIPRule *rule
+	// the DNS rule that answers the questions of other types of the names of the lists with
+	// no record; nil while they go to the DNS servers (model.Settings.DNSOtherTypes)
+	otherTypesRule *rule
 
 	// what the rules were given (exits.go): the tags of the servers of each subscription,
 	// the outbounds of the servers decoded so far, the servers of each source, the servers
@@ -568,11 +571,16 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 		return nil, nil, err
 	}
 
-	// a DNS rule that sends to a server and was given no condition would take every query
+	// a DNS rule that sends to a server and was given no condition would take every query,
+	// and so would a rule of the names of the lists that was given no list: every address
+	// question to FakeIP, no record of another type for any name
 	var dnsRules []any
 	for _, entry := range b.dnsRules {
 		action, _ := entry.fields.get("action")
 		if action == "route" && onlyKeys(entry.fields, "action", "server", "rewrite_ttl") {
+			continue
+		}
+		if _, listed := entry.fields.get("rule_set"); !listed && (entry == b.fakeIPRule || entry == b.otherTypesRule) {
 			continue
 		}
 		dnsRules = append(dnsRules, entry.fields)
@@ -895,9 +903,15 @@ func (b *builder) buildDNS() (*object, error) {
 	b.dnsServers = append(b.dnsServers, newObject("type", "fakeip", "tag", tagFakeIPServer, "inet4_range", dataplane.FakeIPRange))
 
 	ttl := argument(settings.DNSRewriteTTL)
-	b.fakeIPRule = &rule{fields: newObject("action", "route", "server", tagFakeIPServer, "rewrite_ttl", ttl)}
+	// FakeIP answers address questions only (a question of another type sent to it fails): the
+	// rule of the lists takes A and AAAA, and AAAA gets an answer with no record (dnsAddresses)
+	b.fakeIPRule = &rule{fields: newObject("action", "route", "server", tagFakeIPServer, "rewrite_ttl", ttl, "query_type", []any{"A", "AAAA"})}
 	b.dnsRules = append(b.dnsRules,
-		&rule{fields: newObject("action", "reject", "query_type", "HTTPS")},
+		// HTTPS and SVCB (the same record, for the web and for any other service) bring the keys
+		// of an encrypted client hello (ECH), which is blocked for most users, and other ways
+		// to an address (a target name, address hints); SVCB is also how a device finds an
+		// encrypted DNS server to ask in place of the router. Refused for every name.
+		&rule{fields: newObject("action", "reject", "query_type", []any{"HTTPS", "SVCB"})},
 		&rule{fields: newObject("action", "reject", "domain_suffix", "use-application-dns.net")},
 	)
 	if names := b.facts.NTPServerNames; len(names) > 0 {
@@ -915,6 +929,18 @@ func (b *builder) buildDNS() (*object, error) {
 	)
 	if suffix := b.options.CheckNames.Suffix; suffix != "" {
 		b.dnsRules = append(b.dnsRules, &rule{fields: newObject("action", "route", "server", tagFakeIPServer, "rewrite_ttl", ttl, "domain_suffix", suffix)})
+	}
+	// The other types (MX, TXT, SRV, NS, CNAME, ...) of a name of the lists, after every rule
+	// an address question may match: an answer with no record, and the question stays on the
+	// router; or no rule, and they go to the DNS servers as those of a name of no list.
+	switch mode := settings.DNSOtherTypes; mode {
+	case model.DNSOtherTypesServers:
+	default:
+		if mode != model.DNSOtherTypesEmpty {
+			b.warn("DNS other types \"", mode, "\" is no mode (empty, servers): ", model.DNSOtherTypesEmpty, " is used")
+		}
+		b.otherTypesRule = &rule{fields: newObject("action", "predefined", "rcode", "NOERROR")}
+		b.dnsRules = append(b.dnsRules, b.otherTypesRule)
 	}
 	result := newObject("servers", listOrEmpty(b.dnsServers), "rules", nil, "final", tagDNSServer)
 	b.dnsAddresses(result)

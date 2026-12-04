@@ -53,7 +53,7 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		tag := ruleSetTag(section.Name, list, "community")
 		b.addRemoteRuleSet(tag, "binary", urlCommunityLists+"/"+list+".srs")
 		patch(target.fields, "rule_set", argument(tag))
-		patch(b.fakeIPRule.fields, "rule_set", argument(tag))
+		b.listNames(tag)
 	}
 	if section.UserDomainListType != "disabled" {
 		file := b.addSourceRuleSet(section.Name, "user", "domains", target)
@@ -198,7 +198,7 @@ func (b *builder) addSourceRuleSet(section string, name string, kind string, tar
 	b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", tag, "format", "source", "path", path))
 	patch(target.fields, "rule_set", argument(tag))
 	if kind == "domains" {
-		patch(b.fakeIPRule.fields, "rule_set", argument(tag))
+		b.listNames(tag)
 	}
 	return file
 }
@@ -368,11 +368,20 @@ func (b *builder) addEmptyRuleSet(tag string) {
 	b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", tag, "format", "source", "path", path))
 }
 
-// refer names a rule set in the rule of the section and, for names, in the FakeIP rule.
+// listNames names a rule set of names in the DNS rules of the lists (buildDNS): FakeIP answers
+// the address questions of its names, the rule of the other types the rest.
+func (b *builder) listNames(tag string) {
+	patch(b.fakeIPRule.fields, "rule_set", argument(tag))
+	if b.otherTypesRule != nil {
+		patch(b.otherTypesRule.fields, "rule_set", argument(tag))
+	}
+}
+
+// refer names a rule set in the rule of the section and, for names, in the DNS rules of the lists.
 func (b *builder) refer(target *rule, kind string, tag string) {
 	patch(target.fields, "rule_set", argument(tag))
 	if kind == "domains" {
-		patch(b.fakeIPRule.fields, "rule_set", argument(tag))
+		b.listNames(tag)
 	}
 }
 

@@ -27,7 +27,10 @@
     "rules": [
       {
         "action": "reject",
-        "query_type": "HTTPS"
+        "query_type": [
+          "HTTPS",
+          "SVCB"
+        ]
       },
       {
         "action": "reject",
@@ -47,6 +50,10 @@
         "action": "route",
         "server": "fakeip-server",
         "rewrite_ttl": 60,
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
         "rule_set": [
           "ads-user-domains-ruleset",
           "bank-russia_inside-community-ruleset",
@@ -69,6 +76,18 @@
         "server": "fakeip-server",
         "rewrite_ttl": 60,
         "domain_suffix": "fakeipchecker.podkop.net"
+      },
+      {
+        "action": "predefined",
+        "rcode": "NOERROR",
+        "rule_set": [
+          "ads-user-domains-ruleset",
+          "bank-russia_inside-community-ruleset",
+          "bank-user-domains-ruleset",
+          "main-user-domains-ruleset",
+          "late-user-domains-ruleset",
+          "video-youtube-community-ruleset"
+        ]
       }
     ],
     "final": "dns-server",

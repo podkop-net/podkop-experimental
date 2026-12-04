@@ -242,6 +242,12 @@ type Settings struct {
 	// (both, the client chooses). The names of the lists get a FakeIP IPv4 address in every
 	// mode, and never an IPv6 one.
 	DNSAddresses string
+	// DNSOtherTypes is what a question of another type than an address (MX, TXT, SRV, NS,
+	// CNAME, ...) for a name of the lists is answered with ("dns_other_types"):
+	// DNSOtherTypesEmpty (an answer with no record), DNSOtherTypesServers (what the DNS
+	// servers of the settings answer: the question leaves the router). HTTPS and SVCB are
+	// refused for every name in both.
+	DNSOtherTypes string
 	// IPv6Routing is what becomes of the IPv6 traffic of the LAN and of the router
 	// ("ipv6_routing"): IPv6Bypass leaves it all alone (past podkop, as before 0.8.20);
 	// IPv6Podkop sends what goes to the IPv6 subnets of the lists to their rules as IPv4 is.
@@ -310,6 +316,12 @@ const (
 	DNSAddressesPreferIPv4 = "prefer_ipv4"
 	DNSAddressesIPv4Only   = "ipv4_only"
 	DNSAddressesBoth       = "both"
+)
+
+// The values of "dns_other_types" (Settings.DNSOtherTypes).
+const (
+	DNSOtherTypesEmpty   = "empty"
+	DNSOtherTypesServers = "servers"
 )
 
 // The values of "ipv6_routing" (Settings.IPv6Routing).
@@ -403,6 +415,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		BootstrapDNSServer:      get(settings, "bootstrap_dns_server", "77.88.8.8"),
 		DNSRewriteTTL:           get(settings, "dns_rewrite_ttl", "60"),
 		DNSAddresses:            get(settings, "dns_addresses", DNSAddressesPreferIPv4),
+		DNSOtherTypes:           get(settings, "dns_other_types", DNSOtherTypesEmpty),
 		IPv6Routing:             get(settings, "ipv6_routing", IPv6Bypass),
 		SourceNetworkInterfaces: list(settings, "source_network_interfaces"),
 		OutputNetworkInterface:  settings.Get("output_network_interface"),

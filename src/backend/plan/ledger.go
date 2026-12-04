@@ -102,6 +102,12 @@ import (
 // 18. The mixed proxy of a rule may have a login (users of the mixed inbound, 0.8.21); the
 //     shell backend had none. A login that is half there, or that SOCKS5 or HTTP cannot
 //     carry, leaves the proxy out with a warning (model.Section.MixedProxyLogin).
+// 19. The names of the lists (0.8.25, builder.buildDNS): the FakeIP rule takes their address
+//     questions only (A, AAAA), and a question of another type (MX, TXT, SRV, NS, CNAME, ...)
+//     is answered with no record, or with dns_other_types 'servers' goes to the DNS servers
+//     as that of a name of no list. SVCB is refused for every name, as HTTPS is. The shell
+//     backend sent every question of a name of the lists but HTTPS to FakeIP, which answers
+//     address questions only: the others got no answer.
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,
