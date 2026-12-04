@@ -121,6 +121,10 @@ import (
 //     'chacha20_first' is written to every server that connects with a uTLS fingerprint and
 //     whose outbound JSON does not say it itself (builder.cipherOrderOf); the default writes
 //     nothing.
+// 22. Every URL test has udp_test (podkop-engine r31): the engine asks 1.1.1.1 and 8.8.8.8 a
+//     DNS question over UDP through a server whose UDP flows get no answer, and the choice for
+//     UDP passes over a server that fails it while its TCP works. Without it the UDP of a rule
+//     (QUIC, calls, games) stayed on such a server for as long as it was the choice for TCP.
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,

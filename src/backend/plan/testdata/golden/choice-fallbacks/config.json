@@ -220,7 +220,11 @@
       ],
       "interval": "1m",
       "tolerance": 50,
-      "download_url": "https://speed.cloudflare.com/__down?bytes=65536"
+      "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "vless",
@@ -260,7 +264,11 @@
       ],
       "interval": "1m",
       "tolerance": 50,
-      "download_url": "https://speed.cloudflare.com/__down?bytes=65536"
+      "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "urltest",
@@ -285,7 +293,11 @@
         "direct-out",
         "block"
       ],
-      "download_url": "https://speed.cloudflare.com/__down?bytes=65536"
+      "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "selector",
@@ -317,7 +329,11 @@
       "fallbacks": [
         "DE WS"
       ],
-      "download_url": "https://speed.cloudflare.com/__down?bytes=65536"
+      "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "selector",

@@ -207,6 +207,10 @@
       "interval": "1m",
       "tolerance": 50,
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ],
       "mode": "balance",
       "loss_url": "https://speed.cloudflare.com/__down?bytes=1048576",
       "loss_threshold": 5
@@ -240,6 +244,10 @@
       "interval": "1m",
       "tolerance": 50,
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ],
       "mode": "balance",
       "loss_url": "https://speed.cloudflare.com/__down?bytes=1048576"
     },
@@ -270,7 +278,11 @@
       ],
       "interval": "1m",
       "tolerance": 50,
-      "download_url": "https://speed.cloudflare.com/__down?bytes=65536"
+      "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "selector",

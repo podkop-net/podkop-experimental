@@ -197,6 +197,10 @@
       "interval": "1m",
       "tolerance": 50,
       "download_url": "",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ],
       "mode": "loss",
       "loss_url": "https://loss.example.org/1mb",
       "loss_interval": "10m"

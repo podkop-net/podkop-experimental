@@ -1065,3 +1065,29 @@ func TestExitSelectorTakesOpenConnections(t *testing.T) {
 	require.Equal(t, 2, selectors)
 	require.Equal(t, 1, tests)
 }
+
+// TestExitUDPTest: every URL test of a configuration asks the engine to judge the UDP of its
+// servers.
+func TestExitUDPTest(t *testing.T) {
+	t.Parallel()
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\toption label 'own'\n" +
+		"\tlist link 'vless://u@a.example:443?security=tls#A'\n" +
+		"\tlist link 'vless://u@b.example:443?security=tls#B'\n" +
+		"\nconfig source 'spare'\n\toption type 'links'\n\toption label 'spare'\n" +
+		"\tlist link 'vless://u@c.example:443?security=tls#C'\n" +
+		"\tlist link 'vless://u@d.example:443?security=tls#D'\n"
+	result, err := buildRules(t, sources+ruleText("main", row("server", "own"), row("fallback", "spare")), nil)
+	require.NoError(t, err)
+	var config struct {
+		Outbounds []map[string]any `json:"outbounds"`
+	}
+	require.NoError(t, json.Unmarshal(result.Config, &config))
+	tests := 0
+	for _, outbound := range config.Outbounds {
+		if outbound["type"] == "urltest" {
+			tests++
+			require.Equal(t, []any{"1.1.1.1:53", "8.8.8.8:53"}, outbound["udp_test"], outbound["tag"])
+		}
+	}
+	require.GreaterOrEqual(t, tests, 2, "the servers of the rule and the servers of its fallback")
+}

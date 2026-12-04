@@ -193,7 +193,11 @@
       ],
       "interval": "30s",
       "tolerance": 100,
-      "download_url": "https://dl.example.org/1mb"
+      "download_url": "https://dl.example.org/1mb",
+      "udp_test": [
+        "1.1.1.1:53",
+        "8.8.8.8:53"
+      ]
     },
     {
       "type": "selector",
