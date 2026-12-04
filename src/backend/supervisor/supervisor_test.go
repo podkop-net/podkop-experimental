@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -249,11 +250,18 @@ func answer(name string) bool {
 		return false
 	}
 	for _, record := range response.Answer {
-		if address, isAddress := record.(*mDNS.A); isAddress && strings.HasPrefix(address.A.String(), "198.18.") {
+		if address, isAddress := record.(*mDNS.A); isAddress && isFakeIP(address.A.String()) {
 			return true
 		}
 	}
 	return false
+}
+
+// isFakeIP tells an address of the FakeIP range: the engine gives them out from a place of
+// the range drawn at its start (podkop-engine r31), not from its first address.
+func isFakeIP(address string) bool {
+	parsed, err := netip.ParseAddr(address)
+	return err == nil && netip.MustParsePrefix("198.18.0.0/15").Contains(parsed)
 }
 
 // lines returns what was logged so far.
@@ -885,7 +893,7 @@ func TestProbe(t *testing.T) {
 	result := s.Probe(ctx, label, 300*time.Millisecond)
 	require.True(t, result.DNS)
 	require.False(t, result.Connection)
-	require.True(t, strings.HasPrefix(result.Address, "198.18."), result.Address)
+	require.True(t, isFakeIP(result.Address), result.Address)
 
 	// and the connection: the question is asked first and answered when it comes
 	answered := make(chan ProbeResult, 1)
