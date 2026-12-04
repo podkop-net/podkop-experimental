@@ -53,10 +53,10 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		tag := ruleSetTag(section.Name, list, "community")
 		b.addRemoteRuleSet(tag, "binary", urlCommunityLists+"/"+list+".srs")
 		patch(target.fields, "rule_set", argument(tag))
-		b.listNames(tag)
+		b.listNames(section, tag)
 	}
 	if section.UserDomainListType != "disabled" {
-		file := b.addSourceRuleSet(section.Name, "user", "domains", target)
+		file := b.addSourceRuleSet(section, "user", "domains", target)
 		var items string
 		switch section.UserDomainListType {
 		case "dynamic":
@@ -69,7 +69,7 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		b.warnLeftOut(dropped, "no domain", "rule ", b.names.RuleText(section.Name), ", the user domain list")
 	}
 	if section.UserSubnetListType != "disabled" {
-		file := b.addSourceRuleSet(section.Name, "user", "subnets", target)
+		file := b.addSourceRuleSet(section, "user", "subnets", target)
 		var items string
 		switch section.UserSubnetListType {
 		case "dynamic":
@@ -186,8 +186,8 @@ func NoDownloads(config *model.Config, tags Tags) []string {
 // addSourceRuleSet makes a rule-set file the backend fills itself, names it in the
 // configuration and in the rule of the section, and, for names, in the FakeIP rule. A
 // section has one such file of a kind; asked again, it returns the file there is.
-func (b *builder) addSourceRuleSet(section string, name string, kind string, target *rule) *object {
-	tag := ruleSetTag(section, name, kind)
+func (b *builder) addSourceRuleSet(section *model.Section, name string, kind string, target *rule) *object {
+	tag := ruleSetTag(section.Name, name, kind)
 	path := b.options.RuleSetDir + "/" + tag + ".json"
 	if file, exists := b.files[path]; exists {
 		return file
@@ -198,7 +198,7 @@ func (b *builder) addSourceRuleSet(section string, name string, kind string, tar
 	b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", tag, "format", "source", "path", path))
 	patch(target.fields, "rule_set", argument(tag))
 	if kind == "domains" {
-		b.listNames(tag)
+		b.listNames(section, tag)
 	}
 	return file
 }
@@ -312,7 +312,7 @@ func remoteOrder(entries []listEntry) []listEntry {
 func (b *builder) addRemoteLists(section *model.Section, kind string, target *rule) {
 	for _, entry := range remoteOrder(listEntries(section.Name, kind, remoteLocations(section, kind), false)) {
 		b.addRemoteRuleSet(entry.tag, entry.format, entry.location)
-		b.refer(target, kind, entry.tag)
+		b.refer(section, target, kind, entry.tag)
 	}
 }
 
@@ -328,7 +328,7 @@ func (b *builder) addLocalLists(section *model.Section, kind string, target *rul
 		} else {
 			b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", entry.tag, "format", entry.format, "path", b.localPath(entry.location)))
 		}
-		b.refer(target, kind, entry.tag)
+		b.refer(section, target, kind, entry.tag)
 	}
 }
 
@@ -368,20 +368,21 @@ func (b *builder) addEmptyRuleSet(tag string) {
 	b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", tag, "format", "source", "path", path))
 }
 
-// listNames names a rule set of names in the DNS rules of the lists (buildDNS): FakeIP answers
-// the address questions of its names, the rule of the other types the rest.
-func (b *builder) listNames(tag string) {
+// listNames names a rule set of names of a rule in the DNS rules of the lists (buildDNS):
+// FakeIP answers the address questions of its names, the rule of the other types the rest
+// (otherTypes).
+func (b *builder) listNames(section *model.Section, tag string) {
 	patch(b.fakeIPRule.fields, "rule_set", argument(tag))
-	if b.otherTypesRule != nil {
-		patch(b.otherTypesRule.fields, "rule_set", argument(tag))
+	if entry := b.otherTypes(section); entry != nil {
+		patch(entry.fields, "rule_set", argument(tag))
 	}
 }
 
 // refer names a rule set in the rule of the section and, for names, in the DNS rules of the lists.
-func (b *builder) refer(target *rule, kind string, tag string) {
+func (b *builder) refer(section *model.Section, target *rule, kind string, tag string) {
 	patch(target.fields, "rule_set", argument(tag))
 	if kind == "domains" {
-		b.listNames(tag)
+		b.listNames(section, tag)
 	}
 }
 

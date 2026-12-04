@@ -489,9 +489,13 @@ type builder struct {
 
 	// the DNS rule that sends the address questions of the names of the lists to FakeIP
 	fakeIPRule *rule
-	// the DNS rule that answers the questions of other types of the names of the lists with
-	// no record; nil while they go to the DNS servers (model.Settings.DNSOtherTypes)
+	// What takes the questions of other types of the names of the lists
+	// (model.Settings.DNSOtherTypes, otherTypes): the mode as it is used; the one DNS rule
+	// that answers them with no record (DNSOtherTypesEmpty); the DNS rule of each rule, by
+	// its name, that sends those of its names through its servers (DNSOtherTypesRule).
+	otherTypesMode string
 	otherTypesRule *rule
+	otherTypesOf   map[string]*rule
 
 	// what the rules were given (exits.go): the tags of the servers of each subscription,
 	// the outbounds of the servers decoded so far, the servers of each source, the servers
@@ -545,7 +549,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	}
 	b := &builder{config: config, facts: facts, options: options, experimental: new(object), files: make(map[string]*object),
 		subscriptionTags: make(map[string][]string), decoded: make(map[string]*object), sourceCache: make(map[string][]sourceServer), servers: make(map[string]bool), groups: make(map[string]bool),
-		swappable: make(map[string]bool), refused: make(map[string]bool),
+		swappable: make(map[string]bool), refused: make(map[string]bool), otherTypesOf: make(map[string]*rule),
 		names: config.Names(), owners: make(map[string]string), tagOf: make(map[string]string),
 		tags: Tags{Rules: make(map[string]RuleTags), Outbounds: make(map[string]TagOf)}}
 	b.claimRuleTags()
@@ -585,6 +589,8 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 		}
 		dnsRules = append(dnsRules, entry.fields)
 	}
+	// the servers at the end as well: a rule asked for one of its own with its lists (otherTypes)
+	dns.set("servers", listOrEmpty(b.dnsServers))
 	dns.set("rules", listOrEmpty(dnsRules))
 	var routeRules []any
 	for _, entry := range b.routeRules {
@@ -932,19 +938,82 @@ func (b *builder) buildDNS() (*object, error) {
 	}
 	// The other types (MX, TXT, SRV, NS, CNAME, ...) of a name of the lists, after every rule
 	// an address question may match: an answer with no record, and the question stays on the
-	// router; or no rule, and they go to the DNS servers as those of a name of no list.
-	switch mode := settings.DNSOtherTypes; mode {
-	case model.DNSOtherTypesServers:
-	default:
-		if mode != model.DNSOtherTypesEmpty {
-			b.warn("DNS other types \"", mode, "\" is no mode (empty, servers): ", model.DNSOtherTypesEmpty, " is used")
+	// router; or no rule, and they go to the DNS servers as those of a name of no list; or a
+	// DNS rule of each rule, made with its lists (otherTypes), through the servers of the rule.
+	b.otherTypesMode = settings.DNSOtherTypes
+	switch b.otherTypesMode {
+	case model.DNSOtherTypesEmpty, model.DNSOtherTypesServers:
+	case model.DNSOtherTypesRule:
+		// the server is tried here, where its trouble is told once and not with every rule
+		host, _, _ := splitServer(settings.RuleDNSServer)
+		_, err := dnsServer(settings.RuleDNSType, "", settings.RuleDNSServer, "", "")
+		switch {
+		case host == "":
+			b.warn("DNS other types go through the servers of the rules, but the DNS server asked through them (rule_dns_server) is not set: ", model.DNSOtherTypesEmpty, " is used")
+			b.otherTypesMode = model.DNSOtherTypesEmpty
+		case err != nil:
+			b.warn("the DNS server asked through the servers of the rules: ", err, ": ", model.DNSOtherTypesEmpty, " is used for the DNS other types")
+			b.otherTypesMode = model.DNSOtherTypesEmpty
 		}
+	default:
+		b.warn("DNS other types \"", b.otherTypesMode, "\" is no mode (empty, servers, rule): ", model.DNSOtherTypesEmpty, " is used")
+		b.otherTypesMode = model.DNSOtherTypesEmpty
+	}
+	if b.otherTypesMode == model.DNSOtherTypesEmpty {
 		b.otherTypesRule = &rule{fields: newObject("action", "predefined", "rcode", "NOERROR")}
 		b.dnsRules = append(b.dnsRules, b.otherTypesRule)
 	}
-	result := newObject("servers", listOrEmpty(b.dnsServers), "rules", nil, "final", tagDNSServer)
+	result := newObject("servers", nil, "rules", nil, "final", tagDNSServer)
 	b.dnsAddresses(result)
 	return result, nil
+}
+
+// otherTypes is the DNS rule that takes the questions of other types of the names of the
+// lists of a rule; nil when none does and they go to the DNS servers
+// (model.Settings.DNSOtherTypes). With DNSOtherTypesRule each rule has its own, made with the
+// first of its lists of names, so in the order the route rules are in: a name of the lists
+// of several rules is asked as its traffic goes, by the first of them (the DNS does not know
+// the device that asks, so a rule only for some devices takes the names of its lists from
+// every device here). The questions go where the traffic of the rule goes:
+//
+//   - through its servers: to the DNS server of the settings (RuleDNSServer), reached through
+//     the outbound of the rule, so through the server it uses now, a fallback row included
+//     (direct: straight from the router; block, or no server at all: no answer, SERVFAIL). A
+//     name of the DNS server is resolved at the far end (no domain_resolver beside a detour);
+//   - direct: to the DNS servers of the settings, as those of a name of no list;
+//   - block: an answer with no record, the question stays on the router.
+func (b *builder) otherTypes(section *model.Section) *rule {
+	if b.otherTypesMode != model.DNSOtherTypesRule {
+		return b.otherTypesRule
+	}
+	if entry, made := b.otherTypesOf[section.Name]; made {
+		return entry
+	}
+	var fields *object
+	switch b.config.Exit(section) {
+	case model.ExitBlock:
+		fields = newObject("action", "predefined", "rcode", "NOERROR")
+	case model.ExitDirect:
+		fields = newObject("action", "route", "server", tagDNSServer)
+	default:
+		outbound := b.ruleOutbound(section.Name)
+		tag := ruleDNSServerTag(outbound)
+		// buildDNS tried the type and the address
+		server, _ := dnsServer(b.config.Settings.RuleDNSType, tag, b.config.Settings.RuleDNSServer, "", outbound)
+		b.dnsServers = append(b.dnsServers, server)
+		fields = newObject("action", "route", "server", tag)
+	}
+	entry := &rule{fields: fields}
+	b.otherTypesOf[section.Name] = entry
+	b.dnsRules = append(b.dnsRules, entry)
+	return entry
+}
+
+// ruleDNSServerTag is the tag of the DNS server asked through the outbound of a rule: after
+// the tag of the outbound, which no other rule has, and no tag of the other DNS servers
+// ends so.
+func ruleDNSServerTag(outbound string) string {
+	return outbound + "-dns"
 }
 
 // dnsAddresses sets which addresses the DNS answers with (model.Settings.DNSAddresses). The

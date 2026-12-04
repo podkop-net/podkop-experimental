@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 07:45+0000\n"
-"PO-Revision-Date: 2026-11-29 07:45+0000\n"
+"POT-Creation-Date: 2026-12-04 14:42+0000\n"
+"PO-Revision-Date: 2026-12-04 14:42+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -605,6 +605,12 @@ msgstr "DNS-сервер"
 msgid "DNS server address cannot be empty"
 msgstr "Адрес DNS-сервера не может быть пустым"
 
+msgid "DNS server through the rules: address"
+msgstr "DNS-сервер через правила: адрес"
+
+msgid "DNS server through the rules: type"
+msgstr "DNS-сервер через правила: тип"
+
 msgid "DNS servers"
 msgstr "DNS-серверы"
 
@@ -796,6 +802,12 @@ msgstr "Найдена маска: %s"
 
 msgid "freeze"
 msgstr "заморозка"
+
+msgid "From a DNS server asked through the servers of the name's rule"
+msgstr "От DNS-сервера, который спрашивается через серверы правила этого имени"
+
+msgid "From the DNS servers above, as for names outside the lists"
+msgstr "От DNS-серверов выше, как для имён вне списков"
 
 msgid "From the provider"
 msgstr "От провайдера"
@@ -1157,6 +1169,9 @@ msgstr "нет вывода"
 msgid "no path"
 msgstr "нет пути"
 
+msgid "No record: the question stays on the router (default)"
+msgstr "Нет записи: запрос не уходит с роутера (по умолчанию)"
+
 msgid "No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic"
 msgstr "Правило для BitTorrent в настройках не выбрано: BitTorrent идёт как остальной трафик"
 
@@ -1250,6 +1265,9 @@ msgstr "Один из этих серверов сейчас используе�
 msgid "One outbound is expected: {\"type\": \"vless\", …}"
 msgstr "Нужен один outbound: {\"type\": \"vless\", …}"
 
+msgid "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that goes directly asks the DNS servers above, a rule that blocks answers with no record. UDP works only through servers that carry UDP"
+msgstr "Один публичный DNS-сервер для всех правил: каждое правило спрашивает его через сервер, которым пользуется сейчас, так что запрос идёт тем же путём, что и трафик этого имени. Правило «Напрямую» спрашивает DNS-серверы выше, правило «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
+
 msgid "One request passes, the requests after it do not. It looks like a limit of the server or the line."
 msgstr "Один запрос проходит, следующие за ним — нет. Похоже на ограничение сервера или линии."
 
@@ -1285,6 +1303,9 @@ msgstr "Время ожидания истекло"
 
 msgid "Options that changed: %s"
 msgstr "Изменились параметры: %s"
+
+msgid "Other DNS records of the names of the lists"
+msgstr "Другие записи DNS для имён из списков"
 
 msgid "Outbound Configuration"
 msgstr "Конфигурация исходящего соединения"
@@ -2347,6 +2368,9 @@ msgstr "Предупреждение: Russia inside может быть испо
 
 msgid "Way"
 msgstr "Путь"
+
+msgid "What a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists. The address of such a name is always an address of podkop (FakeIP), and HTTPS and SVCB records are refused for every name"
+msgstr "Что получает запрос не об адресе (MX, TXT, SRV, NS, CNAME и другие) для имени из списков. Адрес такого имени — всегда адрес podkop (FakeIP), а записи HTTPS и SVCB не выдаются ни для каких имён"
 
 msgid "What changed: renamed %d, other server under the name %d, removed %d, added %d"
 msgstr "Что изменилось: переименовано %d, другой сервер под тем же именем %d, удалено %d, добавлено %d"

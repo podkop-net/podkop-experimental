@@ -245,9 +245,17 @@ type Settings struct {
 	// DNSOtherTypes is what a question of another type than an address (MX, TXT, SRV, NS,
 	// CNAME, ...) for a name of the lists is answered with ("dns_other_types"):
 	// DNSOtherTypesEmpty (an answer with no record), DNSOtherTypesServers (what the DNS
-	// servers of the settings answer: the question leaves the router). HTTPS and SVCB are
-	// refused for every name in both.
+	// servers of the settings answer, as for a name of no list: the question leaves the
+	// router the way theirs do), DNSOtherTypesRule (what the DNS server RuleDNSServer
+	// answers, asked through the servers of the rule the name belongs to: the way its
+	// traffic goes). HTTPS and SVCB are refused for every name in all of them.
 	DNSOtherTypes string
+	// RuleDNSType and RuleDNSServer are the one DNS server of DNSOtherTypesRule
+	// ("rule_dns_type": udp, dot, doh; "rule_dns_server": host[:port][/path]). It is reached
+	// through the servers of a rule, so it is a server of the internet, not the provider's
+	// or one of the LAN; a name of it is resolved at the far end.
+	RuleDNSType   string
+	RuleDNSServer string
 	// IPv6Routing is what becomes of the IPv6 traffic of the LAN and of the router
 	// ("ipv6_routing"): IPv6Bypass leaves it all alone (past podkop, as before 0.8.20);
 	// IPv6Podkop sends what goes to the IPv6 subnets of the lists to their rules as IPv4 is.
@@ -322,6 +330,7 @@ const (
 const (
 	DNSOtherTypesEmpty   = "empty"
 	DNSOtherTypesServers = "servers"
+	DNSOtherTypesRule    = "rule"
 )
 
 // The values of "ipv6_routing" (Settings.IPv6Routing).
@@ -416,6 +425,8 @@ func Load(parsed *uci.Package) (*Config, error) {
 		DNSRewriteTTL:           get(settings, "dns_rewrite_ttl", "60"),
 		DNSAddresses:            get(settings, "dns_addresses", DNSAddressesPreferIPv4),
 		DNSOtherTypes:           get(settings, "dns_other_types", DNSOtherTypesEmpty),
+		RuleDNSType:             get(settings, "rule_dns_type", "doh"),
+		RuleDNSServer:           strings.TrimSpace(settings.Get("rule_dns_server")),
 		IPv6Routing:             get(settings, "ipv6_routing", IPv6Bypass),
 		SourceNetworkInterfaces: list(settings, "source_network_interfaces"),
 		OutputNetworkInterface:  settings.Get("output_network_interface"),

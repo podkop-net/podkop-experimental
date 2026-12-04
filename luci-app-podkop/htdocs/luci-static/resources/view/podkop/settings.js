@@ -196,6 +196,65 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "prefer_ipv4";
   o.rmempty = false;
 
+  // A name of the lists has a FakeIP address; what a question of another type gets is a choice:
+  // nothing (it stays on the router), what the DNS servers above say, or what one DNS server
+  // says when asked through the servers of the rule the name belongs to
+  o = section.option(
+    form.ListValue,
+    "dns_other_types",
+    _("Other DNS records of the names of the lists"),
+    _(
+      "What a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists. The address of such a name is always an address of podkop (FakeIP), and HTTPS and SVCB records are refused for every name",
+    ),
+  );
+  o.value("empty", _("No record: the question stays on the router (default)"));
+  o.value(
+    "servers",
+    _("From the DNS servers above, as for names outside the lists"),
+  );
+  o.value(
+    "rule",
+    _("From a DNS server asked through the servers of the name's rule"),
+  );
+  o.default = "empty";
+  o.rmempty = false;
+
+  o = section.option(
+    form.ListValue,
+    "rule_dns_type",
+    _("DNS server through the rules: type"),
+  );
+  o.value("doh", _("DNS over HTTPS (DoH)"));
+  o.value("dot", _("DNS over TLS (DoT)"));
+  o.value("udp", _("UDP (Unprotected DNS)"));
+  o.default = "doh";
+  o.rmempty = false;
+  o.depends("dns_other_types", "rule");
+
+  o = section.option(
+    form.Value,
+    "rule_dns_server",
+    _("DNS server through the rules: address"),
+    _(
+      "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that goes directly asks the DNS servers above, a rule that blocks answers with no record. UDP works only through servers that carry UDP",
+    ),
+  );
+  Object.entries(main.DNS_SERVER_OPTIONS).forEach(([key, label]) => {
+    o.value(key, _(label));
+  });
+  o.default = Object.keys(main.DNS_SERVER_OPTIONS)[0] || "1.1.1.1";
+  o.rmempty = false;
+  o.depends("dns_other_types", "rule");
+  o.validate = function (section_id, value) {
+    const validation = main.validateDNS(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
   o = section.option(
     form.Value,
     "bootstrap_dns_server",

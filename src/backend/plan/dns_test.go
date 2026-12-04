@@ -168,9 +168,9 @@ func TestDNSOtherTypesOfListedNames(t *testing.T) {
 	}
 
 	// a mode that is none: the default, and a warning
-	result, err := buildRules(t, "\toption dns_other_types 'tunnel'\n"+lists, nil)
+	result, err := buildRules(t, "\toption dns_other_types 'nonsense'\n"+lists, nil)
 	require.NoError(t, err)
-	require.Contains(t, strings.Join(result.Warnings, "\n"), "DNS other types \"tunnel\" is no mode")
+	require.Contains(t, strings.Join(result.Warnings, "\n"), "DNS other types \"nonsense\" is no mode")
 	require.Contains(t, string(result.Config), `"action": "predefined"`)
 
 	// a rule of subnets only, and no rule at all: no list of names
@@ -185,4 +185,104 @@ func TestDNSOtherTypesOfListedNames(t *testing.T) {
 			require.NotContains(t, rule, "query_type", name)
 		}
 	}
+}
+
+// With dns_other_types 'rule' the other types of the names of the lists of a rule are asked
+// the way its traffic goes: through its servers a DNS server of its own, the one of the
+// settings reached through the outbound of the rule; a rule that goes direct the DNS servers;
+// a rule that blocks answers with no record. The DNS rules of the rules are in the order of
+// their route rules (those of direct and block at the top first), after every rule an address
+// question may match.
+func TestDNSOtherTypesThroughTheRules(t *testing.T) {
+	t.Parallel()
+	const source = "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443?security=reality#Own'\n"
+	const mode = "\toption dns_other_types 'rule'\n"
+	rules := source +
+		ruleText("link", row("server", "own")) +
+		ruleText("bank", row("server", "direct")) +
+		ruleText("ads", row("server", "block")) +
+		ruleText("tv", row("server", "own"), row("fallback", "direct")) +
+		// lists of subnets only: no names, no DNS rule and no DNS server
+		"\nconfig section 'net'\n\toption user_subnet_list_type 'dynamic'\n\tlist user_subnets '203.0.113.0/24'\n" +
+		"\nconfig member\n\toption section 'net'\n" + row("server", "own") +
+		// two lists of names: one DNS rule of both
+		strings.Replace(ruleText("two", row("server", "own")), "\toption user_domain_list_type", "\tlist community_lists 'youtube'\n\toption user_domain_list_type", 1)
+	settings := mode + "\toption rule_dns_type 'doh'\n\toption rule_dns_server 'dns.example:8443/q'\n" + rules
+
+	servers, tags := dnsServersOf(t, settings)
+	require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server", "link-out-dns", "tv-out-dns", "two-out-dns"}, tags)
+	// the name of the server goes to the far end as it is: no resolver beside the detour
+	require.Equal(t, map[string]any{"type": "https", "tag": "link-out-dns", "server": "dns.example", "server_port": float64(8443), "path": "/q", "detour": "link-out"}, servers["link-out-dns"])
+	require.Equal(t, "tv-out", servers["tv-out-dns"]["detour"])
+
+	all := dnsRulesOf(t, settings)
+	fakeIP := -1
+	for index, rule := range all {
+		if rule["server"] == tagFakeIPServer && rule["rule_set"] != nil {
+			fakeIP = index
+		}
+	}
+	require.NotEqual(t, -1, fakeIP)
+	require.Equal(t, []any{"A", "AAAA"}, all[fakeIP]["query_type"])
+	require.Len(t, all[fakeIP]["rule_set"], 6)
+	// bank and ads are at the top of the route rules (LeadingRules needs them first in the settings
+	// for that; here link is first, so the order is that of the settings)
+	set := func(names ...string) any {
+		if len(names) == 1 {
+			return names[0]
+		}
+		list := make([]any, len(names))
+		for index, name := range names {
+			list[index] = name
+		}
+		return list
+	}
+	require.Equal(t, []map[string]any{
+		{"action": "route", "server": "link-out-dns", "rule_set": set("link-user-domains-ruleset")},
+		{"action": "route", "server": "dns-server", "rule_set": set("bank-user-domains-ruleset")},
+		{"action": "predefined", "rcode": "NOERROR", "rule_set": set("ads-user-domains-ruleset")},
+		{"action": "route", "server": "tv-out-dns", "rule_set": set("tv-user-domains-ruleset")},
+		{"action": "route", "server": "two-out-dns", "rule_set": set("two-youtube-community-ruleset", "two-user-domains-ruleset")},
+	}, all[len(all)-5:], "the DNS rules of the rules, after all the others")
+	require.Less(t, fakeIP, len(all)-5)
+
+	// direct and block at the top of the settings go first in the route rules, and here
+	top := mode + "\toption rule_dns_server '1.1.1.1'\n" + source + ruleText("ads", row("server", "block")) + ruleText("link", row("server", "own"))
+	all = dnsRulesOf(t, top)
+	require.Equal(t, "predefined", all[len(all)-2]["action"])
+	require.Equal(t, "link-out-dns", all[len(all)-1]["server"])
+	// the type of the server by default, an address: DNS over HTTPS on 443
+	servers, _ = dnsServersOf(t, top)
+	require.Equal(t, map[string]any{"type": "https", "tag": "link-out-dns", "server": "1.1.1.1", "server_port": float64(443), "detour": "link-out"}, servers["link-out-dns"])
+	// UDP and DNS over TLS
+	for kind, want := range map[string]map[string]any{
+		"udp": {"type": "udp", "tag": "link-out-dns", "server": "9.9.9.9", "server_port": float64(53), "detour": "link-out"},
+		"dot": {"type": "tls", "tag": "link-out-dns", "server": "9.9.9.9", "server_port": float64(853), "detour": "link-out"},
+	} {
+		servers, _ = dnsServersOf(t, mode+"\toption rule_dns_type '"+kind+"'\n\toption rule_dns_server '9.9.9.9'\n"+source+ruleText("link", row("server", "own")))
+		require.Equal(t, want, servers["link-out-dns"], kind)
+	}
+
+	// no server, or a type that is none: a warning, and the default (no record) for every rule
+	for name, broken := range map[string]string{
+		"no server":   mode,
+		"a bad type":  mode + "\toption rule_dns_type 'provider'\n\toption rule_dns_server '1.1.1.1'\n",
+		"a bad port":  mode + "\toption rule_dns_server '1.1.1.1:dns'\n",
+		"only a path": mode + "\toption rule_dns_server '/dns-query'\n",
+	} {
+		result, err := buildRules(t, broken+source+ruleText("link", row("server", "own"))+ruleText("tv", row("server", "own")), nil)
+		require.NoError(t, err, name)
+		require.Contains(t, strings.Join(result.Warnings, "\n"), "empty is used", name)
+		all := dnsRulesOf(t, broken+source+ruleText("link", row("server", "own"))+ruleText("tv", row("server", "own")))
+		last := all[len(all)-1]
+		require.Equal(t, "predefined", last["action"], name)
+		require.Len(t, last["rule_set"], 2, name)
+		_, tags := dnsServersOf(t, broken+source+ruleText("link", row("server", "own"))+ruleText("tv", row("server", "own")))
+		require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server"}, tags, name)
+	}
+
+	// a rule only for devices none of which is named takes nothing: no DNS rule, no DNS server of it
+	servers, tags = dnsServersOf(t, mode+"\toption rule_dns_server '1.1.1.1'\n"+source+
+		strings.Replace(ruleText("kids", row("server", "own")), "\toption user_domain_list_type", "\tlist only_devices 'word'\n\toption user_domain_list_type", 1))
+	require.NotContains(t, tags, "kids-out-dns")
 }

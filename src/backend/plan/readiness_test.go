@@ -24,6 +24,8 @@ func TestReadinessNameIsAnsweredFromFakeIP(t *testing.T) {
 		"a proxy without lists": head + proxy,
 		"user domains and a community list": head + proxy + "\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.example'\n\tlist user_domains '" + dataplane.ReadinessName + "'\n" +
 			"\tlist community_lists 'youtube'\n",
+		"the other types of the names through the servers of the rules": head + "\toption dns_other_types 'rule'\n\toption rule_dns_server '1.1.1.1'\n" + proxy +
+			"\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.example'\n\tlist user_domains '" + dataplane.ReadinessName + "'\n",
 		"a section that blocks": head + proxy + "\nconfig section 'blocked'\n\toption connection_type 'block'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'two.example'\n",
 		"an excluded domain":    head + proxy + "\nconfig section 'direct'\n\toption connection_type 'exclusion'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains '" + dataplane.ReadinessName + "'\n",
 	} {
