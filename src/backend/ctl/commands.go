@@ -80,6 +80,11 @@ type LinkCheck struct {
 // compat: page-features
 var PageFeatures = []string{"urltest.fallbacks", "urltest.download_url", "tls.utls-fallback", "urltest.modes"}
 
+// FeatureCipherOrder is the name get_sing_box_features adds on a router whose CPU has no AES
+// instructions: there the engine sends the uTLS fingerprints chrome and edge with ChaCha20
+// first, and the page shows the setting that keeps the order of a desktop (tls_cipher_order).
+const FeatureCipherOrder = "tls.cipher-order"
+
 // serviceActionVariable marks the script of the service run by start, stop and restart.
 const serviceActionVariable = "PODKOP_SERVICE_ACTION"
 

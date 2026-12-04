@@ -456,6 +456,22 @@ function createSettingsContent(section, singBoxFeatures = []) {
     o.rmempty = true;
   }
 
+  if (singBoxFeatures.includes("tls.cipher-order")) {
+    // the backend names the feature on a CPU without the AES instructions, where the order
+    // changes something; the default writes nothing: the engine goes by the CPU
+    o = section.option(
+      form.ListValue,
+      "tls_cipher_order",
+      _("Cipher order of the Chrome fingerprints"),
+      _(
+        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: TLS connections to the servers are faster (1.7 times on an MT7621). AES first: the order of a desktop browser, a more common fingerprint and a slower connection",
+      ),
+    );
+    o.value("", _("ChaCha20 first (default)"));
+    o.value("aes_first", _("AES first"));
+    o.rmempty = true;
+  }
+
   o = section.option(
     form.Flag,
     "disable_quic",

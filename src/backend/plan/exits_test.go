@@ -392,6 +392,10 @@ func decodeTestLink(link string) ([]byte, []string, error) {
 		if security == "reality" {
 			tls["reality"] = map[string]any{"enabled": true}
 		}
+		// fp: a uTLS fingerprint, as the decoder of the engine writes it
+		if fingerprint := parsed.Query().Get("fp"); fingerprint != "" {
+			tls["utls"] = map[string]any{"enabled": true, "fingerprint": fingerprint}
+		}
 		outbound["tls"] = tls
 	}
 	content, _ := json.Marshal(outbound)
@@ -974,6 +978,62 @@ func TestLegacyTagsAndAdoptions(t *testing.T) {
 	selectors, members = Adoptions(renamed, result)
 	require.Equal(t, "Dogs-out", selectors["Cats-out"])
 	require.Equal(t, "Dogs-urltest-out", members["Cats-urltest-out"])
+}
+
+// TestExitCipherOrder: the cipher order of the settings goes to the servers that connect with
+// a uTLS fingerprint and do not say it themselves; the default writes nothing (the engine goes
+// by the CPU), and the identity of a server does not depend on it.
+func TestExitCipherOrder(t *testing.T) {
+	t.Parallel()
+	own := `{"type":"vless","server":"j.example","server_port":443,"uuid":"c0ffee00-0000-4000-8000-000000000001",` +
+		`"tls":{"enabled":true,"server_name":"j.example","utls":{"enabled":true,"fingerprint":"chrome","cipher_order":"chacha20_first"}}}`
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\toption label 'own'\n" +
+		"\tlist link 'vless://u@a.example:443?security=tls&fp=chrome#A'\n" +
+		"\tlist link 'vless://u@b.example:443?security=tls#B'\n" +
+		"\tlist link 'ss://m@c.example:443#C'\n" +
+		"\nconfig source 'js'\n\toption type 'json'\n\toption label 'js'\n\toption outbound_json '" + own + "'\n" +
+		"\nconfig source 'wan2'\n\toption type 'interface'\n\toption interface 'wan2'\n"
+	rules := ruleText("link", row("server", "own"), row("server", "js")) + ruleText("viaif", row("server", "own", "via wan2"))
+	orderOf := func(result *Result, tag string) any {
+		utls, _ := tlsOf(t, result, tag)["utls"].(map[string]any)
+		return utls["cipher_order"]
+	}
+	jsTagOf := func(result *Result) string {
+		for tag, of := range result.Tags.Outbounds {
+			if of.Source == "js" && of.Via == "" {
+				return tag
+			}
+		}
+		t.Fatal("no server of the JSON source")
+		return ""
+	}
+
+	plain, err := buildRules(t, sources+rules, nil)
+	require.NoError(t, err)
+	require.Nil(t, orderOf(plain, "own: A"), "the default writes nothing")
+	require.Equal(t, "chacha20_first", orderOf(plain, jsTagOf(plain)))
+
+	for _, order := range []string{"aes_first", "chacha20_first"} {
+		result, err := buildRules(t, "\toption tls_cipher_order '"+order+"'\n"+sources+rules, nil)
+		require.NoError(t, err)
+		require.Equal(t, order, orderOf(result, "own: A"))
+		require.Equal(t, order, orderOf(result, "own: A via wan2"), "also through another source")
+		require.Nil(t, tlsOf(t, result, "own: B")["utls"], "a server without a uTLS fingerprint")
+		require.Nil(t, tlsOf(t, result, "own: C"))
+		require.Equal(t, "chacha20_first", orderOf(result, jsTagOf(result)), "an outbound JSON that says it itself")
+		require.Equal(t, plain.Tags.Outbounds["own: A"].StableHash, result.Tags.Outbounds["own: A"].StableHash, "the identity of the server")
+		require.Empty(t, result.Warnings)
+	}
+
+	for _, order := range []string{"auto", ""} {
+		result, err := buildRules(t, "\toption tls_cipher_order '"+order+"'\n"+sources+rules, nil)
+		require.NoError(t, err)
+		require.Nil(t, orderOf(result, "own: A"), order)
+	}
+	result, err := buildRules(t, "\toption tls_cipher_order 'fastest'\n"+sources+rules, nil)
+	require.NoError(t, err)
+	require.Nil(t, orderOf(result, "own: A"))
+	require.Contains(t, strings.Join(result.Warnings, "\n"), `the cipher order "fastest" is none of auto, aes_first, chacha20_first: auto is used`)
 }
 
 // TestExitSelectorTakesOpenConnections: the selector of a rule closes the open connections when

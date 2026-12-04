@@ -115,6 +115,12 @@ import (
 //     before the choice kept running through the server of before for as long as it lasted.
 //     The URL test under the selector does not have the option: a change of its own choice
 //     cuts nothing that still receives (the engine closes what a dead server left silent).
+// 21. The uTLS fingerprints chrome and edge order their cipher suites as the browser does on
+//     the CPU of the router (podkop-engine r31, utls.cipher_order): ChaCha20 first on a CPU
+//     without the AES instructions. The option tls_cipher_order 'aes_first' or
+//     'chacha20_first' is written to every server that connects with a uTLS fingerprint and
+//     whose outbound JSON does not say it itself (builder.cipherOrderOf); the default writes
+//     nothing.
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,

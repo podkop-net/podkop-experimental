@@ -430,10 +430,14 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	source := b.config.Source(server.source)
 	sourceCut := cure == nil && source != nil && source.HelloCut
 	outbound := server.outbound
-	if via != "" || tag != server.tag || cure != nil || sourceCut {
+	cipherOrder := b.cipherOrderOf(outbound)
+	if via != "" || tag != server.tag || cure != nil || sourceCut || cipherOrder != "" {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
+	if cipherOrder != "" {
+		utlsOf(outbound).set("cipher_order", cipherOrder)
+	}
 	if via != "" {
 		// the way of the tag, also over a detour of an outbound JSON (rowServers)
 		outbound.set("detour", via)
@@ -464,6 +468,48 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 		b.jsonOutbounds = append(b.jsonOutbounds, outbound)
 	}
 	return tag, nil
+}
+
+// utlsOf returns the uTLS options of an outbound that connects with a uTLS fingerprint, nil
+// of another one.
+func utlsOf(outbound *object) *object {
+	value, _ := outbound.get("tls")
+	tls, isObject := value.(*object)
+	if !isObject {
+		return nil
+	}
+	value, _ = tls.get("utls")
+	utls, isObject := value.(*object)
+	if !isObject {
+		return nil
+	}
+	if enabled, _ := utls.get("enabled"); enabled != true {
+		return nil
+	}
+	return utls
+}
+
+// cipherOrderOf is the utls.cipher_order the settings give a server: none for the default
+// (the engine goes by the CPU), for a server without a uTLS fingerprint, and for one whose
+// outbound JSON says it itself.
+func (b *builder) cipherOrderOf(outbound *object) string {
+	order := b.config.Settings.TLSCipherOrder
+	switch order {
+	case "", model.TLSCipherOrderAuto:
+		return ""
+	case model.TLSCipherOrderAES, model.TLSCipherOrderChaCha:
+	default:
+		b.warnOnce("the cipher order ", strconv.Quote(order), " is none of ", model.TLSCipherOrderAuto, ", ", model.TLSCipherOrderAES, ", ", model.TLSCipherOrderChaCha, ": ", model.TLSCipherOrderAuto, " is used")
+		return ""
+	}
+	utls := utlsOf(outbound)
+	if utls == nil {
+		return ""
+	}
+	if _, own := utls.get("cipher_order"); own {
+		return ""
+	}
+	return order
 }
 
 // oldServerOwner is the owner of a server by the tag it had while tags were made of sections:

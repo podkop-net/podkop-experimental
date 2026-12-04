@@ -275,7 +275,13 @@ type Settings struct {
 	// (experimental.utls_fallback): on unless the settings turn it off
 	// ("utls_fallback" 'disabled'); the page writes nothing for the default
 	UTLSFallback bool
-	DisableQUIC  bool
+	// TLSCipherOrder is how the uTLS fingerprints chrome and edge of the servers order their
+	// cipher suites (utls.cipher_order of podkop-engine r31): TLSCipherOrderAuto, as the
+	// browser does on this CPU (ChaCha20 first on a CPU without the AES instructions), or
+	// TLSCipherOrderAES and TLSCipherOrderChaCha, whatever the CPU ("tls_cipher_order"; the
+	// page writes nothing for the default)
+	TLSCipherOrder string
+	DisableQUIC    bool
 	// BitTorrent is what becomes of the traffic of BitTorrent clients that the backend takes
 	// (devices routed whole, the addresses of the lists), told by the firewall: BitTorrentOff,
 	// BitTorrentBypass (past podkop: forwarded, and the router may offload it),
@@ -324,6 +330,13 @@ const (
 	DNSAddressesPreferIPv4 = "prefer_ipv4"
 	DNSAddressesIPv4Only   = "ipv4_only"
 	DNSAddressesBoth       = "both"
+)
+
+// The values of "tls_cipher_order" (Settings.TLSCipherOrder).
+const (
+	TLSCipherOrderAuto   = "auto"
+	TLSCipherOrderAES    = "aes_first"
+	TLSCipherOrderChaCha = "chacha20_first"
 )
 
 // The values of "dns_other_types" (Settings.DNSOtherTypes).
@@ -436,6 +449,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		YACDInterfaces:          list(settings, "yacd_interfaces"),
 		YACDSecretKey:           settings.Get("yacd_secret_key"),
 		UTLSFallback:            settings.Bool("utls_fallback", true),
+		TLSCipherOrder:          get(settings, "tls_cipher_order", TLSCipherOrderAuto),
 		DisableQUIC:             settings.Bool("disable_quic", false),
 		BitTorrent:              get(settings, "bittorrent", BitTorrentOff),
 		BitTorrentBlockLAN:      settings.Get("bittorrent_block_scope") == "lan",

@@ -4,6 +4,7 @@ package main
 
 import (
 	"os"
+	"slices"
 
 	"github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
@@ -28,6 +29,16 @@ var commandCtl = &cobra.Command{
 	},
 }
 
+// pageFeatures are ctl.PageFeatures and what the CPU of this router adds: the setting of the
+// cipher order is shown where it changes something.
+func pageFeatures() []string {
+	features := slices.Clone(ctl.PageFeatures)
+	if !engine.AESHardware() {
+		features = append(features, ctl.FeatureCipherOrder)
+	}
+	return features
+}
+
 // ctlEnvironment is where the commands find the router and the backend: the same for the
 // program and for the commands the running backend answers on ubus (ctl.BusObject).
 func ctlEnvironment() ctl.Environment {
@@ -35,7 +46,7 @@ func ctlEnvironment() ctl.Environment {
 		Version:        podkop.Version,
 		SingBoxVersion: C.Version,
 		Engine:         podkop.Engine(C.Version),
-		Features:       ctl.PageFeatures,
+		Features:       pageFeatures(),
 		Socket:         api.SocketPath,
 		Paths:          diag.RouterPaths,
 		ConfigDir:      configDir,

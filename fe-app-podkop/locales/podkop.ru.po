@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 14:42+0000\n"
-"PO-Revision-Date: 2026-12-04 14:42+0000\n"
+"POT-Creation-Date: 2026-12-04 21:21+0000\n"
+"PO-Revision-Date: 2026-12-04 21:21+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -239,6 +239,9 @@ msgstr "Адреса в ответах DNS"
 msgid "Addresses of the lists of masks"
 msgstr "Адреса списков масок"
 
+msgid "AES first"
+msgstr "Сначала AES"
+
 msgid "all"
 msgstr "все"
 
@@ -416,6 +419,9 @@ msgstr "Не удалось получить результаты проверк
 msgid "certificate"
 msgstr "сертификат"
 
+msgid "ChaCha20 first (default)"
+msgstr "Сначала ChaCha20 (по умолчанию)"
+
 msgid "Changes saved but not applied: %d"
 msgstr "Изменения сохранены, но не применены: %d"
 
@@ -460,6 +466,9 @@ msgstr "Выбран внутри запасного"
 
 msgid "CIDR must be between 0 and 32"
 msgstr "CIDR должен быть между 0 и 32"
+
+msgid "Cipher order of the Chrome fingerprints"
+msgstr "Порядок шифров в отпечатках Chrome"
 
 msgid "Clients that hide: devices told by the burst of their connections: %d, connections they had opened before, closed: %d"
 msgstr "Клиенты, которые прячутся: распознано устройств по всплеску соединений: %d, закрыто их прежних соединений: %d"
@@ -1900,6 +1909,9 @@ msgstr "Длина префикса пишется без ведущего ну�
 
 msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr "Длина префикса IPv6 должна быть от 0 до 128"
+
+msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: TLS connections to the servers are faster (1.7 times on an MT7621). AES first: the order of a desktop browser, a more common fingerprint and a slower connection"
+msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают сначала ChaCha20, как браузер на таком устройстве: соединения TLS с серверами работают быстрее (в 1,7 раза на MT7621). Сначала AES: порядок настольного браузера, более распространённый отпечаток и более медленное соединение"
 
 msgid "The provider advises to update every %d h"
 msgstr "Провайдер советует обновлять каждые %d ч"
