@@ -16,6 +16,7 @@ hints do not.
 - [Settings](#settings)
 - [BitTorrent](#bittorrent)
 - [IPv6](#ipv6)
+- [Other DNS records](#other-dns-records)
 - [Dashboard](#dashboard)
 - [Diagnostics](#diagnostics)
 - [When something does not work](#when-something-does-not-work)
@@ -199,6 +200,7 @@ The tab is one list; here its fields are grouped by topic.
 |---|---|
 | DNS servers | rows of DoH, DoT, UDP or **The provider's DNS**, asked **in their order** or **the fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`); the bootstrap DNS; the TTL podkop gives in its answers |
 | Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
+| Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
 | IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |
 | Server check | the URLs, the interval and the tolerance of the delay checks of every rule; the download check |
 | uTLS-fallback | on by default: the link's fingerprint is tried first without the X25519MLKEM768 key share, then firefox, then as it is; the first that passes is kept for the server and checked again once a day |
@@ -290,6 +292,34 @@ BitTorrent setting looks at IPv4 only; FakeIP has no IPv6 addresses, so a device
 gets no address for a name of a list. A router whose provider gives IPv6 in relay mode passes the
 provider's DNS server on to the devices: they then ask it, not podkop, and the global check warns
 of it (give them the router's DNS server in the DHCP settings of the LAN).
+
+## Other DNS records
+
+A name of the lists gets a FakeIP address from podkop, and the server of its rule finds the real
+address. A device may also ask for other records of such a name: MX and TXT (mail), SRV (SIP and
+XMPP apps, some games), NS, CNAME and so on. The setting **Other DNS records of the names of the
+lists** says what such a question gets:
+
+- **No record** (the default): an empty answer at once, and the question does not leave the
+  router. An app that asked for SRV then usually goes on with the address of the name and its
+  usual port.
+- **From the DNS servers above:** the DNS servers of the settings answer, as they do for a name
+  outside the lists. The question leaves the router the way theirs do: with a UDP server in clear
+  text, so the provider sees the name.
+- **From a DNS server asked through the servers of the name's rule:** one DNS server of your choice
+  (DoH, DoT or UDP, by its address or by its name) is asked through the server the rule uses now.
+  The question goes the way the traffic of the name goes, and the answer is the one seen from
+  there. While the rule is on a fallback row, the question goes as that row says: with **Direct**
+  straight from the router to that DNS server. A rule that goes directly asks the DNS servers
+  above, and a rule that blocks answers with no record. A name in the lists of several rules is
+  asked through the first of them, for every device (the DNS does not see which device asks, so
+  **Only for devices** of a rule does not count here). While the rule has no server that works,
+  such a question gets an error (SERVFAIL), not an empty answer. UDP needs servers that carry UDP;
+  DoH and DoT work through any server.
+
+HTTPS and SVCB records are refused for every name in every mode: they bring the keys of an
+encrypted ClientHello (ECH), which is blocked for most users, and SVCB is also how a device finds
+an encrypted DNS server to ask in place of the router.
 
 ## Dashboard
 
