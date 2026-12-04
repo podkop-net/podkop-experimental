@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:21+0000\n"
-"PO-Revision-Date: 2026-12-04 21:21+0000\n"
+"POT-Creation-Date: 2026-12-04 22:24+0000\n"
+"PO-Revision-Date: 2026-12-04 22:24+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -265,7 +265,7 @@ msgstr ""
 msgid "A search for another server is running; try again when it ends."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1482
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1510
 msgid "A server losing more than this, beyond the loss every server shows, gets no devices"
 msgstr ""
 
@@ -929,6 +929,10 @@ msgstr ""
 msgid "Empty: the name is made from the address, the link or the interface"
 msgstr ""
 
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1466
+msgid "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL"
+msgstr ""
+
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:89
 msgid "Enable autostart"
 msgstr ""
@@ -1197,7 +1201,7 @@ msgstr ""
 msgid "Hide links"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1464
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1492
 msgid "How often the servers the rule may use are checked for loss: four servers, 256 KB each. The traffic grows as the interval shrinks: about 300 MB a day at 5 minutes"
 msgstr ""
 
@@ -1382,7 +1386,7 @@ msgstr ""
 msgid "Latin letters, digits and signs only, without spaces"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1481
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1509
 msgid "Leave out servers with loss above, %"
 msgstr ""
 
@@ -1435,7 +1439,7 @@ msgstr ""
 msgid "Loss"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1463
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1491
 msgid "Loss check interval, minutes"
 msgstr ""
 
@@ -2200,6 +2204,10 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:668
 msgid "Server check URLs"
+msgstr ""
+
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1465
+msgid "Server check URLs of this rule"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1447

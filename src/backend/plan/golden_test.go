@@ -377,6 +377,7 @@ type goldenOwner struct {
 	Source     string `json:"source,omitempty"`
 	Server     string `json:"server,omitempty"`
 	Via        string `json:"via,omitempty"`
+	Check      string `json:"check,omitempty"`
 	StableHash string `json:"stable_hash,omitempty"`
 }
 
@@ -410,7 +411,7 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 		tags.Rules[section] = goldenRule{Name: rule.Name, Selector: rule.Selector, Test: rule.Test, Pool: rule.Pool}
 	}
 	for tag, owner := range result.Tags.Outbounds {
-		tags.Outbounds[tag] = goldenOwner{Rule: owner.Rule, Fallback: owner.Fallback, Source: owner.Source, Server: owner.Server, Via: owner.Via, StableHash: owner.StableHash}
+		tags.Outbounds[tag] = goldenOwner{Rule: owner.Rule, Fallback: owner.Fallback, Source: owner.Source, Server: owner.Server, Via: owner.Via, Check: owner.Check, StableHash: owner.StableHash}
 	}
 	for tag, swappable := range result.Swappable {
 		if swappable {
@@ -438,7 +439,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 11}, {dataplane.Intent{}, 10}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 6},
+		{plan.Result{}, 11}, {dataplane.Intent{}, 10}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

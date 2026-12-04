@@ -205,6 +205,11 @@ func (b *builder) legacyTags() map[string]string {
 			legacy[section+"-urltest-out"] = rule.Test
 		}
 	}
+	// a server may be an outbound more than once now: once for all the rules, and once more for
+	// each rule with check URLs of its own (TagOf.Check). The old tag is of the one for all the
+	// rules; without that one, of the first of the others by its tag: the choice is the same
+	// whatever the order a map gives them in
+	copies := make(map[string]bool)
 	for tag, owner := range b.tags.Outbounds {
 		switch {
 		case owner.Rule != "" && owner.Fallback > 0:
@@ -219,7 +224,11 @@ func (b *builder) legacyTags() map[string]string {
 			if owner.Via != "" {
 				old += " via " + owner.Via
 			}
-			legacy[old] = tag
+			isCopy := owner.Check != ""
+			if taken, has := legacy[old]; has && (copies[old] != isCopy && isCopy || copies[old] == isCopy && taken < tag) {
+				continue
+			}
+			legacy[old], copies[old] = tag, isCopy
 		}
 	}
 	for old, now := range legacy {
@@ -325,6 +334,9 @@ type TagOf struct {
 	Server string `json:"server,omitempty"`
 	// Via is the source the server connects through.
 	Via string `json:"via,omitempty"`
+	// Check is the rule a server is an outbound of its own for: a rule with check URLs of
+	// its own (model.Section.CheckURLs).
+	Check string `json:"check,omitempty"`
 	// StableHash is the tag/detour/cure-independent identity of the server (serverid.Canonical):
 	// the key of a cure, read in memory by the supervisor. It is not serialized — the page learns
 	// a server's identity from the detect report's servers map, not from the tags — and it is
@@ -496,6 +508,8 @@ type builder struct {
 	otherTypesMode string
 	otherTypesRule *rule
 	otherTypesOf   map[string]*rule
+	// ownChecks are the usable check URLs of the rules that have their own, by rule (ownCheck)
+	ownChecks map[string][]string
 
 	// what the rules were given (exits.go): the tags of the servers of each subscription,
 	// the outbounds of the servers decoded so far, the servers of each source, the servers

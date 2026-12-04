@@ -109,7 +109,7 @@ func (b *builder) buildExit(section *model.Section) error {
 		choices = members
 	default:
 		test := b.claim(ruleTag(tags.Name, "urltest"), "rule\x00"+section.Name+"\x00urltest")
-		b.setChoice(b.addURLTest(test, members, tiers), section, section.Choice)
+		b.setChoice(b.addURLTest(test, members, tiers, b.ownCheck(section)), section, section.Choice)
 		tags.Test = test
 		b.tags.Outbounds[test] = TagOf{Rule: section.Name}
 		choices = append([]string{test}, members...)
@@ -159,7 +159,7 @@ func (b *builder) fallbackTiers(section *model.Section, members []string, rule *
 	}
 	addGroup := func(kind string, owner TagOf, servers []string) string {
 		tag := b.claim(ruleTag(rule.Name, kind), "rule\x00"+section.Name+"\x00"+kind)
-		group := b.addURLTest(tag, servers, nil)
+		group := b.addURLTest(tag, servers, nil, b.ownCheck(section))
 		if kind == poolKind {
 			b.setChoice(group, section, section.FallbackChoice)
 			if section.FallbackChoice != model.ChoiceFastest {
@@ -230,11 +230,16 @@ func poolsFallbacks(section *model.Section) bool {
 }
 
 // addURLTest makes a URL test of the outbounds with the server check of the settings.
-func (b *builder) addURLTest(tag string, members []string, fallbacks []string) *object {
+// addURLTest adds a URL test of the members. urls are the check URLs of the rule it is of,
+// when the rule has its own (ownCheck); none: those of the settings.
+func (b *builder) addURLTest(tag string, members []string, fallbacks []string, urls []string) *object {
 	check := &b.config.Settings.Check
 	tolerance, _ := numberOf(check.Tolerance)
+	if len(urls) == 0 {
+		urls = check.TestingURLs
+	}
 	group := newObject("type", "urltest", "tag", tag, "outbounds", listOrEmpty(stringsToAny(members)),
-		"urls", stringsToAny(check.TestingURLs), "interval", check.Interval, "tolerance", tolerance)
+		"urls", stringsToAny(urls), "interval", check.Interval, "tolerance", tolerance)
 	if len(fallbacks) > 0 {
 		group.set("fallbacks", stringsToAny(fallbacks))
 	}
@@ -421,6 +426,15 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 		owner += "\x00" + through
 		tag += " via " + b.names.Source(through)
 	}
+	// a rule with check URLs of its own has its servers as outbounds of its own: the engine
+	// keeps what the checks find of a server by its tag, and one that answers the URLs of
+	// another rule and not those of this one would be found up and down in turn (ledger 23)
+	check := ""
+	if len(b.ownCheck(section)) > 0 {
+		check = section.Name
+		owner += "\x00check\x00" + section.Name
+		tag += " for " + b.names.Rule(section.Name)
+	}
 	tag = b.claim(tag, owner)
 	if b.servers[tag] {
 		return tag, nil
@@ -432,14 +446,14 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	// same across a rebuild and whatever way the server is reached.
 	raw, _ := json.Marshal(server.outbound)
 	stableHash := serverid.Canonical(raw)
-	b.tags.Outbounds[tag] = TagOf{Source: server.source, Server: server.shown, Via: through, StableHash: stableHash}
+	b.tags.Outbounds[tag] = TagOf{Source: server.source, Server: server.shown, Via: through, Check: check, StableHash: stableHash}
 	cure := b.config.Cure(stableHash, through)
 	// the hello cut of the whole source reaches the servers without a treatment of their own
 	source := b.config.Source(server.source)
 	sourceCut := cure == nil && source != nil && source.HelloCut
 	outbound := server.outbound
 	cipherOrder := b.cipherOrderOf(outbound)
-	if via != "" || tag != server.tag || cure != nil || sourceCut || cipherOrder != "" {
+	if via != "" || tag != server.tag || cure != nil || sourceCut || cipherOrder != "" || check != "" {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
@@ -476,6 +490,32 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 		b.jsonOutbounds = append(b.jsonOutbounds, outbound)
 	}
 	return tag, nil
+}
+
+// ownCheck are the check URLs of a rule's own that the engine can use: http and https URLs
+// with a host. The others are left out with a warning: the engine would refuse the whole
+// configuration for one of them.
+func (b *builder) ownCheck(section *model.Section) []string {
+	if section == nil || len(section.CheckURLs) == 0 {
+		return nil
+	}
+	if urls, made := b.ownChecks[section.Name]; made {
+		return urls
+	}
+	var urls []string
+	for _, text := range section.CheckURLs {
+		parsed, err := url.Parse(text)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+			b.warn("rule ", b.names.RuleText(section.Name), ": the check URL ", strconv.Quote(text), " is no http or https URL with a host: it is left out")
+			continue
+		}
+		urls = append(urls, text)
+	}
+	if b.ownChecks == nil {
+		b.ownChecks = make(map[string][]string)
+	}
+	b.ownChecks[section.Name] = urls
+	return urls
 }
 
 // utlsOf returns the uTLS options of an outbound that connects with a uTLS fingerprint, nil
@@ -681,7 +721,7 @@ func (b *builder) viaTag(rule string, name string, rowSource string) (string, er
 	tag := b.claim(label, owner)
 	if !b.groups[tag] {
 		b.groups[tag] = true
-		b.addURLTest(tag, tags, nil)
+		b.addURLTest(tag, tags, nil, nil)
 		b.tags.Outbounds[tag] = TagOf{Source: name}
 	}
 	return tag, nil

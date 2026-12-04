@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 21:21+0000\n"
-"PO-Revision-Date: 2026-12-04 21:21+0000\n"
+"POT-Creation-Date: 2026-12-04 22:24+0000\n"
+"PO-Revision-Date: 2026-12-04 22:24+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -664,6 +664,9 @@ msgstr "Пусто: имя из настроек"
 
 msgid "Empty: the name is made from the address, the link or the interface"
 msgstr "Пусто: имя берётся из адреса, ссылки или интерфейса"
+
+msgid "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL"
+msgstr "Пусто: адреса из настроек, одна проверка для серверов всех правил. Если адреса указаны, серверы этого правила проверяются по ним, отдельно от тех же серверов в других правилах: для правила, до сайтов которого сервер может не доставать, хотя на общую проверку отвечает. Лучший адрес — быстро отвечающая страница одного из сайтов правила"
 
 msgid "Enable autostart"
 msgstr "Включить автостарт"
@@ -1561,6 +1564,9 @@ msgstr "Допуск проверки серверов, мс"
 
 msgid "Server check URLs"
 msgstr "Ссылки проверки серверов"
+
+msgid "Server check URLs of this rule"
+msgstr "Адреса проверки серверов этого правила"
 
 msgid "Server choice"
 msgstr "Выбор сервера"

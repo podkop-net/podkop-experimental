@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -1090,4 +1091,73 @@ func TestExitUDPTest(t *testing.T) {
 		}
 	}
 	require.GreaterOrEqual(t, tests, 2, "the servers of the rule and the servers of its fallback")
+}
+
+// TestExitCheckURLsOfARule: a rule with check URLs of its own is checked with them, and its
+// servers are outbounds of its own, apart from the same servers in another rule.
+func TestExitCheckURLsOfARule(t *testing.T) {
+	t.Parallel()
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\toption label 'own'\n" +
+		"\tlist link 'vless://u@a.example:443?security=tls#A'\n" +
+		"\tlist link 'vless://u@b.example:443?security=tls#B'\n" +
+		"\nconfig source 'spare'\n\toption type 'links'\n\toption label 'spare'\n" +
+		"\tlist link 'vless://u@c.example:443?security=tls#C'\n" +
+		"\tlist link 'vless://u@d.example:443?security=tls#D'\n"
+	plain := ruleText("main", row("server", "own"))
+	video := strings.Replace(ruleText("video", row("server", "own"), row("fallback", "spare")),
+		"\tlist user_domains", "\tlist check_url 'https://video.example/generate_204'\n\tlist check_url ' ftp://video.example/x '\n\tlist check_url 'https://video.example/generate_204'\n\tlist user_domains", 1)
+	result, err := buildRules(t, sources+plain+video, nil)
+	require.NoError(t, err)
+	_, outbounds := outboundsOf(t, result)
+
+	var config struct {
+		Outbounds []map[string]any `json:"outbounds"`
+	}
+	require.NoError(t, json.Unmarshal(result.Config, &config))
+	urlsOf := func(tag string) any {
+		for _, outbound := range config.Outbounds {
+			if outbound["tag"] == tag {
+				return outbound["urls"]
+			}
+		}
+		t.Fatalf("no outbound %q", tag)
+		return nil
+	}
+	settingsURLs := urlsOf("main-urltest-out")
+	require.NotEmpty(t, settingsURLs)
+	own := []any{"https://video.example/generate_204"}
+	require.Equal(t, own, urlsOf("video-urltest-out"), "the URL once, the one that is no http URL left out")
+	require.Contains(t, strings.Join(result.Warnings, "\n"), `rule video: the check URL "ftp://video.example/x" is no http or https URL with a host: it is left out`)
+
+	// the servers of the rule are its own outbounds; the other rule keeps the shared ones
+	require.Equal(t, []string{"own: A", "own: B"}, outbounds["main-urltest-out"].Outbounds)
+	require.Equal(t, []string{"own: A for video", "own: B for video"}, outbounds["video-urltest-out"].Outbounds)
+	require.Contains(t, outbounds, "own: A")
+	require.Contains(t, outbounds, "own: A for video")
+	require.Equal(t, TagOf{Source: "own", Server: "A", Check: "video"}, outTag(result, "own: A for video"))
+	require.Equal(t, TagOf{Source: "own", Server: "A"}, outTag(result, "own: A"))
+	require.Equal(t, result.Tags.Outbounds["own: A"].StableHash, result.Tags.Outbounds["own: A for video"].StableHash, "one server: a treatment of it is for both")
+
+	// its fallback's servers too, and the URL test of the fallback is checked with its URLs
+	fallback := ""
+	for tag, outbound := range outbounds {
+		if outbound.Type == "urltest" && slices.Contains(outbound.Outbounds, "spare: C for video") {
+			fallback = tag
+		}
+	}
+	require.NotEmpty(t, fallback, "the URL test of the fallback's servers")
+	require.Equal(t, own, urlsOf(fallback))
+	require.NotContains(t, outbounds, "spare: C", "nobody else uses the servers of the fallback")
+
+	// without the option: nothing of this
+	result, err = buildRules(t, sources+plain+ruleText("video", row("server", "own")), nil)
+	require.NoError(t, err)
+	_, outbounds = outboundsOf(t, result)
+	require.Equal(t, []string{"own: A", "own: B"}, outbounds["video-urltest-out"].Outbounds)
+	require.NotContains(t, outbounds, "own: A for video")
+	// every URL of the rule unusable: the URLs of the settings, the shared servers
+	result, err = buildRules(t, sources+plain+strings.Replace(ruleText("video", row("server", "own")), "\tlist user_domains", "\tlist check_url 'video.example'\n\tlist user_domains", 1), nil)
+	require.NoError(t, err)
+	_, outbounds = outboundsOf(t, result)
+	require.Equal(t, []string{"own: A", "own: B"}, outbounds["video-urltest-out"].Outbounds)
 }

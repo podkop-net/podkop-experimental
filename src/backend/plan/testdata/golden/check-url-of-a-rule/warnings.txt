@@ -1,0 +1,1 @@
+rule video: the check URL "not a url" is no http or https URL with a host: it is left out

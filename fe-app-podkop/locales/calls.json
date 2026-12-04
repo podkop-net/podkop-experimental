@@ -435,7 +435,7 @@
     "call": "A server losing more than this, beyond the loss every server shows, gets no devices",
     "key": "A server losing more than this, beyond the loss every server shows, gets no devices",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1482"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1510"
     ]
   },
   {
@@ -1561,6 +1561,13 @@
     ]
   },
   {
+    "call": "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL",
+    "key": "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1466"
+    ]
+  },
+  {
     "call": "Enable autostart",
     "key": "Enable autostart",
     "places": [
@@ -2018,7 +2025,7 @@
     "call": "How often the servers the rule may use are checked for loss: four servers, 256 KB each. The traffic grows as the interval shrinks: about 300 MB a day at 5 minutes",
     "key": "How often the servers the rule may use are checked for loss: four servers, 256 KB each. The traffic grows as the interval shrinks: about 300 MB a day at 5 minutes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1464"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1492"
     ]
   },
   {
@@ -2332,7 +2339,7 @@
     "call": "Leave out servers with loss above, %",
     "key": "Leave out servers with loss above, %",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1481"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1509"
     ]
   },
   {
@@ -2424,7 +2431,7 @@
     "call": "Loss check interval, minutes",
     "key": "Loss check interval, minutes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1463"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1491"
     ]
   },
   {
@@ -3728,6 +3735,13 @@
     "key": "Server check URLs",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:668"
+    ]
+  },
+  {
+    "call": "Server check URLs of this rule",
+    "key": "Server check URLs of this rule",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1465"
     ]
   },
   {

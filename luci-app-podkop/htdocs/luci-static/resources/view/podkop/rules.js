@@ -1456,6 +1456,34 @@ function createRulesContent(
   o.default = "fastest";
   o.rmempty = true;
 
+  // check URLs of the rule's own (the backend makes the servers of such a rule outbounds of
+  // their own, checked apart from the same servers in other rules)
+  o = section.taboption(
+    "extra",
+    form.DynamicList,
+    "check_url",
+    _("Server check URLs of this rule"),
+    _(
+      "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL",
+    ),
+  );
+  o.modalonly = true;
+  o.placeholder = "https://example.com/generate_204";
+  o.rmempty = true;
+  o.validate = function (section_id, value) {
+    if (!value || value.length === 0) {
+      return true;
+    }
+
+    const validation = main.validateUrl(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
   o = section.taboption(
     "extra",
     form.Value,

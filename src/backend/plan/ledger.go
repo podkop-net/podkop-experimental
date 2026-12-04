@@ -125,6 +125,13 @@ import (
 //     DNS question over UDP through a server whose UDP flows get no answer, and the choice for
 //     UDP passes over a server that fails it while its TCP works. Without it the UDP of a rule
 //     (QUIC, calls, games) stayed on such a server for as long as it was the choice for TCP.
+// 23. A rule may have check URLs of its own (check_url, 0.8.25), in place of those of the
+//     settings: a server that answers the common check and does not reach the sites of the
+//     rule (a local bypass tool whose strategy stopped working for them) was never left. The
+//     servers of such a rule are outbounds of their own, tagged "<server> for <rule>": the
+//     engine keeps what the checks find of a server by its tag, and a server checked with the
+//     URLs of two rules would be found up and down in turn. A URL that is no http or https
+//     URL with a host is left out with a warning.
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,

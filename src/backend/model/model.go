@@ -410,6 +410,11 @@ type Section struct {
 	// servers of all the rows; direct and block are then the last. LossInterval and
 	// LossThreshold are of both.
 	FallbackChoice string
+	// CheckURLs are the URLs the servers of the rule are checked with, in place of those of
+	// the settings (Check.TestingURLs): for a rule whose sites a server may fail to reach
+	// while it answers the common check. The servers of such a rule are outbounds of their
+	// own, checked apart from the same servers in other rules ("check_url").
+	CheckURLs []string
 }
 
 // Load takes the settings out of a parsed file.
@@ -502,6 +507,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 			FallbackChoice:          get(section, "fallback_choice", ChoiceOrder),
 			LossInterval:            section.Get("loss_check_interval"),
 			LossThreshold:           section.Get("loss_threshold"),
+			CheckURLs:               checkURLs(section),
 		})
 	}
 	for _, section := range parsed.SectionsOfType("source") {
@@ -615,6 +621,19 @@ func (c *Config) Section(name string) *Section {
 
 // list returns the items of a list option; none when all there is to it is empty items,
 // which the shell backend takes for an option that is not set.
+// checkURLs are the check URLs of a rule's own: the list "check_url" without empty and
+// repeated items; none when the rule has none.
+func checkURLs(section *uci.Section) []string {
+	var urls []string
+	for _, url := range list(section, "check_url") {
+		url = strings.TrimSpace(url)
+		if url != "" && !slices.Contains(urls, url) {
+			urls = append(urls, url)
+		}
+	}
+	return urls
+}
+
 // testingURLs are the URLs of the server check: the list of the settings (an option of one
 // URL, as releases before 0.8.10 wrote it, is a list of one), without empty and repeated
 // ones; the default when there is none.
