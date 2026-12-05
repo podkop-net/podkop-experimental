@@ -196,7 +196,7 @@ require (
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
 // podkop-net/sing-box (podkop-engine r30, sing-box 1.14.6)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205082207-d223e43b1da3
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205095245-6060ba68d83a
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
 // main module)
