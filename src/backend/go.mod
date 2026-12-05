@@ -196,7 +196,7 @@ require (
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
 // podkop-net/sing-box (podkop-engine r30, sing-box 1.14.6)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205095245-6060ba68d83a
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205200910-6e57ed45941f
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
 // main module)
@@ -205,7 +205,7 @@ replace github.com/sagernet/sing-vmess => github.com/FiyeroT/sing-vmess v0.2.9-p
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
 // module): Chrome's QUIC ClientHello in the order of the CPU, ChaCha20 first without AES hardware
 // (r26); the count of the peer's packets of a connection (r27)
-replace github.com/sagernet/quic-go => github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.1
+replace github.com/sagernet/quic-go => github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.2
 
 // the fork podkop-engine r27 builds with (its go.mod has it; a replace counts only in the main
 // module): the statistics of the current QUIC connection of a hysteria2 or tuic client
