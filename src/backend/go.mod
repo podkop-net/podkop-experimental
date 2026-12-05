@@ -196,7 +196,7 @@ require (
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
 // podkop-net/sing-box (podkop-engine r30, sing-box 1.14.6)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205065947-c3b3f8f26068
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v1.14.8-0.20261205082207-d223e43b1da3
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
 // main module)
@@ -209,4 +209,4 @@ replace github.com/sagernet/quic-go => github.com/podkop-net/quic-go v0.61.0-sin
 
 // the fork podkop-engine r27 builds with (its go.mod has it; a replace counts only in the main
 // module): the statistics of the current QUIC connection of a hysteria2 or tuic client
-replace github.com/sagernet/sing-quic => github.com/podkop-net/sing-quic v0.7.2-pdk.3
+replace github.com/sagernet/sing-quic => github.com/podkop-net/sing-quic v0.7.2-pdk.4
