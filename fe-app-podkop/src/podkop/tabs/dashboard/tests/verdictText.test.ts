@@ -299,6 +299,28 @@ describe('verdictLines', () => {
     expect(both).toHaveLength(2);
   });
 
+  it('tells a download test that stopped before the answer (engine r31) without a size', () => {
+    const line = (notes: Podkop.VerdictNote[]) =>
+      verdictLines(verdict('limit', 'passive', { notes }))[0];
+    expect(line(['download_test'])).toContain('stopped before the answer came');
+    expect(line(['download_test'])).not.toContain('0 KB');
+    expect(line(['download_test'])).toContain('Check server');
+    expect(line(['download_test', 'through_detour'])).not.toContain(
+      'Check server',
+    );
+  });
+
+  it('tells a throttled server by its speed, with nothing to press', () => {
+    const lines = verdictLines(
+      verdict('throttle', 'passive', { kbs: 11, notes: ['download_test'] }),
+    );
+    expect(lines[0]).toContain('at about 11 KB/s');
+    expect(lines[0]).not.toContain('Check server');
+    expect(
+      verdictChip(verdict('throttle', 'passive', { kbs: 11 })),
+    ).toMatchObject({ label: 'slowed?', tone: 'warn' });
+  });
+
   it('says a block is no block only where there is none', () => {
     const text = 'This is not a block';
     const line = (block: Podkop.Block) =>

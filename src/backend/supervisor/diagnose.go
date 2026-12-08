@@ -54,7 +54,7 @@ func (a activeVerdict) weak() bool {
 // holds tells that a verdict of a probe stands over what the traffic shows of the server. A strong
 // one stands for activeVerdictTTL. A weak one is the answer to a press of the button, so it lives as
 // long as the next press has to wait, and stands over everything but the passive verdicts that say
-// more than it does: a limit, a hello drop and failed handshakes. A wrongparams stands over failed
+// more than it does: a limit, a throttle, a hello drop and failed handshakes. A wrongparams stands over failed
 // handshakes too: those are its symptom and it is their cause.
 func (a activeVerdict) holds(passive detect.Verdict, now time.Time) bool {
 	age := now.Sub(a.at)
@@ -64,7 +64,7 @@ func (a activeVerdict) holds(passive detect.Verdict, now time.Time) bool {
 	if age >= DiagnoseMinInterval {
 		return false
 	}
-	if passive.Block == detect.BlockLimit || passive.Block == detect.BlockHelloDrop {
+	if passive.Block == detect.BlockLimit || passive.Block == detect.BlockThrottle || passive.Block == detect.BlockHelloDrop {
 		return false
 	}
 	return a.verdict.Block == detect.BlockWrongParams || !slices.Contains(passive.Notes, detect.NoteHandshakeFailed)

@@ -26,6 +26,10 @@ const (
 	BlockNone Block = "none"
 	// BlockLimit: flows are cut after a fixed number of bytes.
 	BlockLimit Block = "limit"
+	// BlockThrottle: flows go on past the limit, but slowly: the download test of the group came
+	// whole and its bytes after the first 20 KB came at 20 KB/s or less (urltest's Slow, engine
+	// r31). Passive only; a server that slow by itself looks the same.
+	BlockThrottle Block = "throttle"
 	// BlockFreeze: the configured fingerprint does not pass, at once or under a burst, and another
 	// one does. Active only.
 	BlockFreeze Block = "freeze"
@@ -113,6 +117,8 @@ type Verdict struct {
 	Fingerprint string `json:"fp,omitempty"`
 	// KB is around where flows are cut.
 	KB int64 `json:"kb,omitempty"`
+	// KBs is the speed of a throttled download, KB a second (1 for less).
+	KBs int64 `json:"kbs,omitempty"`
 	// N is how many working servers were asked in vain (dead, relay_silent): 1 for an unreachable
 	// port, more makes it dead.
 	N int `json:"n,omitempty"`
@@ -271,8 +277,19 @@ type Outcome struct {
 type DownloadResult struct {
 	At       time.Time
 	Received int64
-	// Stopped: the body stopped on the way, after Received bytes.
+	// Stopped: the body stopped on the way, after Received bytes. Since engine r31, Received 0:
+	// the connection brought something from the far side (the handshake of the server) and
+	// stopped before the answer began, which is how a connection frozen after some 16 KB looks
+	// through a protocol that delivers whole frames only.
 	Stopped bool
+	// Elapsed is how long the test took, Tail how long the body took from the request (0: not
+	// measured, or the body did not get past its first 20 KB). Slow tells a download that came
+	// whole and throttled, Rate the speed of its bytes after the first 20 KB, in bytes a second
+	// (urltest.DownloadResult's Slow and Rate, engine r31).
+	Elapsed time.Duration
+	Tail    time.Duration
+	Slow    bool
+	Rate    float64
 }
 
 // Signals are what the engine tells of the running configuration.
@@ -430,6 +447,12 @@ func classifyOne(server Server, open []Conn, others bool, signals Signals, polic
 		verdict.Why = "the server answers, no handshake completes"
 	case server.Kind != KindNone && others && urlTestFailed(server, lastData, signals, policy):
 		verdict.Block, verdict.Why = BlockUnreachable, "the URL test failed, nothing came since, other servers answer"
+	// a throttled flow goes on past the limit too, slowly: before the big flows, which would call it
+	// none; a download test is the only measure of the speed here
+	case downloadFresh && download.Slow:
+		verdict.Block, verdict.KBs = BlockThrottle, max(int64(download.Rate)>>10, 1)
+		verdict.note(NoteDownloadTest)
+		verdict.Why = "the download test came whole, at " + strconv.FormatInt(verdict.KBs, 10) + " KB/s after its first 20 KB"
 	// below the failures: they compare with when a flow was opened, so a flow opened after one clears
 	// it, and one older hides nothing of what new connections meet
 	case bigNow:
@@ -445,6 +468,11 @@ func classifyOne(server Server, open []Conn, others bool, signals Signals, polic
 		verdict.Block, verdict.KB = BlockLimit, download.Received>>10
 		verdict.note(NoteDownloadTest)
 		verdict.Why = "the download test stopped in the band"
+	// a stop before any of the body (engine r31): the size is not known, the page says so (KB 0)
+	case downloadFresh && download.Stopped && download.Received == 0:
+		verdict.Block = BlockLimit
+		verdict.note(NoteDownloadTest)
+		verdict.Why = "the download test stopped before the answer came"
 	default:
 		if verdict.Why == "" {
 			verdict.Why = "not enough traffic to tell"

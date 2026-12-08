@@ -188,7 +188,8 @@ func DownloadResult(tag string) (detect.DownloadResult, bool) {
 	if !found {
 		return detect.DownloadResult{}, false
 	}
-	return detect.DownloadResult{At: result.At, Received: result.Received, Stopped: result.Stopped}, true
+	return detect.DownloadResult{At: result.At, Received: result.Received, Stopped: result.Stopped,
+		Elapsed: result.Elapsed, Tail: result.Tail, Slow: result.Slow(), Rate: result.Rate()}, true
 }
 
 // carryRenamed gives a dialer of a tag that is new the result of the one gone of the same

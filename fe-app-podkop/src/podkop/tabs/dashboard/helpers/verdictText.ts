@@ -60,6 +60,8 @@ export function verdictChip(
       return active
         ? { label: _('limit'), tone: 'warn' }
         : { label: _('limit?'), tone: 'warn' };
+    case 'throttle':
+      return { label: _('slowed?'), tone: 'warn' };
     case 'freeze':
       if (!active) return undefined;
       return {
@@ -108,6 +110,16 @@ export function relayNotice(): string {
 // a server behind another one gets no check, so there is nothing to press
 function passiveLimitLine(notes: Podkop.VerdictNote[], kb: number): string {
   const test = notes.includes('download_test');
+  // engine r31: the test's connection stopped before the answer came, the size is not known
+  if (test && kb <= 0) {
+    return notes.includes('through_detour')
+      ? _(
+          'The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit.',
+        )
+      : _(
+          'The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit. Press “Check server”.',
+        );
+  }
   if (notes.includes('through_detour')) {
     return (
       test
@@ -212,6 +224,14 @@ export function verdictLines(verdict: Podkop.Verdict): string[] {
               'Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not.',
             ).format(verdict.kb ?? 0)
           : passiveLimitLine(notes, verdict.kb ?? 0),
+      );
+      break;
+    case 'throttle':
+      // the check button sends a request and a burst, which pass under a throttle: nothing to press
+      lines.push(
+        _(
+          'The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help.',
+        ).format(verdict.kbs ?? 0),
       );
       break;
     case 'freeze':

@@ -2894,6 +2894,8 @@ function verdictChip(verdict) {
       return active ? { label: _("ok"), tone: "ok" } : void 0;
     case "limit":
       return active ? { label: _("limit"), tone: "warn" } : { label: _("limit?"), tone: "warn" };
+    case "throttle":
+      return { label: _("slowed?"), tone: "warn" };
     case "freeze":
       if (!active) return void 0;
       return {
@@ -2923,6 +2925,13 @@ function relayNotice() {
 }
 function passiveLimitLine(notes, kb) {
   const test = notes.includes("download_test");
+  if (test && kb <= 0) {
+    return notes.includes("through_detour") ? _(
+      "The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit."
+    ) : _(
+      "The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit. Press \u201CCheck server\u201D."
+    );
+  }
   if (notes.includes("through_detour")) {
     return (test ? _(
       "The download test of the group stopped at about %d KB. It looks like the DPI limit."
@@ -3004,6 +3013,13 @@ function verdictLines(verdict) {
         active ? _(
           "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not."
         ).format(verdict.kb ?? 0) : passiveLimitLine(notes, verdict.kb ?? 0)
+      );
+      break;
+    case "throttle":
+      lines.push(
+        _(
+          "The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help."
+        ).format(verdict.kbs ?? 0)
       );
       break;
     case "freeze":

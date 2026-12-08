@@ -124,6 +124,8 @@ export namespace Podkop {
   export type Block =
     | 'none'
     | 'limit'
+    // passive only (engine r31's download test): flows go on past the limit, but slowly
+    | 'throttle'
     | 'freeze'
     | 'wrongparams'
     | 'rejected'
@@ -170,7 +172,11 @@ export namespace Podkop {
     source: 'passive' | 'active';
     notes?: VerdictNote[];
     fp?: string;
+    // limit: around where flows are cut (0 or absent: not known, the download test stopped before
+    // the answer came)
     kb?: number;
+    // throttle: the speed of the download test after its first 20 KB, KB a second
+    kbs?: number;
     n?: number;
     // pathblock: the tag of the working server the server answered through
     via?: string;

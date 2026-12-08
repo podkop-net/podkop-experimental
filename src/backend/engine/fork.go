@@ -132,6 +132,12 @@ var (
 	// directory, or no file at all (0903, r31; Instance.Cache)
 	_ adapter.CacheFileMoved      = (*cachefile.CacheFile)(nil)
 	_ adapter.CacheFileStartError = (*cachefile.CacheFile)(nil)
+	// how long a download test took, and what its bytes after the first 20 KiB made: a throttled
+	// server (0410, r31; DownloadResult)
+	_ func(urltest.DownloadResult) bool    = urltest.DownloadResult.Slow
+	_ func(urltest.DownloadResult) float64 = urltest.DownloadResult.Rate
+	_ time.Duration                        = urltest.DownloadResult{}.Tail
+	_ time.Duration                        = urltest.DownloadResult{}.Elapsed
 	// a copy of an outbound for a probe is built with the fallback off: the fork reads its options
 	// from the context, as *option.UTLSFallbackOptions (0414)
 	_ = &option.UTLSFallbackOptions{Enabled: false}

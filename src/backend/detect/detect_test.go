@@ -52,6 +52,7 @@ func TestClassify(t *testing.T) {
 		block   Block
 		notes   []string
 		kb      int64
+		kbs     int64
 		fp      string
 	}{
 		{name: "nothing seen", server: reality, block: BlockUnknown},
@@ -91,6 +92,16 @@ func TestClassify(t *testing.T) {
 			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 64 << 10})}, block: BlockNone},
 		{name: "the download test stopped in the band", server: reality,
 			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 18 << 10, Stopped: true})}, block: BlockLimit, notes: []string{NoteDownloadTest}, kb: 18},
+		{name: "the download test stopped before the answer (r31)", server: reality,
+			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Stopped: true})}, block: BlockLimit, notes: []string{NoteDownloadTest}},
+		{name: "a throttled download test (r31)", server: reality,
+			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 64 << 10, Tail: 4 * time.Second, Slow: true, Rate: 11 << 10})}, block: BlockThrottle, notes: []string{NoteDownloadTest}, kbs: 11},
+		{name: "a throttled download test, under 1 KB/s", server: reality,
+			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 64 << 10, Slow: true, Rate: 300})}, block: BlockThrottle, notes: []string{NoteDownloadTest}, kbs: 1},
+		{name: "a throttled download test beside a flow that carries on", server: reality,
+			signals: Signals{Flows: map[string]FlowSample{"s": {LastBigAt: now.Add(-time.Minute)}}, Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 64 << 10, Slow: true, Rate: 11 << 10})}, block: BlockThrottle, notes: []string{NoteDownloadTest}, kbs: 11},
+		{name: "a throttled download test long ago", server: reality,
+			signals: Signals{Download: download(DownloadResult{At: now.Add(-2 * time.Hour), Received: 64 << 10, Slow: true, Rate: 11 << 10})}, block: BlockUnknown},
 		{name: "the download test stopped out of the band", server: reality,
 			signals: Signals{Download: download(DownloadResult{At: now.Add(-time.Minute), Received: 2 << 10, Stopped: true})}, block: BlockUnknown},
 		{name: "a download test long ago", server: reality,
@@ -265,6 +276,7 @@ func TestClassify(t *testing.T) {
 			require.Equal(t, SourcePassive, verdict.Source)
 			require.ElementsMatch(t, testCase.notes, verdict.Notes)
 			require.Equal(t, testCase.kb, verdict.KB)
+			require.Equal(t, testCase.kbs, verdict.KBs)
 			require.Equal(t, testCase.fp, verdict.Fingerprint)
 		})
 	}

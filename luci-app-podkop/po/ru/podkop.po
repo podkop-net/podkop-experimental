@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 06:21+0000\n"
-"PO-Revision-Date: 2026-12-08 06:21+0000\n"
+"POT-Creation-Date: 2026-12-08 06:25+0000\n"
+"PO-Revision-Date: 2026-12-08 06:25+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1658,6 +1658,9 @@ msgstr "проще всего"
 msgid "since %s"
 msgstr "за %s"
 
+msgid "slowed?"
+msgstr "замедлен?"
+
 msgid "Some of the test connections were lost, the rest passed."
 msgstr "Часть проверочных подключений потерялась, остальные прошли."
 
@@ -1832,11 +1835,20 @@ msgstr "Загрузка прервана сбоем podkop: подробнос�
 msgid "The download takes long: the state tells what it came to once it ends"
 msgstr "Загрузка идёт долго: чем она кончилась, будет видно в состоянии, когда она завершится"
 
+msgid "The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help."
+msgstr "Загрузочный тест группы прошёл целиком, но после первых 20 КБ — около %d КБ/с. Похоже на замедление в сети или на такой медленный сервер. Сайты открываются медленно; может помочь другой сервер."
+
 msgid "The download test of the group stopped at about %d KB. It looks like the DPI limit."
 msgstr "Загрузочный тест группы остановился около %d КБ. Похоже на лимит ТСПУ."
 
 msgid "The download test of the group stopped at about %d KB. It looks like the DPI limit. Press “Check server”."
 msgstr "Загрузочный тест группы остановился около %d КБ. Похоже на лимит ТСПУ. Нажмите «Проверить»."
+
+msgid "The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit."
+msgstr "Загрузочный тест группы остановился до начала ответа: соединение замерло после первых пакетов. Похоже на лимит ТСПУ."
+
+msgid "The download test of the group stopped before the answer came: the connection froze after its first packets. It looks like the DPI limit. Press “Check server”."
+msgstr "Загрузочный тест группы остановился до начала ответа: соединение замерло после первых пакетов. Похоже на лимит ТСПУ. Нажмите «Проверить»."
 
 msgid "The download was canceled"
 msgstr "Загрузка отменена"
