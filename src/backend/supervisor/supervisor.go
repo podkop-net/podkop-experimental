@@ -32,6 +32,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
@@ -615,13 +616,17 @@ const (
 )
 
 // writeState records what the backend is doing: the word, the process and the time, one
-// line. The file is in RAM; a failure to write it is no failure of the backend.
+// line. The file is in RAM; a failure to write it is no failure of the backend. On a full /tmp
+// the copy written beside it gets no block: the file is then written over in place, which first
+// gives back the block of what it held (the next backend counts the ends by it, Begin).
 func (s *Supervisor) writeState(state string) {
 	if s.options.StatePath == "" {
 		return
 	}
 	line := state + " " + strconv.Itoa(os.Getpid()) + " " + strconv.FormatInt(time.Now().Unix(), 10) + "\n"
-	_ = render.WriteFile(s.options.StatePath, []byte(line))
+	if render.WriteFile(s.options.StatePath, []byte(line)) != nil {
+		_ = os.WriteFile(s.options.StatePath, []byte(line), 0o644)
+	}
 }
 
 // Request asks the goroutine of Run to apply the settings and waits for what it came
@@ -1250,6 +1255,25 @@ type candidate struct {
 // faultWhileReading lets a test fault where the settings are read.
 var faultWhileReading func()
 
+// writeStaged writes a file of the check of a configuration (a test makes it fail).
+var writeStaged = render.WriteFile
+
+// unwritten is a configuration that was not checked because a file of the check could not be
+// written: of the router, not of the settings. On a full /tmp, or a file system that fails
+// (ENOSPC, EIO), the settings are not judged by it: the start failed, and is tried again as
+// one that failed is (F106: it was taken for settings that cannot be used, and never tried
+// again after the space came back).
+type unwritten struct{ error }
+
+func (u *unwritten) Unwrap() error { return u.error }
+
+// notChecked tells whether settings were not checked for want of the space or of a file system
+// to write in (unwritten).
+func notChecked(err error) bool {
+	var failed *unwritten
+	return errors.As(err, &failed) && (errors.Is(err, syscall.ENOSPC) || errors.Is(err, syscall.EIO) || errors.Is(err, syscall.EDQUOT))
+}
+
 func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	// A fault while the settings are read (the UCI file, a link, a list) must not end the
 	// process: procd would start it again, the same settings would fault again, and the
@@ -1361,9 +1385,9 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	// the files of the check are not needed after it, and they are in RAM
 	defer os.RemoveAll(s.options.StagingDir)
 	for _, path := range staged.FileOrder {
-		err = render.WriteFile(path, staged.Files[path])
+		err = writeStaged(path, staged.Files[path])
 		if err != nil {
-			return nil, E.Cause(err, "write a rule-set file to check")
+			return nil, &unwritten{E.Cause(err, "write a rule-set file to check")}
 		}
 	}
 	err = s.options.Engine.Check(staged.Config, staged.Links)
@@ -1590,6 +1614,12 @@ func (s *Supervisor) Boot() Result {
 	if errors.Is(err, errNothingToRoute) {
 		return s.idle(nil)
 	}
+	if notChecked(err) {
+		s.log("error", "the settings could not be checked: ", err, "; the start is tried again")
+		s.release()
+		s.startFailed()
+		return s.done(false, false, "the settings could not be checked: ", err)
+	}
 	if err != nil {
 		s.log("error", "the settings cannot be used: ", err)
 		s.failed, s.failures = false, 0
@@ -1652,12 +1682,14 @@ func (s *Supervisor) startFailed() {
 // (a port another program holds for good). The events of the network ask as they come, the
 // clock when one is due (retryDue); a start that is not due is not tried.
 func retryPause(failures int) time.Duration {
-	const atOnce = 3
-	if failures <= atOnce {
+	if failures <= retriesAtOnce {
 		return 0
 	}
-	return min(time.Minute<<min(failures-atOnce-1, 6), time.Hour)
+	return min(time.Minute<<min(failures-retriesAtOnce-1, 6), time.Hour)
 }
+
+// retriesAtOnce are the failures in a row tried again at once (retryPause).
+const retriesAtOnce = 3
 
 // surround does what a running sing-box needs around it, in the order that never leaves
 // the LAN asking a resolver that is not there: the routing and the firewall first, the

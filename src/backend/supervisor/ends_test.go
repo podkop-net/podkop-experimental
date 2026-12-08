@@ -4,9 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
+	"syscall"
 	"testing"
 	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/render"
 
 	"github.com/stretchr/testify/require"
 )
@@ -36,13 +38,30 @@ func ended(t *testing.T, directory string, state string, ago time.Duration) {
 	require.NoError(t, os.WriteFile(filepath.Join(directory, "state"), []byte(line), 0o600))
 }
 
+// endsCount is how many ends the directory of the count holds: an empty file each.
 func endsCount(t *testing.T, directory string) string {
-	content, err := os.ReadFile(filepath.Join(directory, "ends"))
+	entries, err := os.ReadDir(filepath.Join(directory, "ends"))
 	if os.IsNotExist(err) {
 		return "none"
 	}
 	require.NoError(t, err)
-	return strings.Fields(string(content))[0]
+	for _, entry := range entries {
+		info, err := entry.Info()
+		require.NoError(t, err)
+		require.Zero(t, info.Size(), "an end is an empty file")
+	}
+	return strconv.Itoa(len(entries))
+}
+
+// endsAt makes the count of ends the given number, the last at the time.
+func endsAt(t *testing.T, directory string, count int, last time.Time) {
+	path := filepath.Join(directory, "ends")
+	require.NoError(t, os.RemoveAll(path))
+	require.NoError(t, os.MkdirAll(path, 0o700))
+	for index := range count {
+		at := last.Add(-time.Duration(index) * time.Second)
+		require.NoError(t, os.WriteFile(filepath.Join(path, strconv.FormatInt(at.UnixNano(), 10)), nil, 0o600))
+	}
 }
 
 // A backend that ended without its stop is started again at once the first few times; after
@@ -106,8 +125,7 @@ func TestBeginEnds(t *testing.T) {
 	// an end that came a while after the one before and its wait does not count with it
 	log = nil
 	ended(t, directory, stateRunning, endWindow)
-	last := time.Now().Add(-endWindow - retryPause(5) - time.Second).Unix()
-	require.NoError(t, os.WriteFile(filepath.Join(directory, "ends"), []byte("5 "+strconv.FormatInt(last, 10)+"\n"), 0o600))
+	endsAt(t, directory, 5, time.Now().Add(-endWindow-retryPause(5)-time.Second))
 	s, _, _ = endsFixture(t, directory, &log)
 	require.True(t, s.Begin().OK, "%v", log)
 	require.Equal(t, "1", endsCount(t, directory))
@@ -143,4 +161,66 @@ func TestRetryDue(t *testing.T) {
 	s.Stop()
 	_, ok = s.retryDue()
 	require.False(t, ok)
+}
+
+// An end that cannot be recorded (here the directory of the count cannot be made: a file is where
+// its parent should be) gives the router back at once: the next would not be counted either. The
+// count a backend before 0.8.25 wrote into a file is replaced by the directory.
+func TestBeginEndUnrecorded(t *testing.T) {
+	directory := t.TempDir()
+	var log []string
+	ended(t, directory, stateRunning, 30*time.Second)
+	s, fake, system := endsFixture(t, directory, &log)
+	blocker := filepath.Join(directory, "full")
+	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
+	s.options.EndsPath = filepath.Join(blocker, "ends")
+	system.dnsOurs = true
+	result := s.Begin()
+	require.False(t, result.OK)
+	require.Equal(t, "4 ends without a stop in a row: the router is given back", result.Message)
+	require.Empty(t, fake.built)
+	require.False(t, system.dnsOurs)
+	require.Contains(t, log[len(log)-1], "; its end could not be recorded in "+s.options.EndsPath+" (no inode left in its file system?), so it counts as 4; "+
+		"4 such ends in a row: the router is given back")
+
+	// the file of the count of an older backend
+	log = nil
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "ends"), []byte("2 1700000000\n"), 0o600))
+	ended(t, directory, stateRunning, 30*time.Second)
+	s, _, _ = endsFixture(t, directory, &log)
+	require.True(t, s.Begin().OK, "%v", log)
+	require.Equal(t, "1", endsCount(t, directory))
+	s.Stop()
+}
+
+// Settings whose check could not write its files (a full /tmp: ENOSPC) are not refused as
+// settings that cannot be used: the start failed, and it is tried again as one that failed is.
+func TestBootRetriesAnUnwrittenCheck(t *testing.T) {
+	directory := t.TempDir()
+	var log []string
+	s, fake, _ := endsFixture(t, directory, &log)
+	writeStaged = func(path string, content []byte) error {
+		return &os.PathError{Op: "write", Path: path, Err: syscall.ENOSPC}
+	}
+	defer func() { writeStaged = render.WriteFile }()
+	result := s.Boot()
+	require.False(t, result.OK)
+	require.Contains(t, result.Message, "the settings could not be checked: write a rule-set file to check: write ")
+	require.Contains(t, result.Message, "no space left on device")
+	require.Empty(t, fake.built)
+	require.Equal(t, stateFailed, state(t, s))
+	_, due := s.retryDue()
+	require.True(t, due, "the start is tried again")
+	require.Contains(t, log[len(log)-1], "; the start is tried again")
+
+	writeStaged = render.WriteFile
+	s.failedAt = s.failedAt.Add(-time.Minute)
+	require.Contains(t, s.retryFailed(), "the start that had failed was tried again: started")
+	require.True(t, s.Running())
+	s.Stop()
+
+	// another error of the check is of the settings: not tried again
+	require.False(t, notChecked(&unwritten{os.ErrPermission}))
+	require.False(t, notChecked(syscall.ENOSPC), "a space error that is not of the check")
+	require.True(t, notChecked(&unwritten{&os.PathError{Op: "write", Path: "x", Err: syscall.EIO}}))
 }

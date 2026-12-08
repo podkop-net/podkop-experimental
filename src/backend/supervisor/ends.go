@@ -2,11 +2,10 @@ package supervisor
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/podkop-net/podkop-experimental/src/backend/render"
 )
 
 // A backend that ends without its stop (a panic, the kernel's OOM-killer, a SIGKILL) leaves
@@ -58,43 +57,64 @@ func readState(path string) (previousState, bool) {
 }
 
 // ends are the ends of the backend without its stop in a row, the last at last; kept in
-// Options.EndsPath, in RAM: a reboot starts the count again.
+// Options.EndsPath, a directory in RAM with an empty file an end, named by its time (Unix
+// nanoseconds): a reboot starts the count again. An empty file takes an inode and no block, and
+// tmpfs counts its inodes apart from its blocks, so a /tmp full of data does not keep an end from
+// being counted (F106: a count written into a file stayed at 1 after 5 ends, and the router was
+// never given back).
 type ends struct {
 	count int
 	last  time.Time
 }
 
 func readEnds(path string) ends {
-	content, err := os.ReadFile(path)
+	entries, err := os.ReadDir(path)
 	if err != nil {
 		return ends{}
 	}
-	fields := strings.Fields(string(content))
-	if len(fields) != 2 {
-		return ends{}
+	var counted ends
+	for _, entry := range entries {
+		nanos, err := strconv.ParseInt(entry.Name(), 10, 64)
+		if err != nil {
+			continue
+		}
+		counted.count++
+		if at := time.Unix(0, nanos); at.After(counted.last) {
+			counted.last = at
+		}
 	}
-	count, err := strconv.Atoi(fields[0])
-	if err != nil || count < 0 {
-		return ends{}
+	return counted
+}
+
+// recordEnd adds an end at the time to the count, after the ends before when alone is false, in
+// place of them when it is true; false when it could not be recorded.
+func recordEnd(path string, at time.Time, alone bool) bool {
+	if info, err := os.Lstat(path); err == nil && (alone || !info.IsDir()) {
+		// a count of its own, or the file of the count of a backend before 0.8.25
+		_ = os.RemoveAll(path)
 	}
-	last, err := strconv.ParseInt(fields[1], 10, 64)
+	if os.MkdirAll(path, 0o700) != nil {
+		return false
+	}
+	file, err := os.OpenFile(filepath.Join(path, strconv.FormatInt(at.UnixNano(), 10)), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return ends{}
+		return false
 	}
-	return ends{count: count, last: time.Unix(last, 0)}
+	return file.Close() == nil
 }
 
 // countEnd tells whether the backend before this one ended without its stop, and how many
-// such ends came in a row. Called once, before this backend writes its own state.
-func (s *Supervisor) countEnd() (before previousState, count int, ended bool) {
+// such ends came in a row; unrecorded when this end could not be counted. Called once, before
+// this backend writes its own state.
+func (s *Supervisor) countEnd() (before previousState, count int, ended bool, unrecorded bool) {
 	path := s.options.EndsPath
 	before, known := readState(s.options.StatePath)
 	if !known || before.pid == os.Getpid() || before.state == stateStopped {
 		// the first start since boot, or one after a stop: a count of its own
 		if path != "" {
-			_ = os.Remove(path)
+			_ = os.RemoveAll(path)
 		}
-		return before, 0, false
+		return before, 0, false, false
 	}
 	now := time.Now()
 	counted := ends{}
@@ -106,17 +126,20 @@ func (s *Supervisor) countEnd() (before previousState, count int, ended bool) {
 	}
 	counted.count++
 	counted.last = now
-	if path != "" {
-		_ = render.WriteFile(path, []byte(strconv.Itoa(counted.count)+" "+strconv.FormatInt(now.Unix(), 10)+"\n"))
+	if path != "" && !recordEnd(path, now, counted.count == 1) {
+		// the next end would not be counted either, and the backend could end and be started
+		// again for ever with the LAN asking it: the router is given back now
+		counted.count = max(counted.count, retriesAtOnce+1)
+		unrecorded = true
 	}
-	return before, counted.count, true
+	return before, counted.count, true, unrecorded
 }
 
 // Begin is the start of the process: the backend before it, when it ended without its stop,
 // is told in the log; after a few such ends in a row the router is given back and the start
 // waits (see endWindow), otherwise the router is brought up from the settings (Boot).
 func (s *Supervisor) Begin() Result {
-	before, count, ended := s.countEnd()
+	before, count, ended, unrecorded := s.countEnd()
 	if !ended {
 		return s.Boot()
 	}
@@ -124,6 +147,9 @@ func (s *Supervisor) Begin() Result {
 		before.state + " for " + time.Since(before.since).Truncate(time.Second).String()
 	if cause := s.options.System.EndCause(before.pid); cause != "" {
 		told += ": " + cause
+	}
+	if unrecorded {
+		told += "; its end could not be recorded in " + s.options.EndsPath + " (no inode left in its file system?), so it counts as " + strconv.Itoa(count)
 	}
 	pause := retryPause(count)
 	if pause == 0 {
