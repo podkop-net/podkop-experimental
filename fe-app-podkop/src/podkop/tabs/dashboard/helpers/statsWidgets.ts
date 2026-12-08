@@ -78,3 +78,39 @@ export function servicesStale(
   if (shown.loading || now - lastRead < SERVICES_REFRESH_MS) return false;
   return Boolean(current?.running) !== Boolean(shown.data.singbox);
 }
+
+// cacheRow is the row of the services widget for a cache file that is not where the settings put
+// it (engine r31 moves it to RAM when the file cannot be opened or refuses a write, and runs
+// without one when that fails too): what it costs, the path and the cause when the pointer rests
+// on it. None while the cache is where it should be.
+export function cacheRow(
+  cache: Podkop.GetStatusCache | undefined,
+):
+  | { key: string; value: string; attributes: { class: string; title: string } }
+  | undefined {
+  if (cache?.unopened) {
+    return {
+      key: _('Cache file'),
+      value: _(
+        '✘ None: the lists, FakeIP addresses and choices are lost at every start',
+      ),
+      attributes: {
+        class: 'pdk_dashboard-page__widgets-section__item__row--error',
+        title: cache.unopened,
+      },
+    };
+  }
+  if (cache?.moved) {
+    return {
+      key: _('Cache file'),
+      value: _(
+        '⚠ In RAM: FakeIP addresses and choices are kept until a reboot',
+      ),
+      attributes: {
+        class: 'pdk_dashboard-page__widgets-section__item__row--warning',
+        title: cache.reason ? `${cache.moved}: ${cache.reason}` : cache.moved,
+      },
+    };
+  }
+  return undefined;
+}

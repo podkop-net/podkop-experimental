@@ -172,6 +172,11 @@ func TestCommands(t *testing.T) {
 	output, _ = run(env, "get_status")
 	require.Equal(t, `{"enabled":1,"status":"enabled","backend":true,"running":true,"since":"2026-11-23T09:03:04.123Z",`+
 		`"last":{"ok":true,"message":"applied in 50 ms, sing-box runs the new configuration"},"last_at":"2026-11-23T09:03:04.173Z"}`+"\n", output)
+	// the cache file moved to RAM (r31): the page warns of it
+	running.status.Cache = &api.Cache{Moved: "/tmp/sing-box-0/cache-1a2b.db", Reason: "read-only file system"}
+	output, _ = run(env, "get_status")
+	require.Contains(t, output, `"cache":{"moved":"/tmp/sing-box-0/cache-1a2b.db","reason":"read-only file system"}`)
+	running.status.Cache = nil
 	// a refusal with sing-box down (a boot on settings that cannot be used): no since; the text as it is, with no escapes for HTML
 	running.status = api.Status{Since: time.Date(2026, 11, 23, 12, 0, 0, 0, msk),
 		Last: api.Result{Message: "the settings cannot be used: rule a: mixed proxy port 2080 <taken> by rule b"}, LastAt: time.Date(2026, 11, 23, 12, 5, 0, 0, time.UTC)}

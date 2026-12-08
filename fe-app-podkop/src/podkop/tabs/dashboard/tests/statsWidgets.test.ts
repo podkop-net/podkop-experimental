@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cacheRow,
   SERVICES_REFRESH_MS,
   servicesStale,
   statsWidgets,
@@ -84,5 +85,31 @@ describe('servicesStale', () => {
     expect(servicesStale(stats({}), shown(0), 5000, 5000 + later - 2)).toBe(
       false,
     );
+  });
+});
+
+describe('cacheRow', () => {
+  it('shows nothing while the cache file is where it should be', () => {
+    expect(cacheRow(undefined)).toBeUndefined();
+    expect(cacheRow({})).toBeUndefined();
+  });
+
+  it('warns of a cache file moved to RAM, with the path and the cause on the row', () => {
+    const row = cacheRow({
+      moved: '/tmp/sing-box-0/cache-1a2b.db',
+      reason: 'read-only file system',
+    });
+    expect(row?.value).toContain('In RAM');
+    expect(row?.attributes.class).toContain('--warning');
+    expect(row?.attributes.title).toBe(
+      '/tmp/sing-box-0/cache-1a2b.db: read-only file system',
+    );
+  });
+
+  it('names a run without a cache file as an error', () => {
+    const row = cacheRow({ unopened: 'no space left on device' });
+    expect(row?.value).toContain('None');
+    expect(row?.attributes.class).toContain('--error');
+    expect(row?.attributes.title).toBe('no space left on device');
   });
 });

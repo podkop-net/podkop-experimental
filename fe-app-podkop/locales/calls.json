@@ -292,6 +292,13 @@
     ]
   },
   {
+    "call": "⚠ In RAM: FakeIP addresses and choices are kept until a reboot",
+    "key": "⚠ In RAM: FakeIP addresses and choices are kept until a reboot",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:106"
+    ]
+  },
+  {
     "call": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "key": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "places": [
@@ -302,28 +309,35 @@
     "call": "✔ Enabled",
     "key": "✔ Enabled",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1098"
+      "src/podkop/tabs/dashboard/initController.ts:1099"
     ]
   },
   {
     "call": "✔ Running",
     "key": "✔ Running",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1087"
+      "src/podkop/tabs/dashboard/initController.ts:1088"
     ]
   },
   {
     "call": "✘ Disabled",
     "key": "✘ Disabled",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1099"
+      "src/podkop/tabs/dashboard/initController.ts:1100"
+    ]
+  },
+  {
+    "call": "✘ None: the lists, FakeIP addresses and choices are lost at every start",
+    "key": "✘ None: the lists, FakeIP addresses and choices are lost at every start",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:94"
     ]
   },
   {
     "call": "✘ Stopped",
     "key": "✘ Stopped",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1088"
+      "src/podkop/tabs/dashboard/initController.ts:1089"
     ]
   },
   {
@@ -775,7 +789,7 @@
     "call": "Autostart",
     "key": "Autostart",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1096"
+      "src/podkop/tabs/dashboard/initController.ts:1097"
     ]
   },
   {
@@ -914,6 +928,14 @@
     "key": "bypass: record fragment",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:584"
+    ]
+  },
+  {
+    "call": "Cache file",
+    "key": "Cache file",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:93",
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:105"
     ]
   },
   {
@@ -1208,7 +1230,7 @@
     "call": "Currently unavailable",
     "key": "Currently unavailable",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderWidget.ts:22"
+      "src/podkop/tabs/dashboard/partials/renderWidget.ts:24"
     ]
   },
   {
@@ -3280,7 +3302,7 @@
     "call": "Podkop",
     "key": "Podkop",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1085"
+      "src/podkop/tabs/dashboard/initController.ts:1086"
     ]
   },
   {
@@ -3853,7 +3875,7 @@
     "call": "Services info",
     "key": "Services info",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:1081"
+      "src/podkop/tabs/dashboard/initController.ts:1082"
     ]
   },
   {

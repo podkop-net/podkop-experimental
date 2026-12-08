@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
@@ -93,7 +94,7 @@ func probeBy(deadline time.Time, probe func() (bool, bool)) (works bool, answere
 
 // globalCheck is the report. What waits for the network waits until deadline at the most; marks,
 // when not nil, is told when the asks have ended and when the report is made.
-func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
+func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, cache *api.Cache, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
 	settings := &config.Settings
 	var lines []string
 	add := func(text ...string) { lines = append(lines, text...) }
@@ -235,6 +236,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 	add(flag(singBox.Running, "Podkop runs"),
 		flag(singBox.Listening, "Podkop listens for the DNS of the LAN on "+dataplane.DNSServer.String()+
 			" and for the transparent proxy on "+dataplane.TProxyAddress+":"+strconv.Itoa(int(dataplane.TProxyPort))))
+	add(cacheLines(cache)...)
 	// another program on an address sing-box listens on keeps it from starting
 	for _, taken := range diag.BackendPorts(listeners) {
 		add("❌ " + taken)
@@ -653,4 +655,24 @@ func ipv6Lines(settings *model.Settings, state netcfg.IPv6State, listeners []soc
 		}
 	}
 	return lines
+}
+
+// cacheLines tell where the cache file keeps what it saves when that is not where the settings
+// put it: since r31 the engine moves it to RAM when the file cannot be opened or refuses a
+// write (a read-only or full overlay, jffs2), and runs without one when that fails too. What
+// it costs is what the user would not know otherwise.
+func cacheLines(cache *api.Cache) []string {
+	switch {
+	case cache == nil:
+		return nil
+	case cache.Unopened != "":
+		return []string{"❌ Podkop runs without a cache file: the lists are downloaded at every start of sing-box, and the FakeIP addresses and the choices made in the dashboard are lost at each (" + cache.Unopened + ")"}
+	case cache.Moved != "":
+		line := "⚠️ The cache file is in RAM (" + cache.Moved + ") until a reboot: the FakeIP addresses and the choices made in the dashboard are lost at a reboot, and the lists are downloaded again after it"
+		if cache.Reason != "" {
+			line += " (" + cache.Reason + ")"
+		}
+		return []string{line}
+	}
+	return nil
 }

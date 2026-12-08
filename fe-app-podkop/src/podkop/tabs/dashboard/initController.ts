@@ -6,7 +6,7 @@ import { logger, store, StoreType } from '../../services';
 import { renderBitTorrent, renderSections, renderWidget } from './partials';
 import { bitTorrentTable } from './helpers/bitTorrentTable';
 import { fetchServicesInfo } from '../../fetchers';
-import { servicesStale, statsWidgets } from './helpers/statsWidgets';
+import { cacheRow, servicesStale, statsWidgets } from './helpers/statsWidgets';
 import {
   canCheck,
   CHECK_QUEUE_LIMIT,
@@ -1075,6 +1075,7 @@ async function renderServicesInfoWidget() {
     return container!.replaceChildren(renderedWidget);
   }
 
+  const cache = cacheRow(servicesInfoWidget.data.cache);
   const renderedWidget = renderWidget({
     loading: servicesInfoWidget.loading,
     failed: servicesInfoWidget.failed,
@@ -1103,6 +1104,7 @@ async function renderServicesInfoWidget() {
             : 'pdk_dashboard-page__widgets-section__item__row--error',
         },
       },
+      ...(cache ? [cache] : []),
     ],
   });
 

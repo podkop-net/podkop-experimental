@@ -179,7 +179,7 @@ export interface StoreType {
   servicesInfoWidget: {
     loading: boolean;
     failed: boolean;
-    data: { singbox: number; podkop: number };
+    data: { singbox: number; podkop: number; cache?: Podkop.GetStatusCache };
   };
   sectionsWidget: {
     loading: boolean;

@@ -7,6 +7,8 @@ interface IRenderWidgetProps {
     value: string;
     attributes?: {
       class?: string;
+      // shown when the pointer rests on the row: what the value alone does not say
+      title?: string;
     };
   }>;
 }
@@ -45,6 +47,7 @@ function renderDefaultState({ title, items }: IRenderWidgetProps) {
         'div',
         {
           class: `pdk_dashboard-page__widgets-section__item__row ${item?.attributes?.class || ''}`,
+          ...(item?.attributes?.title ? { title: item.attributes.title } : {}),
         },
         [
           E(

@@ -22,7 +22,11 @@ export async function fetchServicesInfo() {
       servicesInfoWidget: {
         loading: false,
         failed: false,
-        data: { singbox: singbox.data.running, podkop: podkop.data.enabled },
+        data: {
+          singbox: singbox.data.running,
+          podkop: podkop.data.enabled,
+          cache: podkop.data.cache,
+        },
       },
     });
   }

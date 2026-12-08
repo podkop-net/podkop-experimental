@@ -180,6 +180,8 @@ type Instance interface {
 	UpdateRuleSets(ctx context.Context) (engine.RuleSetUpdate, error)
 	FakeIPAddress(name string) (netip.Addr, bool, error)
 	Traffic() (engine.Traffic, error)
+	// Cache tells where the cache file keeps what it saves when that is not its path.
+	Cache() engine.Cache
 	// Connections are the open TCP connections the tracker keeps, DetectFlows what it keeps of the
 	// closed ones, DetectOutcome what the engine recorded of the handshakes with a server, StartedAt
 	// when the instance started: what the block detector reads (diagnose.go).
@@ -501,8 +503,16 @@ func (s *Supervisor) Running() bool {
 // Status returns the state of the backend. It may be called from any goroutine.
 func (s *Supervisor) Status() Status {
 	s.statusAccess.Lock()
-	defer s.statusAccess.Unlock()
-	return s.status
+	status, live := s.status, s.live
+	s.statusAccess.Unlock()
+	// read when asked: the engine also moves the cache while it runs, when the overlay fills
+	// up or turns read-only
+	if live != nil {
+		if cache := live.Cache(); cache != (engine.Cache{}) {
+			status.Cache = &api.Cache{Moved: cache.Moved, Reason: cache.Reason, Unopened: cache.Unopened}
+		}
+	}
+	return status
 }
 
 // Facts tells what the commands need to know of what runs. It may be called from any

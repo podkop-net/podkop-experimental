@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 23:55+0000\n"
-"PO-Revision-Date: 2026-12-04 23:55+0000\n"
+"POT-Creation-Date: 2026-12-08 06:21+0000\n"
+"PO-Revision-Date: 2026-12-08 06:21+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -140,6 +140,9 @@ msgstr "⇄N: устройств на сервере в балансировке
 msgid "~: too few checks yet"
 msgstr "~: проверок пока мало"
 
+msgid "⚠ In RAM: FakeIP addresses and choices are kept until a reboot"
+msgstr "⚠ В ОЗУ: адреса FakeIP и выбор серверов хранятся до перезагрузки"
+
 msgid "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen"
 msgstr "⚠️ Это правило выключено или удалено: BitTorrent идёт как остальной трафик, пока правило не включат или не выберут другое"
 
@@ -151,6 +154,9 @@ msgstr "✔ Работает"
 
 msgid "✘ Disabled"
 msgstr "✘ Отключено"
+
+msgid "✘ None: the lists, FakeIP addresses and choices are lost at every start"
+msgstr "✘ Нет: списки, адреса FakeIP и выбор серверов теряются при каждом запуске"
 
 msgid "✘ Stopped"
 msgstr "✘ Остановлен"
@@ -400,6 +406,9 @@ msgstr "обход: нарезка приветствия"
 
 msgid "bypass: record fragment"
 msgstr "обход: дробление записи"
+
+msgid "Cache file"
+msgstr "Файл кэша"
 
 msgid "Cache File Path"
 msgstr "Путь к файлу кэша"

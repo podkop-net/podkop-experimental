@@ -117,6 +117,8 @@ type statusAnswer struct {
 	Since   string      `json:"since,omitempty"`
 	Last    *api.Result `json:"last,omitempty"`
 	LastAt  string      `json:"last_at,omitempty"`
+	// Cache: where the cache file keeps what it saves when that is not its path (api.Cache)
+	Cache *api.Cache `json:"cache,omitempty"`
 }
 
 // stampLayout is RFC 3339 in UTC with milliseconds: the date-time format of ECMAScript
@@ -143,6 +145,7 @@ func answerStatus(enabled bool, status *api.Status) statusAnswer {
 	answer.Backend, answer.Running = true, status.Running
 	if status.Running {
 		answer.Since = stamp(status.Since)
+		answer.Cache = status.Cache
 	}
 	if !status.LastAt.IsZero() {
 		last := status.Last

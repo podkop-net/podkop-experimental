@@ -73,6 +73,14 @@ export const styles = `
     color: var(--error-color-medium, red);
 }
 
+/* the cache file in RAM: a tint, as for a pinned server (the warn colour of the light theme is
+   too pale for text) */
+.pdk_dashboard-page__widgets-section__item__row--warning .pdk_dashboard-page__widgets-section__item__row__value {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(240, 160, 0, 0.22);
+}
+
 .pdk_dashboard-page__widgets-section__item__row__key {}
 
 .pdk_dashboard-page__widgets-section__item__row__value {}

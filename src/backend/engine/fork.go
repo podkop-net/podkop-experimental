@@ -18,6 +18,7 @@ import (
 	"github.com/sagernet/sing-box/common/urltest"
 	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/dns/transport/fakeip"
+	"github.com/sagernet/sing-box/experimental/cachefile"
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing-box/route"
@@ -127,6 +128,10 @@ var (
 	_ error                                    = tls.ErrRealityVerification
 	_ func(string, string, M.Socksaddr) string = adapter.DetectOutcomeKey
 	_                                          = R.RemoteStart{Empty: true}
+	// where the cache file keeps what it saves when not at its path: moved to the temporary
+	// directory, or no file at all (0903, r31; Instance.Cache)
+	_ adapter.CacheFileMoved      = (*cachefile.CacheFile)(nil)
+	_ adapter.CacheFileStartError = (*cachefile.CacheFile)(nil)
 	// a copy of an outbound for a probe is built with the fallback off: the fork reads its options
 	// from the context, as *option.UTLSFallbackOptions (0414)
 	_ = &option.UTLSFallbackOptions{Enabled: false}

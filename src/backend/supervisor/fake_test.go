@@ -35,6 +35,8 @@ type fakeEngine struct {
 	// close
 	broken, failing, silent, stuck []string
 	built                          []*fakeInstance
+	// cache is what the running instances tell of their cache file
+	cache engine.Cache
 	// checked counts the checks of whole configurations
 	checked int
 	// lists are what the downloaded rule sets hold, by tag, in the cache file of every
@@ -264,6 +266,13 @@ func (i *fakeInstance) Select(choices map[string]string) {
 	i.engine.access.Lock()
 	defer i.engine.access.Unlock()
 	i.engine.selected = append(i.engine.selected, choices)
+}
+
+func (i *fakeInstance) Cache() engine.Cache {
+	if !i.started || i.closed {
+		return engine.Cache{}
+	}
+	return i.engine.cache
 }
 
 func (i *fakeInstance) Traffic() (engine.Traffic, error) {

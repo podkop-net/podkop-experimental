@@ -3881,7 +3881,8 @@ function renderDefaultState2({ title, items }) {
       (item) => E(
         "div",
         {
-          class: `pdk_dashboard-page__widgets-section__item__row ${item?.attributes?.class || ""}`
+          class: `pdk_dashboard-page__widgets-section__item__row ${item?.attributes?.class || ""}`,
+          ...item?.attributes?.title ? { title: item.attributes.title } : {}
         },
         [
           E(
@@ -4348,7 +4349,11 @@ async function fetchServicesInfo() {
       servicesInfoWidget: {
         loading: false,
         failed: false,
-        data: { singbox: singbox.data.running, podkop: podkop.data.enabled }
+        data: {
+          singbox: singbox.data.running,
+          podkop: podkop.data.enabled,
+          cache: podkop.data.cache
+        }
       }
     });
   }
@@ -4405,6 +4410,33 @@ var SERVICES_REFRESH_MS = 1e4;
 function servicesStale(current, shown, lastRead, now) {
   if (shown.loading || now - lastRead < SERVICES_REFRESH_MS) return false;
   return Boolean(current?.running) !== Boolean(shown.data.singbox);
+}
+function cacheRow(cache) {
+  if (cache?.unopened) {
+    return {
+      key: _("Cache file"),
+      value: _(
+        "\u2718 None: the lists, FakeIP addresses and choices are lost at every start"
+      ),
+      attributes: {
+        class: "pdk_dashboard-page__widgets-section__item__row--error",
+        title: cache.unopened
+      }
+    };
+  }
+  if (cache?.moved) {
+    return {
+      key: _("Cache file"),
+      value: _(
+        "\u26A0 In RAM: FakeIP addresses and choices are kept until a reboot"
+      ),
+      attributes: {
+        class: "pdk_dashboard-page__widgets-section__item__row--warning",
+        title: cache.reason ? `${cache.moved}: ${cache.reason}` : cache.moved
+      }
+    };
+  }
+  return void 0;
 }
 
 // src/podkop/tabs/dashboard/helpers/keepFocus.ts
@@ -5279,6 +5311,7 @@ async function renderServicesInfoWidget() {
     });
     return container.replaceChildren(renderedWidget2);
   }
+  const cache = cacheRow(servicesInfoWidget.data.cache);
   const renderedWidget = renderWidget({
     loading: servicesInfoWidget.loading,
     failed: servicesInfoWidget.failed,
@@ -5298,7 +5331,8 @@ async function renderServicesInfoWidget() {
         attributes: {
           class: servicesInfoWidget.data.podkop ? "pdk_dashboard-page__widgets-section__item__row--success" : "pdk_dashboard-page__widgets-section__item__row--error"
         }
-      }
+      },
+      ...cache ? [cache] : []
     ]
   });
   container.replaceChildren(renderedWidget);
@@ -5462,6 +5496,14 @@ var styles = `
 
 .pdk_dashboard-page__widgets-section__item__row--error .pdk_dashboard-page__widgets-section__item__row__value {
     color: var(--error-color-medium, red);
+}
+
+/* the cache file in RAM: a tint, as for a pinned server (the warn colour of the light theme is
+   too pale for text) */
+.pdk_dashboard-page__widgets-section__item__row--warning .pdk_dashboard-page__widgets-section__item__row__value {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(240, 160, 0, 0.22);
 }
 
 .pdk_dashboard-page__widgets-section__item__row__key {}

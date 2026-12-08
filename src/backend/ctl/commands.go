@@ -450,7 +450,13 @@ func (c *Call) globalCheck() int {
 		}
 		marks("start")
 	}
-	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, c.running(), func() (bool, bool) {
+	status, statusErr := c.client.Status()
+	running := statusErr == nil && status.Running
+	var cache *api.Cache
+	if running {
+		cache = status.Cache
+	}
+	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, running, cache, func() (bool, bool) {
 		result, err := c.client.ProbeSelf()
 		return err == nil && result.DNS && result.Connection, err == nil
 	}, func() []string { return c.outboundsBy(config, deadline) },
