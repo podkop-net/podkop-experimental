@@ -116,6 +116,10 @@ type subscriptionRuntime struct {
 	forced map[string]bool
 	// failures are how many downloads of each subscription failed in a row
 	failures map[string]int
+	// applyFailures are how many applies of the lists taken failed in a row, the next tried
+	// at applyAgain (applyTaken)
+	applyFailures int
+	applyAgain    time.Time
 }
 
 // subscriptionHost is what the subscriptions use of the supervisor.

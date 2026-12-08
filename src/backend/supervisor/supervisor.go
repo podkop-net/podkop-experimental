@@ -1139,6 +1139,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			}
 		case now := <-subscriptionTicker.C:
 			s.downloadDue(now, "")
+			s.subscriptions.applyTaken()
 			s.communityDue(now)
 		case result := <-s.community.results:
 			s.takeCommunity(result)

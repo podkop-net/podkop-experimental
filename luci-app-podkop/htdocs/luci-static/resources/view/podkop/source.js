@@ -280,6 +280,16 @@ function failureText(code, args, text, attempts) {
       return _(
         "The provider sent nothing (HTTP 204): the address is wrong, or the subscription was removed",
       );
+    case "unusable":
+      // a list none of whose servers this build can use is not taken in place of one with
+      // servers it can use; the reason is that of its first server
+      return args[1]
+        ? _(
+            "The new list has %s servers, and this podkop can use none of them (%s): the list before stays in use",
+          ).format(args[0], args[1])
+        : _(
+            "The new list has %s servers, and this podkop can use none of them: the list before stays in use",
+          ).format(args[0]);
     case "wait":
       return _(
         "The provider asks to wait (HTTP 429): the router tries again later",

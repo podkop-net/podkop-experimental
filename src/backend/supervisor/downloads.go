@@ -271,6 +271,9 @@ func (t *subscriptionRuntime) takeResult(result downloaded) (tell func(), answer
 		// what the provider tells in this answer counts at once: under auto the next download
 		// is as often as it asks now, the first list of a subscription included
 		state.Provider = subscription.ReadInfo(result.list.Info)
+		if old := t.lists[result.name]; old != nil && usable(old.Servers) > 0 && usable(result.list.Servers) == 0 {
+			result.err = unusableList(result.list)
+		}
 	}
 	next := now.Add(t.interval(result.name))
 	state.Attempted, state.Attempts = &now, attempts(result.tries)
@@ -373,6 +376,27 @@ func (t *subscriptionRuntime) takeResult(result downloaded) (tell func(), answer
 	}, true
 }
 
+// unusableList is the failure of a list none of whose servers this sing-box can use, which is not
+// taken in place of one with servers it can use (an unknown scheme, a protocol the slim build
+// leaves out): every rule of the subscription would refuse its connections until the provider
+// changed the list again, and a reboot would not help, the list being kept on flash (F7). It is
+// tried again as a list that could not be downloaded is.
+func unusableList(list *subscription.Saved) error {
+	count := strconv.Itoa(len(list.Servers))
+	reason := ""
+	for index := range list.Servers {
+		if list.Servers[index].Reason != "" {
+			reason = list.Servers[index].Reason
+			break
+		}
+	}
+	text := "the new list has " + count + " servers, and this sing-box can use none of them"
+	if reason != "" {
+		text += " (" + reason + ")"
+	}
+	return &subscription.Failure{Code: "unusable", Args: []string{count, reason}, Text: text + ": the list in use stays"}
+}
+
 // saveList keeps the list taken of a subscription on flash, when there is a directory for them.
 func (t *subscriptionRuntime) saveList(name string, list *subscription.Saved) {
 	if t.options.SubscriptionDir == "" {
@@ -445,21 +469,39 @@ func plural(count int, one string, many string) string {
 	return many
 }
 
-// applyTaken applies the settings again with the lists taken, once no download is under way.
+// applyTaken applies the settings again with the lists taken, once no download is under way. An
+// apply that failed is tried again, after 1, 2, 4, 8 and then every 10 minutes (downloadBackoff,
+// as a subscription with no list), at the tick of the subscriptions it is due at: until then the
+// configuration that runs has the lists before, with servers that may be gone, while the page
+// shows the new ones (F9: it waited for an apply of another cause, or a reboot).
 func (t *subscriptionRuntime) applyTaken() {
 	t.access.Lock()
 	busy := false
 	for _, state := range t.states {
 		busy = busy || state.Busy
 	}
-	due := t.changed && !busy
+	now := time.Now()
+	due := (t.changed || t.applyFailures > 0 && !now.Before(t.applyAgain)) && !busy
 	if due {
 		t.changed = false
 	}
 	t.access.Unlock()
-	if due && t.host.Running() {
-		t.host.apply(false)
+	if !due || !t.host.Running() {
+		return
 	}
+	result := t.host.apply(false)
+	t.access.Lock()
+	if result.OK {
+		t.applyFailures = 0
+		t.access.Unlock()
+		return
+	}
+	t.applyFailures++
+	failures := t.applyFailures
+	t.applyAgain = now.Add(downloadBackoff(failures))
+	again := t.applyAgain
+	t.access.Unlock()
+	t.log("info", "the lists of the subscriptions were not applied (", failures, " in a row): tried again at ", again.Format(time.TimeOnly))
 }
 
 // answerWaiting answers the callers of UpdateSubscriptions waiting for a subscription, and

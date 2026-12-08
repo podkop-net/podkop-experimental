@@ -1031,3 +1031,88 @@ func TestSubscriptionKeptByAnotherEngine(t *testing.T) {
 	defer access.Unlock()
 	require.Equal(t, []string{"[warn] subscription prov1: the list kept was checked by another sing-box (engine A); with this one 1 of 2 servers are usable (2 with that one)"}, logged)
 }
+
+// A list none of whose servers this sing-box can use does not replace one with servers it can use:
+// it is a failure ("unusable"), tried again as one, and the list in use stays, in memory and on
+// flash (F7). A subscription with no list takes such a list: the page shows why each server is
+// not used.
+func TestSubscriptionUnusableListKeepsTheOneInUse(t *testing.T) {
+	directory := t.TempDir()
+	fake, system := &fakeEngine{refuse: map[string]error{}, unusable: []string{"nl9.example"}}, new(recorder)
+	source := &provider{body: "vless://u9@nl9.example:443?security=tls&sni=nl9.example#NL%209\n"}
+	options := Options{
+		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
+		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
+		ConfigDir: filepath.Join(directory, "run"), ReadyTimeout: time.Second, System: system, Engine: fake,
+		SubscriptionDir: filepath.Join(directory, "subscriptions"), Download: source.download,
+	}
+	require.NoError(t, os.WriteFile(options.SettingsPath, []byte(subscriptionSettings(directory, "block")), 0o644))
+	s := New(options)
+	require.True(t, s.Boot().OK)
+	downloadNow(t, s)
+	state := s.subscriptionStates()[0]
+	require.Empty(t, state.ErrorCode, "no list before: the list is taken")
+	require.Equal(t, 1, state.Servers)
+	require.Equal(t, 0, state.Usable)
+
+	source.serve("vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\n")
+	downloadNow(t, s)
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 1"`)
+	file, err := os.Stat(filepath.Join(directory, "subscriptions", "prov1.json"))
+	require.NoError(t, err)
+
+	source.serve("vless://u9@nl9.example:443?security=tls&sni=nl9.example#NL%209\n")
+	before := time.Now()
+	downloadNow(t, s)
+	state = s.subscriptionStates()[0]
+	require.Equal(t, "unusable", state.ErrorCode)
+	require.Equal(t, []string{"1", "this sing-box cannot build it"}, state.ErrorArgs)
+	require.Equal(t, "the new list has 1 servers, and this sing-box can use none of them (this sing-box cannot build it): the list in use stays", state.Error)
+	require.Equal(t, 1, state.Usable, "the list in use")
+	require.WithinDuration(t, before.Add(downloadRetry), *state.Next, 5*time.Second)
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 1"`)
+	again, err := os.Stat(filepath.Join(directory, "subscriptions", "prov1.json"))
+	require.NoError(t, err)
+	require.Equal(t, file.ModTime(), again.ModTime(), "the file is not written")
+	s.Stop()
+}
+
+// An apply of a new list that failed is tried again after its backoff, at a tick of the
+// subscriptions, until it is applied (F9).
+func TestSubscriptionApplyTriedAgain(t *testing.T) {
+	directory := t.TempDir()
+	fake, system := &fakeEngine{refuse: map[string]error{}}, new(recorder)
+	source := &provider{body: "vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\n"}
+	options := Options{
+		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
+		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
+		ConfigDir: filepath.Join(directory, "run"), ReadyTimeout: time.Second, System: system, Engine: fake,
+		Download: source.download,
+	}
+	require.NoError(t, os.WriteFile(options.SettingsPath, []byte(subscriptionSettings(directory, "block")), 0o644))
+	s := New(options)
+	require.True(t, s.Boot().OK)
+	downloadNow(t, s)
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 1"`)
+
+	// a new server sing-box does not take while it runs, and whose configuration it refuses now
+	fake.swapRefused = []string{"NL 2"}
+	fake.refuse[`"prov1: NL 2"`] = os.ErrInvalid
+	source.serve("vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\nvless://u2@nl2.example:443?security=tls&sni=nl2.example#NL%202\n")
+	downloadNow(t, s)
+	require.NotContains(t, string(s.current.result.Config), `"prov1: NL 2"`)
+	require.Equal(t, 1, s.subscriptions.applyFailures)
+	require.WithinDuration(t, time.Now().Add(time.Minute), s.subscriptions.applyAgain, 5*time.Second)
+	checked := fake.checked
+	s.subscriptions.applyTaken()
+	require.Equal(t, checked, fake.checked, "not before it is due")
+
+	delete(fake.refuse, `"prov1: NL 2"`)
+	s.subscriptions.access.Lock()
+	s.subscriptions.applyAgain = time.Now().Add(-time.Second)
+	s.subscriptions.access.Unlock()
+	s.subscriptions.applyTaken()
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 2"`)
+	require.Zero(t, s.subscriptions.applyFailures)
+	s.Stop()
+}

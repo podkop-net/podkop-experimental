@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 06:42+0000\n"
-"PO-Revision-Date: 2026-12-08 06:42+0000\n"
+"POT-Creation-Date: 2026-12-08 06:56+0000\n"
+"PO-Revision-Date: 2026-12-08 06:56+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1921,6 +1921,12 @@ msgstr "Имя длиннее %d символов"
 
 msgid "the name is not found in DNS"
 msgstr "имя не найдено в DNS"
+
+msgid "The new list has %s servers, and this podkop can use none of them (%s): the list before stays in use"
+msgstr "В новом списке серверов: %s, и ни один из них этот podkop использовать не может (%s): остаётся прежний список"
+
+msgid "The new list has %s servers, and this podkop can use none of them: the list before stays in use"
+msgstr "В новом списке серверов: %s, и ни один из них этот podkop использовать не может: остаётся прежний список"
 
 msgid "The outbound JSON of %s connects through the deleted source (detour): change its detour"
 msgstr "Outbound JSON у %s подключается через удалённый источник (detour): поменяйте его detour"
