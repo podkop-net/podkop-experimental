@@ -74,11 +74,12 @@ func TestValues(t *testing.T) {
 }
 
 // The cache file is never in a directory of the sing-box package: the places podkop 0.7
-// offered are taken to the backend's own.
+// offered are taken to the backend's own, and 0.7's default to the backend's default, on flash.
 func TestCachePathMoved(t *testing.T) {
 	t.Parallel()
 	for path, want := range map[string]string{
-		"/tmp/sing-box/cache.db":       "/var/run/podkop/cache.db",
+		"/tmp/sing-box/cache.db":       "/usr/share/podkop/cache.db",
+		"/tmp/sing-box/mine.db":        "/var/run/podkop/mine.db",
 		"/usr/share/sing-box/cache.db": "/usr/share/podkop/cache.db",
 		"/mnt/usb/cache.db":            "/mnt/usb/cache.db",
 	} {

@@ -116,10 +116,22 @@ var movedDirs = [][2]string{
 	{"/usr/share/sing-box/", dataplane.DataDir + "/"},
 }
 
-// CachePath is where the backend has a cache file the settings name: a path in a directory of the
-// sing-box package (settings kept from podkop 0.7 name those) is taken to the same name in the
-// backend's own.
+// cache07 is the cache file podkop 0.7 had by default, in RAM: its default config file named it,
+// so settings of 0.7 name it whether or not the user ever chose it.
+const cache07 = "/tmp/sing-box/cache.db"
+
+// CachePath is where the backend has a cache file the settings name: 0.7's default (cache07) is
+// the default of the backend, on flash, as a fresh install has it; another path in a directory of
+// the sing-box package (settings kept from podkop 0.7 name those) is taken to the same name in the
+// backend's own. 0.7's default was not a choice of RAM: in RAM, every start after a power cut
+// begins without the content of the remote lists, the FakeIP addresses and the choices of the
+// dashboard, and the names of the lists get their real addresses until the lists come (F72: FakeIP
+// at boot +64 s on a VM, against +21 s with the cache on flash). A path in RAM chosen by hand stays
+// in RAM.
 func CachePath(path string) string {
+	if path == cache07 {
+		return dataplane.DataDir + "/cache.db"
+	}
 	for _, moved := range movedDirs {
 		if rest, found := strings.CutPrefix(path, moved[0]); found {
 			return moved[1] + rest
