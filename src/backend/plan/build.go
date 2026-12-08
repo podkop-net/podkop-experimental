@@ -9,6 +9,7 @@ package plan
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/netip"
@@ -671,6 +672,24 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	return result, b, nil
 }
 
+// defaultRewriteTTL is the TTL of the answers from FakeIP when dns_rewrite_ttl is no whole number:
+// the default of the settings.
+const defaultRewriteTTL = 60
+
+// rewriteTTL reads dns_rewrite_ttl as sing-box takes rewrite_ttl, a whole number of seconds (in the
+// forms the shell backend took: zeros in front, a plus sign) of 32 bits; false with the default for
+// anything else ("60s", "1.5", a negative number), which sing-box refused, and with it the whole
+// configuration, at every boot (F41).
+func rewriteTTL(text string) (json.Number, bool) {
+	number, whole := wholeNumber(text)
+	if whole {
+		if seconds, err := strconv.ParseUint(string(number), 10, 32); err == nil {
+			return json.Number(strconv.FormatUint(seconds, 10)), true
+		}
+	}
+	return json.Number(strconv.Itoa(defaultRewriteTTL)), false
+}
+
 func (b *builder) warn(message ...any) {
 	b.warnings = append(b.warnings, E.New(message...).Error())
 }
@@ -926,7 +945,10 @@ func (b *builder) buildDNS() (*object, error) {
 	}
 	b.dnsServers = append(b.dnsServers, newObject("type", "fakeip", "tag", tagFakeIPServer, "inet4_range", dataplane.FakeIPRange))
 
-	ttl := argument(settings.DNSRewriteTTL)
+	ttl, whole := rewriteTTL(settings.DNSRewriteTTL)
+	if !whole {
+		b.warn("dns_rewrite_ttl ", strconv.Quote(settings.DNSRewriteTTL), " is not a whole number of seconds: ", ttl, " is used")
+	}
 	// FakeIP answers address questions only (a question of another type sent to it fails): the
 	// rule of the lists takes A and AAAA, and AAAA gets an answer with no record (dnsAddresses)
 	b.fakeIPRule = &rule{fields: newObject("action", "route", "server", tagFakeIPServer, "rewrite_ttl", ttl, "query_type", []any{"A", "AAAA"})}
@@ -1119,12 +1141,17 @@ func (b *builder) buildRoute() (*object, error) {
 			return nil, E.Cause(err, "section ", b.config.Sections[index].Name)
 		}
 	}
-	if len(settings.RoutingExcludedIPs) > 0 {
+	// what sing-box cannot read of them is left out with a warning: it would refuse the whole
+	// configuration for it (F41), as it did for a fully_routed_ips item (model.ParseRouted)
+	excluded, dropped := model.ParseRouted(settings.RoutingExcludedIPs)
+	for _, item := range dropped {
+		b.warn("routing_excluded_ips: ", strconv.Quote(item), " is no address or subnet; it is left out")
+	}
+	if len(excluded) > 0 {
 		entry := b.addRouteRule("", newObject("action", "route", "inbound", b.proxyInbounds(), "outbound", tagDirectOutbound))
-		for _, address := range settings.RoutingExcludedIPs {
-			patch(entry.fields, "source_ip_cidr", argument(address))
+		for _, device := range excluded {
+			patch(entry.fields, "source_ip_cidr", device.Text)
 		}
-		excluded, _ := model.ParseRouted(settings.RoutingExcludedIPs)
 		entry.device = &DeviceRoute{Kind: RouteExcluded, Exit: model.ExitDirect, Limited: true, Devices: excluded}
 	}
 	for index := range b.config.Sections {

@@ -291,9 +291,10 @@ function createSettingsContent(section, singBoxFeatures = []) {
       return _("TTL value cannot be empty");
     }
 
-    const ttl = parseInt(value);
-    if (isNaN(ttl) || ttl < 0) {
-      return _("TTL must be a positive number");
+    // a whole number of seconds, as sing-box takes it: "60s" or "1.5" would have it refuse the
+    // whole configuration (the backend uses 60 for them, with a warning)
+    if (!/^\s*\+?\d+\s*$/.test(value) || Number(value) > 4294967295) {
+      return _("TTL must be a whole number of seconds");
     }
 
     return true;

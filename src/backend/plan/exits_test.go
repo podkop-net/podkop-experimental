@@ -1216,3 +1216,30 @@ func TestExitCheckURLsOfARule(t *testing.T) {
 	_, outbounds = outboundsOf(t, result)
 	require.Equal(t, []string{"own: A", "own: B"}, outbounds["video-urltest-out"].Outbounds)
 }
+
+// dns_rewrite_ttl is a whole number of seconds, as sing-box takes it: anything else, which sing-box
+// refused with the whole configuration, is 60 with a warning. A routing_excluded_ips item that is
+// no address or subnet is left out with a warning, the others kept (F41).
+func TestValuesSingBoxRefuses(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]string{"60": "60", "0": "0", "+30": "30", "0120": "120", " 45 ": "45", "4294967295": "4294967295"} {
+		ttl, whole := rewriteTTL(text)
+		require.True(t, whole, text)
+		require.Equal(t, want, string(ttl), text)
+	}
+	for _, text := range []string{"60s", "1.5", "-1", "", "4294967296", "sixty", "1e3"} {
+		ttl, whole := rewriteTTL(text)
+		require.False(t, whole, text)
+		require.Equal(t, "60", string(ttl), text)
+	}
+	link := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" + ruleText("link", row("server", "own"))
+	result, err := buildRules(t, "\toption dns_rewrite_ttl '60s'\n\tlist routing_excluded_ips '192.168.1.5'\n\tlist routing_excluded_ips 'printer'\n"+
+		"\tlist routing_excluded_ips '192.168.2.0/24 192.168.3.7'\n"+link, nil)
+	require.NoError(t, err)
+	require.Contains(t, result.Warnings, `dns_rewrite_ttl "60s" is not a whole number of seconds: 60 is used`)
+	require.Contains(t, result.Warnings, `routing_excluded_ips: "printer" is no address or subnet; it is left out`)
+	config := strings.Join(strings.Fields(string(result.Config)), "")
+	require.Contains(t, config, `"rewrite_ttl":60`)
+	require.Contains(t, config, `"source_ip_cidr":["192.168.1.5","192.168.2.0/24","192.168.3.7"]`)
+	require.NotContains(t, config, "printer")
+}

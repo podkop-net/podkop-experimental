@@ -299,7 +299,8 @@ func TestRefusedSettingsKeepTheConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"neg-ttl-text", "neg-bad-link", "neg-json-unknown-type"} {
+	// (neg-ttl-text is taken since 0.8.25: a TTL that is no whole number is 60, with a warning)
+	for _, name := range []string{"neg-bad-json", "neg-bad-link", "neg-json-unknown-type"} {
 		_, err = Run(placeCase(t, name, root))
 		if err == nil {
 			t.Fatalf("%s: taken", name)
