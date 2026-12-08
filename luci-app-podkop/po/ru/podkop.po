@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 06:59+0000\n"
-"PO-Revision-Date: 2026-12-08 06:59+0000\n"
+"POT-Creation-Date: 2026-12-08 07:04+0000\n"
+"PO-Revision-Date: 2026-12-08 07:04+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -469,9 +469,6 @@ msgstr "Проверки не выполнены"
 
 msgid "Checks passed"
 msgstr "Проверки пройдены"
-
-msgid "Choose the devices YACD is opened from"
-msgstr "Выберите устройства, с которых открывается YACD"
 
 msgid "Chosen inside the fallback"
 msgstr "Выбран внутри запасного"
@@ -1820,8 +1817,8 @@ msgstr "Удалённый источник использовался в пра
 msgid "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart"
 msgstr "Детектор видит устройства сети, а не программы самого роутера. Укажите пользователя, от имени которого на роутере работает клиент (в пакетах OpenWrt: transmission, aria2), и весь трафик этого пользователя будет обрабатываться как BitTorrent по режиму выше: пойдёт мимо podkop (в том числе к адресам из списков), будет заблокирован или пойдёт через правило. Клиент, запущенный от root, отличить нельзя"
 
-msgid "The devices YACD is opened from. A device of the WAN also needs its port 9090 opened in the firewall of the router"
-msgstr "Устройства, с которых открывается YACD. Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
+msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router"
+msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
 
 msgid "The DNS server used to look up the IP address of an upstream DNS server"
 msgstr "DNS-сервер, используемый для поиска IP-адреса вышестоящего DNS-сервера"

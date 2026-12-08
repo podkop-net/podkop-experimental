@@ -358,28 +358,26 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.rmempty = false;
 
   // The API of YACD listens on every address, and the firewall of the backend lets in only
-  // these devices (and the router itself): no device by default, the choice is the user's
+  // these devices (and the router itself); none chosen: the devices of the sources
   o = section.option(
     widgets.DeviceSelect,
     "yacd_interfaces",
     _("YACD Network Interfaces"),
     _(
-      "The devices YACD is opened from. A device of the WAN also needs its port 9090 opened in the firewall of the router",
+      "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
     ),
   );
   o.depends("enable_yacd", "1");
   o.multiple = true;
-  o.optional = false;
-  o.rmempty = false;
+  // none is a value: the backend takes the devices of the sources then. Settings of podkop
+  // 0.7 have no such option, and a field that asked for one refused every save of the page,
+  // of any tab (issue #6)
+  o.optional = true;
+  o.rmempty = true;
   // only the devices with an address of their own: the firewall lets in the device a
   // connection comes in through, which is the one with the address (a bridge, not its
   // ports)
   devices.forRole(o, "yacd");
-  o.validate = function (section_id) {
-    return L.toArray(this.formvalue(section_id)).length
-      ? true
-      : _("Choose the devices YACD is opened from");
-  };
 
   o = section.option(
     form.Value,

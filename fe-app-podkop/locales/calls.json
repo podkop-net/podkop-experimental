@@ -10,7 +10,7 @@
     "call": "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
     "key": "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:631"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:629"
     ]
   },
   {
@@ -112,14 +112,14 @@
     "call": "%s (off)",
     "key": "%s (off)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:542"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:540"
     ]
   },
   {
     "call": "%s (the rule is deleted)",
     "key": "%s (the rule is deleted)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:547"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:545"
     ]
   },
   {
@@ -302,7 +302,7 @@
     "call": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "key": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:529"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:527"
     ]
   },
   {
@@ -365,7 +365,7 @@
     "call": "A client set up without DHT, uTP and peer exchange, with encryption required, shows the router no sign of BitTorrent. With this on, a device that opens connections to many new addresses on uncommon ports at once has its new connections checked through sing-box; when three of them turn out to be BitTorrent, the device is taken as running a client and the connections it opened before are closed. Not found: a download whose tracker names about 20 peers or fewer. An I2P router is taken for BitTorrent. Connections under the check are not offloaded",
     "key": "A client set up without DHT, uTP and peer exchange, with encryption required, shows the router no sign of BitTorrent. With this on, a device that opens connections to many new addresses on uncommon ports at once has its new connections checked through sing-box; when three of them turn out to be BitTorrent, the device is taken as running a client and the connections it opened before are closed. Not found: a download whose tracker names about 20 peers or fewer. An I2P router is taken for BitTorrent. Connections under the check are not offloaded",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:587"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:585"
     ]
   },
   {
@@ -477,7 +477,7 @@
     "call": "A user name: letters, digits, ., - and _",
     "key": "A user name: letters, digits, ., - and _",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:617"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:615"
     ]
   },
   {
@@ -535,14 +535,14 @@
     "call": "Addresses of the lists of masks",
     "key": "Addresses of the lists of masks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:642"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:640"
     ]
   },
   {
     "call": "AES first",
     "key": "AES first",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:473"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:471"
     ]
   },
   {
@@ -673,7 +673,7 @@
     "call": "As the other traffic",
     "key": "As the other traffic",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:499",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:497",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:89",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:111"
     ]
@@ -825,14 +825,14 @@
     "call": "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
     "key": "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:450"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:448"
     ]
   },
   {
     "call": "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped",
     "key": "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:777"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:775"
     ]
   },
   {
@@ -846,7 +846,7 @@
     "call": "BitTorrent",
     "key": "BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:494"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:492"
     ]
   },
   {
@@ -855,7 +855,7 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:65",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:540",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:501",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:499",
       "src/podkop/methods/custom/ruleTiles.ts:170",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:85"
     ]
@@ -942,14 +942,14 @@
     "call": "Cache File Path",
     "key": "Cache File Path",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:842"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:840"
     ]
   },
   {
     "call": "Cache file path cannot be empty",
     "key": "Cache file path cannot be empty",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:853"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:851"
     ]
   },
   {
@@ -989,14 +989,14 @@
     "call": "ChaCha20 first for TLS (default)",
     "key": "ChaCha20 first for TLS (default)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:471"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:469"
     ]
   },
   {
     "call": "ChaCha20 first, with REALITY too",
     "key": "ChaCha20 first, with REALITY too",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:472"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:470"
     ]
   },
   {
@@ -1091,13 +1091,6 @@
     ]
   },
   {
-    "call": "Choose the devices YACD is opened from",
-    "key": "Choose the devices YACD is opened from",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:381"
-    ]
-  },
-  {
     "call": "Chosen inside the fallback",
     "key": "Chosen inside the fallback",
     "places": [
@@ -1115,7 +1108,7 @@
     "call": "Cipher order of the Chrome fingerprints",
     "key": "Cipher order of the Chrome fingerprints",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:466"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:464"
     ]
   },
   {
@@ -1237,7 +1230,7 @@
     "call": "Custom URL",
     "key": "Custom URL",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:783"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:781"
     ]
   },
   {
@@ -1286,14 +1279,14 @@
     "call": "Default",
     "key": "Default",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:781"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:779"
     ]
   },
   {
     "call": "Default (enabled)",
     "key": "Default (enabled)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:454"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:452"
     ]
   },
   {
@@ -1381,14 +1374,14 @@
     "call": "Disable QUIC",
     "key": "Disable QUIC",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:480"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:478"
     ]
   },
   {
     "call": "Disable the QUIC protocol to improve compatibility or fix issues with video streaming",
     "key": "Disable the QUIC protocol to improve compatibility or fix issues with video streaming",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:481"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:479"
     ]
   },
   {
@@ -1397,8 +1390,8 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:978",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1059",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:456",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:782"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:454",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:780"
     ]
   },
   {
@@ -1528,7 +1521,7 @@
     "call": "Dont Touch My DHCP!",
     "key": "Dont Touch My DHCP!",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:833"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:831"
     ]
   },
   {
@@ -1550,14 +1543,14 @@
     "call": "Download Check",
     "key": "Download Check",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:776"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:774"
     ]
   },
   {
     "call": "Download Check URL",
     "key": "Download Check URL",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:789"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:787"
     ]
   },
   {
@@ -1628,7 +1621,7 @@
     "call": "Enabled",
     "key": "Enabled",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:455"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:453"
     ]
   },
   {
@@ -1677,7 +1670,7 @@
     "call": "Every 1 minute",
     "key": "Every 1 minute",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:727"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:725"
     ]
   },
   {
@@ -1705,21 +1698,21 @@
     "call": "Every 3 minutes",
     "key": "Every 3 minutes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:728"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:726"
     ]
   },
   {
     "call": "Every 30 seconds",
     "key": "Every 30 seconds",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:726"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:724"
     ]
   },
   {
     "call": "Every 5 minutes",
     "key": "Every 5 minutes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:729"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:727"
     ]
   },
   {
@@ -1761,14 +1754,14 @@
     "call": "Exclude NTP",
     "key": "Exclude NTP",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:889"
     ]
   },
   {
     "call": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "key": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:892"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:890"
     ]
   },
   {
@@ -1913,7 +1906,7 @@
     "call": "Find clients that hide",
     "key": "Find clients that hide",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:586"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:584"
     ]
   },
   {
@@ -2311,8 +2304,8 @@
     "call": "Its servers carry the BitTorrent traffic podkop takes",
     "key": "Its servers carry the BitTorrent traffic podkop takes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:520",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:526"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:518",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:524"
     ]
   },
   {
@@ -2411,7 +2404,7 @@
     "call": "List Update Frequency",
     "key": "List Update Frequency",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:819"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:817"
     ]
   },
   {
@@ -2446,7 +2439,7 @@
     "call": "Log Level",
     "key": "Log Level",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:875"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873"
     ]
   },
   {
@@ -2605,7 +2598,7 @@
     "call": "Must be a number in the range of 50 - 1000",
     "key": "Must be a number in the range of 50 - 1000",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:769"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:767"
     ]
   },
   {
@@ -2671,7 +2664,7 @@
     "call": "Nearly every program of the router runs as root: it cannot be told apart",
     "key": "Nearly every program of the router runs as root: it cannot be told apart",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:619"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:617"
     ]
   },
   {
@@ -3030,8 +3023,8 @@
     "call": "On the whole LAN",
     "key": "On the whole LAN",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:512",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:577",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:510",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:575",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:79"
     ]
   },
@@ -3039,7 +3032,7 @@
     "call": "One check for the servers of every rule. Each round tests every server with the next URL of the list; the delay of a server is the median of a full cycle, so one slow URL or one stray test does not change the server in use. A server is unavailable when two URLs do not answer through it. URLs of different companies are best. “Test latency” on the dashboard runs a round of this check; a server tested alone, there and in the global check, gets the first https:// URL of the list, and the next one when it does not answer. Without a proxy, Diagnostics and the global check ask all the https:// URLs at once and show their median",
     "key": "One check for the servers of every rule. Each round tests every server with the next URL of the list; the delay of a server is the median of a full cycle, so one slow URL or one stray test does not change the server in use. A server is unavailable when two URLs do not answer through it. URLs of different companies are best. “Test latency” on the dashboard runs a round of this check; a server tested alone, there and in the global check, gets the first https:// URL of the list, and the next one when it does not answer. Without a proxy, Diagnostics and the global check ask all the https:// URLs at once and show their median",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:671"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:669"
     ]
   },
   {
@@ -3053,7 +3046,7 @@
     "call": "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
     "key": "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:643"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:641"
     ]
   },
   {
@@ -3145,8 +3138,8 @@
     "call": "Only what podkop takes",
     "key": "Only what podkop takes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:511",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:576",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:509",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:574",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:80"
     ]
   },
@@ -3240,7 +3233,7 @@
     "call": "Past podkop",
     "key": "Past podkop",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:500",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:498",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:64",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:83"
     ]
@@ -3263,21 +3256,21 @@
     "call": "Path must be absolute (start with /)",
     "key": "Path must be absolute (start with /)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:857"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:855"
     ]
   },
   {
     "call": "Path must contain at least one directory (like /tmp/cache.db)",
     "key": "Path must contain at least one directory (like /tmp/cache.db)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:866"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:864"
     ]
   },
   {
     "call": "Path must end with cache.db",
     "key": "Path must end with cache.db",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:861"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:859"
     ]
   },
   {
@@ -3353,7 +3346,7 @@
     "call": "Podkop will not modify your DHCP configuration",
     "key": "Podkop will not modify your DHCP configuration",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:834"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:832"
     ]
   },
   {
@@ -3396,7 +3389,7 @@
     "call": "Public lists of masks",
     "key": "Public lists of masks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:630"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:628"
     ]
   },
   {
@@ -3530,7 +3523,7 @@
     "call": "Routing Excluded IPs",
     "key": "Routing Excluded IPs",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:902"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:900"
     ]
   },
   {
@@ -3657,7 +3650,7 @@
     "call": "Select how often the domain or subnet lists are updated automatically. A list is downloaded directly first, then through the servers of the rules, those that brought it before first; a source marked “Do not use for downloading lists and subscriptions” never carries it",
     "key": "Select how often the domain or subnet lists are updated automatically. A list is downloaded directly first, then through the servers of the rules, those that brought it before first; a source marked “Do not use for downloading lists and subscriptions” never carries it",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:820"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:818"
     ]
   },
   {
@@ -3671,7 +3664,7 @@
     "call": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "key": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:843"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841"
     ]
   },
   {
@@ -3699,7 +3692,7 @@
     "call": "Select the log level for sing-box",
     "key": "Select the log level for sing-box",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:876"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:874"
     ]
   },
   {
@@ -3749,21 +3742,21 @@
     "call": "Server check interval",
     "key": "Server check interval",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:720"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:718"
     ]
   },
   {
     "call": "Server check tolerance, ms",
     "key": "Server check tolerance, ms",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:747"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:745"
     ]
   },
   {
     "call": "Server check URLs",
     "key": "Server check URLs",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:670"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:668"
     ]
   },
   {
@@ -4018,7 +4011,7 @@
     "call": "Specify a local IP address to be excluded from routing",
     "key": "Specify a local IP address to be excluded from routing",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901"
     ]
   },
   {
@@ -4346,12 +4339,12 @@
     "call": "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
     "key": "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:602"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:600"
     ]
   },
   {
-    "call": "The devices YACD is opened from. A device of the WAN also needs its port 9090 opened in the firewall of the router",
-    "key": "The devices YACD is opened from. A device of the WAN also needs its port 9090 opened in the firewall of the router",
+    "call": "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
+    "key": "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:366"
     ]
@@ -4486,7 +4479,7 @@
     "call": "The interval between connectivity tests",
     "key": "The interval between connectivity tests",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:721"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:719"
     ]
   },
   {
@@ -4500,7 +4493,7 @@
     "call": "The key YACD asks for; the links below carry it",
     "key": "The key YACD asks for; the links below carry it",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:388"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:386"
     ]
   },
   {
@@ -4535,7 +4528,7 @@
     "call": "The links appear here after Save & Apply",
     "key": "The links appear here after Save & Apply",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:431"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:429"
     ]
   },
   {
@@ -4647,7 +4640,7 @@
     "call": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
     "key": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:467"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:465"
     ]
   },
   {
@@ -4926,7 +4919,7 @@
     "call": "The rule for BitTorrent",
     "key": "The rule for BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:519"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:517"
     ]
   },
   {
@@ -5017,7 +5010,7 @@
     "call": "The server in use changes only for one faster by this much",
     "key": "The server in use changes only for one faster by this much",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:748"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:746"
     ]
   },
   {
@@ -5151,7 +5144,7 @@
     "call": "The URL must serve at least 64 KiB or announce a shorter length",
     "key": "The URL must serve at least 64 KiB or announce a shorter length",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:790"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:788"
     ]
   },
   {
@@ -5348,7 +5341,7 @@
     "call": "Through the servers of a rule",
     "key": "Through the servers of a rule",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:502",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:500",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:87"
     ]
   },
@@ -5370,7 +5363,7 @@
     "call": "Torrent clients on the router itself",
     "key": "Torrent clients on the router itself",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:601"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:599"
     ]
   },
   {
@@ -5667,7 +5660,7 @@
     "call": "uTLS-fallback",
     "key": "uTLS-fallback",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:449"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:447"
     ]
   },
   {
@@ -5811,14 +5804,14 @@
     "call": "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap",
     "key": "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:495"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:493"
     ]
   },
   {
     "call": "Where to block BitTorrent",
     "key": "Where to block BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:509"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:507"
     ]
   },
   {
@@ -5839,7 +5832,7 @@
     "call": "Whose BitTorrent goes through the rule",
     "key": "Whose BitTorrent goes through the rule",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:574"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:572"
     ]
   },
   {
@@ -5874,7 +5867,7 @@
     "call": "YACD Links",
     "key": "YACD Links",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:398"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:396"
     ]
   },
   {
@@ -5888,7 +5881,7 @@
     "call": "YACD Secret Key",
     "key": "YACD Secret Key",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:387"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:385"
     ]
   },
   {
