@@ -325,6 +325,36 @@ func TestKeeperFromHTTPS(t *testing.T) {
 	require.Contains(t, last, "the DNS server of the settings is not DoH")
 }
 
+// A check that found no time does not hold the next back: the next kick (an uplink that came up)
+// asks again within the gap, and finds the time once a server answers; after that the gap holds
+// (F29).
+func TestKeeperFailedCheckAgainAtTheNextKick(t *testing.T) {
+	answering := fakeServer(t, 2*time.Hour)
+	silent, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer silent.Close()
+	fixture := newKeeperFixture(t, silent.LocalAddr().String(), func(string) []netip.Addr { return nil })
+	fixture.keeper.AtStart(context.Background())
+	require.True(t, fixture.setTo.IsZero())
+	require.True(t, fixture.keeper.failed)
+
+	// the WAN comes up: the NTP server answers now
+	_, port, err := net.SplitHostPort(answering)
+	require.NoError(t, err)
+	fixture.keeper.ntpPort = port
+	fixture.keeper.run.Lock()
+	fixture.keeper.check(context.Background(), false)
+	fixture.keeper.run.Unlock()
+	require.WithinDuration(t, time.Now().Add(2*time.Hour), *fixture.setTo, 2*time.Second, "asked again within the gap")
+	require.False(t, fixture.keeper.failed)
+
+	*fixture.setTo = time.Time{}
+	fixture.keeper.run.Lock()
+	fixture.keeper.check(context.Background(), false)
+	fixture.keeper.run.Unlock()
+	require.True(t, fixture.setTo.IsZero(), "the gap holds after a check that found the time")
+}
+
 // sysntpd turned off by the user: nothing is asked, set or restarted, and that is told once.
 func TestKeeperSysntpdOff(t *testing.T) {
 	fixture := newKeeperFixture(t, fakeServer(t, 2*time.Hour), func(string) []netip.Addr { return nil })

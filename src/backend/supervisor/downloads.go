@@ -150,6 +150,25 @@ func (t *subscriptionRuntime) fetch(ctx context.Context, address string, custom 
 	return list, through, tries, nil
 }
 
+// retryFailed makes the subscriptions whose last download failed due now, when the network or the
+// clock changed: an uplink that came up, a clock that was set. After a power cut the first download
+// runs 10 to 25 s after the start, often before the WAN or the clock is up, and its failure waited
+// 10 minutes (1 to 8 for a subscription with no list) whatever came up meanwhile (F12). A failure
+// again counts as one (downloadBackoff). It tells whether one was made due.
+func (t *subscriptionRuntime) retryFailed(now time.Time) bool {
+	t.access.Lock()
+	defer t.access.Unlock()
+	retried := false
+	for _, state := range t.states {
+		if state.Error != "" && !state.Busy && state.Next != nil && state.Next.After(now) {
+			due := now
+			state.Next = &due
+			retried = true
+		}
+	}
+	return retried
+}
+
 // downloadDue starts the downloads that are due, at most mostDownloads at once, each in a
 // goroutine of its own; what they come to comes back to the goroutine of Run (takeList),
 // which starts those that waited for a place. A subscription asked to be downloaded now

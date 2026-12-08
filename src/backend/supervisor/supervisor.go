@@ -800,6 +800,11 @@ func (s *Supervisor) RestoreRouting(ctx context.Context) string {
 func (s *Supervisor) restoreRouting() string {
 	// procd reloads dnsmasq for the interface that came up as well
 	s.kickDnsmasq(dnsmasqAfterNetwork)
+	// the downloads of the lists that failed may go now (the hotplug script of the clock asks
+	// too, when the clock is set); they go directly when nothing runs
+	if now := time.Now(); s.subscriptions.retryFailed(now) {
+		s.downloadDue(now, "")
+	}
 	current := s.current
 	if current == nil {
 		if !s.failed {

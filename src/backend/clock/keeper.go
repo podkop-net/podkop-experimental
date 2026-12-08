@@ -43,6 +43,9 @@ type Keeper struct {
 	checked   time.Time
 	restarted time.Time
 	quiet     bool
+	// failed tells that the last run of A and C set no clock: the next kick runs them again,
+	// whatever checkGap says
+	failed bool
 	// due makes the next check run A and C whatever checkGap says (the daily check)
 	due atomic.Bool
 }
@@ -50,8 +53,11 @@ type Keeper struct {
 const (
 	// askWait bounds A and C each: at the start the LAN has no DNS until sing-box is up
 	askWait = 3 * time.Second
-	// checkGap is the least time between two runs of A and C: an uplink that comes up
-	// again and again asks again only so often
+	// checkGap is the least time between two runs of A and C that found the time: an uplink
+	// that comes up again and again asks again only so often. A run that found none does not
+	// hold the next back: at a cold boot the check before the start runs before the WAN is up,
+	// and the kick of the WAN that comes up seconds later is the one that can find the time
+	// (F29: it waited for the daily check, and a wrong clock breaks REALITY, VMess and SS2022)
 	checkGap = 10 * time.Minute
 	// restartGap is the least time between two restarts of sysntpd
 	restartGap = 10 * time.Minute
@@ -152,11 +158,13 @@ func (k *Keeper) check(ctx context.Context, restart bool) {
 		return
 	}
 	servers := k.sysntpd.servers(ctx)
-	if k.due.Swap(false) || k.checked.IsZero() || time.Since(k.checked) >= k.checkGap {
+	if k.due.Swap(false) || k.checked.IsZero() || k.failed || time.Since(k.checked) >= k.checkGap {
 		k.checked = time.Now()
 		answered, problem := k.fromNTP(ctx, servers)
+		k.failed = false
 		if !answered {
 			found, dohProblem := k.fromHTTPS(ctx)
+			k.failed = !found
 			if !found {
 				level := "warn"
 				if !restart {

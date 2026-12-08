@@ -1116,3 +1116,47 @@ func TestSubscriptionApplyTriedAgain(t *testing.T) {
 	require.Zero(t, s.subscriptions.applyFailures)
 	s.Stop()
 }
+
+// A download that failed (the WAN not up yet at a cold boot) is tried again when an uplink comes
+// up (restore_routing, which the clock's hotplug script asks too when the clock is set), not at
+// the end of its backoff; one that did not fail is not asked again (F12).
+func TestSubscriptionFailedTriedAgainWhenTheNetworkComesUp(t *testing.T) {
+	directory := t.TempDir()
+	fake, system := &fakeEngine{refuse: map[string]error{}}, new(recorder)
+	source := &provider{body: "vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\n", refuseAll: true}
+	options := Options{
+		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
+		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
+		ConfigDir: filepath.Join(directory, "run"), ReadyTimeout: time.Second, System: system, Engine: fake,
+		Download: source.download,
+	}
+	require.NoError(t, os.WriteFile(options.SettingsPath, []byte(subscriptionSettings(directory, "block")), 0o644))
+	s := New(options)
+	require.True(t, s.Boot().OK)
+	downloadNow(t, s)
+	state := s.subscriptionStates()[0]
+	require.NotEmpty(t, state.Error)
+	require.True(t, state.Next.After(time.Now().Add(30*time.Second)), "the backoff")
+
+	source.access.Lock()
+	source.refuseAll = false
+	source.access.Unlock()
+	s.restoreRouting()
+	select {
+	case result := <-s.subscriptions.downloads:
+		s.takeList(result)
+	case <-time.After(10 * time.Second):
+		t.Fatal("no download when the network came up")
+	}
+	state = s.subscriptionStates()[0]
+	require.Empty(t, state.Error)
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 1"`)
+
+	s.restoreRouting()
+	select {
+	case <-s.subscriptions.downloads:
+		t.Fatal("a download that did not fail is asked again")
+	case <-time.After(300 * time.Millisecond):
+	}
+	s.Stop()
+}

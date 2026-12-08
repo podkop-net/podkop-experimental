@@ -9,7 +9,8 @@
 #                                 clock to the newest file of /etc, the time of the last
 #                                 power loss instead of that of the last change of settings
 # /var/state is made at every boot (/etc/init.d/boot); without it nothing is written. The
-# package removes the files at its removal.
+# package removes the files at its removal. The first set of the clock since the boot and a step
+# also ask the backend to try again what failed (podkop restore_routing).
 [ -d /var/state ] || exit 0
 now=$(date +%s)
 state=/var/state/podkop-ntp
@@ -27,8 +28,15 @@ unsync)
 	;;
 esac
 synced=/var/state/podkop-ntp-synced
-[ -e "$synced" ] || [ "$ACTION" = step ] || logger -t podkop "ntpd has set the clock (stratum $stratum)"
+first=0
+[ -e "$synced" ] || first=1
+[ "$first" = 0 ] || [ "$ACTION" = step ] || logger -t podkop "ntpd has set the clock (stratum $stratum)"
 touch "$synced"
+# the first set since the boot, or a step: what failed for a wrong clock (the downloads of the
+# subscription lists over TLS, a start) is tried again, as when an uplink comes up
+if [ "$first" = 1 ] || [ "$ACTION" = step ]; then
+	[ -S /var/run/podkop/ctl.sock ] && /usr/bin/podkop restore_routing > /dev/null 2>&1 &
+fi
 # a mark ahead of the clock (the clock was set back) is renewed too: a boot would set the
 # clock to it
 mark=/etc/podkop-time
