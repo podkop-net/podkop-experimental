@@ -99,6 +99,20 @@ func blockPage(t *testing.T) func(context.Context, string, string) (net.Conn, er
 	}
 }
 
+// A list served as text/html is a list: a page is told by its body (F36).
+func TestDownloadListAsHTML(t *testing.T) {
+	list := base64.StdEncoding.EncodeToString([]byte("vless://u@a.example:443#A\n"))
+	address, reach := provider(t, true, func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = writer.Write([]byte(list))
+	})
+	answer, _, err := Download(context.Background(), address, nil, []Route{{Name: "direct", Direct: true, Dial: reach}}, turnPlan, nil)
+	require.NoError(t, err)
+	require.Equal(t, list, string(answer.Body))
+	require.True(t, isPage([]byte("\ufeff  <!DOCTYPE html><html>")))
+	require.False(t, isPage([]byte(list)))
+}
+
 func TestDownloadPageGoesOn(t *testing.T) {
 	address, reach := provider(t, true, func(writer http.ResponseWriter, request *http.Request) {
 		_, _ = writer.Write([]byte("vless://u@a.example:443#A\n"))

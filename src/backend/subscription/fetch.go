@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
-	"mime"
 	"net"
 	"net/http"
 	"net/http/httptrace"
@@ -691,7 +690,7 @@ func (t *try) ask(ctx context.Context, target *url.URL, header http.Header) (*An
 			return nil, fail("cut", false, "the list broke off: "+plain(err, target))
 		}
 	}
-	if response.StatusCode == http.StatusOK && isPage(response.Header, body.Bytes()) {
+	if response.StatusCode == http.StatusOK && isPage(body.Bytes()) {
 		// final when the plan takes a page for the provider's answer: the way is not at fault
 		return nil, fail("page", t.pageIsAnswer, "a web page instead of the list")
 	}
@@ -827,11 +826,10 @@ func (t *try) reason(err error, target *url.URL) *Failure {
 	return fail("other", false, message)
 }
 
-// isPage tells a web page by its type or its first byte.
-func isPage(header http.Header, body []byte) bool {
-	if mediaType, _, err := mime.ParseMediaType(header.Get("Content-Type")); err == nil && mediaType == "text/html" {
-		return true
-	}
+// isPage tells a web page by its first byte, whatever its type: providers serve lists as
+// text/html too (F36: a list of links in base64 as text/html was taken for a page, 0 servers),
+// and a page, of the provider or of an ISP, begins with "<".
+func isPage(body []byte) bool {
 	text := strings.TrimSpace(strings.TrimPrefix(string(body[:min(len(body), 512)]), "\ufeff"))
 	return strings.HasPrefix(text, "<")
 }
