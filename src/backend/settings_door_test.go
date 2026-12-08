@@ -31,18 +31,19 @@ import (
 var settingsDoors = map[string][]string{
 	// what reads one option with the program, and dnsmasq's own file
 	"src/backend/ctl/btrecord.go":    {"uci program get"},
-	"src/backend/dnsmasq/dnsmasq.go": {"uci batch", "uci program batch"},
+	"src/backend/dnsmasq/dnsmasq.go": {"uci batch", "uci program batch", "uci program export"},
 	// the copy of the old settings, kept beside them
 	"src/backend/migrate/file.go": {"file uci.Copy"},
 	// the settings a removed package took along are put back as they were
 	"install.sh": {"file"},
 }
 
-// settingsWriter is the file of uci.Edit, and settingsEdits the files that call it.
+// settingsWriter is the file of uci.Edit, and settingsEdits the files that call it (dnsmasq.go for
+// dnsmasq's own file, /etc/config/dhcp).
 const settingsWriter = "src/backend/uci/edit.go"
 
 var settingsEdits = []string{
-	"src/backend/migrate/file.go", "src/backend/migrate/steps.go", "src/backend/supervisor/cure.go", "src/backend/supervisor/router_linux.go",
+	"src/backend/dnsmasq/dnsmasq.go", "src/backend/migrate/file.go", "src/backend/migrate/steps.go", "src/backend/supervisor/cure.go", "src/backend/supervisor/router_linux.go",
 }
 
 var (

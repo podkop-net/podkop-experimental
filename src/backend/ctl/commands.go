@@ -24,6 +24,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
+	"github.com/podkop-net/podkop-experimental/src/backend/dnsmasq"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
@@ -232,7 +233,7 @@ func (c *Call) getSingBoxStatus() (any, error) {
 		Enabled       int    `json:"enabled"`
 		Status        string `json:"status"`
 		DNSConfigured int    `json:"dns_configured"`
-	}{asNumber(isRunning), asNumber(enabled), status, asNumber(diag.DNSOfLAN(readUCI(c.env.Paths.DHCP)))}, nil
+	}{asNumber(isRunning), asNumber(enabled), status, asNumber(diag.DNSOfLAN(readDHCP(c.env.Paths.DHCP)))}, nil
 }
 
 func (c *Call) getSystemInfo() (any, error) {
@@ -351,7 +352,7 @@ func (c *Call) showHWID() int {
 }
 
 func (c *Call) checkDNS() (any, error) {
-	return AnswerDNS(diag.CheckDNS(c.Context, dnsSettings(&c.config().Settings), readUCI(c.env.Paths.DHCP))), nil
+	return AnswerDNS(diag.CheckDNS(c.Context, dnsSettings(&c.config().Settings), readDHCP(c.env.Paths.DHCP))), nil
 }
 
 func (c *Call) checkSingBox() (any, error) {
@@ -681,6 +682,17 @@ func executable(path string) bool {
 func readUCI(path string) *uci.Package {
 	if parsed, err := uci.ReadFile(path); err == nil {
 		return parsed
+	}
+	return new(uci.Package)
+}
+
+// readDHCP reads the settings of dnsmasq as dnsmasq gets them: the take-over of the backend is
+// staged, not in the file (dnsmasq.Read).
+func readDHCP(path string) *uci.Package {
+	if content, err := dnsmasq.Read(path); err == nil {
+		if parsed, err := uci.Parse(content); err == nil {
+			return parsed
+		}
 	}
 	return new(uci.Package)
 }

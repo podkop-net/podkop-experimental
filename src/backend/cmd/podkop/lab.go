@@ -90,8 +90,10 @@ func checkDNS(output io.Writer, errorOutput io.Writer) int {
 		io.WriteString(errorOutput, "error: "+sharelink.OneLine(err.Error())+"\n")
 		return 2
 	}
-	// a file of dnsmasq that cannot be read is a dnsmasq that is not set up
-	dhcp, _ := uci.ReadFile(commandCheckDNSFlagDHCP)
+	// a file of dnsmasq that cannot be read is a dnsmasq that is not set up; the settings as
+	// dnsmasq gets them: the take-over of the backend is staged, not in the file
+	dhcpContent, _ := dnsmasq.Read(commandCheckDNSFlagDHCP)
+	dhcp, _ := uci.Parse(dhcpContent)
 	// as written, without the defaults of the generator: the check reports the settings
 	settings := parsed.Section("settings")
 	var upstreams []model.DNSUpstream

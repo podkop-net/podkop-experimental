@@ -50,13 +50,18 @@ func bootGiveBack(output io.Writer, system dnsmasq.System, lock func() (io.Close
 		return 0
 	}
 	defer held.Close()
+	// the take-over is staged in RAM and gone after a boot: what is given back here is one
+	// that another program's "uci commit dhcp", or a release before 0.8.25, put in the file
 	changed, err := dnsmasq.GiveBackBeforeStart(system)
 	if err != nil {
+		// also when it is given back for this boot only (dnsmasq.FileKept): changed
 		io.WriteString(output, "[error] give dnsmasq back before it starts: "+sharelink.OneLine(err.Error())+"\n")
-		return 1
 	}
 	if changed {
-		io.WriteString(output, "[info] dnsmasq asked a backend that ended without its stop: it starts with the router's servers, podkop does not start at boot\n")
+		io.WriteString(output, "[info] the settings of dnsmasq held podkop's take-over: dnsmasq starts with the router's servers, podkop does not start at boot\n")
+	}
+	if err != nil {
+		return 1
 	}
 	return 0
 }

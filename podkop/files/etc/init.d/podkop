@@ -2,41 +2,74 @@
 # The service of the backend of podkop (src/backend), sing-box inside it.
 START=99
 # stopped at a reboot, before the network: the stop gives the router back what the backend
-# took (the DNS of the LAN in /etc/config/dhcp among it), which an image flashed meanwhile
-# or a boot with the autostart off would otherwise keep
+# took. Its take-over of dnsmasq is staged in RAM (/tmp/.uci) and gone after the boot anyway;
+# one that another program's "uci commit dhcp" put into /etc/config/dhcp is taken out there,
+# or an image flashed meanwhile and a boot with the autostart off would keep it.
 STOP=10
 USE_PROCD=1
 
 # The DNS of the LAN given back by this script, when /usr/bin/podkop does not run (an upgrade
-# cut short by a full overlay, say): dnsmasq gets back what the backend kept of it, as
-# "podkop release" gives it back, and the firewall table goes. The rules of the marks left
+# cut short by a full overlay, say), and the firewall table goes. The rules of the marks left
 # behind (priorities 104 and 105) do nothing without the marks of the table.
+# The backend stages its take-over of dnsmasq and never commits it: what is staged is dropped,
+# and dnsmasq gets /etc/config/dhcp as the user made it. A take-over the file itself holds
+# (another program's "uci commit dhcp", a release before 0.8.25) is given back from what the
+# backend kept, as "podkop release" gives it back: the servers kept beside those that stayed
+# (the forwardings for the names of a domain), staged and not committed, since a commit on a
+# full overlay leaves the file empty. The boot gives that back again while the binary does
+# not run (this script at each start).
 give_back_dns() {
-    local S='dhcp.@dnsmasq[0]' servers noresolv cachesize server
+    local S='dhcp.@dnsmasq[0]' current servers server general noresolv cachesize forwardmax option
     nft delete table inet PodkopTable 2>/dev/null
     case " $(uci -q get $S.server) " in
     *' 127.0.0.42 '*) ;;
     *) return 0 ;;
     esac
-    servers=$(uci -q get $S.podkop_server)
-    noresolv=$(uci -q get $S.podkop_noresolv)
-    cachesize=$(uci -q get $S.podkop_cachesize)
-    uci -q delete $S.server
-    if [ -n "$servers" ]; then
-        for server in $servers; do uci add_list $S.server="$server"; done
-        uci -q delete $S.podkop_server
-    elif [ -f /tmp/resolv.conf.d/resolv.conf.auto ]; then
-        uci set $S.resolvfile=/tmp/resolv.conf.d/resolv.conf.auto
-        # no servers to ask and told not to read the resolvers: it would ask nobody
-        noresolv=0
-    fi
-    uci set $S.noresolv="${noresolv:-0}"
-    uci -q delete $S.podkop_noresolv
-    uci set $S.cachesize="${cachesize:-150}"
-    uci -q delete $S.podkop_cachesize
-    # given back: a later release must not take the servers put back here for its own
-    uci -q delete $S.podkop_taken
-    uci commit dhcp
+    for option in server noresolv cachesize dnsforwardmax resolvfile \
+        podkop_server podkop_noresolv podkop_cachesize podkop_dnsforwardmax podkop_taken; do
+        uci -q revert $S.$option
+    done
+    current=$(uci -q get $S.server)
+    case " $current " in
+    *' 127.0.0.42 '*)
+        servers=$(uci -q get $S.podkop_server)
+        for server in $current; do
+            [ "$server" = 127.0.0.42 ] && continue
+            case " $servers " in
+            *" $server "*) ;;
+            *) servers="$servers $server" ;;
+            esac
+        done
+        noresolv=$(uci -q get $S.podkop_noresolv)
+        cachesize=$(uci -q get $S.podkop_cachesize)
+        forwardmax=$(uci -q get $S.podkop_dnsforwardmax)
+        uci -q delete $S.server
+        general=0
+        for server in $servers; do
+            uci add_list $S.server="$server"
+            case "$server" in
+            /*) ;;
+            *) general=1 ;;
+            esac
+        done
+        if [ $general = 0 ] && [ -f /tmp/resolv.conf.d/resolv.conf.auto ]; then
+            [ -n "$(uci -q get $S.resolvfile)" ] || uci set $S.resolvfile=/tmp/resolv.conf.d/resolv.conf.auto
+            # no server for every name and told not to read the resolvers: it would ask nobody
+            noresolv=0
+        fi
+        uci set $S.noresolv="${noresolv:-0}"
+        uci set $S.cachesize="${cachesize:-150}"
+        if [ -n "$forwardmax" ]; then
+            uci set $S.dnsforwardmax="$forwardmax"
+        elif [ "$(uci -q get $S.dnsforwardmax)" = 1000 ]; then
+            uci -q delete $S.dnsforwardmax
+        fi
+        # given back: a later release must not take the servers put back here for its own
+        for option in podkop_server podkop_noresolv podkop_cachesize podkop_dnsforwardmax podkop_taken; do
+            uci -q delete $S.$option
+        done
+        ;;
+    esac
     # a restart: only a restart replaces a dnsmasq left running with an older file
     /etc/init.d/dnsmasq restart >/dev/null 2>&1
     logger -t podkop "/usr/bin/podkop does not run: dnsmasq asks the router's servers again and the firewall table is removed"

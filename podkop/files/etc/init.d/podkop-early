@@ -4,15 +4,14 @@
 # starts that way and the backend finds it set and does not restart it. A restart of dnsmasq
 # at boot comes while procd restarts dnsmasq for the interfaces that come up, and the two may
 # leave dnsmasq running with its old configuration for good.
-# The stop of podkop at a reboot still gives dnsmasq back (an image flashed meanwhile, a boot
-# with the autostart off). A boot after a lost power, or the first one after a sysupgrade
-# that kept the settings, starts dnsmasq this way already.
+# The take-over is staged in RAM (/tmp/.uci), never committed: every boot finds the settings
+# as the user made them, and this step stages it again.
 # Until sing-box answers, a few seconds after podkop starts, neither the LAN nor the router
 # resolves names: the clock check of the backend finds the NTP servers without dnsmasq, and
 # a backend that keeps ending gives dnsmasq back itself.
-# When podkop does not start at boot, a dnsmasq that a backend which ended without its stop
-# (power lost, a panic) left asking it is given back before it starts (podkop boot-dns
-# --give-back): nothing else would.
+# When podkop does not start at boot, a take-over that another program's "uci commit dhcp"
+# (or a release before 0.8.25) put into /etc/config/dhcp is given back before dnsmasq starts
+# (podkop boot-dns --give-back): nothing else would.
 # Nothing at other times: the backend sets dnsmasq up itself when it starts.
 START=18
 

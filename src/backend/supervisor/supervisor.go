@@ -1764,7 +1764,8 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 		changed, err := s.options.System.RestoreDNS()
 		if err != nil {
 			s.log("error", "give the DNS of the LAN back: ", err)
-		} else if changed {
+		}
+		if changed {
 			s.log("info", "the DNS of the LAN is as it was before the backend: dont_touch_dhcp is on")
 			s.kickDnsmasq(dnsmasqAfterChange)
 		}
@@ -2196,8 +2197,10 @@ func (s *Supervisor) release() {
 	s.excluded = nil
 	changed, err := s.options.System.RestoreDNS()
 	if err != nil {
+		// also when it was given back until the next boot only (dnsmasq.FileKept): changed
 		s.log("error", "give the DNS of the LAN back: ", err)
-	} else if changed {
+	}
+	if changed {
 		s.log("info", "the DNS of the LAN is as it was before the backend")
 		s.kickDnsmasq(dnsmasqAfterChange)
 	}

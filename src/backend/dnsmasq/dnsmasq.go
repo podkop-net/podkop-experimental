@@ -7,12 +7,27 @@
 // without it. The shell backend took them too, and its restore puts back only what it kept:
 // a shell backend that gives back a dnsmasq this backend took (one started after this one
 // with dnsmasq still taken: a lost power, then a downgrade) drops them.
+//
+// The take-over is staged with the uci program and never committed: the change is kept in
+// /tmp/.uci (RAM), and /etc/config/dhcp is not written. The init script of dnsmasq reads the
+// settings through the uci program, which puts what is staged on the file, so dnsmasq takes the
+// change at its next start; the give-back drops it again (uci revert). Measured on OpenWrt
+// 23.05, 24.10 and 25.12 with procd (lab/runs/2026-12-08-dnsmasq-runtime). Nothing goes to
+// flash: a full overlay cannot empty the file (a "uci commit" there writes an empty file and
+// exits 0), and a power cut leaves the settings as the user made them; the boot step stages the
+// take-over again before dnsmasq starts (Prepare). LuCI stages its own changes elsewhere
+// (/var/run/rpcd/uci-<session>): its pages show the user's settings, and what it commits leaves
+// the take-over staged. A "uci commit dhcp" of another program commits what is staged with its
+// own change: the file then holds a take-over, which Restore takes out of the file with a write
+// that is whole or not at all (uci.Edit), and gives back staged, until the next boot, when that
+// write fails.
 package dnsmasq
 
 import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
@@ -29,14 +44,35 @@ const (
 	// marker is the option the backend leaves on a dnsmasq it took over: what Restore
 	// gives back is the backend's own doing, never a setting made by hand
 	marker = "podkop_taken"
+	// SettingsFile is the settings file of dnsmasq on a router.
+	SettingsFile = "/etc/config/dhcp"
+	// forwardMax is how many questions dnsmasq keeps waiting for an answer while it asks the
+	// backend (dnsforwardmax; dnsmasq's default is 150). dnsmasq waits 10 s for an answer, and
+	// while the DNS of the backend is silent (the first ~20 s after sing-box starts) 40
+	// questions a second filled the 150: the names of the lists were refused too (F17, 16 of 30
+	// answered right after a restart, lab/vmc/s3.sh). 1000 holds 100 questions a second for
+	// those 10 s. A larger number of the user's own stays.
+	forwardMax = 1000
 )
+
+// staged are the options of the first dnsmasq the take-over changes: what is staged for them
+// is the backend's, and the give-back drops it.
+var staged = []string{"server", "noresolv", "cachesize", "dnsforwardmax", "resolvfile",
+	"podkop_server", "podkop_noresolv", "podkop_cachesize", "podkop_dnsforwardmax", marker}
 
 // System is the router as this package touches it; a test has its own.
 type System interface {
-	// ReadSettings returns the UCI file of dnsmasq.
+	// ReadSettings returns the settings of dnsmasq as dnsmasq gets them: the file with what is
+	// staged on it.
 	ReadSettings() ([]byte, error)
-	// Batch runs commands of the uci program, one a line.
+	// ReadFile returns the settings file alone, as it is on flash.
+	ReadFile() ([]byte, error)
+	// Batch runs commands of the uci program, one a line: they are staged, not committed.
 	Batch(script string) error
+	// Revert drops what is staged for these options of the first dnsmasq.
+	Revert(options []string) error
+	// EditFile changes the settings file with edit, whole or not at all (uci.Edit).
+	EditFile(edit func(parsed *uci.Package) error) error
 	// Apply has dnsmasq take its settings now.
 	Apply() error
 	// Exists tells whether a file is there.
@@ -46,7 +82,9 @@ type System interface {
 // Router is the System of an OpenWrt router.
 type Router struct{}
 
-func (Router) ReadSettings() ([]byte, error) { return os.ReadFile("/etc/config/dhcp") }
+func (Router) ReadSettings() ([]byte, error) { return Read(SettingsFile) }
+
+func (Router) ReadFile() ([]byte, error) { return os.ReadFile(SettingsFile) }
 
 func (Router) Batch(script string) error {
 	command := exec.Command("uci", "-q", "batch")
@@ -57,6 +95,49 @@ func (Router) Batch(script string) error {
 	}
 	return nil
 }
+
+// Revert runs "uci revert" for each option in one "uci batch". It exits 0 also for an option
+// with nothing staged, or one that does not exist (measured on 23.05 and 25.12).
+func (r Router) Revert(options []string) error {
+	var script strings.Builder
+	for _, option := range options {
+		script.WriteString("revert " + section + "." + option + "\n")
+	}
+	return r.Batch(script.String())
+}
+
+func (Router) EditFile(edit func(parsed *uci.Package) error) error {
+	_, err := uci.Edit(SettingsFile, edit)
+	return err
+}
+
+// Read returns the settings of dnsmasq at path as dnsmasq gets them. For the settings file of
+// the router that is the file with what is staged on it ("uci export", which the init script
+// of dnsmasq reads too): the take-over of the backend is staged. Any other path (a test, a
+// copy) is read as a file.
+func Read(path string) ([]byte, error) {
+	if path != SettingsFile {
+		return os.ReadFile(path)
+	}
+	output, err := exec.Command("uci", "-q", "export", "dhcp").Output()
+	if err != nil {
+		return nil, E.Cause(err, "uci export dhcp")
+	}
+	return output, nil
+}
+
+// FileKept tells that dnsmasq is given back until the next boot only: its settings file
+// holds a take-over (committed by another program's "uci commit dhcp", or by a release before
+// this one), and the file could not be written (a full overlay, say). The give-back is
+// staged; the boot step gives it back again before dnsmasq starts, and a later give-back tries
+// the file again.
+type FileKept struct{ Cause error }
+
+func (e *FileKept) Error() string {
+	return "dnsmasq is given back until the next boot only: " + SettingsFile + " holds the take-over and could not be written: " + e.Cause.Error()
+}
+
+func (e *FileKept) Unwrap() error { return e.Cause }
 
 // Apply runs "start" of the init script of dnsmasq: the script writes the configuration file
 // from the settings and hands it to procd ("service set"), which starts dnsmasq again when the
@@ -89,46 +170,73 @@ type state struct {
 	noResolv   string
 	cacheSize  string
 	resolvFile string
+	forwardMax string
 	// what was kept of the settings before the backend took dnsmasq over
-	keptServers   []string
-	keptNoResolv  string
-	keptCacheSize string
+	keptServers    []string
+	keptNoResolv   string
+	keptCacheSize  string
+	keptForwardMax string
 	// marked tells that the backend took it over
 	marked bool
 }
 
+// read reads the settings as dnsmasq gets them (System.ReadSettings).
 func read(system System) (*state, error) {
-	content, err := system.ReadSettings()
+	return parse(system.ReadSettings)
+}
+
+// readFile reads the settings file alone (System.ReadFile).
+func readFile(system System) (*state, error) {
+	return parse(system.ReadFile)
+}
+
+func parse(content func() ([]byte, error)) (*state, error) {
+	text, err := content()
 	if err != nil {
 		return nil, E.Cause(err, "read the settings of dnsmasq")
 	}
-	parsed, err := uci.Parse(content)
+	parsed, err := uci.Parse(text)
 	if err != nil {
 		return nil, E.Cause(err, "read the settings of dnsmasq")
 	}
-	sections := parsed.SectionsOfType("dnsmasq")
-	if len(sections) == 0 {
+	first := firstDnsmasq(parsed)
+	if first == nil {
 		return nil, E.New("the settings have no dnsmasq")
 	}
-	first := sections[0]
 	return &state{
 		servers:    strings.Fields(first.Get("server")),
 		noResolv:   first.Get("noresolv"),
 		cacheSize:  first.Get("cachesize"),
 		resolvFile: first.Get("resolvfile"),
+		forwardMax: first.Get("dnsforwardmax"),
 		// compat: dnsmasq-backup-keys
-		keptServers:   strings.Fields(first.Get("podkop_server")),
-		keptNoResolv:  first.Get("podkop_noresolv"),
-		keptCacheSize: first.Get("podkop_cachesize"),
-		marked:        first.Get(marker) == "1",
+		keptServers:    strings.Fields(first.Get("podkop_server")),
+		keptNoResolv:   first.Get("podkop_noresolv"),
+		keptCacheSize:  first.Get("podkop_cachesize"),
+		keptForwardMax: first.Get("podkop_dnsforwardmax"),
+		marked:         first.Get(marker) == "1",
 	}, nil
+}
+
+func firstDnsmasq(parsed *uci.Package) *uci.Section {
+	sections := parsed.SectionsOfType("dnsmasq")
+	if len(sections) == 0 {
+		return nil
+	}
+	return sections[0]
 }
 
 // taken tells whether a backend took this dnsmasq over: this one leaves its marker, the
 // shell backend and earlier releases of this one leave what they kept (the cache size,
 // which OpenWrt sets by default, among it).
 func (s *state) taken() bool {
-	return s.marked || len(s.keptServers) > 0 || s.keptNoResolv != "" || s.keptCacheSize != ""
+	return s.marked || len(s.keptServers) > 0 || s.keptNoResolv != "" || s.keptCacheSize != "" || s.keptForwardMax != ""
+}
+
+// forwardsEnough tells whether dnsmasq keeps forwardMax questions waiting at least.
+func (s *state) forwardsEnough() bool {
+	number, err := strconv.Atoi(s.forwardMax)
+	return err == nil && number >= forwardMax
 }
 
 // ours tells whether dnsmasq asks the backend for every name and nobody else, with no cache
@@ -239,18 +347,29 @@ func TakeOver(system System) (bool, error) {
 			write("add_list " + section + ".server=" + Quote(server))
 		}
 	}
+	// dnsmasq keeps more questions waiting while it asks the backend (forwardMax); a number
+	// of the user's own is kept as the others are
+	raise := func() {
+		if current.forwardsEnough() {
+			return
+		}
+		if current.forwardMax != "" && current.keptForwardMax == "" {
+			write("set " + section + ".podkop_dnsforwardmax=" + Quote(current.forwardMax))
+		}
+		write("set " + section + ".dnsforwardmax='" + strconv.Itoa(forwardMax) + "'")
+	}
 	if current.ours() {
 		if !current.taken() {
 			// set to ask the backend with nothing kept and no marker (the shell backend keeps
 			// only the options that were set): marked, or nothing would ever give it back
 			write("set " + section + "." + marker + "='1'")
 		}
+		raise()
 		if script.Len() == 0 {
 			return false, nil
 		}
-		write("commit dhcp")
-		err = system.Batch(script.String())
-		if err != nil || len(back) == 0 {
+		err = stage(system, script.String())
+		if err != nil || len(back) == 0 && current.forwardsEnough() {
 			return false, err
 		}
 		return true, system.Apply()
@@ -259,6 +378,8 @@ func TakeOver(system System) (bool, error) {
 		write("delete " + section + ".podkop_server")
 		write("delete " + section + ".podkop_noresolv")
 		write("delete " + section + ".podkop_cachesize")
+		write("delete " + section + ".podkop_dnsforwardmax")
+		current.keptForwardMax = ""
 	}
 	var moved []string
 	for _, server := range current.servers {
@@ -284,13 +405,32 @@ func TakeOver(system System) (bool, error) {
 	}
 	write("set " + section + ".noresolv='1'")
 	write("set " + section + ".cachesize='0'")
+	raise()
 	write("set " + section + "." + marker + "='1'")
-	write("commit dhcp")
-	err = system.Batch(script.String())
+	err = stage(system, script.String())
 	if err != nil {
 		return false, err
 	}
 	return true, system.Apply()
+}
+
+// stage stages the commands of a take-over and reads the result back. The order of the
+// commands keeps dnsmasq a DNS at every step (its own servers go only after the backend is
+// added, the resolvers are turned off after that), so what a /tmp too full for the uci program
+// keeps of them is half a take-over that still resolves: it is told as an error.
+func stage(system System, script string) error {
+	err := system.Batch(script)
+	if err != nil {
+		return err
+	}
+	after, err := read(system)
+	if err != nil {
+		return err
+	}
+	if !after.ours() || !after.taken() || !after.forwardsEnough() {
+		return E.New("the take-over of dnsmasq staged in /tmp/.uci did not hold (is /tmp full?)")
+	}
+	return nil
 }
 
 // Prepare makes dnsmasq ask the backend as TakeOver does, without Apply: at boot,
@@ -314,12 +454,16 @@ type notApplied struct{ System }
 
 func (notApplied) Apply() error { return nil }
 
-// Restore gives dnsmasq back what was kept when it was taken over, and applies it. With
-// nothing kept it gets the resolvers netifd collects, as the shell backend does it. Only
-// a dnsmasq a backend took over is given back (see taken): one that was set to ask the
+// Restore gives dnsmasq back what it had before it was taken over, and applies it. Only a
+// dnsmasq a backend took over is given back (see taken): one that was set to ask the
 // backend by hand, with dont_touch_dhcp, is left as it is. The shell backend instead
 // leaves dnsmasq alone whenever dont_touch_dhcp is set, also when it had taken it over
 // before the option was turned on, and the LAN is then without DNS after the stop.
+//
+// A take-over that is staged is dropped (uci revert): the file has the settings as the user
+// made them, also those the user saved in LuCI meanwhile. A take-over the file holds is taken
+// out of it, from what was kept (giveBack), with a write that is whole or not at all; when
+// that write fails the same is staged, and the answer is FileKept.
 // It tells whether anything was changed.
 func Restore(system System) (bool, error) {
 	current, err := read(system)
@@ -329,21 +473,101 @@ func Restore(system System) (bool, error) {
 	if !current.taken() {
 		return false, nil
 	}
+	file, err := readFile(system)
+	if err != nil {
+		return false, err
+	}
+	err = system.Revert(staged)
+	if err != nil {
+		return false, err
+	}
+	if !file.taken() {
+		return true, system.Apply()
+	}
+	changes := giveBack(file, system.Exists(resolvFile))
+	err = system.EditFile(func(parsed *uci.Package) error {
+		first := firstDnsmasq(parsed)
+		if first == nil {
+			return E.New("the settings have no dnsmasq")
+		}
+		for _, change := range changes {
+			change.on(first)
+		}
+		return nil
+	})
+	if err == nil {
+		return true, system.Apply()
+	}
+	kept := &FileKept{Cause: err}
 	var script strings.Builder
+	for _, change := range changes {
+		script.WriteString(change.line() + "\n")
+	}
+	err = system.Batch(script.String())
+	if err != nil {
+		return false, E.Cause(err, kept.Error())
+	}
+	err = system.Apply()
+	if err != nil {
+		return true, E.Cause(err, kept.Error())
+	}
+	return true, kept
+}
+
+// change is one command of "uci batch" for an option of the first dnsmasq.
+type change struct{ command, option, value string }
+
+func (c change) line() string {
+	if c.command == "delete" {
+		return "delete " + section + "." + c.option
+	}
+	return c.command + " " + section + "." + c.option + "=" + Quote(c.value)
+}
+
+// on makes the change in a section read from the settings file.
+func (c change) on(target *uci.Section) {
+	switch c.command {
+	case "set":
+		target.Set(c.option, c.value)
+	case "delete":
+		target.Delete(c.option)
+	case "add_list":
+		target.SetList(c.option, append(slices.Clone(target.List(c.option)), c.value))
+	case "del_list":
+		target.SetList(c.option, slices.DeleteFunc(slices.Clone(target.List(c.option)), func(item string) bool { return item == c.value }))
+	}
+}
+
+// giveBack is what gives back a take-over the settings hold from what was kept: with
+// nothing kept dnsmasq gets the resolvers netifd collects, as the shell backend does it.
+// resolvExists tells whether netifd's resolv file is there.
+func giveBack(current *state, resolvExists bool) []change {
+	var changes []change
+	add := func(command string, option string, value string) {
+		changes = append(changes, change{command, option, value})
+	}
 	if current.marked {
-		script.WriteString("delete " + section + "." + marker + "\n")
+		add("delete", marker, "")
 	}
 	if current.keptCacheSize == "" {
-		script.WriteString("set " + section + ".cachesize='150'\n")
+		add("set", "cachesize", "150")
 	} else {
-		script.WriteString("set " + section + ".cachesize=" + Quote(current.keptCacheSize) + "\n")
-		script.WriteString("delete " + section + ".podkop_cachesize\n")
+		add("set", "cachesize", current.keptCacheSize)
+		add("delete", "podkop_cachesize", "")
 	}
 	if current.keptNoResolv == "" {
-		script.WriteString("set " + section + ".noresolv='0'\n")
+		add("set", "noresolv", "0")
 	} else {
-		script.WriteString("set " + section + ".noresolv=" + Quote(current.keptNoResolv) + "\n")
-		script.WriteString("delete " + section + ".podkop_noresolv\n")
+		add("set", "noresolv", current.keptNoResolv)
+		add("delete", "podkop_noresolv", "")
+	}
+	// the number of the user's own back; the backend's own goes (a user's own of exactly
+	// forwardMax, which nothing tells apart from it, goes too: dnsmasq's 150 again)
+	if current.keptForwardMax != "" {
+		add("set", "dnsforwardmax", current.keptForwardMax)
+		add("delete", "podkop_dnsforwardmax", "")
+	} else if current.forwardMax == strconv.Itoa(forwardMax) {
+		add("delete", "dnsforwardmax", "")
 	}
 	// the servers kept go back beside those that stayed: the servers for the names of a
 	// domain, and what was added by hand while the backend ran
@@ -354,33 +578,28 @@ func Restore(system System) (bool, error) {
 		}
 	}
 	if slices.Contains(current.servers, address) {
-		script.WriteString("del_list " + section + ".server=" + Quote(address) + "\n")
+		add("del_list", "server", address)
 	}
 	for _, server := range current.keptServers {
 		if !slices.Contains(servers, server) {
 			servers = append(servers, server)
-			script.WriteString("add_list " + section + ".server=" + Quote(server) + "\n")
+			add("add_list", "server", server)
 		}
 	}
 	if len(current.keptServers) > 0 {
-		script.WriteString("delete " + section + ".podkop_server\n")
+		add("delete", "podkop_server", "")
 	}
-	if !general(servers) && system.Exists(resolvFile) {
+	if !general(servers) && resolvExists {
 		// a resolv file set by hand stays
 		if current.resolvFile == "" {
-			script.WriteString("set " + section + ".resolvfile=" + Quote(resolvFile) + "\n")
+			add("set", "resolvfile", resolvFile)
 		}
 		if uci.IsOne(current.keptNoResolv) {
 			// no servers to ask and told not to read the resolvers: it would ask nobody
-			script.WriteString("set " + section + ".noresolv='0'\n")
+			add("set", "noresolv", "0")
 		}
 	}
-	script.WriteString("commit dhcp\n")
-	err = system.Batch(script.String())
-	if err != nil {
-		return false, err
-	}
-	return true, system.Apply()
+	return changes
 }
 
 // general tells whether a server of a list is asked for every name (ForEveryName).

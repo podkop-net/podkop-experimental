@@ -46,6 +46,7 @@ ctl -> btstats
 ctl -> clock
 ctl -> dataplane
 ctl -> diag
+ctl -> dnsmasq              # the commands read dnsmasq's settings with what is staged on them (uci export)
 ctl -> engine
 ctl -> firewall             # noted: a command reaches the kernel itself besides asking the daemon (ctl/device.go)
 ctl -> lists                 # community_lists reads the names of the community lists the backend keeps
@@ -70,6 +71,7 @@ diag -> subscription
 diag -> uci
 dnsmasq -> dataplane
 dnsmasq -> uci
+dnsmasq/dnsmasqtest -> uci
 engine -> detect
 engine -> engine/bittorrent
 firewall -> dataplane

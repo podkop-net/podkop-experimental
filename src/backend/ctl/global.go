@@ -13,6 +13,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
+	"github.com/podkop-net/podkop-experimental/src/backend/dnsmasq"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/netcfg"
 	"github.com/podkop-net/podkop-experimental/src/backend/sockets"
@@ -102,7 +103,8 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 	// What asks the network is asked at once, each part waiting for its own answer: one
 	// after another they add up to several seconds on a slow link.
 	settingsContent, _ := os.ReadFile(paths.Settings)
-	dhcpContent, _ := os.ReadFile(paths.DHCP)
+	// as dnsmasq gets them: the take-over of the backend is staged, not in the file
+	dhcpContent, _ := dnsmasq.Read(paths.DHCP)
 	dhcp, _ := uci.Parse(dhcpContent)
 	if settings == nil {
 		settings = new(model.Settings)

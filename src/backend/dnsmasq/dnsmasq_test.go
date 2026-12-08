@@ -1,36 +1,47 @@
 package dnsmasq
 
 import (
+	"errors"
 	"strings"
+	"syscall"
 	"testing"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/dnsmasq/dnsmasqtest"
+	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 	"github.com/stretchr/testify/require"
 )
 
-// router is a System that keeps what was done to it.
-type router struct {
-	settings   string
-	scripts    []string
-	applies    int
-	resolvFile bool
-}
-
-func (r *router) ReadSettings() ([]byte, error) { return []byte(r.settings), nil }
-func (r *router) Batch(script string) error     { r.scripts = append(r.scripts, script); return nil }
-func (r *router) Apply() error                  { r.applies++; return nil }
-func (r *router) Exists(string) bool            { return r.resolvFile }
+// router is the dnsmasq of a router: its settings file and what is staged on it.
+type router = dnsmasqtest.Router
 
 func lines(script string) []string {
 	return strings.Split(strings.TrimSpace(script), "\n")
 }
 
+// gets reads the settings as dnsmasq gets them.
+func gets(t *testing.T, system System) *state {
+	t.Helper()
+	current, err := read(system)
+	require.NoError(t, err)
+	return current
+}
+
+// inFile reads the settings file alone.
+func inFile(t *testing.T, system System) *state {
+	t.Helper()
+	current, err := readFile(system)
+	require.NoError(t, err)
+	return current
+}
+
 func TestTakeOver(t *testing.T) {
 	t.Parallel()
-	system := &router{settings: "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n\tlist server '/lan/192.168.1.1'\n\toption noresolv '0'\n"}
+	file := "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n\tlist server '/lan/192.168.1.1'\n\toption noresolv '0'\n"
+	system := &router{File: file}
 	changed, err := TakeOver(system)
 	require.NoError(t, err)
 	require.True(t, changed)
-	require.Equal(t, 1, system.applies)
+	require.Equal(t, 1, system.Applies)
 	require.Equal(t, []string{
 		"add_list dhcp.@dnsmasq[0].podkop_server='8.8.8.8'",
 		"del_list dhcp.@dnsmasq[0].server='8.8.8.8'",
@@ -39,67 +50,80 @@ func TestTakeOver(t *testing.T) {
 		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"set dhcp.@dnsmasq[0].noresolv='1'",
 		"set dhcp.@dnsmasq[0].cachesize='0'",
+		"set dhcp.@dnsmasq[0].dnsforwardmax='1000'",
 		"set dhcp.@dnsmasq[0].podkop_taken='1'",
-		"commit dhcp",
-	}, lines(system.scripts[0]))
+	}, lines(system.Scripts[0]))
+	// staged, not committed: the file is as it was, dnsmasq gets the take-over
+	require.Equal(t, file, system.File)
+	require.True(t, gets(t, system).ours())
+	require.False(t, inFile(t, system).taken())
 
 	// a dnsmasq with nothing set: nothing to keep
-	system = &router{settings: "config dnsmasq\n\toption domain 'lan'\n"}
+	system = &router{File: "config dnsmasq\n\toption domain 'lan'\n"}
 	_, err = TakeOver(system)
 	require.NoError(t, err)
 	require.Equal(t, []string{"add_list dhcp.@dnsmasq[0].server='127.0.0.42'", "set dhcp.@dnsmasq[0].noresolv='1'", "set dhcp.@dnsmasq[0].cachesize='0'",
-		"set dhcp.@dnsmasq[0].podkop_taken='1'", "commit dhcp"}, lines(system.scripts[0]))
+		"set dhcp.@dnsmasq[0].dnsforwardmax='1000'", "set dhcp.@dnsmasq[0].podkop_taken='1'"}, lines(system.Scripts[0]))
 
 	// it asks the backend already: nothing is done, dnsmasq is not started again
-	system = &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\tlist podkop_server '8.8.8.8'\n"}
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n\tlist podkop_server '8.8.8.8'\n"}
 	changed, err = TakeOver(system)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Empty(t, system.scripts)
-	require.Zero(t, system.applies)
+	require.Empty(t, system.Scripts)
+	require.Zero(t, system.Applies)
 
 	// it asks the backend with nothing kept and no marker: marked, not started again
-	system = &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"}
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n"}
 	changed, err = TakeOver(system)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Equal(t, []string{"set dhcp.@dnsmasq[0].podkop_taken='1'", "commit dhcp"}, lines(system.scripts[0]))
-	require.Zero(t, system.applies)
+	require.Equal(t, []string{"set dhcp.@dnsmasq[0].podkop_taken='1'"}, lines(system.Scripts[0]))
+	require.Zero(t, system.Applies)
+
+	// taken over by a release before this one, in the file, without the number of questions:
+	// raised, and dnsmasq takes it
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\tlist podkop_server '8.8.8.8'\n\toption podkop_taken '1'\n"}
+	changed, err = TakeOver(system)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, []string{"set dhcp.@dnsmasq[0].dnsforwardmax='1000'"}, lines(system.Scripts[0]))
+	require.Equal(t, 1, system.Applies)
 
 	// marked and kept, but given back by hand since (no 127.0.0.42): what was kept is
 	// stale, what it has now is kept
-	system = &router{settings: "config dnsmasq\n\tlist server '1.1.1.1'\n\toption cachesize '500'\n\tlist podkop_server '8.8.8.8'\n\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n"}
+	system = &router{File: "config dnsmasq\n\tlist server '1.1.1.1'\n\toption cachesize '500'\n\tlist podkop_server '8.8.8.8'\n\toption podkop_cachesize '1000'\n\toption podkop_dnsforwardmax '300'\n\toption podkop_taken '1'\n"}
 	_, err = TakeOver(system)
 	require.NoError(t, err)
 	require.Equal(t, []string{
 		"delete dhcp.@dnsmasq[0].podkop_server",
 		"delete dhcp.@dnsmasq[0].podkop_noresolv",
 		"delete dhcp.@dnsmasq[0].podkop_cachesize",
+		"delete dhcp.@dnsmasq[0].podkop_dnsforwardmax",
 		"add_list dhcp.@dnsmasq[0].podkop_server='1.1.1.1'",
 		"del_list dhcp.@dnsmasq[0].server='1.1.1.1'",
 		"set dhcp.@dnsmasq[0].podkop_cachesize='500'",
 		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"set dhcp.@dnsmasq[0].noresolv='1'",
 		"set dhcp.@dnsmasq[0].cachesize='0'",
+		"set dhcp.@dnsmasq[0].dnsforwardmax='1000'",
 		"set dhcp.@dnsmasq[0].podkop_taken='1'",
-		"commit dhcp",
-	}, lines(system.scripts[0]))
+	}, lines(system.Scripts[0]))
 
-	_, err = TakeOver(&router{settings: "config dhcp 'lan'\n"})
+	_, err = TakeOver(&router{File: "config dhcp 'lan'\n"})
 	require.Error(t, err)
 
 	// taken over before, then a forwarding for the names of a domain added while the backend
 	// ran (another package, the user): it stays, and nothing is done; a server for every name
 	// added is kept with the others, the forwarding stays where it is
-	system = &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n\toption noresolv '1'\n\toption cachesize '0'\n" +
-		"\tlist podkop_server '8.8.8.8'\n\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n"}
+	taken := "\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n\tlist podkop_server '8.8.8.8'\n\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n"
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n" + taken}
 	changed, err = TakeOver(system)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Empty(t, system.scripts)
-	require.Zero(t, system.applies)
-	system = &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n\tlist server '9.9.9.9'\n\toption noresolv '1'\n\toption cachesize '0'\n" +
-		"\tlist podkop_server '8.8.8.8'\n\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n"}
+	require.Empty(t, system.Scripts)
+	require.Zero(t, system.Applies)
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n\tlist server '9.9.9.9'\n" + taken}
 	changed, err = TakeOver(system)
 	require.NoError(t, err)
 	require.True(t, changed)
@@ -109,40 +133,159 @@ func TestTakeOver(t *testing.T) {
 		"set dhcp.@dnsmasq[0].noresolv='1'",
 		"set dhcp.@dnsmasq[0].cachesize='0'",
 		"set dhcp.@dnsmasq[0].podkop_taken='1'",
-		"commit dhcp",
-	}, lines(system.scripts[0]))
+	}, lines(system.Scripts[0]))
+}
+
+// The number of questions dnsmasq keeps waiting: a smaller one of the user's own is kept and
+// comes back, a larger one stays.
+func TestTakeOverForwardMax(t *testing.T) {
+	t.Parallel()
+	system := &router{File: "config dnsmasq\n\toption dnsforwardmax '300'\n\toption cachesize '1000'\n"}
+	_, err := TakeOver(system)
+	require.NoError(t, err)
+	require.Contains(t, lines(system.Scripts[0]), "set dhcp.@dnsmasq[0].podkop_dnsforwardmax='300'")
+	require.Equal(t, "1000", gets(t, system).forwardMax)
+	// given back from the file (another program committed the take-over): 300 again
+	system = &router{File: string(must(system.ReadSettings()))}
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Equal(t, "300", inFile(t, system).forwardMax)
+	require.Empty(t, inFile(t, system).keptForwardMax)
+
+	system = &router{File: "config dnsmasq\n\toption dnsforwardmax '2000'\n"}
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	require.NotContains(t, system.Scripts[0], "dnsforwardmax")
+	require.Equal(t, "2000", gets(t, system).forwardMax)
+
+	// the backend's own goes with the take-over the file holds
+	system = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n"}
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Empty(t, inFile(t, system).forwardMax)
+}
+
+// formatted is a settings text as the uci program writes it.
+func formatted(t *testing.T, text string) string {
+	t.Helper()
+	parsed, err := uci.Parse([]byte(text))
+	require.NoError(t, err)
+	return string(parsed.Format())
+}
+
+func must(content []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return content
+}
+
+// lost is a router whose /tmp is too full to keep what is staged: the uci program says
+// nothing.
+type lost struct{ *router }
+
+func (lost) Batch(string) error { return nil }
+
+func TestTakeOverNotKept(t *testing.T) {
+	t.Parallel()
+	system := lost{&router{File: "config dnsmasq\n\tlist server '8.8.8.8'\n"}}
+	changed, err := TakeOver(system)
+	require.ErrorContains(t, err, "did not hold")
+	require.False(t, changed)
+	require.Zero(t, system.Applies)
 }
 
 // At boot dnsmasq is set before it starts: the same settings as TakeOver, no start.
 func TestPrepare(t *testing.T) {
 	t.Parallel()
-	settings := "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n"
-	prepared := &router{settings: settings}
+	file := "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n"
+	prepared := &router{File: file}
 	changed, err := Prepare(prepared)
 	require.NoError(t, err)
 	require.True(t, changed)
-	require.Zero(t, prepared.applies)
-	taken := &router{settings: settings}
+	require.Zero(t, prepared.Applies)
+	require.Equal(t, file, prepared.File)
+	taken := &router{File: file}
 	_, err = TakeOver(taken)
 	require.NoError(t, err)
-	require.Equal(t, taken.scripts, prepared.scripts)
+	require.Equal(t, taken.Scripts, prepared.Scripts)
 
-	// set already (a boot after a lost power, when the stop that gives it back never ran)
-	prepared = &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption podkop_taken '1'\n"}
+	// set already (in the file: a release before this one, or another program's commit)
+	prepared = &router{File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n\toption podkop_taken '1'\n"}
 	changed, err = Prepare(prepared)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Empty(t, prepared.scripts)
-	require.Zero(t, prepared.applies)
+	require.Empty(t, prepared.Scripts)
+	require.Zero(t, prepared.Applies)
 }
 
-func TestRestore(t *testing.T) {
+// A take-over that is staged is dropped: dnsmasq gets the file again, the file is never
+// written, also when the user saved a change in LuCI meanwhile (LuCI commits its own staged
+// changes only).
+func TestRestoreStaged(t *testing.T) {
 	t.Parallel()
-	system := &router{settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\tlist podkop_server '8.8.8.8'\n\tlist podkop_server '9.9.9.9'\n\toption podkop_noresolv '1'\n\toption podkop_cachesize '1000'\n"}
+	file := "config dnsmasq\n\toption domain 'lan'\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n\tlist server '/lan/192.168.1.1'\n"
+	system := &router{File: file}
+	_, err := TakeOver(system)
+	require.NoError(t, err)
 	changed, err := Restore(system)
 	require.NoError(t, err)
 	require.True(t, changed)
-	require.Equal(t, 1, system.applies)
+	require.Equal(t, [][]string{staged}, system.Reverted)
+	require.Empty(t, system.Staged)
+	require.Zero(t, system.Edits)
+	require.Equal(t, 2, system.Applies)
+	require.Equal(t, file, system.File)
+	require.Equal(t, formatted(t, file), string(must(system.ReadSettings())))
+
+	// the user saved in LuCI while the backend ran: that is what dnsmasq gets back
+	system = &router{File: file}
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	saved := strings.Replace(file, "\tlist server '8.8.8.8'\n", "\tlist server '1.0.0.1'\n\toption localservice '0'\n", 1)
+	system.File = saved
+	require.False(t, gets(t, system).ours(), "a server the user added while the backend runs is asked too, until the next take-over")
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	require.True(t, gets(t, system).ours())
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Equal(t, saved, system.File)
+	require.Equal(t, formatted(t, saved), string(must(system.ReadSettings())))
+}
+
+var errFull = syscall.ENOSPC
+
+// restoredFrom gives back a take-over the file holds, both ways: written into the file, and
+// staged because the write failed (FileKept). It returns the lines staged in the second, and
+// what the file holds after the first; both give dnsmasq the same settings.
+func restoredFrom(t *testing.T, file string, resolvFile bool) ([]string, *state) {
+	t.Helper()
+	full := &router{File: file, ResolvFile: resolvFile, EditError: errFull}
+	changed, err := Restore(full)
+	require.True(t, changed)
+	var kept *FileKept
+	require.ErrorAs(t, err, &kept)
+	require.ErrorIs(t, err, syscall.ENOSPC)
+	require.Equal(t, file, full.File)
+	require.Equal(t, 1, full.Applies)
+	written := &router{File: file, ResolvFile: resolvFile}
+	changed, err = Restore(written)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Equal(t, 1, written.Edits)
+	require.Empty(t, written.Staged)
+	require.Equal(t, 1, written.Applies)
+	require.Equal(t, gets(t, full), inFile(t, written))
+	require.Len(t, full.Scripts, 1)
+	return lines(full.Scripts[0]), inFile(t, written)
+}
+
+// A take-over the file holds (another program's "uci commit dhcp", a release before this one)
+// is taken out of the file from what was kept; on a full overlay it is given back staged.
+func TestRestoreFile(t *testing.T) {
+	t.Parallel()
+	given, _ := restoredFrom(t, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\tlist podkop_server '8.8.8.8'\n\tlist podkop_server '9.9.9.9'\n\toption podkop_noresolv '1'\n\toption podkop_cachesize '1000'\n", false)
 	require.Equal(t, []string{
 		"set dhcp.@dnsmasq[0].cachesize='1000'",
 		"delete dhcp.@dnsmasq[0].podkop_cachesize",
@@ -152,47 +295,76 @@ func TestRestore(t *testing.T) {
 		"add_list dhcp.@dnsmasq[0].server='8.8.8.8'",
 		"add_list dhcp.@dnsmasq[0].server='9.9.9.9'",
 		"delete dhcp.@dnsmasq[0].podkop_server",
-		"commit dhcp",
-	}, lines(system.scripts[0]))
+	}, given)
 
 	// taken over with nothing to keep: the resolvers netifd collects, and dnsmasq told to
 	// read them
-	system = &router{resolvFile: true, settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption podkop_taken '1'\n"}
-	_, err = Restore(system)
-	require.NoError(t, err)
+	given, _ = restoredFrom(t, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption podkop_taken '1'\n", true)
 	require.Equal(t, []string{"delete dhcp.@dnsmasq[0].podkop_taken", "set dhcp.@dnsmasq[0].cachesize='150'", "set dhcp.@dnsmasq[0].noresolv='0'", "del_list dhcp.@dnsmasq[0].server='127.0.0.42'",
-		"set dhcp.@dnsmasq[0].resolvfile='/tmp/resolv.conf.d/resolv.conf.auto'", "commit dhcp"}, lines(system.scripts[0]))
-
-	// set by hand to ask the backend (dont_touch_dhcp), with nothing kept and no marker:
-	// it is the user's setting, and it stays
-	system = &router{resolvFile: true, settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"}
-	changed, err = Restore(system)
-	require.NoError(t, err)
-	require.False(t, changed)
-	require.Empty(t, system.scripts)
+		"set dhcp.@dnsmasq[0].resolvfile='/tmp/resolv.conf.d/resolv.conf.auto'"}, given)
 
 	// it was told not to read the resolvers and has no servers kept
-	system = &router{resolvFile: true, settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption podkop_noresolv '1'\n"}
-	_, err = Restore(system)
-	require.NoError(t, err)
-	require.Contains(t, lines(system.scripts[0]), "set dhcp.@dnsmasq[0].noresolv='0'")
+	given, _ = restoredFrom(t, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption podkop_noresolv '1'\n", true)
+	require.Contains(t, given, "set dhcp.@dnsmasq[0].noresolv='0'")
 
 	// a forwarding added by hand while the backend ran stays; with no server for every
 	// name kept, the resolvers are read, and a resolv file set by hand stays
-	system = &router{resolvFile: true, settings: "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n\toption noresolv '1'\n\toption cachesize '0'\n" +
-		"\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n\toption resolvfile '/etc/resolv.mine'\n"}
-	_, err = Restore(system)
-	require.NoError(t, err)
+	given, _ = restoredFrom(t, "config dnsmasq\n\tlist server '127.0.0.42'\n\tlist server '/corp.lan/192.168.1.5'\n\toption noresolv '1'\n\toption cachesize '0'\n"+
+		"\toption podkop_cachesize '1000'\n\toption podkop_taken '1'\n\toption resolvfile '/etc/resolv.mine'\n", true)
 	require.Equal(t, []string{"delete dhcp.@dnsmasq[0].podkop_taken", "set dhcp.@dnsmasq[0].cachesize='1000'", "delete dhcp.@dnsmasq[0].podkop_cachesize",
-		"set dhcp.@dnsmasq[0].noresolv='0'", "del_list dhcp.@dnsmasq[0].server='127.0.0.42'", "commit dhcp"}, lines(system.scripts[0]))
+		"set dhcp.@dnsmasq[0].noresolv='0'", "del_list dhcp.@dnsmasq[0].server='127.0.0.42'"}, given)
+
+	// set by hand to ask the backend (dont_touch_dhcp), with nothing kept and no marker:
+	// it is the user's setting, and it stays
+	system := &router{ResolvFile: true, File: "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"}
+	changed, err := Restore(system)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Empty(t, system.Reverted)
+	require.Zero(t, system.Edits)
 
 	// a dnsmasq the backend never touched is left alone
-	system = &router{settings: "config dnsmasq\n\tlist server '8.8.8.8'\n\toption cachesize '1000'\n"}
+	system = &router{File: "config dnsmasq\n\tlist server '8.8.8.8'\n\toption cachesize '1000'\n"}
 	changed, err = Restore(system)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Empty(t, system.scripts)
-	require.Zero(t, system.applies)
+	require.Empty(t, system.Scripts)
+	require.Zero(t, system.Applies)
+}
+
+// The take-over committed by another program on a full overlay: given back staged at the
+// stop; the next start stages the take-over on that, and the stop after it, with room on the
+// flash, takes the take-over out of the file.
+func TestRestoreFileLater(t *testing.T) {
+	t.Parallel()
+	user := "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n"
+	system := &router{File: user}
+	_, err := TakeOver(system)
+	require.NoError(t, err)
+	// another program's "uci commit dhcp": what is staged goes into the file
+	system.File = string(must(system.ReadSettings()))
+	system.Staged = nil
+	require.True(t, inFile(t, system).taken())
+
+	system.EditError = errFull
+	changed, err := Restore(system)
+	require.True(t, changed)
+	require.True(t, errors.As(err, new(*FileKept)))
+	require.False(t, gets(t, system).taken())
+	require.Equal(t, []string{"8.8.8.8"}, gets(t, system).servers)
+	require.True(t, inFile(t, system).taken())
+
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	require.True(t, gets(t, system).ours())
+
+	system.EditError = nil
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Empty(t, system.Staged)
+	require.False(t, inFile(t, system).taken())
+	require.Equal(t, []string{"8.8.8.8"}, inFile(t, system).servers)
+	require.Equal(t, "1000", inFile(t, system).cacheSize)
 }
 
 func TestQuote(t *testing.T) {
@@ -250,132 +422,81 @@ func TestTakeOverForwardings(t *testing.T) {
 			settings.WriteString("\tlist server '" + forwardings[i] + "'\n")
 		}
 	}
-	system := &router{settings: settings.String()}
+	system := &router{File: settings.String()}
 	changed, err := TakeOver(system)
 	require.NoError(t, err)
 	require.True(t, changed)
-	taken := applied(t, settings.String(), system.scripts[0])
+	taken := gets(t, system)
 	require.Equal(t, append(forwardings, "127.0.0.42"), taken.servers)
 	require.Equal(t, every, taken.keptServers)
 	require.True(t, taken.ours())
 
 	// taken: nothing more to do, also at boot
-	system = &router{settings: render(taken)}
-	changed, err = TakeOver(system)
+	committed := &router{File: render(taken)}
+	changed, err = TakeOver(committed)
 	require.NoError(t, err)
 	require.False(t, changed)
-	require.Empty(t, system.scripts)
-	changed, err = Prepare(system)
+	require.Empty(t, committed.Scripts)
+	changed, err = Prepare(committed)
 	require.NoError(t, err)
 	require.False(t, changed)
 
-	// given back: the same servers as before, those for every name after the forwardings
-	system = &router{settings: render(taken)}
+	// given back, staged: exactly the file
 	changed, err = Restore(system)
 	require.NoError(t, err)
 	require.True(t, changed)
-	given := applied(t, render(taken), system.scripts[0])
+	require.Equal(t, formatted(t, settings.String()), string(must(system.ReadSettings())))
+
+	// given back from a file that holds it: the same servers as before, those for every name
+	// after the forwardings
+	_, given := restoredFrom(t, render(taken), false)
 	require.ElementsMatch(t, append(append([]string{}, forwardings...), every...), given.servers)
 	require.Empty(t, given.keptServers)
 	require.False(t, given.taken())
 
 	// nothing but forwardings: given back with the resolvers netifd collects
-	system = &router{resolvFile: true, settings: "config dnsmasq\n\tlist server '/.ts.net/100.100.100.100'\n"}
+	system = &router{ResolvFile: true, File: "config dnsmasq\n\tlist server '/.ts.net/100.100.100.100'\n"}
 	_, err = TakeOver(system)
 	require.NoError(t, err)
-	taken = applied(t, system.settings, system.scripts[0])
+	taken = gets(t, system)
 	require.Equal(t, []string{"/.ts.net/100.100.100.100", "127.0.0.42"}, taken.servers)
-	system = &router{resolvFile: true, settings: render(taken)}
-	_, err = Restore(system)
-	require.NoError(t, err)
-	require.Contains(t, lines(system.scripts[0]), "set dhcp.@dnsmasq[0].resolvfile='/tmp/resolv.conf.d/resolv.conf.auto'")
+	script, _ := restoredFrom(t, render(taken), true)
+	require.Contains(t, script, "set dhcp.@dnsmasq[0].resolvfile='/tmp/resolv.conf.d/resolv.conf.auto'")
 }
 
 // A dnsmasq the shell backend or a release before this one took over keeps its forwardings
 // with the servers it kept: they go back to work, once, and dnsmasq takes them.
 func TestTakeOverForwardingsKeptBefore(t *testing.T) {
 	t.Parallel()
-	before := "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n" +
+	before := "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n\toption dnsforwardmax '1000'\n" +
 		"\tlist podkop_server '8.8.8.8'\n\tlist podkop_server '/.ts.net/100.100.100.100'\n\tlist podkop_server '/#/1.1.1.1'\n\toption podkop_cachesize '150'\n\toption podkop_taken '1'\n"
-	system := &router{settings: before}
+	system := &router{File: before}
 	changed, err := TakeOver(system)
 	require.NoError(t, err)
 	require.True(t, changed)
-	require.Equal(t, 1, system.applies)
+	require.Equal(t, 1, system.Applies)
 	require.Equal(t, []string{
 		"delete dhcp.@dnsmasq[0].podkop_server",
 		"add_list dhcp.@dnsmasq[0].podkop_server='8.8.8.8'",
 		"add_list dhcp.@dnsmasq[0].podkop_server='/#/1.1.1.1'",
 		"add_list dhcp.@dnsmasq[0].server='/.ts.net/100.100.100.100'",
-		"commit dhcp",
-	}, lines(system.scripts[0]))
-	taken := applied(t, before, system.scripts[0])
-	system = &router{settings: render(taken)}
-	changed, err = TakeOver(system)
+	}, lines(system.Scripts[0]))
+	again := &router{File: string(must(system.ReadSettings()))}
+	changed, err = TakeOver(again)
 	require.NoError(t, err)
 	require.False(t, changed)
 
 	// the same with a server for every name added meanwhile: both in one go
-	system = &router{settings: strings.Replace(before, "\toption noresolv", "\tlist server '9.9.9.9'\n\toption noresolv", 1)}
+	system = &router{File: strings.Replace(before, "\toption noresolv", "\tlist server '9.9.9.9'\n\toption noresolv", 1)}
 	_, err = TakeOver(system)
 	require.NoError(t, err)
-	taken = applied(t, system.settings, system.scripts[0])
+	taken := gets(t, system)
 	require.Equal(t, []string{"127.0.0.42", "/.ts.net/100.100.100.100"}, taken.servers)
 	require.Equal(t, []string{"8.8.8.8", "/#/1.1.1.1", "9.9.9.9"}, taken.keptServers)
 
 	// given back without being taken over again: the forwarding kept comes back too
-	system = &router{settings: before}
-	_, err = Restore(system)
-	require.NoError(t, err)
-	given := applied(t, before, system.scripts[0])
+	_, given := restoredFrom(t, before, false)
 	require.Equal(t, []string{"8.8.8.8", "/.ts.net/100.100.100.100", "/#/1.1.1.1"}, given.servers)
-}
-
-// applied runs a script of "uci batch" on the first dnsmasq of settings, as far as the
-// commands of this package go, and reads the result.
-func applied(t *testing.T, settings string, script string) *state {
-	t.Helper()
-	parsed, err := read(&router{settings: settings})
-	require.NoError(t, err)
-	options := map[string]string{"noresolv": parsed.noResolv, "cachesize": parsed.cacheSize, "resolvfile": parsed.resolvFile,
-		"podkop_noresolv": parsed.keptNoResolv, "podkop_cachesize": parsed.keptCacheSize}
-	if parsed.marked {
-		options[marker] = "1"
-	}
-	lists := map[string][]string{"server": parsed.servers, "podkop_server": parsed.keptServers}
-	unquote := func(value string) string {
-		require.True(t, strings.HasPrefix(value, "'") && strings.HasSuffix(value, "'"), value)
-		return strings.ReplaceAll(value[1:len(value)-1], `'\''`, "'")
-	}
-	for _, line := range lines(script) {
-		command, rest, _ := strings.Cut(line, " ")
-		if command == "commit" {
-			continue
-		}
-		path, value, _ := strings.Cut(rest, "=")
-		option := strings.TrimPrefix(path, section+".")
-		switch command {
-		case "set":
-			options[option] = unquote(value)
-		case "delete":
-			delete(options, option)
-			delete(lists, option)
-		case "add_list":
-			lists[option] = append(lists[option], unquote(value))
-		case "del_list":
-			var left []string
-			for _, item := range lists[option] {
-				if item != unquote(value) {
-					left = append(left, item)
-				}
-			}
-			lists[option] = left
-		default:
-			t.Fatalf("a command this test does not know: %s", line)
-		}
-	}
-	return &state{servers: lists["server"], keptServers: lists["podkop_server"], noResolv: options["noresolv"], cacheSize: options["cachesize"],
-		resolvFile: options["resolvfile"], keptNoResolv: options["podkop_noresolv"], keptCacheSize: options["podkop_cachesize"], marked: options[marker] == "1"}
 }
 
 // render writes a state as the settings of dnsmasq.
@@ -390,8 +511,10 @@ func render(s *state) string {
 	option("noresolv", s.noResolv)
 	option("cachesize", s.cacheSize)
 	option("resolvfile", s.resolvFile)
+	option("dnsforwardmax", s.forwardMax)
 	option("podkop_noresolv", s.keptNoResolv)
 	option("podkop_cachesize", s.keptCacheSize)
+	option("podkop_dnsforwardmax", s.keptForwardMax)
 	if s.marked {
 		option(marker, "1")
 	}
