@@ -146,6 +146,7 @@ func (t *subscriptionRuntime) fetch(ctx context.Context, address string, custom 
 	}()
 	list := subscription.SavedList(read)
 	list.Address, list.Changed, list.Route, list.Info = key, time.Now().UTC(), answer.Route, answer.Info()
+	list.Engine = t.options.EngineBuild
 	return list, through, tries, nil
 }
 

@@ -31,6 +31,11 @@ type Saved struct {
 	// number of the configurations of Xray JSON.
 	Format  string `json:"format,omitempty"`
 	Configs int    `json:"configs,omitempty"`
+	// Engine is the sing-box that checked the servers (podkop.Engine: its version, the release
+	// of podkop-engine, the build and the commit): the reasons are what that one could build. A
+	// list kept by another, or before lists told it (""), is checked again when it is loaded
+	// (Again).
+	Engine string `json:"engine,omitempty"`
 
 	// outbounds is how many outbounds of servers the configurations had, for the log
 	outbounds int
@@ -56,6 +61,28 @@ func (s *Saved) Verdicts() map[string]string {
 		}
 	}
 	return verdicts
+}
+
+// Again makes a list kept by another sing-box ready to be checked by this one (Check, with
+// nothing known): a server whose link was decoded is decoded again (decode, engine.DecodeLink),
+// and the reason it had is forgotten; one this sing-box cannot decode takes the reason it gets
+// now. A server keeps its ID and its name, so that the next download finds the same servers;
+// one without an ID (a link that could not be decoded, a server of a configuration podkop made
+// no link of) keeps its reason. It returns how many servers were usable before.
+func (s *Saved) Again(decode Decoder) int {
+	before := 0
+	for index := range s.Servers {
+		server := &s.Servers[index]
+		if server.Usable() {
+			before++
+		}
+		if server.ID == "" {
+			continue
+		}
+		decoded := parseLink(server.Link, index+1, decode)
+		server.Reason, server.Notes, server.outbound = decoded.Reason, decoded.Notes, decoded.outbound
+	}
+	return before
 }
 
 // AddressKey is what a list keeps of the address it came from.

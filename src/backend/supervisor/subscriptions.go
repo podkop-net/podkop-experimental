@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
@@ -258,6 +259,9 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 			}
 		}
 		if found {
+			if saved.Engine != t.options.EngineBuild {
+				t.checkAgain(item.Name, saved)
+			}
 			t.lists[item.Name] = saved
 			for id, reason := range saved.Verdicts() {
 				t.verdicts[id] = reason
@@ -282,6 +286,33 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 	}
 	if t.options.SubscriptionDir != "" {
 		t.store().Keep(names)
+	}
+}
+
+// checkAgain checks the servers of a list kept by another sing-box (an upgrade of podkop or of
+// its engine, a slim build in place of a full one) with this one, and keeps the list again with
+// what it found: the reasons of the list are what the other one could build, and a server this
+// one refuses would refuse the whole configuration, at every start, until the provider's list
+// changes. A server it refuses is not used, as one of a list just downloaded. The caller holds
+// access: a check builds outbounds and downloads nothing.
+func (t *subscriptionRuntime) checkAgain(name string, saved *subscription.Saved) {
+	before := saved.Again(engine.DecodeLink)
+	t.options.Engine.CheckServers(saved.Servers, nil)
+	was := saved.Engine
+	if was == "" {
+		was = "one that did not tell"
+	}
+	saved.Engine = t.options.EngineBuild
+	level, now := "info", usable(saved.Servers)
+	if now < before {
+		level = "warn"
+	}
+	t.log(level, "subscription ", name, ": the list kept was checked by another sing-box (", was, "); with this one ",
+		now, " of ", len(saved.Servers), " servers are usable (", before, " with that one)")
+	if t.options.SubscriptionDir != "" {
+		if err := t.store().Save(name, saved); err != nil {
+			t.log("warn", "subscription ", name, ": ", err)
+		}
 	}
 }
 

@@ -124,6 +124,7 @@ var commandDaemon = &cobra.Command{
 			Device:             subscription.ReadDevice("/"),
 			Version:            podkop.Version,
 			SingBoxVersion:     C.Version,
+			EngineBuild:        podkop.Engine(C.Version),
 			Log:                say,
 			EngineLog: func(level string, message string) {
 				logs.Write("sing-box", level, message)

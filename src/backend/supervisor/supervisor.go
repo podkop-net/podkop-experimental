@@ -309,6 +309,9 @@ type Options struct {
 	Device         subscription.Device
 	Version        string
 	SingBoxVersion string
+	// EngineBuild tells the sing-box inside from another (podkop.Engine): a list of a
+	// subscription kept by another is checked again when it is loaded (subscription.Saved.Engine).
+	EngineBuild string
 	// CommunityListsPath is the file the names of the community lists of the latest release of
 	// allow-domains are kept in (lists.CommunityFile in dataplane.DataDir); none: the built-in
 	// names only, and the release is not asked for.

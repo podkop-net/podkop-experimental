@@ -70,3 +70,42 @@ func TestCheck(t *testing.T) {
 	require.Len(t, configurations, 1)
 	require.Equal(t, "vmess is not included in this build", again[1].Reason)
 }
+
+// A list kept by another sing-box is made ready to be checked again: a server with an ID is
+// decoded again and loses the reason it had, or takes the one it gets now; one without an ID
+// keeps its own. Check then builds the servers decoded again, with nothing known.
+func TestSavedAgain(t *testing.T) {
+	t.Parallel()
+	store := Store{Dir: filepath.Join(t.TempDir(), "subscriptions")}
+	servers, err := Parse([]byte("vless://u1@a.example:443#A\nbad://b#B\nvless://u3@c.example:443#C\n"), fakeDecode)
+	require.NoError(t, err)
+	servers[0].Reason = "the other sing-box could not build it"
+	address := "https://a.example/sub/1"
+	require.NoError(t, store.Save("prov1", &Saved{Address: AddressKey(address), Servers: servers, Engine: "other"}))
+	kept, found := store.Load("prov1", address)
+	require.True(t, found)
+	id := kept.Servers[0].ID
+	require.Equal(t, 1, kept.Again(fakeDecode), "C only was usable")
+	require.Equal(t, "", kept.Servers[0].Reason)
+	require.Equal(t, id, kept.Servers[0].ID)
+	require.Equal(t, "unsupported link type", kept.Servers[1].Reason, "a link that could not be decoded keeps its reason")
+	built := 0
+	verdicts := Check(kept.Servers, nil, func(configuration []byte) error {
+		built++
+		return errors.New("refused")
+	}, func(link string) error {
+		if strings.Contains(link, "c.example") {
+			return errors.New("unknown transport")
+		}
+		return nil
+	})
+	require.Equal(t, 1, built)
+	require.Equal(t, map[string]string{id: "", kept.Servers[2].ID: "unknown transport"}, verdicts)
+
+	refusing := func(link string) ([]byte, []string, error) { return nil, nil, errors.New("unsupported link type") }
+	again, found := store.Load("prov1", address)
+	require.True(t, found)
+	again.Again(refusing)
+	require.Equal(t, "unsupported link type", again.Servers[0].Reason)
+	require.Equal(t, id, again.Servers[0].ID)
+}

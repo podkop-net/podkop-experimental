@@ -967,3 +967,67 @@ func TestWaysLine(t *testing.T) {
 	require.Equal(t, "direct in 0.5 s; 1 other way failed: no answer in 10 s",
 		waysLine([]subscription.Try{failed("main-1", "no answer in 10 s"), {Route: "direct", Phase: subscription.PhaseDone, Took: 500 * time.Millisecond}}))
 }
+
+// A list kept on flash by another sing-box is checked again at the next start, by the sing-box that
+// starts: a server this one cannot build is not used, the configuration comes up with the others,
+// and the list is kept again with the new reasons. A list kept by the same sing-box keeps its
+// reasons: its servers are not built again (F34).
+func TestSubscriptionKeptByAnotherEngine(t *testing.T) {
+	directory := t.TempDir()
+	fake, system := &fakeEngine{refuse: map[string]error{}}, new(recorder)
+	source := &provider{body: "vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\nvless://u2@nl2.example:443?security=tls&sni=nl2.example#NL%202\n"}
+	var access sync.Mutex
+	var logged []string
+	options := Options{
+		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
+		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
+		ConfigDir: filepath.Join(directory, "run"), ReadyTimeout: time.Second, System: system, Engine: fake,
+		SubscriptionDir: filepath.Join(directory, "subscriptions"), Download: source.download, EngineBuild: "engine A",
+		Log: func(level string, message string) {
+			if strings.Contains(message, "checked by another sing-box") {
+				access.Lock()
+				logged = append(logged, "["+level+"] "+message)
+				access.Unlock()
+			}
+		},
+	}
+	require.NoError(t, os.WriteFile(options.SettingsPath, []byte(subscriptionSettings(directory, "block")), 0o644))
+	s := New(options)
+	require.True(t, s.Boot().OK)
+	downloadNow(t, s)
+	require.Contains(t, string(s.current.result.Config), `"prov1: NL 2"`)
+	s.Stop()
+	store := subscription.Store{Dir: options.SubscriptionDir}
+	saved, found := store.Load("prov1", "https://sub.example/api/sub/TOKEN")
+	require.True(t, found)
+	require.Equal(t, "engine A", saved.Engine)
+
+	// another sing-box, which cannot build the second server
+	fake.unusable = []string{"nl2.example"}
+	options.EngineBuild = "engine B"
+	again := New(options)
+	require.True(t, again.Boot().OK)
+	config := string(again.current.result.Config)
+	require.Contains(t, config, `"prov1: NL 1"`)
+	require.NotContains(t, config, `"prov1: NL 2"`, "a server this sing-box cannot build is not used")
+	states := again.subscriptionStates()
+	require.Equal(t, 2, states[0].Servers)
+	require.Equal(t, 1, states[0].Usable)
+	saved, found = store.Load("prov1", "https://sub.example/api/sub/TOKEN")
+	require.True(t, found)
+	require.Equal(t, "engine B", saved.Engine)
+	require.Equal(t, "", saved.Servers[0].Reason)
+	require.Equal(t, "this sing-box cannot build it", saved.Servers[1].Reason)
+	require.NotEmpty(t, saved.Servers[1].ID, "the server keeps its ID: the next download finds the same servers")
+	again.Stop()
+
+	// the same sing-box again: the reasons kept are taken, nothing is built again
+	fake.unusable = []string{"nl1.example"}
+	third := New(options)
+	require.True(t, third.Boot().OK)
+	require.Contains(t, string(third.current.result.Config), `"prov1: NL 1"`)
+	third.Stop()
+	access.Lock()
+	defer access.Unlock()
+	require.Equal(t, []string{"[warn] subscription prov1: the list kept was checked by another sing-box (engine A); with this one 1 of 2 servers are usable (2 with that one)"}, logged)
+}
