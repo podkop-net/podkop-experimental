@@ -72,6 +72,31 @@ func (c *Config) Cure(hash, via string) *Cure {
 	return found
 }
 
+// SpoofRefused tells why the engine refuses a spoof mask on a TLS server, "" when it takes it. The
+// engine sends a forged ClientHello first and then the server's own, whose SNI must be a host name:
+// the server_name of its TLS, or without one the address of the server; not when SNI is off
+// (disable_sni), and not an IP address. The mask must differ from that name (common/tls of the
+// engine, parseTLSSpoofOptions). A server addressed by IP with no server_name has no such name
+// (F10: the engine refused the whole configuration for a spoof cure on one).
+func SpoofRefused(mask, serverName, server string, disableSNI bool) string {
+	name := serverName
+	if name == "" {
+		name = server
+	}
+	if _, err := netip.ParseAddr(strings.Trim(name, "[]")); err == nil {
+		return "the server's TLS has no host name to replace: its SNI would be the IP address " + name
+	}
+	switch {
+	case disableSNI:
+		return "the server's TLS sends no SNI (disable_sni)"
+	case name == "":
+		return "the server's TLS has no host name to replace"
+	case strings.EqualFold(mask, name):
+		return "the mask is the server's own name"
+	}
+	return ""
+}
+
 // ValidMaskName tells a name a spoof cure may put on the wire: a lower-case DNS host name of at
 // least two labels, each of letters, digits and inner hyphens, not an IP address.
 func ValidMaskName(name string) bool {

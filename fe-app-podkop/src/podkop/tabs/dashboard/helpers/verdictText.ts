@@ -633,6 +633,10 @@ export function setCureProblem(
       return _(
         'This server’s protocol has no TLS handshake over TCP for this treatment to act on.',
       );
+    case 'no_sni':
+      return _(
+        'This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace.',
+      );
     case 'invalid':
       return kind === 'spoof'
         ? _(

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 06:25+0000\n"
-"PO-Revision-Date: 2026-12-08 06:25+0000\n"
+"POT-Creation-Date: 2026-12-08 06:42+0000\n"
+"PO-Revision-Date: 2026-12-08 06:42+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -2212,6 +2212,9 @@ msgstr "TLS-приветствие этого сервера будет наре
 
 msgid "This server's TLS hello will be split into two records."
 msgstr "TLS-приветствие этого сервера будет разбито на две записи."
+
+msgid "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace."
+msgstr "TLS этого сервера не передаёт имя хоста (сервер задан IP-адресом или SNI выключен): маске нечего подменять."
 
 msgid "Through"
 msgstr "Через"

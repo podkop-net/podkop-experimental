@@ -21,6 +21,9 @@ const (
 	// (no TLS, or QUIC): there is nothing for it to act on
 	CureNoTLS      = "no_tls"
 	CureNotRunning = "not_running"
+	// CureNoSNI: a mask asked of a server whose TLS sends no host name (addressed by IP with no
+	// server_name, or with SNI off): there is no name for the mask to replace (model.SpoofRefused)
+	CureNoSNI = "no_sni"
 )
 
 // The states of a suggest_mask call.
@@ -128,9 +131,16 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 		if !model.ValidMaskName(sni) {
 			return CureResult{State: CureInvalid}
 		}
-		if server, found := findServer(snapshot.servers, tag); found && strings.EqualFold(serverNameOf(server.Content), sni) {
-			// the engine refuses a mask equal to the server name, and the build would fail
-			return CureResult{State: CureInvalid}
+		if server, found := findServer(snapshot.servers, tag); found {
+			// what the engine refuses would refuse the whole configuration: a mask equal to the
+			// server's name, or a server with no host name in its hello
+			serverName, address, disableSNI, known := tlsNameOf(server.Content)
+			if why := model.SpoofRefused(sni, serverName, address, disableSNI); known && why != "" {
+				if strings.EqualFold(sni, serverName) || serverName == "" && strings.EqualFold(sni, address) {
+					return CureResult{State: CureInvalid}
+				}
+				return CureResult{State: CureNoSNI}
+			}
 		}
 		if identity.Via != "" && !identity.ViaInterface {
 			return CureResult{State: CureViaDetour}
@@ -156,14 +166,18 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 }
 
 // clearCure removes the treatment of the server a tag names and applies the change; a server with
-// no treatment stored is left alone, without a rebuild.
+// no treatment stored is left alone, without a rebuild. While nothing runs, the tag is of the
+// configuration built last, which a treatment may keep from starting: the change is applied, and
+// the start tried again (F10: clear_cure answered not_running, and the treatment stayed).
 func (r *detectorRuntime) clearCure(ctx context.Context, tag string) CureResult {
 	snapshot := r.host.detectSnapshot()
-	if snapshot.instance == nil {
-		return CureResult{State: CureNotRunning}
-	}
 	identity, ok := snapshot.stable[tag]
-	if !ok {
+	if snapshot.instance == nil {
+		identity, ok = snapshot.built[tag]
+		if !ok {
+			return CureResult{State: CureNotRunning}
+		}
+	} else if !ok {
 		return CureResult{State: CureUnknown}
 	}
 	removed, err := r.editCures(func(sections []*uci.Section) []*uci.Section {
@@ -173,7 +187,7 @@ func (r *detectorRuntime) clearCure(ctx context.Context, tag string) CureResult 
 		r.host.log("warn", "clear the treatment of ", tag, ": ", err)
 		return CureResult{State: CureInvalid}
 	}
-	if removed > 0 && r.host.Request(ctx).OK {
+	if removed > 0 && r.host.Request(ctx).OK && snapshot.instance != nil {
 		r.recheck(tag)
 	}
 	return CureResult{State: CureOK}
@@ -380,15 +394,21 @@ func (r *detectorRuntime) runSuggest(scan *suggestScan, instance Instance, conte
 	}
 }
 
-// serverNameOf is tls.server_name of an outbound, "" when it has none.
-func serverNameOf(content []byte) string {
+// tlsNameOf is what an outbound's TLS sends as its SNI: its server_name, the address of the
+// server, and whether SNI is off (model.SpoofRefused); known is false for an outbound with no TLS
+// object (the build leaves a treatment off it).
+func tlsNameOf(content []byte) (serverName string, server string, disableSNI bool, known bool) {
 	var outbound struct {
-		TLS struct {
+		Server string `json:"server"`
+		TLS    *struct {
 			ServerName string `json:"server_name"`
+			DisableSNI bool   `json:"disable_sni"`
 		} `json:"tls"`
 	}
-	_ = json.Unmarshal(content, &outbound)
-	return outbound.TLS.ServerName
+	if json.Unmarshal(content, &outbound) != nil || outbound.TLS == nil {
+		return "", "", false, false
+	}
+	return outbound.TLS.ServerName, outbound.Server, outbound.TLS.DisableSNI, true
 }
 
 // writeCure stores one cure, replacing any with the same {hash, via}.

@@ -244,6 +244,7 @@ export namespace Podkop {
       | 'unknown'
       | 'invalid'
       | 'no_tls'
+      | 'no_sni'
       | 'not_running'
       | 'denied';
   }

@@ -428,7 +428,7 @@
     "call": "A probe of this server ran recently; try again in %d s.",
     "key": "A probe of this server ran recently; try again in %d s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:663"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:667"
     ]
   },
   {
@@ -442,7 +442,7 @@
     "call": "A search for another server is running; try again when it ends.",
     "key": "A search for another server is running; try again when it ends.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:671"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:675"
     ]
   },
   {
@@ -1819,8 +1819,8 @@
       "src/podkop/tabs/diagnostic/initController.ts:336",
       "src/podkop/tabs/diagnostic/initController.ts:340",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:422",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:647",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:679"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:651",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:683"
     ]
   },
   {
@@ -2892,7 +2892,7 @@
     "call": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "key": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:659"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:663"
     ]
   },
   {
@@ -3324,8 +3324,8 @@
     "key": "Podkop is not running.",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:418",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:643",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:675"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:647",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:679"
     ]
   },
   {
@@ -4926,14 +4926,14 @@
     "call": "The search is still running; its result did not come in time.",
     "key": "The search is still running; its result did not come in time.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:669"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:673"
     ]
   },
   {
     "call": "The search was stopped.",
     "key": "The search was stopped.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:667"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:671"
     ]
   },
   {
@@ -5123,14 +5123,14 @@
     "call": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "key": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:638"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:642"
     ]
   },
   {
     "call": "The treatment does not fit this server.",
     "key": "The treatment does not fit this server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:641"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:645"
     ]
   },
   {
@@ -5272,6 +5272,13 @@
     "key": "This server's TLS hello will be split into two records.",
     "places": [
       "src/podkop/tabs/dashboard/initController.ts:394"
+    ]
+  },
+  {
+    "call": "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace.",
+    "key": "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:637"
     ]
   },
   {
@@ -5874,7 +5881,7 @@
     "call": "Your account may view this page but may not change a server.",
     "key": "Your account may view this page but may not change a server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:645"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:649"
     ]
   },
   {
@@ -5888,7 +5895,7 @@
     "call": "Your account may view this page but may not start a search.",
     "key": "Your account may view this page but may not start a search.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:677"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:681"
     ]
   },
   {

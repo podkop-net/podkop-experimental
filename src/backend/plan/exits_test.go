@@ -92,6 +92,57 @@ func TestExitCure(t *testing.T) {
 	require.Nil(t, tlsOf(t, result, "Own")["spoof"])
 }
 
+// A spoof on a server whose hello carries no host name (addressed by IP with no server_name) is left
+// off with a warning, and so is a treatment sing-box refuses although the plan lets it through
+// (Options.CheckOutbound): the server is kept without it, and the configuration is not refused
+// (F10). A server sing-box refuses with its treatment and without keeps it: the check of the
+// configuration tells why.
+func TestExitTreatmentSingBoxRefuses(t *testing.T) {
+	t.Parallel()
+	build := func(settings string, check func([]byte) error) *Result {
+		parsed, err := uci.Parse([]byte(exitHead + settings))
+		require.NoError(t, err)
+		config, err := model.Load(parsed)
+		require.NoError(t, err)
+		result, err := Build(config, Facts{}, Options{DecodeLink: decodeTestLink, CheckOutbound: check})
+		require.NoError(t, err)
+		return result
+	}
+	cureOf := func(result *Result, kind, sni string) string {
+		text := "\nconfig cure\n\toption hash '" + result.Tags.Outbounds["Own"].StableHash + "'\n\toption kind '" + kind + "'\n"
+		if sni != "" {
+			text += "\toption sni '" + sni + "'\n"
+		}
+		return text
+	}
+	byIP := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@192.0.2.10:443?security=tls&sni=-#Own'\n" + ruleText("link", row("server", "own"))
+	result := build(byIP+cureOf(build(byIP, nil), "spoof", "packagist.org"), nil)
+	require.Nil(t, tlsOf(t, result, "Own")["spoof"])
+	require.Contains(t, result.Warnings, `server Own: the mask "packagist.org" cannot be used: the server's TLS has no host name to replace: its SNI would be the IP address 192.0.2.10; the treatment is left off`)
+	// with a host name the same server takes it
+	byName := strings.Replace(byIP, "192.0.2.10", "own.example", 1)
+	result = build(byName+cureOf(build(byName, nil), "spoof", "packagist.org"), nil)
+	require.Equal(t, "packagist.org", tlsOf(t, result, "Own")["spoof"])
+
+	refusing := func(outbound []byte) error {
+		if strings.Contains(string(outbound), `"record_fragment"`) {
+			return errors.New("record_fragment is not supported")
+		}
+		return nil
+	}
+	treated := byName + cureOf(build(byName, nil), "record_fragment", "")
+	result = build(treated, refusing)
+	require.Nil(t, tlsOf(t, result, "Own")["record_fragment"])
+	require.Contains(t, result.Warnings, "server Own: sing-box refuses its treatment (record_fragment is not supported); it is left off")
+	result = build(treated, func([]byte) error { return errors.New("refused either way") })
+	require.Equal(t, true, tlsOf(t, result, "Own")["record_fragment"])
+	result = build(treated, func(outbound []byte) error {
+		require.NotContains(t, string(outbound), `"detour"`, "an outbound is checked alone")
+		return nil
+	})
+	require.Equal(t, true, tlsOf(t, result, "Own")["record_fragment"])
+}
+
 // finalMaskOf is the finalmask of the outbound a tag names, as JSON ("" when it has none).
 func finalMaskOf(t *testing.T, result *Result, tag string) string {
 	t.Helper()
@@ -396,6 +447,10 @@ func decodeTestLink(link string) ([]byte, []string, error) {
 		// fp: a uTLS fingerprint, as the decoder of the engine writes it
 		if fingerprint := parsed.Query().Get("fp"); fingerprint != "" {
 			tls["utls"] = map[string]any{"enabled": true, "fingerprint": fingerprint}
+		}
+		// sni=-: a server with no server_name, whose hello carries its address
+		if parsed.Query().Get("sni") == "-" {
+			delete(tls, "server_name")
 		}
 		outbound["tls"] = tls
 	}

@@ -3319,6 +3319,10 @@ function setCureProblem(reply, kind) {
       return _(
         "This server\u2019s protocol has no TLS handshake over TCP for this treatment to act on."
       );
+    case "no_sni":
+      return _(
+        "This server\u2019s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace."
+      );
     case "invalid":
       return kind === "spoof" ? _(
         "The treatment does not fit this server: a mask must be a host name other than the server\u2019s own."

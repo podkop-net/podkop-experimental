@@ -469,8 +469,13 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 			return "", err
 		}
 	} else if cure != nil {
+		untreated := cloneObject(outbound)
 		if err := b.applyCure(tag, outbound, cure, through); err != nil {
 			return "", err
+		}
+		if why := b.treatmentRefused(outbound, untreated); why != "" {
+			b.warnOnce("server ", tag, ": sing-box refuses its treatment (", why, "); it is left off")
+			outbound = untreated
 		}
 	} else if sourceCut {
 		// the server's own finalmask (a provider's fm) is the provider's cure: it is kept, as a
@@ -740,11 +745,20 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 	switch cure.Kind {
 	case model.CureSpoof:
 		// a row written by hand may hold a name the engine refuses (not a host name, or the
-		// server's own name): the build must not fail for it
-		value, _ := tls.get("server_name")
-		serverName, _ := value.(string)
-		if !model.ValidMaskName(cure.SNI) || strings.EqualFold(cure.SNI, serverName) {
-			b.warnOnce("server ", tag, ": the mask ", strconv.Quote(cure.SNI), " is not a host name other than the server's; the treatment is left off")
+		// server's own name), and a server may have no host name in its hello (addressed by IP,
+		// SNI off): the build must not fail for it
+		if !model.ValidMaskName(cure.SNI) {
+			b.warnOnce("server ", tag, ": the mask ", strconv.Quote(cure.SNI), " is not a host name; the treatment is left off")
+			return nil
+		}
+		serverName, _ := tls.get("server_name")
+		server, _ := outbound.get("server")
+		disableSNI, _ := tls.get("disable_sni")
+		name, _ := serverName.(string)
+		address, _ := server.(string)
+		off, _ := disableSNI.(bool)
+		if why := model.SpoofRefused(cure.SNI, name, address, off); why != "" {
+			b.warnOnce("server ", tag, ": the mask ", strconv.Quote(cure.SNI), " cannot be used: ", why, "; the treatment is left off")
 			return nil
 		}
 		tls.set("spoof", cure.SNI)
@@ -759,6 +773,32 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 		b.setHelloCut(outbound)
 	}
 	return nil
+}
+
+// treatmentRefused tells why sing-box refuses a server with its treatment and takes it without,
+// "" when it takes it (or refuses it either way: the check of the configuration tells why). Each
+// is built alone (Options.CheckOutbound), without what names other parts of the configuration (its
+// detour, its resolver). A treatment the rules of the plan let through and the engine does not
+// take must not refuse the whole configuration (F10: a spoof on a server addressed by IP).
+func (b *builder) treatmentRefused(treated *object, untreated *object) string {
+	if b.options.CheckOutbound == nil {
+		return ""
+	}
+	alone := func(outbound *object) []byte {
+		copied := cloneObject(outbound)
+		copied.remove("detour")
+		copied.remove("domain_resolver")
+		content, err := json.Marshal(copied)
+		if err != nil {
+			panic(err)
+		}
+		return content
+	}
+	err := b.options.CheckOutbound(alone(treated))
+	if err == nil || b.options.CheckOutbound(alone(untreated)) != nil {
+		return ""
+	}
+	return err.Error()
 }
 
 // helloCutActs tells why the hello cut would not act on an outbound reached this way, or "" when

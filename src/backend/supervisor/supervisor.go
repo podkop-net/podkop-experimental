@@ -349,6 +349,9 @@ type Supervisor struct {
 	// current is nil when nothing runs: before the boot, after a boot or a change that
 	// could not bring anything up, after the stop.
 	current *running
+	// built is the configuration built last while nothing runs, its plan without its files: the
+	// servers a treatment that keeps it from starting is cleared by (builtStable, clear_cure)
+	built *running
 	// derive is signalled when sing-box has loaded new content into a rule set
 	derive chan struct{}
 	// requests are changes asked for from another goroutine, each with where to answer
@@ -419,6 +422,8 @@ type Supervisor struct {
 	// by tag: what the detect report tells the page so it shows a treatment badge and joins a tag
 	// to its stable id (serversOf)
 	liveStable map[string]detect.Identity
+	// builtStable is the same of the configuration built last while nothing runs (built)
+	builtStable map[string]detect.Identity
 	// liveStaleCures counts the stored treatments that name no live server (detect report)
 	liveStaleCures int
 
@@ -560,9 +565,13 @@ func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
 	var fallback bool
 	var stable map[string]detect.Identity
 	var stale int
+	var builtStable map[string]detect.Identity
 	if s.current != nil {
 		servers, fallback, stable = serversOf(s.current)
 		stale = staleCures(s.current.settings, stable)
+		s.built = nil
+	} else if s.built != nil {
+		_, _, builtStable = serversOf(s.built)
 	}
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
@@ -583,7 +592,7 @@ func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
 	if s.current != nil {
 		s.liveMaskLists = s.current.settings.Settings.MaskLists
 	}
-	s.liveStable = stable
+	s.liveStable, s.builtStable = stable, builtStable
 	if stale > 0 && stale != s.liveStaleCures {
 		s.log("warn", stale, " stored treatment(s) name no server in use (it changed, went away, or its subscription is not downloaded yet); they apply again if it comes back, and the dashboard can remove them")
 	}
@@ -1333,13 +1342,20 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	build := func(ruleSetDir string) (*plan.Result, error) {
 		options := plan.Options{RuleSetDir: ruleSetDir, DecodeLink: engine.DecodeLink, CheckList: s.checkList(used), DownloadURL: s.options.DownloadURL,
-			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names()}
+			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names(),
+			CheckOutbound: func(outbound []byte) error {
+				_, err := engine.CheckOutbound(outbound)
+				return err
+			}}
 		if s.options.Watcher != nil {
 			options.CheckNames = plan.CheckNames{Suffix: probe.Suffix, DeadEndAddress: probe.DeadEndAddress, DeadEndPort: probe.DeadEndPort}
 		}
 		return plan.Build(settings, facts, options)
 	}
 	result, err := build(s.options.RuleSetDir)
+	if err == nil {
+		s.built = &running{settings: settings, result: &plan.Result{Config: result.Config, Tags: result.Tags}}
+	}
 	// a list the release the backend keeps does not have: a release asked for later may
 	// bring it (takeCommunity)
 	s.community.missing = ""

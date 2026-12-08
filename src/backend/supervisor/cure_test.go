@@ -306,6 +306,49 @@ func TestSetCureHelloCut(t *testing.T) {
 	require.Empty(t, stored.Get("sni"))
 }
 
+// A mask needs a host name in the server's hello: a server addressed by IP with no server_name, or
+// with SNI off, is refused with no_sni and nothing is stored; a mask equal to the name the hello
+// carries (the address, with no server_name) is invalid (F10: the engine refused the whole
+// configuration for these).
+func TestSetCureSpoofNeedsAHostName(t *testing.T) {
+	s, path := liveSupervisor(t, &fakeInstance{})
+	s.liveServers = append(s.liveServers,
+		detect.Server{Tag: "byIP", Kind: detect.KindTLS, Destination: "192.0.2.10:443", Content: []byte(`{"type":"vless","server":"192.0.2.10","tls":{"insecure":true}}`)},
+		detect.Server{Tag: "noSNI", Kind: detect.KindTLS, Destination: "c.example:443", Content: []byte(`{"type":"vless","server":"c.example","tls":{"disable_sni":true}}`)},
+		detect.Server{Tag: "byName", Kind: detect.KindTLS, Destination: "d.example:443", Content: []byte(`{"type":"vless","server":"d.example","tls":{}}`)},
+		detect.Server{Tag: "byIP6", Kind: detect.KindTLS, Destination: "[2001:db8::1]:443", Content: []byte(`{"type":"vless","server":"2001:db8::1","tls":{"insecure":true}}`)})
+	s.liveStable["byIP"] = detect.Identity{Hash: "h7", Source: "own"}
+	s.liveStable["noSNI"] = detect.Identity{Hash: "h8", Source: "own"}
+	s.liveStable["byName"] = detect.Identity{Hash: "h9", Source: "own"}
+	s.liveStable["byIP6"] = detect.Identity{Hash: "h10", Source: "own"}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	require.Equal(t, CureNoSNI, s.SetCure(ctx, "byIP", "spoof", "packagist.org", "", "").State)
+	require.Equal(t, CureNoSNI, s.SetCure(ctx, "byIP6", "spoof", "packagist.org", "", "").State)
+	require.Equal(t, CureNoSNI, s.SetCure(ctx, "noSNI", "spoof", "packagist.org", "", "").State)
+	require.Equal(t, CureInvalid, s.SetCure(ctx, "byName", "spoof", "d.example", "", "").State)
+	require.Equal(t, CureInvalid, s.SetCure(ctx, "srv", "spoof", "cover.example", "", "").State)
+	require.Empty(t, parseFile(t, path).SectionsOfType("cure"), "nothing stored")
+	require.Equal(t, CureOK, s.SetCure(ctx, "byIP", "record_fragment", "", "", "").State, "a fragment needs no name")
+	require.Equal(t, CureOK, s.SetCure(ctx, "byName", "spoof", "packagist.org", "", "").State)
+	require.Equal(t, "packagist.org", cureByHash(parseFile(t, path), "h9", "").Get("sni"))
+}
+
+// While nothing runs, clear_cure finds the server in the configuration built last, which a
+// treatment may have kept from starting, and removes its treatment (F10: it answered not_running).
+func TestClearCureWhileNothingRuns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "podkop")
+	require.NoError(t, os.WriteFile(path, []byte("config settings 'settings'\n\toption config_version '2'\n\nconfig cure\n\toption hash 'h1'\n\toption kind 'spoof'\n\toption sni 'packagist.org'\n"), 0o600))
+	s := New(Options{SettingsPath: path, Log: func(string, string) {}})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	require.Equal(t, CureNotRunning, s.ClearCure(ctx, "srv").State, "nothing built either")
+	s.builtStable = map[string]detect.Identity{"srv": {Hash: "h1", Source: "own"}}
+	require.Equal(t, CureNotRunning, s.ClearCure(ctx, "other").State)
+	require.Equal(t, CureOK, s.ClearCure(ctx, "srv").State)
+	require.Empty(t, parseFile(t, path).SectionsOfType("cure"))
+}
+
 // Clearing a server with no treatment writes nothing and asks for no rebuild.
 func TestClearCureWithoutCure(t *testing.T) {
 	s, path := liveSupervisor(t, &fakeInstance{})

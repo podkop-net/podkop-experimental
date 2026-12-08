@@ -809,12 +809,13 @@ describe('setCureProblem', () => {
       'unknown',
       'invalid',
       'no_tls',
+      'no_sni',
       'not_running',
       'denied',
     ] as const;
     const texts = states.map((state) => setCureProblem({ state }));
     expect(texts.every(Boolean)).toBe(true);
-    expect(new Set(texts).size).toBe(6);
+    expect(new Set(texts).size).toBe(7);
   });
   it('invalid tells of the mask only for a mask', () => {
     expect(setCureProblem({ state: 'invalid' }, 'spoof')).toContain('host');

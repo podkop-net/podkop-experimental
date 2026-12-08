@@ -150,6 +150,10 @@ type Options struct {
 	// allow-domains the backend keeps (lists.Community); a rule takes them besides those built
 	// in (CommunityLists). None: the built-in names only, as before the release is asked.
 	CommunityLists []string
+	// CheckOutbound builds an outbound alone, as sing-box would (engine.CheckOutbound): a server
+	// whose treatment sing-box refuses goes without it, with a warning, instead of the whole
+	// configuration being refused (treatmentRefused). None: a treatment is not checked.
+	CheckOutbound func(outbound []byte) error
 }
 
 // CheckNames is a domain of names made up for checks: none of them exists, every one is

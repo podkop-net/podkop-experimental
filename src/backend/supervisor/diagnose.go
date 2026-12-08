@@ -154,6 +154,8 @@ type detectSnapshot struct {
 	epoch    uint64
 	// stable is the identity, way and cure of each server by tag, for the report
 	stable map[string]detect.Identity
+	// built is the same of the configuration built last while nothing runs (clear_cure)
+	built map[string]detect.Identity
 	// staleCures counts the stored treatments that name no live server
 	staleCures int
 	// maskLists are the public lists of names a mask search downloads, none when off
@@ -546,7 +548,8 @@ func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapsho
 func (s *Supervisor) detectSnapshot() detectSnapshot {
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
-	return detectSnapshot{instance: s.live, servers: s.liveServers, fallback: s.liveFallback, epoch: s.liveEpoch, stable: s.liveStable, staleCures: s.liveStaleCures, maskLists: s.liveMaskLists}
+	return detectSnapshot{instance: s.live, servers: s.liveServers, fallback: s.liveFallback, epoch: s.liveEpoch, stable: s.liveStable, built: s.builtStable,
+		staleCures: s.liveStaleCures, maskLists: s.liveMaskLists}
 }
 
 // Detect tells what the block detector knows of the servers of the running sing-box. It may be
