@@ -74,12 +74,14 @@ type System interface {
 	// the switches it had to turn off (netcfg.AllowBridgedTraffic).
 	AllowBridgedTraffic() []string
 	// RoutingPresent tells whether the rule and the route of ApplyRouting are both there (of
-	// IPv6 as well with ipv6), FirewallPresent whether the table is.
+	// IPv6 as well with ipv6).
 	RoutingPresent(ipv6 bool) (bool, error)
 	// IPv6 tells whether the router has IPv6: the address ::1 on its loopback, where the
 	// inbound of IPv6 listens (netcfg.IPv6Loopback).
 	IPv6() bool
-	FirewallPresent() (bool, error)
+	// FirewallCount reads what the kernel counts of the firewall table (firewall.Count): one
+	// read after the table was set up and one later tell what of it went.
+	FirewallCount() (firewall.Fingerprint, error)
 	// RouteUplinks keeps the rules that route the sockets of sing-box bound to an uplink by
 	// the main table, and tells the devices it added a rule for (netcfg.RouteUplinks);
 	// RemoveRouting removes them.
@@ -102,6 +104,9 @@ type System interface {
 	// what it had. Each tells whether it changed anything.
 	TakeOverDNS() (bool, error)
 	RestoreDNS() (bool, error)
+	// DNSStamp tells the settings of dnsmasq apart without reading them (dnsmasq.Stamp): the
+	// take-over is looked at again when the stamp changed.
+	DNSStamp() string
 	// NTPServerNames are the names of the NTP servers of the router (clock.ServerNames).
 	NTPServerNames() []string
 	// EndCause tells what ended the process with this PID, as far as the router knows
@@ -366,8 +371,21 @@ type Supervisor struct {
 	// configuration (describeConfig)
 	firewallTold string
 	configTold   string
-	// restores are asks to put back what the network took, from another goroutine
-	restores chan chan string
+	// restoreDue asks for a restore of what the network took (RestoreRouting), from another
+	// goroutine: an ask is never lost, and a restore takes every ask made before it. Those that
+	// asked wait in restoreWaiters for what it did, as long as they want.
+	restoreDue     chan struct{}
+	restoreAccess  sync.Mutex
+	restoreWaiters []chan string
+	// checkDue asks for the regular check now (CheckDataplane), from another goroutine
+	checkDue chan struct{}
+	// firewallSeen is what the kernel counted of the firewall table after the backend last set
+	// it up (none when that failed), dnsSeen the stamp of the settings of dnsmasq when the
+	// take-over was last looked at: the regular check holds the router to them (keepDataplane).
+	// keepTold is what the regular check logged last of what it could not do.
+	firewallSeen firewall.Fingerprint
+	dnsSeen      string
+	keepTold     string
 	// failed tells that the last start of sing-box failed, or the start of the settings
 	// around it (not settings that cannot be used, nor a stop), or that the backends before
 	// this one kept ending without their stop (Begin): the router is given back and the
@@ -492,7 +510,7 @@ func New(options Options) *Supervisor {
 	if options.Engine == nil {
 		options.Engine = realEngine{services: options.EngineServices}
 	}
-	s := &Supervisor{options: options, derive: make(chan struct{}, 1), requests: make(chan chan Result), updates: make(chan chan ListsUpdate), probes: make(chan probeRequest), statuses: make(chan chan []ListState), restores: make(chan chan string)}
+	s := &Supervisor{options: options, derive: make(chan struct{}, 1), requests: make(chan chan Result), updates: make(chan chan ListsUpdate), probes: make(chan probeRequest), statuses: make(chan chan []ListState), restoreDue: make(chan struct{}, 1), checkDue: make(chan struct{}, 1)}
 	s.subscriptions = newSubscriptionRuntime(&s.options, s)
 	s.bitTorrent = newBitTorrentRuntime(&s.options, s)
 	s.detector = newDetectorRuntime(&s.options, s)
@@ -781,19 +799,53 @@ func (s *Supervisor) listStatus() []ListState {
 // and the loopback that goes down takes the route of the table with it. The firewall
 // table and the DNS of the LAN are put back too when they are gone. Nothing is rebuilt;
 // with nothing running nothing is done. It tells what it did; it is for callers outside
-// the goroutine of Run (the hotplug script of the package asks at every ifup).
+// the goroutine of Run (the hotplug script of the package asks at every ifup). The ask is
+// never lost: a backend busy for longer than the caller waits (a start of sing-box on a slow
+// router) restores when it is free, and asks made meanwhile come to one restore (F32).
 func (s *Supervisor) RestoreRouting(ctx context.Context) string {
 	reply := make(chan string, 1)
+	s.restoreAccess.Lock()
+	s.restoreWaiters = append(s.restoreWaiters, reply)
+	s.restoreAccess.Unlock()
 	select {
-	case s.restores <- reply:
-	case <-ctx.Done():
-		return "the backend is busy"
+	case s.restoreDue <- struct{}{}:
+	default:
+		// a restore is asked for already, and it takes this ask too
 	}
 	select {
 	case result := <-reply:
 		return result
 	case <-ctx.Done():
-		return "the backend is busy"
+		return "the backend is busy: it restores when it is free"
+	}
+}
+
+// restoreAsked runs the restore asked for (RestoreRouting) and tells each that asked what it
+// did; a backend that stops tells them so.
+func (s *Supervisor) restoreAsked(stopping bool) {
+	s.restoreAccess.Lock()
+	waiters := s.restoreWaiters
+	s.restoreWaiters = nil
+	s.restoreAccess.Unlock()
+	result := "the backend stops"
+	if !stopping {
+		result = s.restoreRouting()
+	}
+	for _, reply := range waiters {
+		reply <- result
+	}
+}
+
+// CheckDataplane asks for the regular check now (keepDataplane), without waiting for it: the
+// script include of the package has fw4 ask after each start and reload of the firewall, and a
+// stop of the firewall before a start deletes the table. An ask made while one waits is the
+// same ask.
+func (s *Supervisor) CheckDataplane() string {
+	select {
+	case s.checkDue <- struct{}{}:
+		return "the check is asked for"
+	default:
+		return "the check is asked for already"
 	}
 }
 
@@ -818,45 +870,15 @@ func (s *Supervisor) restoreRouting() string {
 	if s.allowBridged() {
 		restored = append(restored, "bridged packets out of the IP firewall (br_netfilter)")
 	}
-	ipv6 := current.ipv6()
-	present, err := s.options.System.RoutingPresent(ipv6)
-	if err != nil {
-		s.log("warn", "look at the routing: ", err)
-	} else if !present {
-		err = s.options.System.ApplyRouting(ipv6)
-		if err != nil {
-			s.log("error", "put the routing back: ", err)
-		} else {
-			restored = append(restored, "the rule and the route of the routing table")
-		}
+	// procd reloads dnsmasq for the interface that came up: the take-over is looked at
+	// whatever the stamp of its settings says
+	back, problems := s.putBack(current, true)
+	restored = append(restored, back...)
+	for _, problem := range problems {
+		s.log(problem.level, problem.text)
 	}
 	// an uplink that came up, or the rules a restart of the network flushed
 	routed := s.routeUplinks()
-	present, err = s.options.System.FirewallPresent()
-	if err != nil {
-		s.log("warn", "look at the firewall table: ", err)
-	} else if !present {
-		// the plan of the table, or one made now when setting it up had failed
-		plan := current.firewall
-		if plan == nil {
-			plan = s.firewallPlan(current)
-		}
-		err = s.updateFirewall(nil, plan)
-		if err != nil {
-			s.log("error", "put the firewall table back: ", err)
-		} else {
-			current.firewall = plan
-			restored = append(restored, "the firewall table")
-		}
-	}
-	if current.result.Dataplane.TakeDNS {
-		changed, err := s.options.System.TakeOverDNS()
-		if err != nil {
-			s.log("error", "point the DNS of the LAN at the backend: ", err)
-		} else if changed {
-			restored = append(restored, "the DNS of the LAN")
-		}
-	}
 	var message string
 	if len(restored) > 0 {
 		message = strings.Join(restored, ", ") + " had gone and are back"
@@ -909,6 +931,109 @@ func (s *Supervisor) retryFailed() string {
 	s.log("info", "the start failed before (", s.failures, " in a row): it is tried again")
 	result := s.Boot()
 	return "the start that had failed was tried again: " + result.Message
+}
+
+// problem is a line putBack leaves to its caller to log.
+type problem struct{ level, text string }
+
+// putBack puts back the rules and the route of the routing table, the firewall table and the
+// take-over of the DNS of the LAN when they are gone, and tells what it put back, and what
+// it could not look at or put back. lookDNS looks at the take-over whatever the stamp of the
+// settings of dnsmasq says; else only a stamp that changed since the last look is looked at
+// (the uci program runs then).
+func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string, problems []problem) {
+	ipv6 := current.ipv6()
+	present, err := s.options.System.RoutingPresent(ipv6)
+	if err != nil {
+		problems = append(problems, problem{"warn", "look at the routing: " + err.Error()})
+	} else if !present {
+		err = s.options.System.ApplyRouting(ipv6)
+		if err != nil {
+			problems = append(problems, problem{"error", "put the routing back: " + err.Error()})
+		} else {
+			restored = append(restored, "the rule and the route of the routing table")
+		}
+	}
+	now, err := s.options.System.FirewallCount()
+	if err != nil {
+		problems = append(problems, problem{"warn", "look at the firewall table: " + err.Error()})
+	} else if lost := s.firewallSeen.Lost(now); lost != "" {
+		// the plan of the table, or one made now when setting it up had failed
+		plan := current.firewall
+		if plan == nil {
+			plan = s.firewallPlan(current)
+		}
+		err = s.updateFirewall(nil, plan)
+		if err != nil {
+			problems = append(problems, problem{"error", "put the firewall table back: " + err.Error()})
+		} else {
+			current.firewall = plan
+			if lost == "the table" {
+				restored = append(restored, "the firewall table")
+			} else {
+				restored = append(restored, "the firewall table (it had lost "+lost+")")
+			}
+		}
+	}
+	if current.result.Dataplane.TakeDNS {
+		if lookDNS || s.options.System.DNSStamp() != s.dnsSeen {
+			changed, err := s.options.System.TakeOverDNS()
+			if err != nil {
+				problems = append(problems, problem{"error", "point the DNS of the LAN at the backend: " + err.Error()})
+			} else {
+				// after the take-over's own change, if it made one
+				s.dnsSeen = s.options.System.DNSStamp()
+				if changed {
+					restored = append(restored, lanDNS)
+				}
+			}
+		}
+	}
+	return restored, problems
+}
+
+// lanDNS is what putBack tells when it took the DNS of the LAN over again.
+const lanDNS = "the DNS of the LAN"
+
+// keepDataplane is the regular check of a running backend (checkInterval, and CheckDataplane):
+// it puts back what something of the router took from the backend with no interface coming up,
+// which restoreRouting would look at. A stop of the firewall deletes every nftables table (fw4
+// flush; opkg's upgrade of firewall4 stops it too), and so does "nft flush ruleset"; a flush of
+// the routing rules takes the backend's; a "uci revert" or a "uci commit" of another program
+// changes what dnsmasq is given (F25, F116). The check reads what the kernel counts of the
+// firewall table (firewall.Count), the routing rules and the routes of the table once per
+// family, and the stamp of the settings of dnsmasq: 0.2-0.8 ms of CPU on the router VM
+// (x86-64), 6.5-26 ms on the emulated MIPS 24Kc, the slow end of the routers (the more with 20
+// chains and IPv6; lab/v0825/dpcheck, notes/2026-12-09-dataplane-check.md). Not the rules
+// themselves: decoding them costs 37-790 ms there. Left to the changes of the network: the
+// rules of the uplinks and the devices of the interfaces (netifd tells of their changes), and
+// the sockets sing-box listens on, whose reading costs with every socket of the router (20 ms
+// on the VM, 305 ms on the emulated MIPS, with 6700 sockets).
+func (s *Supervisor) keepDataplane() {
+	current := s.current
+	if current == nil {
+		return
+	}
+	restored, problems := s.putBack(current, false)
+	if len(restored) > 0 {
+		s.log("warn", "the regular check: ", strings.Join(restored, ", "), " had gone and are back")
+	}
+	if slices.Contains(restored, lanDNS) {
+		// the take-over started dnsmasq with its settings, as a start of the backend does: the
+		// watch looks whether it runs with them (no interface came up, whose look is later)
+		s.kickDnsmasq(dnsmasqAfterChange)
+	}
+	// what it cannot do it would log every 30 s: each new problem once
+	var told []string
+	for _, problem := range problems {
+		told = append(told, problem.text)
+	}
+	if text := strings.Join(told, "; "); text != s.keepTold {
+		for _, problem := range problems {
+			s.log(problem.level, "the regular check: ", problem.text)
+		}
+		s.keepTold = text
+	}
 }
 
 // routeUplinks keeps the rules for the sockets of sing-box bound to an uplink
@@ -1112,8 +1237,8 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 	// latest), and nothing else waits meanwhile
 	var merge <-chan time.Time
 	var mergeFirst time.Time
-	bridged := time.NewTicker(bridgedCheckInterval)
-	defer bridged.Stop()
+	check := time.NewTicker(checkInterval)
+	defer check.Stop()
 	subscriptionTicker := time.NewTicker(subscriptionTick)
 	defer subscriptionTicker.Stop()
 	// a start that failed is tried again by the clock too (retryDue)
@@ -1137,10 +1262,15 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			s.Stop()
 			s.settleDnsmasq()
 			return s.stuckError()
-		case <-bridged.C:
+		case <-check.C:
 			if s.current != nil {
 				s.allowBridged()
 				s.bitTorrent.tick(s.current)
+				s.keepDataplane()
+			}
+		case <-s.checkDue:
+			if ctx.Err() == nil {
+				s.keepDataplane()
 			}
 		case now := <-subscriptionTicker.C:
 			s.downloadDue(now, "")
@@ -1162,13 +1292,9 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			s.answerProbe(request)
 		case reply := <-s.statuses:
 			reply <- s.listStatus()
-		case reply := <-s.restores:
-			if ctx.Err() != nil {
-				// a start tried again would hold up the stop
-				reply <- "the backend stops"
-				continue
-			}
-			reply <- s.restoreRouting()
+		case <-s.restoreDue:
+			// a start tried again would hold up the stop
+			s.restoreAsked(ctx.Err() != nil)
 		case <-s.derive:
 			now := time.Now()
 			if merge == nil {
@@ -1192,9 +1318,16 @@ const (
 	deriveMergeLimit = 5 * time.Second
 )
 
-// bridgedCheckInterval is how often a running backend looks whether another program has
-// let bridged packets through the IP firewall hooks again (dockerd does at its start).
-const bridgedCheckInterval = 30 * time.Second
+// checkInterval is how often a running backend looks at what other programs may change under
+// it: whether one has let bridged packets through the IP firewall hooks again (dockerd does at
+// its start), whether the users of the router's torrent clients changed (bitTorrentRuntime.
+// tick), and whether the firewall table, the routing or the take-over of the DNS of the LAN
+// went (keepDataplane). One schedule for the three. What goes is gone for 15 s on average:
+// a check every 30 s is 0.02-0.09% of the emulated MIPS 24Kc, the slow end of the routers,
+// where podkop alone takes 0.25-2.9% with nothing asked of it (notes/2026-12-09-dataplane-
+// check.md); the script include of fw4 asks at once after each start of the firewall, the
+// cause seen most (CheckDataplane).
+const checkInterval = 30 * time.Second
 
 // allowBridged keeps bridged packets out of the IP firewall hooks (System.
 // AllowBridgedTraffic) and logs each switch that had to be turned off: another program
@@ -1975,9 +2108,17 @@ func (s *Supervisor) deriveSets(sources []keyedSource) (*lists.Destinations, []e
 func (s *Supervisor) updateFirewall(previous, next *firewall.Plan) error {
 	err := s.options.System.UpdateFirewall(previous, next)
 	if err != nil {
+		// a table half set up is no measure of what goes later: only the table is looked at
+		s.firewallSeen = firewall.Fingerprint{}
 		return err
 	}
 	s.bitTorrent.updated(next.BitTorrent)
+	// the regular check holds the table to what the kernel counts of it now (keepDataplane)
+	seen, err := s.options.System.FirewallCount()
+	if err != nil {
+		s.log("warn", "count the firewall table: ", err)
+	}
+	s.firewallSeen = seen
 	return nil
 }
 
@@ -2204,10 +2345,12 @@ func (s *Supervisor) release() {
 		s.log("info", "the DNS of the LAN is as it was before the backend")
 		s.kickDnsmasq(dnsmasqAfterChange)
 	}
+	s.dnsSeen = ""
 	err = s.options.System.RemoveFirewall()
 	if err != nil {
 		s.log("error", "remove the firewall table: ", err)
 	}
+	s.firewallSeen = firewall.Fingerprint{}
 	s.bitTorrent.released(err == nil)
 	err = s.options.System.RemoveRouting()
 	if err != nil {

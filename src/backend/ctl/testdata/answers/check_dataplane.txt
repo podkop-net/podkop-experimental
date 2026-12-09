@@ -1,0 +1,5 @@
+$ podkop check_dataplane
+# the check asked for
+exit 0
+--- stdout
+the check is asked for

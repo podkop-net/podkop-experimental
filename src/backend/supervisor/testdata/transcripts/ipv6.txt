@@ -31,6 +31,7 @@ system UpdateFirewall none to P1 -> ok
       NTP of the LAN left alone
       devices routed whole 192.168.1.60/32
       IPv6 through podkop
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
@@ -73,6 +74,7 @@ system UpdateFirewall P1 to P2 -> ok
     P2 = interfaces br-lan
       NTP of the LAN left alone
       devices routed whole 192.168.1.60/32
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
 result ok: applied in N ms, sing-box runs the new configuration
@@ -109,6 +111,7 @@ system UpdateFirewall P2 to P1 -> error: permission denied
 log warn: the firewall of IPv6 failed (permission denied): IPv6 goes past podkop
 system ApplyRouting ipv6=false -> ok
 system UpdateFirewall P2 to P2 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
 result ok: applied in N ms, sing-box runs the new configuration
@@ -123,9 +126,10 @@ clock Kick
 system AllowBridgedTraffic -> []
 system RoutingPresent ipv6=false -> false
 system ApplyRouting ipv6=false -> ok
-system RouteUplinks -> []
-system FirewallPresent -> true
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
+system DNSStamp -> stamp
+system RouteUplinks -> []
 log warn: the network changed: the rule and the route of the routing table had gone and are back
 system LANAddress -> "192.168.1.1"
 system IPv6 -> true

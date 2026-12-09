@@ -29,6 +29,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
@@ -81,6 +82,32 @@ type System interface {
 
 // Router is the System of an OpenWrt router.
 type Router struct{}
+
+// stagedFile is where the uci program keeps what is staged for the settings of dnsmasq.
+const stagedFile = "/tmp/.uci/dhcp"
+
+// Stamp tells the settings file and what is staged for it apart by what stat gives of each
+// (inode, size, time of the last change), without reading them: two equal stamps are the
+// same settings, as far as a write by the uci program or by LuCI goes. The supervisor asks
+// every 30 s, and TakeOver, which runs the uci program, only when the stamp changed: a stat
+// is 0.01-0.09 ms on the router VM of lab/vmc, a run of the uci program 0.6 ms of CPU
+// (lab/v0825/dpcheck).
+func Stamp() string {
+	var stamp strings.Builder
+	for _, path := range []string{SettingsFile, stagedFile} {
+		info, err := os.Stat(path)
+		if err != nil {
+			stamp.WriteString("-;")
+			continue
+		}
+		var inode uint64
+		if system, ok := info.Sys().(*syscall.Stat_t); ok {
+			inode = uint64(system.Ino)
+		}
+		stamp.WriteString(strconv.FormatUint(inode, 10) + ":" + strconv.FormatInt(info.Size(), 10) + ":" + strconv.FormatInt(info.ModTime().UnixNano(), 10) + ";")
+	}
+	return stamp.String()
+}
 
 func (Router) ReadSettings() ([]byte, error) { return Read(SettingsFile) }
 

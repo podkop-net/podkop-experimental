@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -131,17 +132,21 @@ func familyText(family int) string {
 
 // Present tells whether the rules and the route are all there, of IPv6 too with ipv6.
 // netifd, when it is restarted, flushes the rules it does not own, and a loopback that goes
-// down takes the route with it.
+// down takes the route with it. The rules of a family are listed once for the three: the
+// supervisor asks every 30 s (lab/v0825/dpcheck: a list of rules is half the cost of this).
 func Present(ipv6 bool) (bool, error) {
 	families := []int{unix.AF_INET}
 	if ipv6 {
 		families = append(families, unix.AF_INET6)
 	}
 	for _, family := range families {
-		for _, rule := range backendRules(family) {
-			exists, err := ruleExists(rule)
-			if err != nil || !exists {
-				return false, err
+		rules, err := netlink.RuleList(family)
+		if err != nil {
+			return false, E.Cause(err, "list the routing rules", familyText(family))
+		}
+		for _, want := range backendRules(family) {
+			if !slices.ContainsFunc(rules, func(rule netlink.Rule) bool { return sameRule(rule, want) }) {
+				return false, nil
 			}
 		}
 		routes, err := netlink.RouteListFiltered(family, &netlink.Route{Table: tableID}, netlink.RT_FILTER_TABLE)
@@ -243,12 +248,12 @@ func ruleExists(want *netlink.Rule) (bool, error) {
 	if err != nil {
 		return false, E.Cause(err, "list the routing rules", familyText(want.Family))
 	}
-	for _, rule := range rules {
-		if rule.Table == want.Table && rule.Priority == want.Priority && rule.Mark == want.Mark && rule.Mask == want.Mask && rule.IifName == want.IifName {
-			return true, nil
-		}
-	}
-	return false, nil
+	return slices.ContainsFunc(rules, func(rule netlink.Rule) bool { return sameRule(rule, want) }), nil
+}
+
+// sameRule tells whether a rule of the kernel is the backend's rule want.
+func sameRule(rule netlink.Rule, want *netlink.Rule) bool {
+	return rule.Table == want.Table && rule.Priority == want.Priority && rule.Mark == want.Mark && rule.Mask == want.Mask && rule.IifName == want.IifName
 }
 
 // IPv6State is what the router has of IPv6: ::1 on its loopback (IPv6Loopback), its global

@@ -24,6 +24,7 @@ system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall none to P1 -> ok
     P1 = interfaces br-lan
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
@@ -66,6 +67,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P1 to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 result failed: the new configuration does not come up, the previous one runs again: start sing-box: permission denied
 state: running, running true
@@ -105,6 +107,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P1 to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 result failed: the new configuration does not come up, the previous one runs again: i/o timeout
 state: running, running true
@@ -181,6 +184,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall none to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
 dnsmasq Kick after 3s

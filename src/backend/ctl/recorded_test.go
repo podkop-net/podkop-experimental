@@ -495,6 +495,8 @@ func recordActions(t *testing.T, r *recorder, fake *backend, running Environment
 	r.record("list_update-stopped", "no backend answers", stopped, "list_update")
 	r.record("restore_routing", "what the backend put back", running, "restore_routing")
 	r.record("restore_routing-stopped", "no backend answers", stopped, "restore_routing")
+	r.record("check_dataplane", "the check asked for", running, "check_dataplane")
+	r.record("check_dataplane-stopped", "no backend answers", stopped, "check_dataplane")
 	service := running
 	service.ServicePath = filepath.Join(filepath.Dir(stopped.Socket), "service")
 	require.NoError(t, os.WriteFile(service.ServicePath, []byte("#!/bin/sh\necho \"asked to $1 ($PODKOP_SERVICE_ACTION)\"\necho failing >&2\n[ $1 != stop ]\n"), 0o755))

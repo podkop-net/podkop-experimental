@@ -130,6 +130,7 @@ type daemon interface {
 	Apply() (*api.Result, error)
 	UpdateLists() (*api.ListsUpdate, error)
 	RestoreRouting() (string, error)
+	CheckDataplane() (string, error)
 	Lists() ([]api.ListState, error)
 	Probe(label string, wait time.Duration) (*api.ProbeResult, error)
 	ProbeSelf() (*api.ProbeResult, error)
@@ -540,6 +541,14 @@ func (c *Call) restoreYACD() int {
 
 func (c *Call) restoreRouting() int {
 	result, err := c.client.RestoreRouting()
+	if err != nil {
+		return c.down(err)
+	}
+	return c.print(result + "\n")
+}
+
+func (c *Call) checkDataplane() int {
+	result, err := c.client.CheckDataplane()
 	if err != nil {
 		return c.down(err)
 	}

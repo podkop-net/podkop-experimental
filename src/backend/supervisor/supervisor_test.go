@@ -49,6 +49,12 @@ type recorder struct {
 	// routing and the table look taken away
 	dnsOurs                   bool
 	routingGone, firewallGone bool
+	// rulesLost takes rules out of a chain of the table (FirewallCount), until an update of the
+	// firewall; dnsStamp is the stamp of the settings of dnsmasq ("stamp" when empty);
+	// routingLookError is what a look at the routing fails with
+	rulesLost        bool
+	dnsStamp         string
+	routingLookError error
 	// ipv6 is whether the router has IPv6 (System.IPv6); routingErrorIPv6 is what setting up the
 	// routing with IPv6 fails with, firewallFailsIPv6 makes the updates of the firewall with IPv6
 	// fail
@@ -92,10 +98,25 @@ func (r *recorder) AllowBridgedTraffic() []string {
 	return []string{"net.bridge.bridge-nf-call-iptables"}
 }
 
-func (r *recorder) SetClashSecret(key string) error   { r.secrets = append(r.secrets, key); return nil }
-func (r *recorder) RoutingPresent(bool) (bool, error) { return !r.routingGone, nil }
-func (r *recorder) IPv6() bool                        { return r.ipv6 }
-func (r *recorder) FirewallPresent() (bool, error)    { return !r.firewallGone, nil }
+func (r *recorder) SetClashSecret(key string) error { r.secrets = append(r.secrets, key); return nil }
+func (r *recorder) RoutingPresent(bool) (bool, error) {
+	if r.routingLookError != nil {
+		return false, r.routingLookError
+	}
+	return !r.routingGone, nil
+}
+func (r *recorder) IPv6() bool { return r.ipv6 }
+func (r *recorder) FirewallCount() (firewall.Fingerprint, error) {
+	if r.firewallGone {
+		return firewall.Fingerprint{}, nil
+	}
+	rules := uint32(2)
+	if r.rulesLost {
+		rules = 1
+	}
+	return firewall.Fingerprint{Present: true, Table: 3, Chains: map[string]uint32{"mangle": rules, "proxy": 4}}, nil
+}
+func (r *recorder) DNSStamp() string { return cmp.Or(r.dnsStamp, "stamp") }
 
 func (r *recorder) RouteUplinks() ([]string, error) {
 	added := r.uplinks
@@ -160,6 +181,7 @@ func (r *recorder) UpdateFirewall(previous *firewall.Plan, next *firewall.Plan) 
 		return errors.New("the firewall of IPv6 fails")
 	}
 	r.plans = append(r.plans, next)
+	r.firewallGone, r.rulesLost = false, false
 	return nil
 }
 
@@ -272,12 +294,18 @@ func (f *fixture) lines() []string {
 }
 
 func (f *fixture) logged(part string) bool {
+	return f.count(part) > 0
+}
+
+// count tells how many lines logged so far have part.
+func (f *fixture) count(part string) int {
+	count := 0
 	for _, line := range f.lines() {
 		if strings.Contains(line, part) {
-			return true
+			count++
 		}
 	}
-	return false
+	return count
 }
 
 // kept is the content of a file of ConfigDir, "" when it is not there.
@@ -622,6 +650,118 @@ func TestRestoreRouting(t *testing.T) {
 	require.Contains(t, s.restoreRouting(), "br_netfilter")
 	require.True(t, f.logged("net.bridge.bridge-nf-call-iptables was 1 (br_netfilter): set to 0"), "%v", f.lines())
 	require.Equal(t, []string{"dns"}, f.system.take())
+}
+
+// The regular check puts back what went with no interface coming up: the firewall table (a
+// stop of the firewall), rules of it, the routing; it looks at the take-over of dnsmasq only
+// when the stamp of its settings changed, and logs what it cannot do once.
+func TestRegularCheck(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	s.keepDataplane()
+	require.Empty(t, f.system.take(), "nothing runs: nothing is looked at")
+	f.settings("", oneName)
+	s.Boot()
+	require.True(t, s.Running(), "%v", f.lines())
+	defer s.Stop()
+	f.system.take()
+	f.watch.take()
+	// the first look takes the stamp of the settings of dnsmasq: the take-over is looked at once
+	s.keepDataplane()
+	require.Equal(t, []string{"dns"}, f.system.take())
+	s.keepDataplane()
+	require.Empty(t, f.system.take())
+	require.False(t, f.logged("the regular check"), "%v", f.lines())
+	require.Empty(t, f.watch.take(), "dnsmasq was not started again: nothing to look at")
+	// a "uci revert" or another program's commit: the stamp changed
+	f.system.dnsStamp, f.system.dnsOurs = "reverted", false
+	s.keepDataplane()
+	require.Equal(t, []string{"dns"}, f.system.take())
+	require.True(t, f.logged("the regular check: the DNS of the LAN had gone and are back"), "%v", f.lines())
+	require.Equal(t, []string{"look after 3s"}, f.watch.take(), "the take-over started dnsmasq again")
+	s.keepDataplane()
+	require.Empty(t, f.system.take())
+	// a stop of the firewall deletes the table
+	f.system.firewallGone = true
+	s.keepDataplane()
+	require.Equal(t, []string{"firewall"}, f.system.take())
+	require.True(t, f.logged("the regular check: the firewall table had gone and are back"), "%v", f.lines())
+	// rules deleted from a chain
+	f.system.rulesLost = true
+	s.keepDataplane()
+	require.Equal(t, []string{"firewall"}, f.system.take())
+	require.True(t, f.logged("the firewall table (it had lost rules of the chain mangle (1 of 2 counted))"), "%v", f.lines())
+	s.keepDataplane()
+	require.Empty(t, f.system.take())
+	// the routing flushed
+	f.system.routingGone = true
+	s.keepDataplane()
+	require.Equal(t, []string{"routing"}, f.system.take())
+	f.system.routingGone = false
+	// what it cannot look at is logged once, and again when it comes back after it went
+	f.system.routingLookError = errors.New("netlink is down")
+	s.keepDataplane()
+	s.keepDataplane()
+	require.Equal(t, 1, f.count("the regular check: look at the routing: netlink is down"), "%v", f.lines())
+	f.system.routingLookError = nil
+	s.keepDataplane()
+	f.system.routingLookError = errors.New("netlink is down")
+	s.keepDataplane()
+	require.Equal(t, 2, f.count("the regular check: look at the routing: netlink is down"), "%v", f.lines())
+	f.system.routingLookError = nil
+	// after the stop nothing is looked at
+	s.Stop()
+	f.system.take()
+	s.keepDataplane()
+	require.Empty(t, f.system.take())
+}
+
+// An ask for the regular check does not wait, and asks made while one waits are one.
+func TestCheckDataplaneAsked(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	require.Equal(t, "the check is asked for", s.CheckDataplane())
+	require.Equal(t, "the check is asked for already", s.CheckDataplane())
+	<-s.checkDue
+	require.Equal(t, "the check is asked for", s.CheckDataplane())
+}
+
+// A restore asked for while the backend is busy is not lost: it runs when the backend is free,
+// once for the asks made meanwhile, and each that still waits is told what it did (F32).
+func TestRestoreNeverLost(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	f.settings("", oneName)
+	s.Boot()
+	require.True(t, s.Running(), "%v", f.lines())
+	defer s.Stop()
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	require.Equal(t, "the backend is busy: it restores when it is free", s.RestoreRouting(gone))
+	require.Equal(t, "the backend is busy: it restores when it is free", s.RestoreRouting(gone))
+	answer := make(chan string, 1)
+	go func() { answer <- s.RestoreRouting(context.Background()) }()
+	require.Eventually(t, func() bool {
+		s.restoreAccess.Lock()
+		defer s.restoreAccess.Unlock()
+		return len(s.restoreWaiters) == 3
+	}, 5*time.Second, 10*time.Millisecond)
+	f.system.take()
+	f.system.firewallGone = true
+	<-s.restoreDue
+	s.restoreAsked(false)
+	require.Contains(t, <-answer, "the firewall table")
+	require.Equal(t, []string{"firewall", "dns"}, f.system.take(), "one restore for the three asks")
+	select {
+	case <-s.restoreDue:
+		t.Fatal("a second restore was asked for")
+	default:
+	}
+	// a backend that stops tells those that wait so
+	go func() { answer <- s.RestoreRouting(context.Background()) }()
+	<-s.restoreDue
+	s.restoreAsked(true)
+	require.Equal(t, "the backend stops", <-answer)
 }
 
 // The watch of dnsmasq looks a while after the backend changed dnsmasq and after an interface

@@ -24,6 +24,25 @@ for service in podkop; do
 	fi
 done
 
+# fw4 runs podkop's script include after each start of the firewall (/usr/share/podkop/fw4-include.sh
+# tells why): a stop of the firewall deletes podkop's nftables table, and the backend puts it back at
+# once instead of at its regular check. fw4 knows includes only from /etc/config/firewall: the section
+# "podkop" there, made once and kept by upgrades; the prerm of the package deletes it when it still
+# names this script. A section of that name the user made for something else is left alone.
+if [ -x /sbin/fw4 ] && [ -f /etc/config/firewall ]; then
+	case "$(uci -q get firewall.podkop)" in
+	"")
+		uci -q set firewall.podkop=include &&
+			uci -q set firewall.podkop.type=script &&
+			uci -q set firewall.podkop.path=/usr/share/podkop/fw4-include.sh &&
+			uci -q set firewall.podkop.fw4_compatible=1 &&
+			uci -q commit firewall
+		;;
+	include) ;;
+	*) logger -t podkop "/etc/config/firewall has a section podkop that is no include: fw4 does not ask podkop after a start of the firewall" ;;
+	esac
+fi
+
 # What an older release left to change in the settings (package migrate of the backend lists it):
 # those of podkop 0.7 and of podkop-exp up to 0.8.7 are kept as /etc/config/podkop.pre-0.8.8 before
 # anything in them is changed, and take the format of 0.8.8; the cache file of podkop 0.7 moves to

@@ -34,6 +34,7 @@ system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall none to P1 -> ok
     P1 = interfaces br-lan
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now

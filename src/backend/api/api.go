@@ -301,6 +301,9 @@ type Backend interface {
 	ListStatus(ctx context.Context) []ListState
 	// RestoreRouting puts back what the network took and tells what it did.
 	RestoreRouting(ctx context.Context) string
+	// CheckDataplane asks for the regular check of the firewall table, the routing and the
+	// take-over of the DNS now, without waiting for it, and tells that it asked.
+	CheckDataplane() string
 	// Probe tells what was seen of the check name of a label, waiting for it.
 	Probe(ctx context.Context, label string, wait time.Duration) ProbeResult
 	// ProbeSelf checks the router itself with a check name.
@@ -399,6 +402,9 @@ func Serve(ctx context.Context, path string, backend Backend, logs *logbuf.Buffe
 	})
 	mux.HandleFunc("POST /routing/restore", func(writer http.ResponseWriter, request *http.Request) {
 		answer(writer, backend.RestoreRouting(request.Context()))
+	})
+	mux.HandleFunc("POST /dataplane/check", func(writer http.ResponseWriter, _ *http.Request) {
+		answer(writer, backend.CheckDataplane())
 	})
 	mux.HandleFunc("GET /probe", func(writer http.ResponseWriter, request *http.Request) {
 		wait, _ := strconv.Atoi(request.URL.Query().Get("wait"))
@@ -662,6 +668,14 @@ func (c Client) UpdateLists() (*ListsUpdate, error) {
 func (c Client) RestoreRouting() (string, error) {
 	var result string
 	err := c.call(http.MethodPost, "/routing/restore", listsWait, &result)
+	return result, err
+}
+
+// CheckDataplane asks the backend for the regular check now, and returns that it asked: the
+// check runs after the answer.
+func (c Client) CheckDataplane() (string, error) {
+	var result string
+	err := c.call(http.MethodPost, "/dataplane/check", stateWait, &result)
 	return result, err
 }
 

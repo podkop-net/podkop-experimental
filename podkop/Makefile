@@ -113,6 +113,10 @@ grep -q "105 podkop" /etc/iproute2/rt_tables 2> /dev/null && sed -i "/105 podkop
 [ "$${PKG_UPGRADE}" = 1 ] || rm -rf /usr/share/podkop/ui /usr/share/podkop/ui.new /usr/share/podkop/ui.old /usr/share/podkop/ui.builtin
 [ "$${PKG_UPGRADE}" = 1 ] || rm -f /var/state/podkop-ntp /var/state/podkop-ntp-synced /etc/podkop-time
 [ "$${PKG_UPGRADE}" = 1 ] || rm -rf /usr/share/podkop/subscriptions
+# the script include of fw4 that the uci-defaults of the package made (files/usr/share/podkop/fw4-include.sh)
+if [ "$${PKG_UPGRADE}" != 1 ] && [ "$$(uci -q get firewall.podkop.path)" = /usr/share/podkop/fw4-include.sh ]; then
+	uci -q delete firewall.podkop && uci -q commit firewall
+fi
 exit 0
 endef
 
@@ -122,6 +126,7 @@ define Package/podkop-exp/install
 
 	$(INSTALL_DIR) $(1)/usr/share/podkop
 	$(CP) ./files/usr/share/podkop/yacd $(1)/usr/share/podkop/
+	$(INSTALL_DATA) ./files/usr/share/podkop/fw4-include.sh $(1)/usr/share/podkop/fw4-include.sh
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/etc/config/podkop $(1)/etc/config/podkop
 	$(INSTALL_DIR) $(1)/etc/init.d

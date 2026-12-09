@@ -28,6 +28,7 @@ system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall none to P1 -> ok
     P1 = interfaces br-lan
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
@@ -72,6 +73,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P1 to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms: the servers of the groups are replaced (3 new outbounds, 2 rebuilt, 0 taken out; 0 replaced ones kept while connections may use them), sing-box keeps running
 answered the caller of prov3: prov1 1 servers, next in 1h0m0s; prov2 1 servers, next in 1h0m0s; prov3 1 servers, next in 1h0m0s

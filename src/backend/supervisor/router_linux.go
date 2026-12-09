@@ -47,7 +47,7 @@ func (Router) IPv6() bool { return netcfg.IPv6Loopback() }
 
 func (Router) RouteUplinks() ([]string, error) { return netcfg.RouteUplinks() }
 
-func (Router) FirewallPresent() (bool, error) { return firewall.Exists() }
+func (Router) FirewallCount() (firewall.Fingerprint, error) { return firewall.Count() }
 
 func (Router) SetClashSecret(key string) error {
 	_, err := uci.Edit(SettingsPath, func(parsed *uci.Package) error {
@@ -76,6 +76,8 @@ func (Router) BitTorrentDrops() (btstats.Drops, error) { return firewall.BitTorr
 func (Router) RemoveFirewall() error { return firewall.Remove() }
 
 func (Router) TakeOverDNS() (bool, error) { return dnsmasq.TakeOver(dnsmasq.Router{}) }
+
+func (Router) DNSStamp() string { return dnsmasq.Stamp() }
 
 func (Router) RestoreDNS() (bool, error) {
 	changed, err := dnsmasq.Restore(dnsmasq.Router{})

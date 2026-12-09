@@ -93,6 +93,14 @@ func (f *fixed) RestoreRouting(context.Context) string {
 	return "nothing was missing"
 }
 
+func (f *fixed) CheckDataplane() string {
+	f.note("check")
+	if f.empty {
+		return ""
+	}
+	return "the check is asked for"
+}
+
 func (f *fixed) Probe(ctx context.Context, label string, wait time.Duration) ProbeResult {
 	f.note("probe " + label + " " + wait.String())
 	if f.block {
@@ -186,6 +194,7 @@ func TestDirectAsClient(t *testing.T) {
 		Apply() (*Result, error)
 		UpdateLists() (*ListsUpdate, error)
 		RestoreRouting() (string, error)
+		CheckDataplane() (string, error)
 		Lists() ([]ListState, error)
 		Probe(string, time.Duration) (*ProbeResult, error)
 		ProbeSelf() (*ProbeResult, error)
@@ -210,6 +219,7 @@ func TestDirectAsClient(t *testing.T) {
 		"Apply":                   func(c client) (any, error) { return c.Apply() },
 		"UpdateLists":             func(c client) (any, error) { return c.UpdateLists() },
 		"RestoreRouting":          func(c client) (any, error) { return c.RestoreRouting() },
+		"CheckDataplane":          func(c client) (any, error) { return c.CheckDataplane() },
 		"Lists":                   func(c client) (any, error) { return c.Lists() },
 		"Probe":                   func(c client) (any, error) { return c.Probe("0a1b2c3d4e5f", 1500*time.Millisecond) },
 		"Probe at once":           func(c client) (any, error) { return c.Probe("0a1b2c3d4e5f", 0) },

@@ -380,9 +380,18 @@ func (r *tapeSystem) IPv6() bool {
 	return r.ipv6
 }
 
-func (r *tapeSystem) FirewallPresent() (bool, error) {
-	r.tape.add("system FirewallPresent -> %v", !r.firewallGone)
-	return !r.firewallGone, nil
+func (r *tapeSystem) FirewallCount() (firewall.Fingerprint, error) {
+	if r.firewallGone {
+		r.tape.add("system FirewallCount -> no table")
+		return firewall.Fingerprint{}, nil
+	}
+	r.tape.add("system FirewallCount -> the table")
+	return firewall.Fingerprint{Present: true, Table: 1, Chains: map[string]uint32{"mangle": 1}}, nil
+}
+
+func (r *tapeSystem) DNSStamp() string {
+	r.tape.add("system DNSStamp -> stamp")
+	return "stamp"
 }
 
 func (r *tapeSystem) RouteUplinks() ([]string, error) {

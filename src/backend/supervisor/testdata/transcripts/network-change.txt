@@ -24,6 +24,7 @@ system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall none to P1 -> ok
     P1 = interfaces br-lan
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
@@ -41,9 +42,10 @@ dnsmasq Kick after 12s
 clock Kick
 system AllowBridgedTraffic -> []
 system RoutingPresent ipv6=false -> true
-system RouteUplinks -> []
-system FirewallPresent -> true
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
+system DNSStamp -> stamp
+system RouteUplinks -> []
 system LANAddress -> "192.168.1.1"
 system Listening -> 5 sockets
 answer: nothing was missing
@@ -59,10 +61,12 @@ system AllowBridgedTraffic -> [net.bridge.bridge-nf-call-iptables]
 log warn: net.bridge.bridge-nf-call-iptables was 1 (br_netfilter): set to 0
 system RoutingPresent ipv6=false -> false
 system ApplyRouting ipv6=false -> ok
-system RouteUplinks -> []
-system FirewallPresent -> false
+system FirewallCount -> no table
 system UpdateFirewall none to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed true
+system DNSStamp -> stamp
+system RouteUplinks -> []
 log warn: the network changed: bridged packets out of the IP firewall (br_netfilter), the rule and the route of the routing table, the firewall table, the DNS of the LAN had gone and are back
 system LANAddress -> "192.168.1.1"
 system Listening -> 5 sockets
@@ -77,10 +81,11 @@ dnsmasq Kick after 12s
 clock Kick
 system AllowBridgedTraffic -> []
 system RoutingPresent ipv6=false -> true
+system FirewallCount -> the table
+system TakeOverDNS -> changed false
+system DNSStamp -> stamp
 system RouteUplinks -> [wwan0]
 log info: what sing-box sends bound to wwan0 goes by the main routing table
-system FirewallPresent -> true
-system TakeOverDNS -> changed false
 system LANAddress -> "192.168.1.1"
 system Listening -> 5 sockets
 answer: what sing-box sends bound to wwan0 goes by the main routing table
@@ -94,9 +99,10 @@ dnsmasq Kick after 12s
 clock Kick
 system AllowBridgedTraffic -> []
 system RoutingPresent ipv6=false -> true
-system RouteUplinks -> []
-system FirewallPresent -> true
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
+system DNSStamp -> stamp
+system RouteUplinks -> []
 system LANAddress -> "192.168.2.1"
 system Listening -> 5 sockets
 log info: the network changed under the settings (the address of the LAN: 192.168.2.1 (was 192.168.1.1)): they are applied again
@@ -119,6 +125,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P1 to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
 answer: the settings applied again for the address of the LAN: 192.168.2.1 (was 192.168.1.1): applied in N ms, sing-box runs the new configuration
@@ -132,9 +139,10 @@ dnsmasq Kick after 12s
 clock Kick
 system AllowBridgedTraffic -> []
 system RoutingPresent ipv6=false -> true
-system RouteUplinks -> []
-system FirewallPresent -> true
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
+system DNSStamp -> stamp
+system RouteUplinks -> []
 system LANAddress -> "192.168.2.1"
 system Listening -> 4 sockets
 log info: the network changed under the settings (nothing listens on udp 127.0.0.1:1602 (tproxy-in)): they are applied again
@@ -155,6 +163,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P1 to P1 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
 answer: the settings applied again for nothing listens on udp 127.0.0.1:1602 (tproxy-in): applied in N ms, sing-box runs the new configuration

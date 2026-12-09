@@ -162,6 +162,8 @@ var Methods = []Method{
 		Help: "Download every list now instead of at the update interval"},
 	{Name: "restore_routing", Class: Write, Print: (*Call).restoreRouting,
 		Help: "Put back the routing rule and route, the firewall table and the DNS of the LAN when the network took them, apply the settings again when the network changed under them, try a start that failed again (the hotplug script of the package runs it at every ifup)"},
+	{Name: "check_dataplane", Class: Write, Print: (*Call).checkDataplane,
+		Help: "Ask the running backend for its regular check now: the firewall table, the routing rules and routes and the DNS of the LAN put back when they are gone (it runs every 30 s; fw4 asks after each start and reload of the firewall). It does not wait for the check"},
 	{Name: "community_lists", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).communityLists,
 		Help: "The community lists a rule can take, as JSON: {lists, release, fetched, built_in, released}: the names built in and those of the latest release of allow-domains the backend asked for"},
 	{Name: "list_status", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).listStatus,

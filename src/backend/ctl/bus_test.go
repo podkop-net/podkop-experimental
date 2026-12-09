@@ -62,7 +62,7 @@ func TestBusObject(t *testing.T) {
 	require.Contains(t, answer.(ExecResult).Stdout, `"backend":false`)
 
 	// what the backend does not answer itself: the page runs the program
-	for _, command := range []string{"start", "stop", "restart", "reload", "list_update", "restore_routing", "global_check", "subscription_update", "", "sh"} {
+	for _, command := range []string{"start", "stop", "restart", "reload", "list_update", "restore_routing", "check_dataplane", "global_check", "subscription_update", "", "sh"} {
 		_, status = run(ctx, map[string]any{"command": command})
 		require.Equal(t, ubus.StatusNotSupported, status, command)
 	}

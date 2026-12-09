@@ -45,6 +45,7 @@ type backend struct {
 func (b *backend) UpdateLists(context.Context) api.ListsUpdate { return b.lists }
 func (b *backend) ListStatus(context.Context) []api.ListState  { return b.states }
 func (b *backend) RestoreRouting(context.Context) string       { return "nothing was missing" }
+func (b *backend) CheckDataplane() string                      { return "the check is asked for" }
 func (b *backend) Probe(_ context.Context, label string, wait time.Duration) api.ProbeResult {
 	b.probed = append(b.probed, label+" "+wait.String())
 	return b.probe
@@ -244,6 +245,9 @@ func TestCommands(t *testing.T) {
 	output, status = run(env, "restore_routing")
 	require.Zero(t, status)
 	require.Equal(t, "nothing was missing\n", output)
+	output, status = run(env, "check_dataplane")
+	require.Zero(t, status)
+	require.Equal(t, "the check is asked for\n", output)
 	// the state of the lists comes as the backend tells it
 	running.states = []api.ListState{{Tag: "main-telegram-community-ruleset", Kind: "remote", URL: "https://lists.example/telegram.srs", Format: "binary"}}
 	output, status = run(env, "list_status")

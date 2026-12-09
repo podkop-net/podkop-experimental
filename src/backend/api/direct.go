@@ -107,6 +107,11 @@ func (d Direct) RestoreRouting() (string, error) {
 	return ask(d, listsWait, func(ctx context.Context) (string, error) { return d.Backend.RestoreRouting(ctx), nil })
 }
 
+// CheckDataplane is Client.CheckDataplane.
+func (d Direct) CheckDataplane() (string, error) {
+	return ask(d, stateWait, func(context.Context) (string, error) { return d.Backend.CheckDataplane(), nil })
+}
+
 // Lists is Client.Lists.
 func (d Direct) Lists() ([]ListState, error) {
 	return ask(d, listsWait, func(ctx context.Context) ([]ListState, error) { return d.Backend.ListStatus(ctx), nil })

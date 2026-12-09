@@ -28,6 +28,7 @@ instance 1 RuleSetContent main-domains-text-domains-ruleset -> none
 instance 1 RuleSetContent main-subnets-text-subnets-ruleset -> none
 system UpdateFirewall none to P1 -> ok
     P1 = interfaces br-lan
+system FirewallCount -> the table
 log info: firewall: 0 address ranges of the lists go to the proxy by address
 system TakeOverDNS -> changed true
 log info: the DNS of the LAN asks the backend now
@@ -47,12 +48,14 @@ instance 1 RuleSetContent main-subnets-text-subnets-ruleset -> 12 bytes
 system UpdateFirewall P1 to P2 -> ok
     P2 = interfaces br-lan
       subnets 11.0.0.0/24
+system FirewallCount -> the table
 log info: firewall: 1 address ranges of the lists go to the proxy by address
 state: running, running true
 
 == sing-box loads the list /domains.lst: one.lab.example
 log info: list main-domains-text-domains-ruleset updated (http://192.0.2.80/domains.lst)
 system UpdateFirewall P2 to P2 -> ok
+system FirewallCount -> the table
 state: running, running true
 
 == sing-box loads the list /subnets.lst: 11.0.0.0/24 11.0.2.0/24
@@ -61,6 +64,7 @@ instance 1 RuleSetContent main-subnets-text-subnets-ruleset -> 24 bytes
 system UpdateFirewall P2 to P3 -> ok
     P3 = interfaces br-lan
       subnets 11.0.0.0/24 11.0.2.0/24
+system FirewallCount -> the table
 log info: firewall: 2 address ranges of the lists go to the proxy by address
 state: running, running true
 
@@ -73,6 +77,7 @@ system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []
 system UpdateFirewall P3 to P3 -> ok
+system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box keeps running
 result ok: applied in N ms, sing-box keeps running
