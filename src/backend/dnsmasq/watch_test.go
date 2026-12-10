@@ -69,15 +69,33 @@ func TestFindStale(t *testing.T) {
 	require.NotEqual(t, stale.Digest, again.Digest)
 }
 
-// dnsmasq enabled at boot with no process of it is absent; one that runs, or one not
-// enabled, is not.
+// A dnsmasq whose init script would start a process, with none running, is absent; not one
+// whose script is gone or not enabled, nor one whose every section is disabled, nor one that
+// runs.
 func TestFindAbsent(t *testing.T) {
 	root := fakeRoot(t, "server=127.0.0.42\n")
 	fakeProcess(t, root, 300, "ujail", "mnt:[4026532001]", "")
-	require.False(t, absent(root), "not enabled")
+	dhcp := func(content string) {
+		require.NoError(t, os.MkdirAll(filepath.Join(root, "etc", "config"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "etc", "config", "dhcp"), []byte(content), 0o644))
+	}
+	dhcp("config dnsmasq\n\toption domainneeded '1'\n\nconfig dhcp 'lan'\n\toption interface 'lan'\n")
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "etc", "rc.d"), 0o755))
 	require.NoError(t, os.Symlink("../init.d/dnsmasq", filepath.Join(root, "etc", "rc.d", "S19dnsmasq")))
+	require.False(t, absent(root), "the init script is gone (the link dangles)")
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "etc", "init.d"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "etc", "init.d", "dnsmasq"), []byte("#!/bin/sh /etc/rc.common\n"), 0o755))
 	require.True(t, absent(root))
+	require.NoError(t, os.Remove(filepath.Join(root, "etc", "rc.d", "S19dnsmasq")))
+	require.False(t, absent(root), "not enabled")
+	require.NoError(t, os.Symlink("../init.d/dnsmasq", filepath.Join(root, "etc", "rc.d", "S19dnsmasq")))
+
+	// the DNS moved to another server: the section disabled, the service still enabled
+	dhcp("config dnsmasq\n\toption disabled '1'\n\nconfig dhcp 'lan'\n\toption interface 'lan'\n")
+	require.False(t, absent(root), "every section disabled")
+	dhcp("config dnsmasq\n\toption disabled '1'\n\nconfig dnsmasq 'guest'\n\toption disabled 'no'\n")
+	require.True(t, absent(root), "another section starts one")
+
 	fakeProcess(t, root, 310, "dnsmasq", "mnt:[4026532001]", "server=127.0.0.42\n")
 	require.False(t, absent(root))
 }
@@ -201,17 +219,20 @@ func TestWatchAbsent(t *testing.T) {
 	require.Equal(t, 1, restarts)
 	require.Contains(t, log, "[warn] dnsmasq does not run while the backend has the DNS of the LAN")
 	started := at.Add(8 * time.Second)
-	// the start did not take: the next is Every after it
+	// the start did not take: the next is Every after it, and Hold from the look then
 	require.Equal(t, 6*time.Second, w.look(started.Add(8*time.Second)))
 	require.Equal(t, 5*time.Minute-14*time.Second, w.look(started.Add(14*time.Second)))
 	restarts, _ = f.counts()
 	require.Equal(t, 1, restarts)
-	require.Equal(t, 8*time.Second, w.look(started.Add(5*time.Minute)))
+	require.Equal(t, 6*time.Second, w.look(started.Add(5*time.Minute)))
+	restarts, _ = f.counts()
+	require.Equal(t, 1, restarts, "one look after the wait is no proof")
+	require.Equal(t, 8*time.Second, w.look(started.Add(5*time.Minute+6*time.Second)))
 	restarts, _ = f.counts()
 	require.Equal(t, 2, restarts)
 	// it runs: nothing more
 	set(true, false)
-	require.Equal(t, 5*time.Minute, w.look(started.Add(5*time.Minute+8*time.Second)))
+	require.Equal(t, 5*time.Minute, w.look(started.Add(5*time.Minute+14*time.Second)))
 	restarts, _ = f.counts()
 	require.Equal(t, 2, restarts)
 }

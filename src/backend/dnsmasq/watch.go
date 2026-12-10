@@ -15,6 +15,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/uci"
+
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
@@ -42,13 +44,16 @@ type Stale struct {
 // no program.
 //
 // While the backend has the DNS of the LAN (Wanted), the LAN has no DNS without dnsmasq: a
-// dnsmasq enabled at boot of which no process runs, Hold long while no init script runs, is
-// started again (Absent). procd gives up a service that keeps ending at its start (a crash
+// dnsmasq whose init script starts a process (FindAbsent: enabled at boot, a section of it not
+// disabled) of which no process runs, Hold long while no init script runs, is started again
+// (Absent). procd gives up a service that keeps ending at its start (a crash
 // loop: an init script that could not write the file of dnsmasq into a full /tmp starts it
 // without its settings, and it ends on the port of the backend), and nothing starts it again
 // once the cause has gone. A dnsmasq that does not run serves nothing a restart could
 // interrupt; while the cause stays, each restart ends as the first: one in Every at most.
-// A dnsmasq stopped by hand while the backend has the DNS of the LAN is started again.
+// A dnsmasq stopped by hand while the backend has the DNS of the LAN is started again. Any process
+// named dnsmasq counts as running: a second instance (another section of dnsmasq, a dnsmasq in a
+// container of the router) hides the first one gone, and that is left as before.
 type Watch struct {
 	// Find returns the first dnsmasq process that runs with an older configuration than its
 	// file has (FindStale).
@@ -57,7 +62,7 @@ type Watch struct {
 	Busy func() bool
 	// Wanted tells that the backend has the DNS of the LAN (nil: never); set before Loop.
 	Wanted func() bool
-	// Absent tells that dnsmasq is enabled at boot and no process of it runs (FindAbsent).
+	// Absent tells that dnsmasq would run and no process of it does (FindAbsent).
 	Absent func() bool
 	// Restart restarts dnsmasq (Router.Restart).
 	Restart func() error
@@ -212,6 +217,8 @@ func (w *Watch) lookAbsent(now time.Time) time.Duration {
 	}
 	if !w.absentStarted.IsZero() {
 		if waited := now.Sub(w.absentStarted); waited < w.Every {
+			// a look after the wait is one look: the start counts Hold from it again
+			w.absentSince = time.Time{}
 			return w.Every - waited
 		}
 	}
@@ -312,14 +319,21 @@ func findStale(root string) (Stale, bool) {
 	return Stale{}, false
 }
 
-// FindAbsent tells that dnsmasq is enabled at boot (a link in /etc/rc.d) and no process of
-// it runs (see Watch). It reads the names of the processes until the first dnsmasq, as
-// FindStale reads them all.
+// FindAbsent tells that the init script of dnsmasq would start a process and none runs (see
+// Watch): the script is there and enabled at boot (a link in /etc/rc.d), no process named
+// dnsmasq runs, and a section of dnsmasq in /etc/config/dhcp is not disabled (the script skips
+// one that is: a router whose DNS moved to another server that way keeps dnsmasq enabled and
+// none runs). It reads the names of the processes until the first dnsmasq, as FindStale reads
+// them all, and the file of dhcp only when none runs. A change of "disabled" staged and not
+// committed (/tmp/.uci) is not read: the backend never stages one.
 func FindAbsent() bool {
 	return absent("/")
 }
 
 func absent(root string) bool {
+	if _, err := os.Stat(filepath.Join(root, "etc", "init.d", "dnsmasq")); err != nil {
+		return false
+	}
 	enabled, err := filepath.Glob(filepath.Join(root, "etc", "rc.d", "S*dnsmasq"))
 	if err != nil || len(enabled) == 0 {
 		return false
@@ -337,7 +351,20 @@ func absent(root string) bool {
 			return false
 		}
 	}
-	return true
+	content, err := os.ReadFile(filepath.Join(root, "etc", "config", "dhcp"))
+	if err != nil {
+		return false
+	}
+	parsed, err := uci.Parse(content)
+	if err != nil {
+		return false
+	}
+	for _, section := range parsed.SectionsOfType("dnsmasq") {
+		if !section.Bool("disabled", false) {
+			return true
+		}
+	}
+	return false
 }
 
 // Jailed tells whether a process has a file system of its own (a jail), not that of this
