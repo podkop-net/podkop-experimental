@@ -39,6 +39,20 @@ const (
 	// with ProxyMark to the main table (netcfg).
 	RouterMark = 0x00400000
 
+	// OthersMark is the bit the firewall adds to ProxyMark for what a device of another network,
+	// one that is not a source, sends to a FakeIP address: dnsmasq answers every network it
+	// serves, and from FakeIP for the names of the lists (F26). The firewall sends that traffic
+	// to the inbound of OthersTProxyPort, which sends it out directly by its name, as it would go
+	// without podkop; fw4 lets it in before the rules of its zone (the package's
+	// /usr/share/nftables.d/chain-pre/input/30-podkop.nft), as a guest network's zone rejects
+	// what comes to the router itself. Under ProxyMark's mask the rule of the routing table
+	// takes it as it takes ProxyMark. No program of refs/ writes it but ssr-plus, another
+	// transparent proxy, which cannot run beside podkop.
+	OthersMark = 0x00800000
+	// OthersTProxyPort is where the transparent proxy inbound of the other networks listens
+	// (on TProxyAddress).
+	OthersTProxyPort = 1608
+
 	// OutboundMark is the mark sing-box gives every connection it opens itself
 	// (route.default_mark). mangle_output lets what has it go by: a server of sing-box
 	// whose address is in the subnets of a section, or in FakeIP's, is not sent back into

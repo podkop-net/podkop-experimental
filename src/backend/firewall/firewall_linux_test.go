@@ -72,6 +72,12 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter",
+		// the backend's own: FakeIP addresses asked by the devices of other networks (F26) go to
+		// their own inbound, which sends them out directly
+		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
+		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto udp iifname != @interfaces meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
+		"add rule "+table+" proxy meta mark & 0x00800000 == 0x00800000 meta l4proto tcp tproxy ip to 127.0.0.1:1608 counter accept",
+		"add rule "+table+" proxy meta mark & 0x00800000 == 0x00800000 meta l4proto udp tproxy ip to 127.0.0.1:1608 counter accept",
 		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter",
 		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter",
 		"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter",

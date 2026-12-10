@@ -1,0 +1,8 @@
+# podkop-exp: a device of a network that is not one of podkop's sources got a FakeIP address from
+# dnsmasq for a name of podkop's lists; what it sends there comes to the router itself, to podkop,
+# which sends it out directly by the name. The zone of such a network (a guest network) often
+# rejects what comes to the router: fw4 reads this file into its input chain, before the rules of
+# the zones. podkop's firewall gives that traffic, and no other, the bits 0x00100000 and 0x00800000
+# of the mark (src/backend/dataplane: ProxyMark, OthersMark). The package removes the file and
+# reloads the firewall when it is removed.
+meta mark & 0x00900000 == 0x00900000 ip daddr 198.18.0.0/15 counter accept comment "podkop: FakeIP traffic of other networks"

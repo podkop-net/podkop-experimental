@@ -14,7 +14,7 @@ system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
 engine Check C1 -> ok
-    C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
+    C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 engine ExcludeDownloads []
 engine Build C1 -> instance 1
 instance 1 OnRuleSetUpdate [main-user-domains-ruleset]
@@ -54,7 +54,7 @@ system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
 engine Check C2 -> ok
-    C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
+    C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 1 CarrySelections C2 -> none
 instance 1 Close -> ok
 engine ExcludeDownloads []
@@ -93,7 +93,7 @@ system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
 engine Check C3 -> ok
-    C3 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
+    C3 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 2 CarrySelections C3 -> none
 instance 2 Close -> ok
 engine ExcludeDownloads []

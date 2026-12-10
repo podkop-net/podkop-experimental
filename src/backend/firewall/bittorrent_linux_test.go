@@ -184,7 +184,8 @@ func bitTorrentTable(t *testing.T, plan *Plan) {
 			lines = append(lines, rule("bt_incoming", "ip daddr . "+transport+" dport @bt_sockets ct mark set ct mark | 0x01000000 counter"))
 		}
 	}
-	// the first rules of proxy, before the transparent proxy's: the last one inserted is the first
+	// the first rules of proxy after the two of the other networks (OthersMark), before the
+	// transparent proxy's: the last one inserted is the first
 	type route struct {
 		marks string
 		port  int
@@ -202,7 +203,7 @@ func bitTorrentTable(t *testing.T, plan *Plan) {
 	}
 	for index := len(routes) - 1; index >= 0; index-- {
 		for _, transport := range []string{"udp", "tcp"} {
-			lines = append(lines, fmt.Sprintf("insert rule %s proxy %s meta mark & 0x00100000 == 0x00100000 meta l4proto %s tproxy ip to 127.0.0.1:%d counter accept",
+			lines = append(lines, fmt.Sprintf("insert rule %s proxy index 2 %s meta mark & 0x00100000 == 0x00100000 meta l4proto %s tproxy ip to 127.0.0.1:%d counter accept",
 				table, routes[index].marks, transport, routes[index].port))
 		}
 	}
@@ -250,7 +251,7 @@ func bitTorrentTable(t *testing.T, plan *Plan) {
 		}
 		if mode != BitTorrentBlock {
 			for _, transport := range []string{"udp", "tcp"} {
-				lines = append(lines, fmt.Sprintf("insert rule %s proxy ct mark & 0x01000000 != 0 meta mark & 0x00400000 == 0x00400000 meta l4proto %s tproxy ip to 127.0.0.1:1604 counter accept", table, transport))
+				lines = append(lines, fmt.Sprintf("insert rule %s proxy index 2 ct mark & 0x01000000 != 0 meta mark & 0x00400000 == 0x00400000 meta l4proto %s tproxy ip to 127.0.0.1:1604 counter accept", table, transport))
 			}
 		}
 	}
@@ -280,7 +281,7 @@ func bitTorrentTable(t *testing.T, plan *Plan) {
 			rule("bt_syn", free+"ip saddr . ip daddr @bt_fan_pairs update @bt_fan_pairs { ip saddr . ip daddr } return"),
 			rule("bt_syn", free+"add @bt_fan_pairs { ip saddr . ip daddr } update @bt_fan { ip saddr "+limit+" } update @bt_suspects { ip saddr } ct mark set ct mark | 0x0a000000 counter return"))
 		before("bt_act ct mark & 0x00008000 == 0 ct mark set", rule("bt_act", "ct mark & 0x0a000000 == 0x0a000000 ct mark set ct mark & 0xf5ffffff counter"))
-		lines = append(lines, "insert rule "+table+" proxy ct mark & 0x0a000000 == 0x0a000000 ct mark & 0x00008000 == 0 meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1607 counter accept")
+		lines = append(lines, "insert rule "+table+" proxy index 2 ct mark & 0x0a000000 == 0x0a000000 ct mark & 0x00008000 == 0 meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1607 counter accept")
 	}
 	for _, line := range lines {
 		nft(t, line)

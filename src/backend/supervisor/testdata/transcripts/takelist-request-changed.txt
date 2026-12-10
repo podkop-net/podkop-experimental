@@ -13,7 +13,7 @@ log warn: source prov1 has no servers yet
 log warn: source prov2 has no servers yet
 log warn: source prov3 has no servers yet
 engine Check C1 -> ok
-    C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
+    C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
 engine ExcludeDownloads []
 engine Build C1 -> instance 1
 instance 1 OnRuleSetUpdate [main-user-domains-ruleset, youtube-user-domains-ruleset]
@@ -93,7 +93,7 @@ system Devices [] -> none
 system NTPServerNames -> []
 engine ExcludeDownloads []
 instance 1 Swap C2 put [prov1: NL 11, prov2: NL 21, prov3: NL 31, youtube-urltest-out, youtube-out] remove [] limit 64 -> ok
-    C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, prov1: NL 11 vless, prov2: NL 21 vless, prov3: NL 31 vless, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
+    C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, prov1: NL 11 vless, prov2: NL 21 vless, prov3: NL 31 vless, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
 system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
 system RouteUplinks -> []

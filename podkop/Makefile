@@ -93,6 +93,9 @@ if [ "$${PKG_UPGRADE}" = "1" ]; then
 	rm -f /etc/rc.d/S95podkop-guard /var/run/podkop-guard.fifo /var/run/podkop-guard.liveness /usr/share/podkop/guard.last
 	again /etc/init.d/podkop
 fi
+# fw4 reads the rule of the other networks (/usr/share/nftables.d/chain-pre/input/30-podkop.nft) at
+# its next start: now, when its table is loaded (a firewall stopped, or one that is not fw4, stays so)
+nft list table inet fw4 > /dev/null 2>&1 && /etc/init.d/firewall reload > /dev/null 2>&1
 exit 0
 endef
 
@@ -120,6 +123,15 @@ fi
 exit 0
 endef
 
+# The rule of the other networks leaves fw4's input with its file: a reload, when fw4's table is loaded.
+define Package/podkop-exp/postrm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+[ ! -e /usr/share/nftables.d/chain-pre/input/30-podkop.nft ] && nft list table inet fw4 > /dev/null 2>&1 &&
+	/etc/init.d/firewall reload > /dev/null 2>&1
+exit 0
+endef
+
 define Package/podkop-exp/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(GO_PKG_BUILD_BIN_DIR)/podkop $(1)/usr/bin/podkop
@@ -127,6 +139,8 @@ define Package/podkop-exp/install
 	$(INSTALL_DIR) $(1)/usr/share/podkop
 	$(CP) ./files/usr/share/podkop/yacd $(1)/usr/share/podkop/
 	$(INSTALL_DATA) ./files/usr/share/podkop/fw4-include.sh $(1)/usr/share/podkop/fw4-include.sh
+	$(INSTALL_DIR) $(1)/usr/share/nftables.d/chain-pre/input
+	$(INSTALL_DATA) ./files/usr/share/nftables.d/chain-pre/input/30-podkop.nft $(1)/usr/share/nftables.d/chain-pre/input/30-podkop.nft
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/etc/config/podkop $(1)/etc/config/podkop
 	$(INSTALL_DIR) $(1)/etc/init.d

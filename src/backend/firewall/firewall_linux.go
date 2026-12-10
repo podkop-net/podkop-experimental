@@ -41,6 +41,7 @@ const (
 
 	markProxy    = dataplane.ProxyMark
 	markRouter   = dataplane.RouterMark
+	markOthers   = dataplane.OthersMark
 	markOutbound = dataplane.OutboundMark
 	portTProxy   = dataplane.TProxyPort
 	// the bit of a connection's status that says its destination was rewritten
@@ -511,6 +512,30 @@ func Apply(plan *Plan) error {
 			add(mangle, fromInterfaces, destination, protocol(transport), mark)
 		}
 	}
+	// The other networks: what a device of a network that is not a source sends to a FakeIP
+	// address (dnsmasq answers every network it serves, from FakeIP for the names of the lists:
+	// F26) has OthersMark besides, and its inbound sends it out directly by its name, as it went
+	// without podkop. Not what comes in on the loopback (the router's own, which mangle_output
+	// marked), nor what comes in on the interface the router would send it out of (an uplink:
+	// "fib daddr . iif oif missing" is true when the route to the address does not go out
+	// through the interface the packet came in on): no device beyond an uplink is the router's
+	// to serve.
+	others := markWith(markProxy | markOthers)
+	notSource := []expr.Any{
+		&expr.Meta{Key: expr.MetaKeyIIFNAME, Register: 1},
+		&expr.Lookup{SourceRegister: 1, SetName: SetInterfaces, SetID: idInterfaces, Invert: true},
+	}
+	notLoopback := []expr.Any{
+		&expr.Meta{Key: expr.MetaKeyIIFTYPE, Register: 1},
+		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint16(unix.ARPHRD_LOOPBACK)},
+	}
+	notTowardsItself := []expr.Any{
+		&expr.Fib{Register: 1, FlagDADDR: true, FlagIIF: true, FlagPRESENT: true, ResultOIF: true},
+		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{0}},
+	}
+	for _, transport := range transports {
+		add(mangle, toFakeIP, protocol(transport), notSource, notLoopback, notTowardsItself, others)
+	}
 	// IPv6 to the subnets of the lists, as IPv4 (FakeIP has no IPv6 range). The LAN of IPv6 has
 	// global addresses, the router's among them, and a list may hold its prefix (a rule of the
 	// provider's addresses straight out): nothing to the router itself goes to the proxy
@@ -521,9 +546,16 @@ func Apply(plan *Plan) error {
 			add(mangle, fromInterfaces, toSubnets6, protocol(transport), mark)
 		}
 	}
-	// proxy: what is marked goes to the transparent proxy inbound (BitTorrent to its own inbounds
-	// first, by the conntrack mark of the detector); what the router sent comes here through the
-	// loopback with its own mark
+	// proxy: what is marked goes to the transparent proxy inbound (the other networks' and
+	// BitTorrent to their own inbounds first, by OthersMark and by the conntrack mark of the
+	// detector); what the router sent comes here through the loopback with its own mark
+	for _, transport := range transports {
+		add(proxy, []expr.Any{
+			&expr.Meta{Key: expr.MetaKeyMARK, Register: 1},
+			&expr.Bitwise{SourceRegister: 1, DestRegister: 1, Len: 4, Mask: binaryutil.NativeEndian.PutUint32(markOthers), Xor: binaryutil.NativeEndian.PutUint32(0)},
+			&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(markOthers)},
+		}, protocol(transport), tproxyTo(dataplane.OthersTProxyPort))
+	}
 	if plan.BitTorrent.Mode != "" {
 		addBitTorrentProxy(add, proxy, plan.BitTorrent)
 	}

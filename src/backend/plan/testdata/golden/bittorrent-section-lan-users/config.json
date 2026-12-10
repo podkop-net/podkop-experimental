@@ -110,6 +110,14 @@
     },
     {
       "type": "tproxy",
+      "tag": "tproxy-others",
+      "listen": "127.0.0.1",
+      "listen_port": 1608,
+      "tcp_fast_open": true,
+      "udp_fragment": true
+    },
+    {
+      "type": "tproxy",
       "tag": "bt-in",
       "listen": "127.0.0.1",
       "listen_port": 1604,
@@ -206,6 +214,11 @@
   ],
   "route": {
     "rules": [
+      {
+        "action": "route",
+        "inbound": "tproxy-others",
+        "outbound": "direct-out"
+      },
       {
         "action": "sniff",
         "inbound": [

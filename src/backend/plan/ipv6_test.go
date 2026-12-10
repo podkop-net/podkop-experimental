@@ -127,7 +127,8 @@ func TestIPv6Routing(t *testing.T) {
 		sniffed, quic, rule := false, false, false
 		for _, entry := range document.Route.Rules {
 			inbound, has := entry["inbound"]
-			if !has {
+			if !has || slices.Contains(names(inbound), any(tagOthersInbound)) {
+				// the FakeIP traffic of other networks comes only to IPv4 FakeIP addresses
 				continue
 			}
 			has6 := slices.Contains(names(inbound), any("tproxy-in6"))

@@ -28,6 +28,7 @@ const (
 	tagBlockOutbound      = "block" // no "-out": the outbound of a section is "<name>-out", and a section may be named block
 	tagListsHTTPClient    = "lists"
 	tagTProxyInbound      = "tproxy-in"
+	tagOthersInbound      = "tproxy-others"
 	tagTProxyInbound6     = "tproxy-in6"
 	tagDNSInbound         = "dns-in"
 	tagDNSServer          = "dns-server"
@@ -706,6 +707,9 @@ func (b *builder) buildInbounds() {
 	b.inbounds = append(b.inbounds,
 		newObject("type", "tproxy", "tag", tagTProxyInbound, "listen", dataplane.TProxyAddress, "listen_port", dataplane.TProxyPort, "tcp_fast_open", true, "udp_fragment", true),
 		newObject("type", "direct", "tag", tagDNSInbound, "listen", dataplane.DNSAddress, "listen_port", dataplane.DNSPort),
+		// what a device of a network that is not a source sends to a FakeIP address
+		// (dataplane.OthersMark): out directly by its name, before every other rule (buildRoute)
+		newObject("type", "tproxy", "tag", tagOthersInbound, "listen", dataplane.TProxyAddress, "listen_port", dataplane.OthersTProxyPort, "tcp_fast_open", true, "udp_fragment", true),
 	)
 	if b.ipv6 {
 		b.inbounds = append(b.inbounds, newObject("type", "tproxy", "tag", tagTProxyInbound6, "listen", dataplane.TProxyAddress6, "listen_port", dataplane.TProxyPort, "tcp_fast_open", true, "udp_fragment", true))
@@ -1116,6 +1120,10 @@ func (b *builder) buildRoute() (*object, error) {
 		route.set("default_interface", b.device(settings.OutputNetworkInterface))
 	}
 
+	// The other networks first: dnsmasq answers them from FakeIP as it answers the sources, and
+	// what they send to such an address goes out directly by the name the address stands for, as
+	// it went without podkop (F26). Nothing is sniffed of it: the name is the address's.
+	b.addRouteRule("", newObject("action", "route", "inbound", tagOthersInbound, "outbound", tagDirectOutbound))
 	b.addRouteRule("", newObject("action", "sniff", "inbound", append(append(b.tproxyInbounds(), tagDNSInbound), b.bitTorrentSniffed()...)))
 	b.addRouteRule("", newObject("action", "hijack-dns", "protocol", "dns"))
 	if settings.DisableQUIC {
