@@ -451,7 +451,7 @@ func run(t *testing.T, name string, arguments ...string) (time.Duration, int64) 
 		}
 		t.Fatalf("%s: %v: %s", name, err, text)
 	}
-	return took, command.ProcessState.SysUsage().(*syscall.Rusage).Maxrss
+	return took, int64(command.ProcessState.SysUsage().(*syscall.Rusage).Maxrss) // int32 on 32-bit targets
 }
 
 // Filling the set of subnets three ways: over netlink, by one run of nft with a file, and

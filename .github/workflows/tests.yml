@@ -71,6 +71,13 @@ jobs:
         if: success() || failure()
         run: go vet -tags "$FULL" ./...
 
+      # the release builds podkop for 32-bit targets too (arm, i386, mips), where fields of the
+      # syscall structures (unix.Timeval.Sec) are int32; the first build of the tag v0.8.25 failed
+      # there, after every check of the branch passed on amd64
+      - name: go vet SLIM for a 32-bit target (386)
+        if: success() || failure()
+        run: GOARCH=386 go vet -tags "$SLIM" ./...
+
       - name: go vet of the summarizer of the tests
         if: success() || failure()
         working-directory: .github/ci

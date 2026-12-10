@@ -38,7 +38,7 @@ func Count() (Fingerprint, error) {
 	defer unix.Close(fd)
 	err = unix.Bind(fd, &unix.SockaddrNetlink{Family: unix.AF_NETLINK})
 	if err == nil {
-		err = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &unix.Timeval{Sec: int64(countDeadline)})
+		err = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &unix.Timeval{Sec: countDeadline})
 	}
 	if err != nil {
 		return Fingerprint{}, E.Cause(err, "open netlink")
@@ -121,7 +121,7 @@ func (seen Fingerprint) Lost(now Fingerprint) string {
 
 const (
 	// countDeadline (seconds) is how long Count waits for an answer of the kernel, which
-	// answers these requests at once
+	// answers these requests at once; untyped, as Timeval.Sec is int32 on 32-bit targets
 	countDeadline = 5
 	// countBuffer takes a part of a dump whole: the kernel fills a part up to the size the
 	// reader asked with before (NLMSG_GOODSIZE at first), never more than 32 KB
