@@ -69,6 +69,19 @@ func TestFindStale(t *testing.T) {
 	require.NotEqual(t, stale.Digest, again.Digest)
 }
 
+// dnsmasq enabled at boot with no process of it is absent; one that runs, or one not
+// enabled, is not.
+func TestFindAbsent(t *testing.T) {
+	root := fakeRoot(t, "server=127.0.0.42\n")
+	fakeProcess(t, root, 300, "ujail", "mnt:[4026532001]", "")
+	require.False(t, absent(root), "not enabled")
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "etc", "rc.d"), 0o755))
+	require.NoError(t, os.Symlink("../init.d/dnsmasq", filepath.Join(root, "etc", "rc.d", "S19dnsmasq")))
+	require.True(t, absent(root))
+	fakeProcess(t, root, 310, "dnsmasq", "mnt:[4026532001]", "server=127.0.0.42\n")
+	require.False(t, absent(root))
+}
+
 // watchFixture is a Watch whose dnsmasq is made up: what Find returns, whether an init
 // script runs, the restarts and the log.
 type watchFixture struct {
@@ -153,6 +166,54 @@ func TestWatchLook(t *testing.T) {
 	require.Equal(t, 1, restarts)
 	require.Contains(t, log, "dnsmasq (pid 320) runs with an older configuration than "+confFile+": procd did not start it again after a change; restarting it")
 	require.Equal(t, time.Hour, w.look(t0.Add(22*time.Second)))
+}
+
+// While the backend has the DNS of the LAN, a dnsmasq that does not run for Hold while no
+// init script runs is started again, at most once in Every while it keeps not running; not
+// while the backend does not have it, nor once it runs.
+func TestWatchAbsent(t *testing.T) {
+	f := newWatchFixture()
+	w := f.watch
+	w.Every = 5 * time.Minute
+	var wanted, missing bool
+	w.Wanted = func() bool { f.access.Lock(); defer f.access.Unlock(); return wanted }
+	w.Absent = func() bool { f.access.Lock(); defer f.access.Unlock(); return missing }
+	// the start does not take: procd gives it up again
+	w.Restart = func() error { f.access.Lock(); defer f.access.Unlock(); f.restarts++; return nil }
+	set := func(w, m bool) { f.access.Lock(); defer f.access.Unlock(); wanted, missing = w, m }
+	t0 := time.Unix(1_800_000_000, 0)
+	set(false, true)
+	require.Equal(t, 5*time.Minute, w.look(t0), "the backend does not have the DNS of the LAN")
+	require.Equal(t, 5*time.Minute, w.look(t0.Add(time.Minute)))
+	set(true, true)
+	require.Equal(t, 6*time.Second, w.look(t0.Add(2*time.Minute)))
+	// it runs again meanwhile (procd's respawn): the wait starts again
+	set(true, false)
+	require.Equal(t, 5*time.Minute, w.look(t0.Add(2*time.Minute+3*time.Second)))
+	set(true, true)
+	at := t0.Add(3 * time.Minute)
+	require.Equal(t, 6*time.Second, w.look(at))
+	f.set(Stale{}, false, true)
+	require.Equal(t, 2*time.Second, w.look(at.Add(6*time.Second)), "an init script runs")
+	f.set(Stale{}, false, false)
+	require.Equal(t, 8*time.Second, w.look(at.Add(8*time.Second)))
+	restarts, log := f.counts()
+	require.Equal(t, 1, restarts)
+	require.Contains(t, log, "[warn] dnsmasq does not run while the backend has the DNS of the LAN")
+	started := at.Add(8 * time.Second)
+	// the start did not take: the next is Every after it
+	require.Equal(t, 6*time.Second, w.look(started.Add(8*time.Second)))
+	require.Equal(t, 5*time.Minute-14*time.Second, w.look(started.Add(14*time.Second)))
+	restarts, _ = f.counts()
+	require.Equal(t, 1, restarts)
+	require.Equal(t, 8*time.Second, w.look(started.Add(5*time.Minute)))
+	restarts, _ = f.counts()
+	require.Equal(t, 2, restarts)
+	// it runs: nothing more
+	set(true, false)
+	require.Equal(t, 5*time.Minute, w.look(started.Add(5*time.Minute+8*time.Second)))
+	restarts, _ = f.counts()
+	require.Equal(t, 2, restarts)
 }
 
 // At most Limit restarts in Window; the log says once that it is left as it is, and a

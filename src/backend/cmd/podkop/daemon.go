@@ -101,7 +101,6 @@ var commandDaemon = &cobra.Command{
 		go keeper.Loop(ctx)
 		// dnsmasq running with the configuration written for it (see dnsmasq.Watch)
 		dnsmasqWatch := dnsmasq.NewWatch(say)
-		go dnsmasqWatch.Loop(ctx)
 		backend := supervisor.New(supervisor.Options{
 			SettingsPath: commandDaemonFlagUCI,
 			System:       supervisor.Router{},
@@ -134,6 +133,9 @@ var commandDaemon = &cobra.Command{
 			// confirms known to the firewall, both by the firewall's own code
 			EngineServices: engine.Services{BitTorrent: bittorrent.Hooks{EndOlder: firewall.EndUndecidedFlows, KeepKnown: firewall.KnowBitTorrentHost}},
 		})
+		// a dnsmasq that does not run while the backend has the DNS of the LAN is started again
+		dnsmasqWatch.Wanted = backend.DNSTaken
+		go dnsmasqWatch.Loop(ctx)
 		// the commands the backend answers itself, also for a program through the socket: the
 		// tests a global check hands on (ctl.InProcess)
 		served := &runningBackend{Supervisor: backend}

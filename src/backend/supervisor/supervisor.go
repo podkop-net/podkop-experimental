@@ -32,6 +32,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -389,6 +390,9 @@ type Supervisor struct {
 	firewallSeen firewall.Fingerprint
 	dnsSeen      string
 	keepTold     string
+	// dnsTaken tells that the backend has the DNS of the LAN (DNSTaken), read by the watch of
+	// dnsmasq from its own goroutine
+	dnsTaken atomic.Bool
 	// failed tells that the last start of sing-box failed, or the start of the settings
 	// around it (not settings that cannot be used, nor a stop), or that the backends before
 	// this one kept ending without their stop (Begin): the router is given back and the
@@ -528,6 +532,13 @@ func New(options Options) *Supervisor {
 
 func (s *Supervisor) log(level string, message ...any) {
 	s.options.Log(level, model.OneLine(E.New(message...).Error()))
+}
+
+// DNSTaken tells that the backend has the DNS of the LAN: the take-over of the running state
+// is in place, and dnsmasq has to run for the LAN to have DNS (dnsmasq.Watch). It may be
+// called from any goroutine.
+func (s *Supervisor) DNSTaken() bool {
+	return s.dnsTaken.Load()
 }
 
 // Running tells whether a state is up.
@@ -1010,6 +1021,7 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 			if err != nil {
 				problems = append(problems, problem{"error", "point the DNS of the LAN at the backend: " + err.Error()})
 			} else {
+				s.dnsTaken.Store(true)
 				// after the take-over's own change, if it made one
 				s.dnsSeen = s.options.System.DNSStamp()
 				if changed {
@@ -1957,6 +1969,7 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 		if err != nil {
 			return E.Cause(err, "point the DNS of the LAN at the backend")
 		}
+		s.dnsTaken.Store(true)
 		if changed {
 			s.log("info", "the DNS of the LAN asks the backend now")
 			s.kickDnsmasq(dnsmasqAfterChange)
@@ -1964,6 +1977,7 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 	} else {
 		// dont_touch_dhcp turned on while the backend had dnsmasq: it is given back now,
 		// not at the stop; a dnsmasq set by hand is not touched (dnsmasq.Restore)
+		s.dnsTaken.Store(false)
 		changed, err := s.options.System.RestoreDNS()
 		if err != nil {
 			s.log("error", "give the DNS of the LAN back: ", err)
@@ -2406,6 +2420,7 @@ func (s *Supervisor) release() {
 	// so does the configuration the engine was told the sources of to keep off the downloads
 	// (its rule-set files with it): the next start tells it again
 	s.excluded = nil
+	s.dnsTaken.Store(false)
 	changed, err := s.options.System.RestoreDNS()
 	if err != nil {
 		// also when it was given back until the next boot only (dnsmasq.FileKept): changed

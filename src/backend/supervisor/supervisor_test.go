@@ -535,14 +535,29 @@ func TestDontTouchDHCP(t *testing.T) {
 	f := newFixture(t)
 	s := f.supervisor
 	f.settings("", oneName)
+	require.False(t, s.DNSTaken())
 	s.Boot()
 	require.True(t, s.Running(), "%v", f.lines())
 	defer s.Stop()
+	require.True(t, s.DNSTaken(), "the watch of dnsmasq keeps it running from the take-over")
 	f.system.take()
 	f.settings("\toption dont_touch_dhcp '1'\n", oneName)
 	s.Apply()
 	require.Equal(t, []string{"routing", "firewall update", "no dns"}, f.system.take())
 	require.True(t, f.logged("dont_touch_dhcp is on"), "%v", f.lines())
+	require.False(t, s.DNSTaken())
+}
+
+// The stop gives the DNS of the LAN back: the watch of dnsmasq no longer keeps it running.
+func TestDNSTakenEndsAtStop(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	f.settings("", oneName)
+	s.Boot()
+	require.True(t, s.Running(), "%v", f.lines())
+	require.True(t, s.DNSTaken())
+	s.Stop()
+	require.False(t, s.DNSTaken())
 }
 
 // A change of the mode of BitTorrent while the backend runs ends the connections past podkop the

@@ -40,12 +40,25 @@ type Stale struct {
 // same file, while no init script of dnsmasq runs, is no start in progress: dnsmasq is
 // restarted, at most Limit times in Window. The look reads a few files of /proc and starts
 // no program.
+//
+// While the backend has the DNS of the LAN (Wanted), the LAN has no DNS without dnsmasq: a
+// dnsmasq enabled at boot of which no process runs, Hold long while no init script runs, is
+// started again (Absent). procd gives up a service that keeps ending at its start (a crash
+// loop: an init script that could not write the file of dnsmasq into a full /tmp starts it
+// without its settings, and it ends on the port of the backend), and nothing starts it again
+// once the cause has gone. A dnsmasq that does not run serves nothing a restart could
+// interrupt; while the cause stays, each restart ends as the first: one in Every at most.
+// A dnsmasq stopped by hand while the backend has the DNS of the LAN is started again.
 type Watch struct {
 	// Find returns the first dnsmasq process that runs with an older configuration than its
 	// file has (FindStale).
 	Find func() (Stale, bool)
 	// Busy tells that an init script of dnsmasq runs (InitScriptRuns).
 	Busy func() bool
+	// Wanted tells that the backend has the DNS of the LAN (nil: never); set before Loop.
+	Wanted func() bool
+	// Absent tells that dnsmasq is enabled at boot and no process of it runs (FindAbsent).
+	Absent func() bool
 	// Restart restarts dnsmasq (Router.Restart).
 	Restart func() error
 	Log     func(level string, message string)
@@ -66,6 +79,10 @@ type Watch struct {
 	since    time.Time
 	restarts []time.Time
 	told     Stale
+	// absentSince is since when no dnsmasq runs while it should, zero when it runs;
+	// absentStarted the last start of a dnsmasq that did not run
+	absentSince   time.Time
+	absentStarted time.Time
 }
 
 // NewWatch is a Watch of the router.
@@ -75,6 +92,7 @@ type Watch struct {
 func NewWatch(log func(level string, message string)) *Watch {
 	return &Watch{
 		Find:    FindStale,
+		Absent:  FindAbsent,
 		Busy:    InitScriptRuns,
 		Restart: Router{}.Restart,
 		Log:     log,
@@ -143,8 +161,9 @@ func (w *Watch) look(now time.Time) time.Duration {
 	stale, found := w.Find()
 	if !found {
 		w.pending = Stale{}
-		return w.Every
+		return w.lookAbsent(now)
 	}
+	w.absentSince = time.Time{}
 	if stale != w.pending {
 		w.pending, w.since = stale, now
 		return w.Hold
@@ -174,6 +193,37 @@ func (w *Watch) look(now time.Time) time.Duration {
 	w.pending = Stale{}
 	w.restart(stale)
 	// the next look sees whether the restart took
+	return w.Hold + w.Poll
+}
+
+// lookAbsent looks whether dnsmasq runs while the backend has the DNS of the LAN, and tells
+// when the next look is due.
+func (w *Watch) lookAbsent(now time.Time) time.Duration {
+	if w.Wanted == nil || w.Absent == nil || !w.Wanted() || !w.Absent() {
+		w.absentSince = time.Time{}
+		return w.Every
+	}
+	if w.absentSince.IsZero() {
+		w.absentSince = now
+		return w.Hold
+	}
+	if waited := now.Sub(w.absentSince); waited < w.Hold {
+		return w.Hold - waited
+	}
+	if !w.absentStarted.IsZero() {
+		if waited := now.Sub(w.absentStarted); waited < w.Every {
+			return w.Every - waited
+		}
+	}
+	if w.Busy() {
+		return w.Poll
+	}
+	w.absentStarted, w.absentSince = now, time.Time{}
+	w.Log("warn", "dnsmasq does not run while the backend has the DNS of the LAN, which has no DNS now (procd gave it up, or it was stopped): starting it again")
+	if err := w.Restart(); err != nil {
+		w.Log("error", err.Error())
+	}
+	// the next look sees whether the start took
 	return w.Hold + w.Poll
 }
 
@@ -260,6 +310,34 @@ func findStale(root string) (Stale, bool) {
 		return Stale{PID: pid, File: file, Digest: hex.EncodeToString(sum[:8])}, true
 	}
 	return Stale{}, false
+}
+
+// FindAbsent tells that dnsmasq is enabled at boot (a link in /etc/rc.d) and no process of
+// it runs (see Watch). It reads the names of the processes until the first dnsmasq, as
+// FindStale reads them all.
+func FindAbsent() bool {
+	return absent("/")
+}
+
+func absent(root string) bool {
+	enabled, err := filepath.Glob(filepath.Join(root, "etc", "rc.d", "S*dnsmasq"))
+	if err != nil || len(enabled) == 0 {
+		return false
+	}
+	entries, err := os.ReadDir(filepath.Join(root, "proc"))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if _, err := strconv.Atoi(entry.Name()); err != nil {
+			continue
+		}
+		name, err := os.ReadFile(filepath.Join(root, "proc", entry.Name(), "comm"))
+		if err == nil && strings.TrimSpace(string(name)) == "dnsmasq" {
+			return false
+		}
+	}
+	return true
 }
 
 // Jailed tells whether a process has a file system of its own (a jail), not that of this
