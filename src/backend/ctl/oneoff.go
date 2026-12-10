@@ -82,6 +82,20 @@ func oneOffURLs(links []string) []string {
 	return kept
 }
 
+// ruleCheckURLs are the check URLs of a rule's own a test by hand takes, as the plan takes them
+// for the rule's URL test (plan's ownCheck): http or https URLs with a host. HTTP ones are kept:
+// the rule's URL test checks with them as they are.
+func ruleCheckURLs(links []string) []string {
+	var kept []string
+	for _, link := range links {
+		parsed, err := url.Parse(link)
+		if err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Hostname() != "" && !slices.Contains(kept, link) {
+			kept = append(kept, link)
+		}
+	}
+	return kept
+}
+
 // delayTry is what one test of an outbound with one URL came to: the delay, or why there is
 // none, and whether the Clash API answered at all.
 type delayTry struct {

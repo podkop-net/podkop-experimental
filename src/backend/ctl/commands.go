@@ -216,6 +216,25 @@ func (c *Call) links() []string {
 	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check))
 }
 
+// linksOf are the check URLs a test of the outbound tag takes: those of its rule when it is an
+// outbound of a rule with check URLs of its own (plan.TagOf.Check), as the URL test of the rule
+// checks it; the URLs of the settings otherwise (links). The engine keeps what a test by hand
+// finds of an outbound, and its group chooses again by it: tested with URLs its rule does not use,
+// a server or the rule's own direct way that reaches the rule's sites and not the common URLs
+// (a whitelist) was left until the next round (Diagnostics' test of each rule).
+func (c *Call) linksOf(caller *clashCaller, tag string) []string {
+	if tags := caller.tags(); tags != nil {
+		if of, found := tags.Outbounds[tag]; found && of.Check != "" {
+			if section := c.config().Section(of.Check); section != nil {
+				if links := ruleCheckURLs(section.CheckURLs); len(links) > 0 {
+					return links
+				}
+			}
+		}
+	}
+	return c.links()
+}
+
 func (c *Call) getStatus() (any, error) {
 	status, err := c.client.Status()
 	if err != nil {
@@ -941,7 +960,7 @@ func (c *Call) clashProxyLatency(caller *clashCaller) int {
 		c.printJSON(`{"error":"proxy_tag required"}`)
 		return 1
 	}
-	result := outboundDelay(caller, tag, c.links(), c.clashWait(2000), time.Now().Add(oneOffBudget))
+	result := outboundDelay(caller, tag, c.linksOf(caller, tag), c.clashWait(2000), time.Now().Add(oneOffBudget))
 	if !result.answered {
 		return 1
 	}

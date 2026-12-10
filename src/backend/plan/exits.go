@@ -182,8 +182,13 @@ func (b *builder) addOwnDirect(section *model.Section, rule string) string {
 	tag := b.claim(ruleTag(rule, "direct"), "rule\x00"+section.Name+"\x00direct")
 	b.outbounds = append(b.outbounds, newObject("type", "direct", "tag", tag))
 	b.swappable[tag] = true
-	// the source "direct" is the row's: the page names the tile Directly by it
-	b.tags.Outbounds[tag] = TagOf{Source: model.SourceDirect}
+	// the source "direct" is the row's: the page names the tile Directly by it; with check URLs of
+	// the rule's own, the rule too, as of a server: a test of it by hand takes those URLs
+	check := ""
+	if len(b.ownCheck(section)) > 0 {
+		check = section.Name
+	}
+	b.tags.Outbounds[tag] = TagOf{Source: model.SourceDirect, Check: check}
 	return tag
 }
 
