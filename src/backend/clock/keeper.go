@@ -46,6 +46,9 @@ type Keeper struct {
 	// failed tells that the last run of A and C set no clock: the next kick runs them again,
 	// whatever checkGap says
 	failed bool
+	// warned is the failure of A and C last told at the warning level: the same failure again
+	// is told at info (an uplink that comes up again and again kicks each time)
+	warned string
 	// due makes the next check run A and C whatever checkGap says (the daily check)
 	due atomic.Bool
 }
@@ -166,12 +169,18 @@ func (k *Keeper) check(ctx context.Context, restart bool) {
 			found, dohProblem := k.fromHTTPS(ctx)
 			k.failed = !found
 			if !found {
+				text := "the clock is not checked: " + problem + "; " + dohProblem
 				level := "warn"
-				if !restart {
+				if !restart || text == k.warned {
 					level = "info"
+				} else {
+					k.warned = text
 				}
-				k.log(level, "the clock is not checked: "+problem+"; "+dohProblem)
+				k.log(level, text)
 			}
+		}
+		if !k.failed {
+			k.warned = ""
 		}
 	}
 	if restart && time.Since(k.restarted) >= k.restartAt && k.dnsAnswers(ctx, servers) {

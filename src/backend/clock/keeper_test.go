@@ -323,6 +323,16 @@ func TestKeeperFromHTTPS(t *testing.T) {
 	last := (*fixture.lines)[len(*fixture.lines)-1]
 	require.Contains(t, last, "info the clock is not checked: no NTP server of sysntpd answered")
 	require.Contains(t, last, "the DNS server of the settings is not DoH")
+
+	// the same failure while sing-box runs (an uplink that comes up again and again): told at
+	// the warning level once, then at info
+	for _, want := range []string{"warn the clock is not checked", "info the clock is not checked"} {
+		before := len(*fixture.lines)
+		fixture.keeper.run.Lock()
+		fixture.keeper.check(context.Background(), true)
+		fixture.keeper.run.Unlock()
+		require.Contains(t, strings.Join((*fixture.lines)[before:], "\n"), want)
+	}
 }
 
 // A check that found no time does not hold the next back: the next kick (an uplink that came up)
