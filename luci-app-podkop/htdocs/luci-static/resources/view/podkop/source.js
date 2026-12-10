@@ -349,7 +349,7 @@ function failureText(code, args, text, attempts) {
       return _("podkop is not running: start it to load the list");
     case "nojob":
       return _(
-        "The download is lost: podkop restarted, or it ended long ago. Press Load again",
+        "The download is lost: podkop restarted, or it ended long ago. Download the list again",
       );
     case "busy":
       return _("Two lists are being downloaded for the page: wait for them");
@@ -1533,7 +1533,7 @@ function createSourceContent(section) {
     "user_agent_preset",
     _("Ask as"),
     _(
-      "podkop: its own name and version; most providers send it a list of links. Some providers give the servers only to the apps they name: Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three and takes only the servers: the provider's rules, DNS and groups are not used, and a server the provider connects through another one is noted and connected directly. The router still sends its own device identifier (HWID) and keeps its own place among the devices of the subscription. Load shows what the provider sends",
+      "podkop: its own name and version; most providers send it a list of links. Some providers give the servers only to the apps they name: Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three and takes only the servers: the provider's rules, DNS and groups are not used, and a server the provider connects through another one is noted and connected directly. The router still sends its own device identifier (HWID) and keeps its own place among the devices of the subscription. Downloading the list shows what the provider sends",
     ),
   );
   o.modalonly = true;
