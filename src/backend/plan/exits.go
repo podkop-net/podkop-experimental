@@ -482,13 +482,21 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	// a rule with check URLs of its own has its servers as outbounds of its own: the engine
 	// keeps what the checks find of a server by its tag, and one that answers the URLs of
 	// another rule and not those of this one would be found up and down in turn (ledger 23)
-	check := ""
+	check, plain := "", tag
 	if len(b.ownCheck(section)) > 0 {
 		check = section.Name
 		owner += "\x00check\x00" + section.Name
 		tag += " for " + b.names.Rule(section.Name)
 	}
 	tag = b.claim(tag, owner)
+	if check != "" {
+		if b.checkCopies == nil {
+			b.checkCopies = make(map[string]string)
+		}
+		if b.checkCopies[plain] == "" {
+			b.checkCopies[plain] = tag
+		}
+	}
 	if b.servers[tag] {
 		return tag, nil
 	}
@@ -1188,6 +1196,45 @@ func (b *builder) interfaceServers(source *model.Source) ([]sourceServer, error)
 		outbound.set("domain_resolver", resolverTag)
 	}
 	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}, nil
+}
+
+// detoursToCheckCopies sends a detour that names a server no rule takes without check URLs of its
+// own through the first of its outbounds for such a rule: the same outbound but the tag. The DNS
+// server of an interface's domain resolver goes through the interface by its tag, and the outbound
+// JSON of a source may name a server of podkop as its way; when every rule that takes that server
+// has check URLs of its own, the tag is no outbound. sing-box's check of the configuration lets
+// that through, and its start fails ("outbound detour not found"): at every boot.
+func (b *builder) detoursToCheckCopies() {
+	if len(b.checkCopies) == 0 {
+		return
+	}
+	present := make(map[string]bool)
+	for _, item := range b.outbounds {
+		if outbound, isObject := item.(*object); isObject {
+			tag, _ := outbound.get("tag")
+			if name, isText := tag.(string); isText {
+				present[name] = true
+			}
+		}
+	}
+	redirect := func(items []any) {
+		for _, item := range items {
+			entry, isObject := item.(*object)
+			if !isObject {
+				continue
+			}
+			detour, _ := entry.get("detour")
+			name, _ := detour.(string)
+			if name == "" || present[name] {
+				continue
+			}
+			if copied := b.checkCopies[name]; copied != "" {
+				entry.set("detour", copied)
+			}
+		}
+	}
+	redirect(b.outbounds)
+	redirect(b.dnsServers)
 }
 
 // warnOnce warns of what every rule of a source would repeat.

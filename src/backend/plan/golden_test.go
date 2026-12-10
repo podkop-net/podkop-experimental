@@ -528,6 +528,9 @@ func runGolden(t *testing.T, c *goldenCase, curated bool, summary *goldenSummary
 			t.Error("named in shellRefusedNow, and taken")
 		}
 	}
+	if !refused {
+		detoursResolve(t, built[outConfig])
+	}
 	if *update {
 		record(t, c, built, curated)
 	} else if diff := differences(c.outputs(), built); diff != "" {
@@ -548,6 +551,36 @@ func runGolden(t *testing.T, c *goldenCase, curated bool, summary *goldenSummary
 		default:
 			summary.checked++
 			t.Errorf("sing-box does not take the configuration: %v", refusal)
+		}
+	}
+}
+
+// detoursResolve fails a configuration whose outbound or DNS server goes through (detour) an
+// outbound it does not have: sing-box's check lets that through, and its start fails ("outbound
+// detour not found"). A rule with check URLs of its own has its servers under other tags.
+func detoursResolve(t *testing.T, config []byte) {
+	t.Helper()
+	var document struct {
+		Outbounds []map[string]any `json:"outbounds"`
+		Endpoints []map[string]any `json:"endpoints"`
+		DNS       struct {
+			Servers []map[string]any `json:"servers"`
+		} `json:"dns"`
+	}
+	if err := json.Unmarshal(config, &document); err != nil {
+		t.Fatalf("the configuration: %v", err)
+	}
+	tags := make(map[string]bool)
+	for _, item := range append(document.Outbounds, document.Endpoints...) {
+		if tag, isText := item["tag"].(string); isText {
+			tags[tag] = true
+		}
+	}
+	for kind, items := range map[string][]map[string]any{"outbound": document.Outbounds, "DNS server": document.DNS.Servers} {
+		for _, item := range items {
+			if detour, isText := item["detour"].(string); isText && detour != "" && !tags[detour] {
+				t.Errorf("the %s %v goes through %q, which is no outbound of the configuration", kind, item["tag"], detour)
+			}
 		}
 	}
 }

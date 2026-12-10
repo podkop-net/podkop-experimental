@@ -524,6 +524,10 @@ type builder struct {
 	otherTypesOf   map[string]*rule
 	// ownChecks are the usable check URLs of the rules that have their own, by rule (ownCheck)
 	ownChecks map[string][]string
+	// checkCopies is, by the tag of a server (with its way), the first of its outbounds for a rule
+	// with check URLs of its own (addServer: "<tag> for <rule>"): where a detour that names the
+	// server goes when no rule takes it without such URLs (detoursToCheckCopies)
+	checkCopies map[string]string
 
 	// what the rules were given (exits.go): the tags of the servers of each subscription,
 	// the outbounds of the servers decoded so far, the servers of each source, the servers
@@ -617,6 +621,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 		}
 		dnsRules = append(dnsRules, entry.fields)
 	}
+	b.detoursToCheckCopies()
 	// the servers at the end as well: a rule asked for one of its own with its lists (otherTypes)
 	dns.set("servers", listOrEmpty(b.dnsServers))
 	dns.set("rules", listOrEmpty(dnsRules))
