@@ -27,8 +27,9 @@ done
 # fw4 runs podkop's script include after each start of the firewall (/usr/share/podkop/fw4-include.sh
 # tells why): a stop of the firewall deletes podkop's nftables table, and the backend puts it back at
 # once instead of at its regular check. fw4 knows includes only from /etc/config/firewall: the section
-# "podkop" there, made once and kept by upgrades; the prerm of the package deletes it when it still
-# names this script. A section of that name the user made for something else is left alone.
+# "podkop" there, made here when it is missing; the prerm of the package deletes it when it still
+# names this script (at an upgrade by opkg too, and this script makes it again). A section of that
+# name the user made for something else is left alone.
 if [ -x /sbin/fw4 ] && [ -f /etc/config/firewall ]; then
 	case "$(uci -q get firewall.podkop)" in
 	"")

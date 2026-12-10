@@ -116,8 +116,10 @@ grep -q "105 podkop" /etc/iproute2/rt_tables 2> /dev/null && sed -i "/105 podkop
 [ "$${PKG_UPGRADE}" = 1 ] || rm -rf /usr/share/podkop/ui /usr/share/podkop/ui.new /usr/share/podkop/ui.old /usr/share/podkop/ui.builtin
 [ "$${PKG_UPGRADE}" = 1 ] || rm -f /var/state/podkop-ntp /var/state/podkop-ntp-synced /etc/podkop-time
 [ "$${PKG_UPGRADE}" = 1 ] || rm -rf /usr/share/podkop/subscriptions
-# the script include of fw4 that the uci-defaults of the package made (files/usr/share/podkop/fw4-include.sh)
-if [ "$${PKG_UPGRADE}" != 1 ] && [ "$$(uci -q get firewall.podkop.path)" = /usr/share/podkop/fw4-include.sh ]; then
+# the script include of fw4 that the uci-defaults of the package made (files/usr/share/podkop/fw4-include.sh),
+# at an upgrade by opkg too: the uci-defaults of the new package makes it again, and an older release,
+# which has no such script, would leave fw4 warning of a path that is not there at every start
+if [ "$$(uci -q get firewall.podkop.path)" = /usr/share/podkop/fw4-include.sh ]; then
 	uci -q delete firewall.podkop && uci -q commit firewall
 fi
 exit 0
