@@ -1618,6 +1618,7 @@ function serverDisplayName(tag, sources, tags) {
   const byName = (name) => sources.find((source) => source[".name"] === name);
   if (tags?.outbounds) {
     const what = tags.outbounds[tag];
+    if (what?.source === ROW_DIRECT) return _("Directly");
     const source = what?.source ? byName(what.source) : void 0;
     const through2 = what?.via ? byName(what.via) : void 0;
     if (!source || what?.via && !through2) return tag;

@@ -350,6 +350,11 @@ describe('the names of the sources', () => {
     );
     expect(serverDisplayName('untold', sources, tags)).toBe('untold');
   });
+
+  it('names the direct outbound of a rule with Directly and fallbacks Directly', () => {
+    const tags = { outbounds: { 'main-direct-out': { source: 'direct' } } };
+    expect(serverDisplayName('main-direct-out', [], tags)).toBe('Directly');
+  });
 });
 
 describe('validateRoutingMark', () => {

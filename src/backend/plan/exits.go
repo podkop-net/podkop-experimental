@@ -43,7 +43,9 @@ type sourceServer struct {
 // choice the servers of all of them are one, fallbackTiers), and the selector "<rule>-out" of the
 // test and all the servers, those of its fallbacks too, which its route rule goes to and the
 // dashboard pins a server on. A rule of one server and no fallback has nothing to choose from
-// and its selector takes the server alone, unless a subscription can bring more at any time.
+// and its selector takes the server alone, unless a subscription can bring more at any time. A
+// rule whose one server row is Directly and which has fallbacks has a direct outbound of its own
+// as the member of its URL test (directWithFallbacks).
 // A rule whose rows name no server now refuses its connections
 // through a selector of the block outbound: when servers come, sing-box replaces it while it
 // runs (Result.Swappable), as it replaces every outbound made here.
@@ -76,9 +78,18 @@ func (b *builder) buildExits() error {
 func (b *builder) buildExit(section *model.Section) error {
 	var members []string
 	changing := false
+	ownDirect := directWithFallbacks(section)
 	for _, row := range section.Servers {
-		if row.Source == model.SourceDirect || row.Source == model.SourceBlock {
-			b.warn("rule ", b.names.RuleText(section.Name), ": ", row.Source, " among the servers counts only as the one row of the servers: the row is left out; as a fallback it is used")
+		switch {
+		case row.Source == model.SourceDirect && ownDirect:
+			continue
+		case row.Source == model.SourceDirect:
+			b.warnOnce("rule ", b.names.RuleText(section.Name), ": the server row Directly is left out: next to servers it would win every check against them. ",
+				"Directly works as the only server row, or as a fallback")
+			continue
+		case row.Source == model.SourceBlock:
+			b.warnOnce("rule ", b.names.RuleText(section.Name), ": the server row Block is left out: it works only as the only server row of a rule without fallbacks, ",
+				"or as a fallback")
 			continue
 		}
 		if source := b.config.Source(row.Source); source != nil && source.Type == "subscription" {
@@ -95,6 +106,9 @@ func (b *builder) buildExit(section *model.Section) error {
 		}
 	}
 	tags := RuleTags{Name: b.names.Rule(section.Name), Selector: b.ruleOutbound(section.Name)}
+	if ownDirect {
+		members = append(members, b.addOwnDirect(section, tags.Name))
+	}
 	tiers, groups, err := b.fallbackTiers(section, members, &tags)
 	if err != nil {
 		return err
@@ -137,6 +151,40 @@ func (b *builder) buildExit(section *model.Section) error {
 	b.tags.Rules[section.Name] = tags
 	b.tags.Outbounds[tags.Selector] = TagOf{Rule: section.Name}
 	return nil
+}
+
+// directWithFallbacks tells a rule whose server rows are Directly (a Block among them is left out)
+// and which has fallbacks: "directly while that works, else through the fallbacks" (chat 1812844,
+// 0.8.25 item 8). Next to servers Directly would win every check, so it is left out there; alone it
+// competes with nothing, and only its own check decides.
+func directWithFallbacks(section *model.Section) bool {
+	if len(section.Fallbacks) == 0 {
+		return false
+	}
+	direct := false
+	for _, row := range section.Servers {
+		switch row.Source {
+		case model.SourceDirect:
+			direct = true
+		case model.SourceBlock:
+		default:
+			return false
+		}
+	}
+	return direct
+}
+
+// addOwnDirect adds the direct outbound of a rule's own, "<rule>-direct-out", the member of its URL
+// test for its row Directly (directWithFallbacks). Of its own, as an interface source on the main
+// route is: the engine keeps the checks of a member by its tag, and the shared direct-out may be a
+// fallback of another rule, checked with other URLs.
+func (b *builder) addOwnDirect(section *model.Section, rule string) string {
+	tag := b.claim(ruleTag(rule, "direct"), "rule\x00"+section.Name+"\x00direct")
+	b.outbounds = append(b.outbounds, newObject("type", "direct", "tag", tag))
+	b.swappable[tag] = true
+	// the source "direct" is the row's: the page names the tile Directly by it
+	b.tags.Outbounds[tag] = TagOf{Source: model.SourceDirect}
+	return tag
 }
 
 // fallbackTiers makes the fallbacks of a rule whose servers are members: the tiers of its URL test,

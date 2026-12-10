@@ -129,3 +129,50 @@ func TestFallbackPoolTag(t *testing.T) {
 	_, outbounds = outboundsOf(t, result)
 	require.Equal(t, "awg1", outbounds["x-fallback-out"].BindInterface)
 }
+
+// Directly as the only server row of a rule with fallbacks (chat 1812844): a direct outbound of the
+// rule's own is the member of its URL test, so the rule goes directly while that passes its check and
+// through the fallbacks when it does not. Next to servers the row is left out, as Block is next to
+// fallbacks; alone with no fallback it stays the route to direct-out.
+func TestDirectWithFallbacks(t *testing.T) {
+	t.Parallel()
+	check := "\tlist check_url 'https://x.example/generate_204'\n\tlist user_domains"
+	result, err := buildRules(t, fallbackSources+
+		ruleText("x", row("server", "direct"), row("fallback", "pair"), row("fallback", "own"))+
+		strings.Replace(ruleText("y", row("server", "direct"), row("server", "block"), row("fallback", "own")), "\tlist user_domains", check, 1)+
+		ruleText("z", row("server", "direct"), row("server", "own"), row("fallback", "pair"))+
+		ruleText("w", row("server", "direct")), nil)
+	require.NoError(t, err)
+	config, outbounds := outboundsOf(t, result)
+
+	own := outbounds["x-direct-out"]
+	require.Equal(t, "direct", own.Type)
+	require.Empty(t, own.BindInterface)
+	test := outbounds["x-urltest-out"]
+	require.Equal(t, []string{"x-direct-out"}, test.Outbounds)
+	require.Equal(t, []string{"x-fallback-1-out", "Own"}, test.Fallbacks)
+	// the dashboard pins Directly too, and any server of the fallbacks
+	require.Equal(t, []string{"x-urltest-out", "x-direct-out", "pair: A", "pair: B", "Own"}, outbounds["x-out"].Outbounds)
+	require.Equal(t, TagOf{Source: "direct"}, result.Tags.Outbounds["x-direct-out"])
+	require.True(t, result.Swappable["x-direct-out"])
+
+	// each rule has its own, checked with its own URLs; Block among the rows is left out
+	require.Equal(t, "direct", outbounds["y-direct-out"].Type)
+	require.Equal(t, []string{"y-direct-out"}, outbounds["y-urltest-out"].Outbounds)
+	require.Equal(t, []string{"https://x.example/generate_204"}, outbounds["y-urltest-out"].URLs)
+	require.Equal(t, []string{"Own for y"}, outbounds["y-urltest-out"].Fallbacks)
+
+	// next to a server Directly is left out
+	require.Equal(t, []string{"Own"}, outbounds["z-urltest-out"].Outbounds)
+	_, zDirect := outbounds["z-direct-out"]
+	require.False(t, zDirect)
+	// alone, without fallbacks, the rule's route goes to direct-out, as before
+	_, wDirect := outbounds["w-direct-out"]
+	require.False(t, wDirect)
+	require.Equal(t, []string{"x-out", "y-out", "z-out", "direct-out"}, ruleRoutes(config))
+
+	require.Equal(t, []string{
+		"rule y: the server row Block is left out: it works only as the only server row of a rule without fallbacks, or as a fallback",
+		"rule z: the server row Directly is left out: next to servers it would win every check against them. Directly works as the only server row, or as a fallback",
+	}, result.Warnings)
+}

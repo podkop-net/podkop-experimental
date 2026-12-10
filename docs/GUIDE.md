@@ -93,7 +93,13 @@ wins; drag ☰ to change the order. A rule has four tabs:
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
   not `RU2NL`. The **Protocols** column keeps only the servers of the chosen protocols (an interface
   has none and is always taken). The **Through** column connects to the row's servers via another
-  source. A row can also be **Directly** (an exclusion) or **Block**.
+  source. A row can also be **Directly** (an exclusion) or **Block**, but only as the one row. With
+  one row **Directly** and no fallback, the rule's sites go directly. With fallbacks, the rule goes
+  directly while the server check passes directly, and through its fallbacks when it fails: for
+  the white lists of a mobile operator, say. Give such a rule a check URL of its own (tab Extra), a
+  page of one of its sites: a common check URL may still answer directly when the rule's sites no
+  longer do. Next to servers a row **Directly** is left out: it would win every check against
+  them. **Block** works only as the one row of a rule without fallbacks.
 - **Fallback**: the rows used when no server of the rule answers. With **Block** as a fallback, the
   rule goes back to its servers soon after the network returns. **Fallback choice** tells how they
   are used. **In order** (the default) takes a row only while nothing before it answers.

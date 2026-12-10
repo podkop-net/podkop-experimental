@@ -662,6 +662,8 @@ export function serverDisplayName(
     sources.find((source) => source['.name'] === name);
   if (tags?.outbounds) {
     const what = tags.outbounds[tag];
+    // the direct outbound of a rule's own, for its one server row Directly with fallbacks
+    if (what?.source === ROW_DIRECT) return _('Directly');
     const source = what?.source ? byName(what.source) : undefined;
     const through = what?.via ? byName(what.via) : undefined;
     if (!source || (what?.via && !through)) return tag;
