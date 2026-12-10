@@ -371,8 +371,12 @@ an encrypted DNS server to ask in place of the router.
   | no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
 
   A treatment belongs to the server and survives a rename. Once it is applied or removed, the
-  server is checked again on its own and its tile shows the outcome. A mark on the tile opens the
-  window, where the treatment can be removed. A source can cut the hello of all its servers
+  server is checked again on its own and its tile shows the outcome. A server connected through
+  another server is the exception: the check cannot reach it apart from that server, so its tile
+  keeps the verdict that led to the treatment, the direct way is not tried again, and a relay that
+  stops answering takes it down with no mark of its own. Remove the treatment to see whether the
+  server works directly again. A mark on the tile opens the window, where the treatment can be
+  removed. A source can cut the hello of all its servers
   (Servers → a source → **Cut the TLS hello of its servers**); the cut acts only on a server reached
   directly.
 - The **BitTorrent** card (when BitTorrent is not "As the other traffic") shows the traffic of
