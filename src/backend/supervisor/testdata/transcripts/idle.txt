@@ -19,6 +19,7 @@ state: released, running false
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine Check C1 -> ok
     C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, s5 socks, main-out selector; rule sets: 1
 engine ExcludeDownloads []

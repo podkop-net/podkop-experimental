@@ -63,6 +63,11 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 	for _, name := range plan.Interfaces {
 		lines = append(lines, "add element "+table+" interfaces { "+name+" }")
 	}
+	// the backend's own: the devices of the networks fw4 forwards to an uplink (Plan.Others)
+	lines = append(lines, "add set "+table+" others { type ifname; flags interval; }")
+	for _, name := range plan.Others {
+		lines = append(lines, "add element "+table+" others { "+name+" }")
+	}
 	// the backend's own: nothing to the router itself is marked (F28), the last test of each rule
 	// that marks by a device or a subnet
 	lines = append(lines,
@@ -74,16 +79,16 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter",
-		// the backend's own: FakeIP addresses asked by the devices of other networks (F26) go to
-		// their own inbound, which sends them out directly
-		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
-		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto udp iifname != @interfaces meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
+		// the backend's own: FakeIP addresses asked by the devices of other networks that fw4
+		// forwards to an uplink (F26) go to their own inbound, which sends them out directly
+		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces iifname @others meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
+		"add rule "+table+" mangle ip daddr 198.18.0.0/15 meta l4proto udp iifname != @interfaces iifname @others meta iiftype != loopback fib daddr . iif oif missing meta mark set 0x00900000 counter",
 		"add rule "+table+" proxy meta mark & 0x00800000 == 0x00800000 meta l4proto tcp tproxy ip to 127.0.0.1:1608 counter accept",
 		"add rule "+table+" proxy meta mark & 0x00800000 == 0x00800000 meta l4proto udp tproxy ip to 127.0.0.1:1608 counter accept",
-		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter",
-		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter",
-		"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter",
-		"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter",
+		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter accept",
+		"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter accept",
+		"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter accept",
+		"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter accept",
 		"add rule "+table+" mangle_output ip daddr @localv4 return",
 		"add rule "+table+" mangle_output meta mark & 0x00200000 == 0x00200000 counter return",
 		"add rule "+table+" mangle_output ip daddr != 198.18.0.0/15 udp dport 123 return",
@@ -109,10 +114,10 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 			"add rule "+table+" mangle meta nfproto ipv6 fib daddr type local return",
 			"add rule "+table+" mangle iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto tcp meta mark set 0x00100000 counter",
 			"add rule "+table+" mangle iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto udp meta mark set 0x00100000 counter",
-			"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter",
-			"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip6 to [::1]:1602 counter",
-			"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter",
-			"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip6 to [::1]:1602 counter",
+			"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter accept",
+			"add rule "+table+" proxy meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip6 to [::1]:1602 counter accept",
+			"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter accept",
+			"add rule "+table+" proxy meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip6 to [::1]:1602 counter accept",
 			"add rule "+table+" mangle_output ip6 daddr @localv6 return",
 			"add rule "+table+" mangle_output meta nfproto ipv6 ct direction reply return",
 			"add rule "+table+" mangle_output meta nfproto ipv6 fib daddr type local return",
@@ -120,6 +125,14 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 			"add rule "+table+" mangle_output meta nfproto ipv6 udp dport 123 return",
 			"add rule "+table+" mangle_output ip6 daddr @podkop_subnets_v6 meta l4proto tcp meta mark set 0x00400000 counter",
 			"add rule "+table+" mangle_output ip6 daddr @podkop_subnets_v6 meta l4proto udp meta mark set 0x00400000 counter",
+		)
+	}
+	// the backend's own: what is marked for the proxy and found no socket of the engine is
+	// refused, after the rules of IPv6
+	for _, mark := range []string{"0x00100000", "0x00400000"} {
+		lines = append(lines,
+			"add rule "+table+" proxy meta mark & "+mark+" == "+mark+" meta l4proto tcp counter reject with tcp reset",
+			"add rule "+table+" proxy meta mark & "+mark+" == "+mark+" meta l4proto udp counter reject with icmpx port-unreachable",
 		)
 	}
 	if plan.ExcludeNTP {
@@ -228,6 +241,7 @@ func TestTableAsTheShellBackendMakesIt(t *testing.T) {
 			Subnets: RangesOf(prefixes("149.154.160.0/20", "91.108.4.0/22", "91.108.8.0/22", "91.108.12.0/22")), Groups: []Group{discord}},
 		"IPv6, no subnets": {Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, IPv6: true}},
 		"routing marks":    {Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, OwnMarks: []uint32{0x10000, 0x80000000}}},
+		"other networks":   {Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, Others: []string{"br-guest", "eth3.20"}}},
 		"IPv6": {Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, IPv6: true}, Subnets: RangesOf(prefixes("149.154.160.0/20")),
 			Subnets6: Merge6(ranges6("2001:67c:4e8::/48", "2001:b28:f23d::/48", "2001:b28:f23f::/48", "2a0a:f280::/32"))},
 		"IPv6, everything at once": {Intent: dataplane.Intent{Interfaces: []string{"br-lan", "eth1"}, ExcludeNTP: true, Sources: prefixes("192.168.1.60/32"), IPv6: true},
@@ -272,6 +286,7 @@ func TestClashAPIGuard(t *testing.T) {
 	shellBackendTable(t, plan)
 	table := "inet " + tableName
 	nft(t, "add chain "+table+" clash_api { type filter hook input priority filter - 1; policy accept; }")
+	nft(t, "add rule "+table+" clash_api meta l4proto tcp th dport 9090 fib daddr type != local return")
 	for _, name := range []string{"lo", "br-lan", "eth1"} {
 		nft(t, "add rule "+table+" clash_api meta l4proto tcp th dport 9090 iifname \""+name+"\" return")
 	}

@@ -28,6 +28,12 @@ table inet PodkopTable {
 			     "eth1" }
 	}
 
+	set others {
+		type ifname
+		flags interval
+		elements = { "br-guest" }
+	}
+
 	set localv6 {
 		type ipv6_addr
 		flags interval
@@ -170,8 +176,8 @@ table inet PodkopTable {
 		iifname @interfaces ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
-		ip daddr 198.18.0.0/15 meta l4proto udp iifname != @interfaces meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
+		ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces iifname @others meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
+		ip daddr 198.18.0.0/15 meta l4proto udp iifname != @interfaces iifname @others meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
 		meta nfproto ipv6 fib daddr type local return
 		iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
@@ -220,14 +226,18 @@ table inet PodkopTable {
 		ct mark & 0x01000000 != 0x00000000 ct mark & 0x00008000 != 0x00000000 meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1604 counter packets 0 bytes 0 accept
 		ct mark & 0x01000000 != 0x00000000 ct mark & 0x00008000 == 0x00000000 meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1604 counter packets 0 bytes 0 accept
 		ct mark & 0x01000000 != 0x00000000 ct mark & 0x00008000 == 0x00000000 meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1604 counter packets 0 bytes 0 accept
-		meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0
-		meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0
-		meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0
-		meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0
-		meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0
-		meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0
-		meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0
-		meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0
+		meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip to 127.0.0.1:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00100000 == 0x00100000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00100000 == 0x00100000 meta l4proto udp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00400000 == 0x00400000 meta l4proto tcp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00400000 == 0x00400000 meta l4proto udp tproxy ip6 to [::1]:1602 counter packets 0 bytes 0 accept
+		meta mark & 0x00100000 == 0x00100000 meta l4proto tcp counter packets 0 bytes 0 reject with tcp reset
+		meta mark & 0x00100000 == 0x00100000 meta l4proto udp counter packets 0 bytes 0 reject
+		meta mark & 0x00400000 == 0x00400000 meta l4proto tcp counter packets 0 bytes 0 reject with tcp reset
+		meta mark & 0x00400000 == 0x00400000 meta l4proto udp counter packets 0 bytes 0 reject
 	}
 
 	chain bt_router {
@@ -375,6 +385,7 @@ table inet PodkopTable {
 
 	chain clash_api {
 		type filter hook input priority filter - 1; policy accept;
+		tcp dport 9090 fib daddr type != local return
 		tcp dport 9090 iifname "lo" return
 		tcp dport 9090 iifname "br-lan" return
 		tcp dport 9090 counter packets 0 bytes 0 drop

@@ -232,6 +232,20 @@ The tab is one list; here its fields are grouped by topic.
 | YACD | the YACD dashboard: on or off, the interfaces it opens from, its key |
 | Other | Disable QUIC, the update interval of the lists, Dont Touch My DHCP!, the cache file, the log level, Exclude NTP, IPs excluded from routing |
 
+**Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
+network too, and gives the names of the lists FakeIP addresses there as well. Such an address
+leads nowhere by itself, so podkop sends what a device of a network that is not among its
+interfaces opens to it out directly, through sing-box from the router, as it went without podkop.
+It does so only for a network whose firewall zone may go out to the internet: a forwarding from
+its zone to the zone of the WAN (or of another uplink that has a default route) in Network →
+Firewall. A network whose zone has no such forwarding (an isolated network, one let out only into
+a VPN zone, the network of a second uplink) is left to its zone: podkop opens no way out for it,
+and its devices do not reach the names of the lists, as before 0.8.25. A change of the zones or
+of the forwardings counts after the firewall is reloaded. Two limits: a network held to a VPN by
+pbr (policy routing by source address) and not by a zone still goes out directly for those names;
+and the connections that go out so are opened anew by the router, so they are not offloaded and
+rules by source address (pbr, mwan3, SQM per IP, nlbwmon) do not see them as that device's.
+
 ## BitTorrent
 
 Settings → **BitTorrent** says what happens to the traffic of torrent clients.

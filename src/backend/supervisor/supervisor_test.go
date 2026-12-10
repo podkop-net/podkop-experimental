@@ -42,9 +42,11 @@ import (
 
 // recorder is a System that remembers what it was asked to do.
 type recorder struct {
-	calls     []string
-	plans     []*firewall.Plan
-	firewalls int
+	calls []string
+	// forwarding are the devices fw4 forwards to an uplink (System.Forwarding)
+	forwarding []string
+	plans      []*firewall.Plan
+	firewalls  int
 	// dnsOurs is whether dnsmasq asks the backend; routingGone and firewallGone make the
 	// routing and the table look taken away
 	dnsOurs                   bool
@@ -88,6 +90,7 @@ type recorder struct {
 func (r *recorder) EndCause(int) string { return r.endCause }
 
 func (r *recorder) Devices(names []string) map[string]string { return r.devices }
+func (r *recorder) Forwarding() ([]string, bool)             { return r.forwarding, true }
 func (r *recorder) Listening() []sockets.Listener            { return r.listening }
 
 func (r *recorder) AllowBridgedTraffic() []string {
@@ -811,6 +814,36 @@ func TestDevicesMoved(t *testing.T) {
 	require.True(t, s.Apply().OK, "%v", f.lines())
 	require.Equal(t, []string{"br-lan"}, f.system.plans[len(f.system.plans)-1].Interfaces)
 	require.Equal(t, "nothing was missing", s.restoreRouting())
+}
+
+// The networks fw4 forwards to an uplink are the others of the firewall (F26): a change of them,
+// which the include of fw4 tells after a reload of the firewall (keepForwarding, asked by
+// CheckDataplane) or an ifup tells, applies the settings again for the firewall alone; the
+// same networks again apply nothing (the review of 0.8.25).
+func TestForwardingFollowsTheFirewall(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	f.settings("\tlist source_network_interfaces 'lan'\n", oneName)
+	f.system.forwarding = []string{"br-lan"}
+	s.Boot()
+	require.True(t, s.Running(), "%v", f.lines())
+	defer s.Stop()
+	require.Equal(t, []string{"br-lan"}, f.system.plans[len(f.system.plans)-1].Others)
+	f.system.take()
+
+	// a guest zone given a forwarding to the WAN, and fw4 reloaded
+	f.system.forwarding = []string{"br-guest", "br-lan"}
+	s.keepForwarding()
+	require.Equal(t, []string{"br-guest", "br-lan"}, f.system.plans[len(f.system.plans)-1].Others)
+	require.Contains(t, f.system.take(), "firewall update")
+	require.True(t, f.logged("the firewall changed under the settings (the networks fw4 forwards to an uplink: br-guest, br-lan): they are applied again"), "%v", f.lines())
+	s.keepForwarding()
+	require.Equal(t, "nothing was missing", s.restoreRouting())
+
+	// the forwarding taken away again, seen at an ifup
+	f.system.forwarding = nil
+	require.Contains(t, s.restoreRouting(), "the networks fw4 forwards to an uplink: none")
+	require.Empty(t, f.system.plans[len(f.system.plans)-1].Others)
 }
 
 // Settings that cannot be used at the boot leave the router without the backend and with

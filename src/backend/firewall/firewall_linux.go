@@ -33,6 +33,9 @@ const (
 	SetLocal      = "localv4"
 	SetSubnets    = "podkop_subnets"
 	SetInterfaces = "interfaces"
+	// SetOthers are the devices of the networks fw4 forwards to an uplink (Plan.Others): the
+	// FakeIP traffic of those that are no source goes out directly (F26)
+	SetOthers = "others"
 	// the sets of IPv6, there while IPv6 goes through podkop (Plan.IPv6); the set of IPv6 of a
 	// group is named as the group's with suffix6
 	SetLocal6   = "localv6"
@@ -62,6 +65,7 @@ const (
 	idLocal = iota + 1
 	idSubnets
 	idInterfaces
+	idOthers
 	// the sets of the groups take the numbers after these
 )
 
@@ -217,7 +221,7 @@ type PortRange struct {
 // structure tells the rules of two plans apart: everything but what the sets hold.
 func (p *Plan) structure() string {
 	var text strings.Builder
-	fmt.Fprint(&text, p.Interfaces, p.ExcludeNTP, p.Sources, p.ClashAPIInterfaces, p.BitTorrent, p.IPv6, p.OwnMarks)
+	fmt.Fprint(&text, p.Interfaces, p.Others, p.ExcludeNTP, p.Sources, p.ClashAPIInterfaces, p.BitTorrent, p.IPv6, p.OwnMarks)
 	for _, group := range p.Groups {
 		fmt.Fprint(&text, group.Set, group.Protocol, group.Ports)
 	}
@@ -382,7 +386,7 @@ func Apply(plan *Plan) error {
 		return err
 	}
 	localRangesMerged := rangesOfIPRanges(local.Ranges())
-	nextID := uint32(idInterfaces)
+	nextID := uint32(idOthers)
 	// what a set of more than fillLot ranges holds beyond them, added after the table is
 	// there
 	type rest struct {
@@ -420,6 +424,14 @@ func Apply(plan *Plan) error {
 	err = conn.AddSet(interfaceSet, names)
 	if err != nil {
 		return E.Cause(err, "add the set ", SetInterfaces)
+	}
+	var otherDevices []nftables.SetElement
+	for _, name := range plan.Others {
+		otherDevices = append(otherDevices, nftables.SetElement{Key: interfaceName(name, 0)}, nftables.SetElement{Key: interfaceName(name, 1), IntervalEnd: true})
+	}
+	err = conn.AddSet(&nftables.Set{Table: table, ID: idOthers, Name: SetOthers, Interval: true, KeyType: nftables.TypeIFName}, otherDevices)
+	if err != nil {
+		return E.Cause(err, "add the set ", SetOthers)
 	}
 	// the sets of IPv6, as those of IPv4: what is beyond fillLot ranges is added after the table
 	type rest6 struct {
@@ -523,15 +535,19 @@ func Apply(plan *Plan) error {
 	// The other networks: what a device of a network that is not a source sends to a FakeIP
 	// address (dnsmasq answers every network it serves, from FakeIP for the names of the lists:
 	// F26) has OthersMark besides, and its inbound sends it out directly by its name, as it went
-	// without podkop. Not what comes in on the loopback (the router's own, which mangle_output
-	// marked), nor what comes in on the interface the router would send it out of (an uplink:
-	// "fib daddr . iif oif missing" is true when the route to the address does not go out
-	// through the interface the packet came in on): no device beyond an uplink is the router's
-	// to serve.
+	// without podkop. Only of a network whose zone of fw4 forwards to the zone of an uplink
+	// (SetOthers): the traffic goes through sing-box from the router itself, past fw4's forward,
+	// and a network that may not reach the uplink (isolated, held to a VPN zone, the segment of
+	// a second uplink) is left to its zone, as in 0.8.24 (the review of 0.8.25). Not what comes
+	// in on the loopback (the router's own, which mangle_output marked), nor what comes in on
+	// the interface the router would send it out of (an uplink: "fib daddr . iif oif missing"
+	// is true when the route to the address does not go out through the interface the packet
+	// came in on): no device beyond an uplink is the router's to serve.
 	others := markWith(markProxy | markOthers)
 	notSource := []expr.Any{
 		&expr.Meta{Key: expr.MetaKeyIIFNAME, Register: 1},
 		&expr.Lookup{SourceRegister: 1, SetName: SetInterfaces, SetID: idInterfaces, Invert: true},
+		&expr.Lookup{SourceRegister: 1, SetName: SetOthers, SetID: idOthers},
 	}
 	notLoopback := []expr.Any{
 		&expr.Meta{Key: expr.MetaKeyIIFTYPE, Register: 1},
@@ -578,6 +594,8 @@ func Apply(plan *Plan) error {
 				&expr.Immediate{Register: 2, Data: binaryutil.BigEndian.PutUint16(portTProxy)},
 				&expr.TProxy{Family: byte(nftables.TableFamilyIPv4), TableFamily: byte(nftables.TableFamilyINet), RegAddr: 1, RegPort: 2},
 				&expr.Counter{},
+				// a TPROXY that found the socket goes on to the next rule: it ends here
+				&expr.Verdict{Kind: expr.VerdictAccept},
 			})
 		}
 	}
@@ -595,9 +613,26 @@ func Apply(plan *Plan) error {
 					&expr.Immediate{Register: 2, Data: binaryutil.BigEndian.PutUint16(portTProxy)},
 					&expr.TProxy{Family: byte(nftables.TableFamilyIPv6), TableFamily: byte(nftables.TableFamilyINet), RegAddr: 1, RegPort: 2},
 					&expr.Counter{},
+					&expr.Verdict{Kind: expr.VerdictAccept},
 				})
 			}
 		}
+	}
+	// What is marked for the proxy and is still here found no socket of the engine: between the
+	// close of a sing-box and the start of the next (an apply that needs a new one), or while the
+	// engine or the backend is restarted. The routing of the mark would deliver it to the router
+	// itself, where the include of fw4 accepts it before the zones (30-podkop.nft), and a service
+	// listening on all addresses (dropbear, uhttpd) would answer it, a device of a guest network
+	// too. It is refused instead, a TCP reset or an ICMP port unreachable, and the device tries
+	// again. The rules above accept what they handed to a socket (the review of 0.8.25).
+	for _, value := range []uint32{markProxy, markRouter} {
+		marked := []expr.Any{
+			&expr.Meta{Key: expr.MetaKeyMARK, Register: 1},
+			&expr.Bitwise{SourceRegister: 1, DestRegister: 1, Len: 4, Mask: binaryutil.NativeEndian.PutUint32(value), Xor: binaryutil.NativeEndian.PutUint32(0)},
+			&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(value)},
+		}
+		add(proxy, marked, protocol(unix.IPPROTO_TCP), []expr.Any{&expr.Counter{}, &expr.Reject{Type: unix.NFT_REJECT_TCP_RST}})
+		add(proxy, marked, protocol(unix.IPPROTO_UDP), []expr.Any{&expr.Counter{}, &expr.Reject{Type: unix.NFT_REJECT_ICMPX_UNREACH, Code: unix.NFT_REJECT_ICMPX_PORT_UNREACH}})
 	}
 	// mangle_output: the same marking for what the router itself sends, with the mark of
 	// the router (dataplane.RouterMark)
@@ -751,6 +786,10 @@ func Apply(plan *Plan) error {
 		toAPI := func() []expr.Any {
 			return append(protocol(unix.IPPROTO_TCP), destinationPort(dataplane.ClashAPIPort)...)
 		}
+		// only what is addressed to the router: a connection TPROXY hands to sing-box (to a
+		// FakeIP address or a subnet of a list, on port 9090 of a site) is input as well, and is
+		// no ask of the API (the review of 0.8.25)
+		add(guard, toAPI(), notLocal, returns)
 		for _, name := range append([]string{"lo"}, plan.ClashAPIInterfaces...) {
 			add(guard, toAPI(), []expr.Any{
 				&expr.Meta{Key: expr.MetaKeyIIFNAME, Register: 1},

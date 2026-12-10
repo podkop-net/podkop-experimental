@@ -13,6 +13,7 @@ system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
+system Forwarding -> []
 engine Check C1 -> ok
     C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 engine ExcludeDownloads []
@@ -53,6 +54,7 @@ system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
+system Forwarding -> []
 engine Check C2 -> ok
     C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 1 CarrySelections C2 -> none
@@ -92,6 +94,7 @@ system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
 system IPv6 -> true
+system Forwarding -> []
 engine Check C3 -> ok
     C3 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, tproxy-in6 tproxy [::1]:1602; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 2 CarrySelections C3 -> none
@@ -133,6 +136,7 @@ system RouteUplinks -> []
 log warn: the network changed: the rule and the route of the routing table had gone and are back
 system LANAddress -> "192.168.1.1"
 system IPv6 -> true
+system Forwarding -> []
 system Listening -> not known
 answer: the rule and the route of the routing table had gone and are back
 state: running, running true

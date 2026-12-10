@@ -9,6 +9,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 log warn: source prov1 has no servers yet
 engine Check C1 -> ok
     C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
@@ -46,6 +47,7 @@ log info: subscription prov1: 1 servers, 1 can be used (direct in 0.8 s)
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine ExcludeDownloads []
 instance 1 Swap C2 put [prov1: NL 1, youtube-urltest-out, youtube-out] remove [] limit 64 -> ok
     C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector, prov1: NL 1 vless, youtube-urltest-out urltest, youtube-out selector; rule sets: 2
@@ -68,6 +70,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine ExcludeDownloads [prov1: NL 1]
 system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok
@@ -89,6 +92,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine ExcludeDownloads []
 system AllowBridgedTraffic -> []
 system ApplyRouting ipv6=false -> ok

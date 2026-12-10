@@ -111,6 +111,10 @@ type Facts struct {
 	// IPv6 tells that the router has IPv6: the address ::1 on its loopback, where the
 	// transparent proxy inbound of IPv6 listens (netcfg.IPv6Loopback).
 	IPv6 bool
+	// Forwarding are the devices of the networks whose zone of fw4 forwards to the zone of an
+	// uplink (netcfg.ForwardingDevices): the FakeIP traffic of those that are no source goes
+	// out directly (dataplane.Intent.Others, F26).
+	Forwarding []string
 }
 
 // Options are the builder's ways to the outside.
@@ -412,6 +416,7 @@ func (b *builder) dataplane() dataplane.Intent {
 	result.BitTorrent = b.bitTorrentDataplane()
 	result.BitTorrent.RouterUsers = b.bitTorrentRouterUsers()
 	result.IPv6 = b.ipv6
+	result.Others = slices.Clone(b.facts.Forwarding)
 	for index := range b.config.Sources {
 		source := &b.config.Sources[index]
 		if source.Type != "interface" || source.RoutingMark == "" {

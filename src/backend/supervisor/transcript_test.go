@@ -312,7 +312,9 @@ type tapeSystem struct {
 	lan       string
 	devices   map[string]string
 	listening []sockets.Listener
-	ipv6      bool
+	// forwarding are the devices fw4 forwards to an uplink (System.Forwarding)
+	forwarding []string
+	ipv6       bool
 	// routingGone, firewallGone: taken away by the router (netifd flushed them); dnsOurs: dnsmasq
 	// asks the backend
 	routingGone, firewallGone, dnsOurs bool
@@ -327,6 +329,11 @@ type tapeSystem struct {
 func (r *tapeSystem) LANAddress() string {
 	r.tape.add("system LANAddress -> %q", r.lan)
 	return r.lan
+}
+
+func (r *tapeSystem) Forwarding() ([]string, bool) {
+	r.tape.add("system Forwarding -> %s", listText(r.forwarding))
+	return r.forwarding, true
 }
 
 func (r *tapeSystem) Devices(names []string) map[string]string {

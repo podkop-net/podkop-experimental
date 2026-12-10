@@ -133,6 +133,8 @@ type goldenFacts struct {
 	// IPv6 tells that the router has the address ::1 (System.IPv6): plan.Facts.IPv6 when the
 	// settings send IPv6 through podkop
 	IPv6 bool `json:"ipv6,omitempty"`
+	// Forwarding are the devices whose zone of fw4 forwards to an uplink (plan.Facts.Forwarding)
+	Forwarding []string `json:"forwarding,omitempty"`
 	// ClashSecret is the key the supervisor writes into settings that have none
 	ClashSecret string `json:"clash_secret,omitempty"`
 }
@@ -140,7 +142,7 @@ type goldenFacts struct {
 // plan are the facts the supervisor builds the settings with (supervisor.prepare).
 func (f goldenFacts) plan(settings *model.Config) plan.Facts {
 	facts := plan.Facts{LANAddress: f.LANAddress, Devices: f.Devices, NTPServerNames: f.NTPServerNames,
-		IPv6: settings.Settings.IPv6Routing == model.IPv6Podkop && f.IPv6}
+		IPv6: settings.Settings.IPv6Routing == model.IPv6Podkop && f.IPv6, Forwarding: f.Forwarding}
 	// supervisor userIDs: the users of the settings the router has
 	for _, name := range settings.Settings.BitTorrentRouterUsers {
 		if id, found := f.Users[name]; found {
@@ -310,6 +312,7 @@ type goldenIntent struct {
 	BitTorrentRouterUsers []uint32  `json:"bittorrent_router_users"`
 	OwnMarks              []uint32  `json:"own_marks"`
 	IPv6                  bool      `json:"ipv6"`
+	Others                []string  `json:"others,omitempty"`
 }
 
 // goldenFan is dataplane.Fan with its durations as text.
@@ -341,6 +344,7 @@ func intentOf(intent dataplane.Intent) goldenIntent {
 		BitTorrentRouterUsers: orEmpty(intent.BitTorrent.RouterUsers),
 		OwnMarks:              orEmpty(intent.OwnMarks),
 		IPv6:                  intent.IPv6,
+		Others:                intent.Others,
 	}
 }
 
@@ -442,7 +446,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 12}, {dataplane.Intent{}, 10}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
+		{plan.Result{}, 12}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

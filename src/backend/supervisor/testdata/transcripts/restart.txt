@@ -9,6 +9,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine Check C1 -> ok
     C1 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 engine ExcludeDownloads []
@@ -42,6 +43,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine Check C2 -> ok
     C2 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608, main-mixed-in mixed 192.168.1.1:2080; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 1 CarrySelections C2 -> none
@@ -72,6 +74,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 engine Check C3 -> ok
     C3 = inbounds: tproxy-in tproxy 127.0.0.1:1602, dns-in direct 127.0.0.42:53, tproxy-others tproxy 127.0.0.1:1608; outbounds: direct-out direct, block block, socks5 link socks, main-out selector; rule sets: 1
 instance 2 CarrySelections C3 -> none

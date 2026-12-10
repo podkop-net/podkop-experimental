@@ -140,10 +140,14 @@ func goldenPlans() []goldenPlan {
 		{"routing-marks", func() *Plan {
 			return &Plan{Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, OwnMarks: []uint32{0x10000, 0x80000000}}, Subnets: RangesOf(prefixes(telegram...))}
 		}},
+		// other networks that fw4 forwards to an uplink (F26): their FakeIP traffic goes out directly
+		{"other-networks", func() *Plan {
+			return &Plan{Intent: dataplane.Intent{Interfaces: []string{"br-lan"}, Others: []string{"br-guest", "eth3.20"}}, Subnets: RangesOf(prefixes(telegram...))}
+		}},
 		// everything at once
 		{"everything", func() *Plan {
 			return &Plan{Intent: dataplane.Intent{Interfaces: []string{"br-lan", "eth1"}, ExcludeNTP: true, Sources: devices, IPv6: true,
-				ClashAPIInterfaces: []string{"br-lan"}, OwnMarks: []uint32{0x10000},
+				ClashAPIInterfaces: []string{"br-lan"}, OwnMarks: []uint32{0x10000}, Others: []string{"br-guest"},
 				BitTorrent: BitTorrent{Mode: BitTorrentSection, LAN: true, Fan: dataplane.DefaultFan, RouterUsers: []uint32{4321}}},
 				Subnets: RangesOf(prefixes(slices.Concat(telegram, addresses)...)), Subnets6: Merge6(ranges6(telegram6...)),
 				Groups: []Group{voice(true), web()}}

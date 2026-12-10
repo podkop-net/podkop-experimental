@@ -31,6 +31,8 @@ func (Router) LANAddress() string {
 
 func (Router) Devices(names []string) map[string]string { return netcfg.Devices(names) }
 
+func (Router) Forwarding() ([]string, bool) { return netcfg.ForwardingDevices() }
+
 func (Router) NTPServerNames() []string { return clock.ServerNames() }
 
 func (Router) Listening() []sockets.Listener { return sockets.Bound("/") }

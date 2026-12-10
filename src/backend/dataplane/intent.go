@@ -11,6 +11,12 @@ type Intent struct {
 	// Interfaces are the interfaces the firewall takes traffic from: those the settings name,
 	// br-lan when they name none.
 	Interfaces []string
+	// Others are the devices of the networks whose zone of fw4 forwards to the zone of an
+	// uplink (plan.Facts.Forwarding): what one of them that is not in Interfaces sends to a
+	// FakeIP address goes out directly through sing-box (OthersMark, F26). The traffic of the
+	// other networks is left to fw4: an isolated network, one whose zone forwards only to a
+	// VPN zone, the segment of an uplink.
+	Others []string
 	// ExcludeNTP leaves UDP port 123 alone.
 	ExcludeNTP bool
 	// Sources are the devices of the LAN routed whole (fully_routed_ips), IPv4: their traffic

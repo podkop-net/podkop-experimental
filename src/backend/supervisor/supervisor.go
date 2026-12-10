@@ -62,6 +62,9 @@ type System interface {
 	// Devices are the devices of layer 3 interface names stand for now, those that
 	// stand for another device than their own name (netcfg.Devices).
 	Devices(names []string) map[string]string
+	// Forwarding are the devices of the networks whose zone of fw4 forwards to the zone of an
+	// uplink (netcfg.ForwardingDevices), sorted; false when they could not be read.
+	Forwarding() ([]string, bool)
 	// Listening are the sockets of the system that listen (sockets.Bound); nil when they
 	// cannot be read, and then they are not looked at.
 	Listening() []sockets.Listener
@@ -1109,6 +1112,9 @@ func (s *Supervisor) drift(current *running) (changes []string, lost bool) {
 	if current.settings != nil && current.settings.Settings.IPv6Routing == model.IPv6Podkop && s.options.System.IPv6() != built.IPv6 {
 		changes = append(changes, "the IPv6 of the router (::1): "+map[bool]string{true: "there", false: "gone"}[s.options.System.IPv6()])
 	}
+	if change := s.forwardingChange(current); change != "" {
+		changes = append(changes, change)
+	}
 	// a user of the router's torrent clients that the router has gained or lost since (the package
 	// of the client installed after the setting was made): its number is in the firewall's rules
 	if routerUsersChanged(current) {
@@ -1123,6 +1129,38 @@ func (s *Supervisor) drift(current *running) (changes []string, lost bool) {
 		}
 	}
 	return changes, lost
+}
+
+// forwardingChange tells the networks fw4 forwards to an uplink (System.Forwarding) when they are
+// not those the configuration that runs was built with: a zone or a forwarding of fw4 changed, a
+// network of such a zone came up or went down. "" when they are the same or cannot be read.
+func (s *Supervisor) forwardingChange(current *running) string {
+	now, known := s.options.System.Forwarding()
+	if !known || slices.Equal(now, current.result.Facts.Forwarding) {
+		return ""
+	}
+	return "the networks fw4 forwards to an uplink: " + cmp.Or(strings.Join(now, ", "), "none")
+}
+
+// keepForwarding applies the settings again when the networks fw4 forwards to an uplink changed
+// (forwardingChange): the include of fw4 asks after each start and reload of the firewall
+// (CheckDataplane), a change of its zones or forwardings among them. Only the firewall's table
+// changes with it; sing-box keeps running.
+func (s *Supervisor) keepForwarding() {
+	current := s.current
+	if current == nil {
+		return
+	}
+	change := s.forwardingChange(current)
+	if change == "" || change == s.unapplied {
+		return
+	}
+	s.log("info", "the firewall changed under the settings (", change, "): they are applied again")
+	result := s.apply(false)
+	s.unapplied = ""
+	if !result.OK {
+		s.unapplied = change
+	}
 }
 
 // listensOn tells whether a socket listens on exactly this address: sing-box binds the
@@ -1297,6 +1335,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 		case <-s.checkDue:
 			if ctx.Err() == nil {
 				s.keepDataplane()
+				s.keepForwarding()
 			}
 		case now := <-subscriptionTicker.C:
 			s.downloadDue(now, "")
@@ -1499,6 +1538,11 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	if facts.Devices == nil && s.current != nil {
 		// netifd did not answer: the devices the names stood for so far, not the names
 		facts.Devices = s.current.result.Facts.Devices
+	}
+	if forwarding, known := s.options.System.Forwarding(); known {
+		facts.Forwarding = forwarding
+	} else if s.current != nil {
+		facts.Forwarding = s.current.result.Facts.Forwarding
 	}
 	if s.listChecks == nil {
 		s.listChecks = make(map[listKey]listCheck)

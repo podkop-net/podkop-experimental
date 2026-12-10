@@ -9,6 +9,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 log warn: source prov1 has no servers yet
 log warn: source prov2 has no servers yet
 log warn: source prov3 has no servers yet
@@ -66,6 +67,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 log warn: source prov1 has no servers yet
 engine ExcludeDownloads []
 instance 1 Swap C2 put [prov2: NL 21, prov3: NL 31, youtube-urltest-out, youtube-out] remove [] limit 64 -> ok
@@ -85,6 +87,7 @@ state: running, running true
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 log warn: source prov1 has no servers yet
 engine ExcludeDownloads []
 system AllowBridgedTraffic -> []
@@ -111,6 +114,7 @@ log warn: the settings were converted to the format 2: the old file is $DIR/podk
 system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
+system Forwarding -> []
 log warn: source prov1 has no servers yet
 engine ExcludeDownloads []
 system AllowBridgedTraffic -> []
