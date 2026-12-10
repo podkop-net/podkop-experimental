@@ -1475,13 +1475,29 @@ function createRulesContent(
       return true;
     }
 
-    const validation = main.validateUrl(value);
-
-    if (validation.valid) {
-      return true;
+    // a page of a site of the rule: its host may be an address, or a name under any top-level
+    // domain (the backend takes any http or https URL with a host)
+    let url = null;
+    try {
+      url = new URL(value);
+    } catch (e) {
+      url = null;
+    }
+    if (
+      !url ||
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !url.hostname ||
+      /\s/.test(value)
+    ) {
+      return _("Invalid URL format");
+    }
+    // the check asks the name as it is written: a name in another script (a site under .рф)
+    // is written in its ASCII form, which the browser tells
+    if (/[^\x00-\x7f]/.test(value)) {
+      return _("Write the name in its ASCII form: %s").format(url.href);
     }
 
-    return validation.message;
+    return true;
   };
 
   o = section.taboption(

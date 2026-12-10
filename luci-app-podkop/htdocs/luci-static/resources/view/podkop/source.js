@@ -1693,7 +1693,8 @@ function createSourceContent(section) {
   );
   o.modalonly = true;
   o.depends("type", "subscription");
-  o.inputtitle = _("Load");
+  // not "Load": luci-base translates that word as the load of the processor, and its catalog wins (chat 1812908)
+  o.inputtitle = _("Download the list");
   o.inputstyle = "action";
   o.onclick = function (ev, section_id) {
     const result = document.getElementById("pdk-preview-" + section_id);

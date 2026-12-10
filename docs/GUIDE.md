@@ -37,7 +37,7 @@ Until a source is filled in, podkop changes nothing on the router.
 
 A source is one of:
 
-- a **subscription**: the address of a provider. **Load** shows its servers before you save.
+- a **subscription**: the address of a provider. **Download the list** shows its servers before you save.
   After Save & Apply the router downloads the list itself and keeps it, so the rules also work
   at a start without the network. The window of a subscription shows its state, the provider's
   traffic and end date, and has **Update now** and buttons to copy the links;
@@ -47,7 +47,7 @@ A source is one of:
 - an **interface**: a tunnel set up on the router (WireGuard, AmneziaWG …), a modem or a second WAN.
 
 **Ask as** of a subscription: some providers give the servers only to the apps they name, and send
-podkop a web page or notes like "open this link in the app". Choose such an app and press **Load**:
+podkop a web page or notes like "open this link in the app". Choose such an app and press **Download the list**:
 Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three
 and takes only the servers: the provider's rules, DNS, balancers and groups are not used, and a
 server the provider connects through another one (a chain) gets a note and is connected directly.
@@ -345,9 +345,11 @@ lists** says what such a question gets:
 - **From a DNS server asked through the servers of the name's rule:** one DNS server of your choice
   (DoH, DoT or UDP, by its address or by its name) is asked through the server the rule uses now.
   The question goes the way the traffic of the name goes, and the answer is the one seen from
-  there. While the rule is on a fallback row, the question goes as that row says: with **Direct**
-  straight from the router to that DNS server. A rule that goes directly asks the DNS servers
-  above, and a rule that blocks answers with no record. A name in the lists of several rules is
+  there. While the rule is on a fallback row, the question goes as that row says: with **Directly**
+  straight from the router to that DNS server. So it goes too while a rule whose row is
+  **Directly** and which has fallbacks goes directly. A rule that only goes directly (the one row
+  **Directly**, no fallbacks) asks the DNS servers above, and a rule that blocks answers with no
+  record. A name in the lists of several rules is
   asked through the first of them, for every device (the DNS does not see which device asks, so
   **Only for devices** of a rule does not count here). While the rule has no server that works,
   such a question gets an error (SERVFAIL), not an empty answer. UDP needs servers that carry UDP;

@@ -236,7 +236,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     "rule_dns_server",
     _("DNS server through the rules: address"),
     _(
-      "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that goes directly asks the DNS servers above, a rule that blocks answers with no record. UDP works only through servers that carry UDP",
+      "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that only goes directly (the one row Directly, no fallbacks) asks the DNS servers above; one whose row Directly has fallbacks asks this server straight from the router while it goes directly. A rule that blocks answers with no record. UDP works only through servers that carry UDP",
     ),
   );
   Object.entries(main.DNS_SERVER_OPTIONS).forEach(([key, label]) => {

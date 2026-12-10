@@ -197,7 +197,7 @@ function cutLine(notes: Podkop.VerdictNote[]): string {
   }
   if (notes.includes('cut_untested')) {
     return _(
-      'The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute.',
+      'The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in 3 minutes.',
     );
   }
   return '';

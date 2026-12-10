@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 10:53+0000\n"
-"PO-Revision-Date: 2026-12-10 10:53+0000\n"
+"POT-Creation-Date: 2026-12-10 13:01+0000\n"
+"PO-Revision-Date: 2026-12-10 13:01+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -671,6 +671,9 @@ msgstr "Проверка загрузки"
 msgid "Download Check URL"
 msgstr "Ссылка для проверки загрузки"
 
+msgid "Download the list"
+msgstr "Скачать список"
+
 msgid "Downloaded after Save & Apply"
 msgstr "Загрузится после «Сохранить и применить»"
 
@@ -1031,9 +1034,6 @@ msgstr "Списки и подписки загружаются сначала �
 msgid "lists by link: %d"
 msgstr "списки по ссылке: %d"
 
-msgid "Load"
-msgstr "Загрузить"
-
 msgid "Log Level"
 msgstr "Уровень логов"
 
@@ -1295,8 +1295,8 @@ msgstr "Один из этих серверов сейчас используе�
 msgid "One outbound is expected: {\"type\": \"vless\", …}"
 msgstr "Нужен один outbound: {\"type\": \"vless\", …}"
 
-msgid "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that goes directly asks the DNS servers above, a rule that blocks answers with no record. UDP works only through servers that carry UDP"
-msgstr "Один публичный DNS-сервер для всех правил: каждое правило спрашивает его через сервер, которым пользуется сейчас, так что запрос идёт тем же путём, что и трафик этого имени. Правило «Напрямую» спрашивает DNS-серверы выше, правило «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
+msgid "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that only goes directly (the one row Directly, no fallbacks) asks the DNS servers above; one whose row Directly has fallbacks asks this server straight from the router while it goes directly. A rule that blocks answers with no record. UDP works only through servers that carry UDP"
+msgstr "Один публичный DNS-сервер для всех правил: каждое правило спрашивает его через сервер, которым пользуется сейчас, так что запрос идёт тем же путём, что и трафик этого имени. Правило, которое работает только напрямую (одна строка «Напрямую», без запасных), спрашивает DNS-серверы выше; правило со строкой «Напрямую» и запасными, пока работает напрямую, спрашивает этот сервер прямо с роутера. Правило «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
 
 msgid "One request passes, the requests after it do not. It looks like a limit of the server or the line."
 msgstr "Один запрос проходит, следующие за ним — нет. Похоже на ограничение сервера или линии."
@@ -1883,8 +1883,8 @@ msgstr "Рукопожатие с сервером проходит, но на �
 msgid "The headers together are longer than %d bytes"
 msgstr "Заголовки вместе длиннее %d байт"
 
-msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute."
-msgstr "Нарезанное на мелкие записи приветствие проверить не удалось: в тот момент к серверу не было соединения. Проверьте сервер ещё раз через минуту."
+msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in 3 minutes."
+msgstr "Нарезанное на мелкие записи приветствие проверить не удалось: в тот момент к серверу не было соединения. Проверьте сервер ещё раз через 3 минуты."
 
 msgid "The interval between connectivity tests"
 msgstr "Интервал между тестами подключения"
@@ -1956,7 +1956,7 @@ msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr "Длина префикса IPv6 должна быть от 0 до 128"
 
 msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
-msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают серверам TLS сначала ChaCha20, как браузер на таком устройстве: соединения работают быстрее (в 1,7 раза на MT7621). С REALITY остаётся обычный порядок, потому что серверы на Xray старше 25.5 другой порядок отвергают; выберите «и с REALITY», если ваши серверы новее. Сначала AES: порядок настольного браузера везде, более распространённый отпечаток и более медленное соединение"
+msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают серверам TLS сначала ChaCha20, как браузер на таком устройстве: соединения работают быстрее (в 1,7 раза на MT7621). С REALITY остаётся обычный порядок, потому что серверы на Xray до 25.5 другой порядок отвергают; выберите «и с REALITY», если ваши серверы новее. Сначала AES: порядок настольного браузера везде, более распространённый отпечаток и более медленное соединение"
 
 msgid "The provider advises to update every %d h"
 msgstr "Провайдер советует обновлять каждые %d ч"
@@ -2461,6 +2461,9 @@ msgstr "без %s"
 
 msgid "Without it, podkop's own connections go where the routing of the router sends them (mwan3 included)"
 msgstr "Без этого собственные соединения podkop идут туда, куда их отправляет маршрутизация роутера (в том числе mwan3)"
+
+msgid "Write the name in its ASCII form: %s"
+msgstr "Запишите имя в форме ASCII: %s"
 
 msgid "YACD Links"
 msgstr "Ссылки YACD"
