@@ -74,9 +74,14 @@ type Stages struct {
 	Uplink          *bool
 	Relay           *RelayResult
 	// CutApplies: a hello drop is asked once more with the hello cut (Server.HelloCut and a mask
-	// given); Cut is what that request came to.
+	// given); Cut is what that request came to. CutAgain is a second request with the cut, made
+	// after the relays when the first did not get through and CutRoom says the budget has room.
 	CutApplies bool
 	Cut        *Attempt
+	CutAgain   *Attempt
+	// CutRoom: the budget of the probe has room for one more request with the cut; the runner tells
+	// it before each step.
+	CutRoom bool
 }
 
 // deadRelays is how many working servers have to get no answer from a server without TCP for it to
@@ -98,6 +103,7 @@ const (
 	StepRelay
 	StepControl
 	StepHelloCut
+	StepHelloCutAgain
 )
 
 // ClassifyStages names the block from the stages so far, or the stage it needs next. No burst is
@@ -208,17 +214,99 @@ func (s *Stages) noBytes() (Verdict, Step) {
 	return s.noWay(BlockHelloDrop, "TCP connects, no ClientHello is answered")
 }
 
-// cutNote is what the request with the hello cut came to: cut_passes when its hello got through (an
-// answer, or for a protocol whose dial is a handshake, the handshake), cut_fails when not, "" when
-// it was not asked.
+// cutNote is what the requests with the hello cut came to: cut_passes when the hello of one got
+// through (an answer, or for a protocol whose dial is a handshake, the handshake); cut_fails when
+// none did and one at least sent it; cut_untested when none got to send it (no TCP, no name); ""
+// when none was asked.
 func (s *Stages) cutNote() string {
-	switch {
-	case s.Cut == nil:
+	tries := s.cutTries()
+	if len(tries) == 0 {
 		return ""
-	case s.Cut.Bytes > 0, s.Cut.Handshake && !s.LazyDial:
-		return NoteCutPasses
 	}
-	return NoteCutFails
+	sent := false
+	for _, try := range tries {
+		if s.cutPassed(try) {
+			return NoteCutPasses
+		}
+		sent = sent || !cutUnsent(try)
+	}
+	if sent {
+		return NoteCutFails
+	}
+	return NoteCutUntested
+}
+
+// cutTries are the requests with the hello cut so far, in their order.
+func (s *Stages) cutTries() []Attempt {
+	var tries []Attempt
+	for _, try := range []*Attempt{s.Cut, s.CutAgain} {
+		if try != nil {
+			tries = append(tries, *try)
+		}
+	}
+	return tries
+}
+
+func (s *Stages) cutPassed(try Attempt) bool {
+	return try.Bytes > 0 || (try.Handshake && !s.LazyDial)
+}
+
+// cutUnsent tells a request with the hello cut that ended before its hello went out: no TCP, no
+// name, or the probe stopped.
+func cutUnsent(try Attempt) bool {
+	switch try.Class {
+	case ClassNoTCP, ClassDNS, ClassCanceled:
+		return !try.Handshake && try.Bytes == 0
+	}
+	return false
+}
+
+// cutAgainDue tells that the hello cut is asked a second time: the first request did not get its
+// hello through, and the budget has room. A dropped cut hello, or no TCP at that moment, may be of
+// the moment: on the blocking ISPs of fmcheck 3 (2026-11-21) 4 of 112 first tries of the cut (both
+// sizes of its first piece) got no answer, and the second try of the same server, minutes later,
+// passed in all 4.
+func (s *Stages) cutAgainDue() bool {
+	return s.CutApplies && s.Cut != nil && s.CutAgain == nil && s.CutRoom && !s.cutPassed(*s.Cut) && s.Cut.Class != ClassCanceled
+}
+
+// cutWhy tells the log what each request with the hello cut met, "" when none was asked.
+func (s *Stages) cutWhy() string {
+	tries := s.cutTries()
+	if len(tries) == 0 {
+		return ""
+	}
+	met := make([]string, len(tries))
+	for index, try := range tries {
+		met[index] = s.cutMet(try)
+	}
+	return "; with the hello cut: " + strings.Join(met, ", then ")
+}
+
+func (s *Stages) cutMet(try Attempt) string {
+	switch {
+	case try.Bytes > 0:
+		return "answered"
+	case try.Handshake && !s.LazyDial:
+		return "handshake completed"
+	}
+	switch try.Class {
+	case ClassNoTCP:
+		return "no TCP"
+	case ClassDNS:
+		return "the name did not resolve"
+	case ClassCanceled:
+		return "stopped"
+	case ClassNoHello:
+		return "TCP, no answer to the hello"
+	case ClassCut:
+		return "TCP, closed after the hello"
+	case ClassVerify, ClassClock:
+		return "an answer that failed verification"
+	case ClassNone:
+		return "no answer"
+	}
+	return "another error"
 }
 
 // noAnswerOfALeg is no answer on a transport with a leg of its own for the download: the check of
@@ -378,6 +466,11 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 	if s.Relay == nil {
 		return Verdict{}, StepRelay
 	}
+	// after the relays, which bound the budget first: a cut that did not get through is asked again
+	// in the time left
+	if base == BlockHelloDrop && s.cutAgainDue() {
+		return Verdict{}, StepHelloCutAgain
+	}
 	switch {
 	case s.Relay.Proven:
 		verdict := finished(BlockPathBlock, "no way from here, through another server it answers")
@@ -387,6 +480,7 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 			if note := s.cutNote(); note != "" {
 				verdict.note(note)
 			}
+			verdict.Why += s.cutWhy()
 		}
 		return verdict, StepDone
 	case s.Relay.Tested >= deadRelays && base == BlockUnreachable:
@@ -408,13 +502,10 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 			verdict.note(NoteRelaySilent)
 			verdict.Why += ", nor through " + workingServers(s.Relay.Tested)
 		}
-		switch s.cutNote() {
-		case NoteCutPasses:
-			verdict.note(NoteCutPasses)
-			verdict.Why += "; cut into small records it is"
-		case NoteCutFails:
-			verdict.note(NoteCutFails)
+		if note := s.cutNote(); note != "" {
+			verdict.note(note)
 		}
+		verdict.Why += s.cutWhy()
 	}
 	return verdict, StepDone
 }

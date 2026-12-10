@@ -547,6 +547,18 @@ func TestClassifyStages(t *testing.T) {
 		{name: "pathblock: a hello drop, the cut fails", stages: stagesOf(KindTLS, func(s *Stages) {
 			s.CutApplies, s.Single, s.Cut, s.Relay = true, &zero, &zero, &RelayResult{Tested: 1, Proven: true}
 		}), block: BlockPathBlock, notes: []string{NoteHelloDrop, NoteCutFails}},
+		{name: "hellodrop: the cut met no TCP: it was not tried", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &Attempt{Class: ClassNoTCP}, &RelayResult{}
+		}), block: BlockHelloDrop, notes: []string{NoteCutUntested}},
+		{name: "hellodrop: no TCP, then the cut hello unanswered", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.CutAgain, s.Relay = true, &zero, &zero, &Attempt{Class: ClassNoTCP}, &zero, &RelayResult{}
+		}), block: BlockHelloDrop, notes: []string{NoteCutFails}},
+		{name: "pathblock: the first cut lost, the second passes", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.CutAgain, s.Relay = true, &zero, &zero, &zero, &full, &RelayResult{Tested: 1, Proven: true, Via: "relay: px1"}
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop, NoteCutPasses}, via: "relay: px1"},
+		{name: "pathblock: the cut met no TCP twice", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.CutAgain, s.Relay = true, &zero, &zero, &Attempt{Class: ClassNoTCP}, &Attempt{Class: ClassDNS}, &RelayResult{Tested: 1, Proven: true}
+		}), block: BlockPathBlock, notes: []string{NoteHelloDrop, NoteCutUntested}},
 		{name: "pathblock: no TCP is no hello drop, nor a matter for the cut", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.CutApplies, s.TCP, s.Uplink, s.Relay = true, &noTCP, &yes, &RelayResult{Tested: 1, Proven: true}
 		}), block: BlockPathBlock},
@@ -812,6 +824,18 @@ func TestClassifyStagesSteps(t *testing.T) {
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.AlternateSingle = &zero, &zero })))
 	require.Equal(t, StepHelloCut, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.Single, s.AlternateSingle = true, &zero, &zero })), "the cut before the relays")
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.Single, s.AlternateSingle, s.Cut = true, &zero, &zero, &full })))
+	// a cut that did not get through is asked again after the relays, while the budget has room
+	cutLost := func(s *Stages) {
+		s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.Relay = true, &zero, &zero, &zero, &RelayResult{}
+	}
+	require.Equal(t, StepHelloCutAgain, step(stagesOf(KindFingerprint, func(s *Stages) { cutLost(s); s.CutRoom = true })))
+	require.Equal(t, StepHelloCutAgain, step(stagesOf(KindFingerprint, func(s *Stages) { cutLost(s); s.CutRoom, s.Cut = true, &Attempt{Class: ClassNoTCP} })))
+	require.Equal(t, StepDone, step(stagesOf(KindFingerprint, cutLost)), "no room: one try")
+	require.Equal(t, StepDone, step(stagesOf(KindFingerprint, func(s *Stages) { cutLost(s); s.CutRoom, s.Cut = true, &full })), "it passed")
+	require.Equal(t, StepDone, step(stagesOf(KindFingerprint, func(s *Stages) { cutLost(s); s.CutRoom, s.CutAgain = true, &zero })), "two at most")
+	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) {
+		s.CutApplies, s.Single, s.AlternateSingle, s.Cut, s.CutRoom = true, &zero, &zero, &zero, true
+	})), "the relays before the second cut")
 	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.TCP = true, &noTCP })), "no TCP: no cut")
 	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP = &noTCP })))
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &yes })))

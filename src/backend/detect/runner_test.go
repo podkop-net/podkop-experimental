@@ -603,6 +603,7 @@ func TestProbeTimesFitTheBudget(t *testing.T) {
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+relays, Budget)
 	// a hello drop: the single, the alternate, the cut, and the relays
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout+relays, Budget)
+	// the second try of the cut comes only in the time left (cutAgainDue, CutRoom)
 	// a single, the alternate, the control of a verification that failed
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout, Budget)
 	require.Less(t, tcpTimeout+time.Duration(len(uplinkAddresses))*tcpTimeout+relays, Budget)
@@ -657,6 +658,59 @@ func TestRunHelloCut(t *testing.T) {
 		verdict := run(prober, cuttable, RunOptions{Fallback: true, CutMask: mask, Relays: []Server{relayOne}})
 		require.Equal(t, BlockHelloDrop, verdict.Block)
 		require.Equal(t, []string{NoteRelaySilent, NoteCutFails}, verdict.Notes)
+	})
+	t.Run("the first cut is lost, the second passes, after the relays", func(t *testing.T) {
+		cuts := 0
+		prober := &fakeProber{reachable: true, control: map[string]Attempt{relayOne.Tag: probeFull}, fetch: func(server Server, request ProbeRequest) Attempt {
+			switch {
+			case request.FinalMask != "":
+				cuts++
+				if cuts == 1 {
+					return probeZero
+				}
+				return probeFull
+			case request.Detour != "":
+				return Attempt{Handshake: true}
+			}
+			return probeZero
+		}}
+		verdict := run(prober, cuttable, RunOptions{Fallback: true, CutMask: mask, Relays: []Server{relayOne}})
+		require.Equal(t, BlockPathBlock, verdict.Block)
+		require.Equal(t, []string{NoteHelloDrop, NoteCutPasses}, verdict.Notes)
+		require.Equal(t, 2, cuts)
+		require.Contains(t, verdict.Why, "; with the hello cut: TCP, no answer to the hello, then answered")
+		// the relay was asked between the two
+		var order []string
+		for _, request := range prober.requests {
+			switch {
+			case request.FinalMask != "":
+				order = append(order, "cut")
+			case request.Detour != "":
+				order = append(order, "relay")
+			}
+		}
+		require.Equal(t, []string{"cut", "relay", "cut"}, order)
+	})
+	t.Run("no TCP for the cut: not tried, told apart", func(t *testing.T) {
+		prober := &fakeProber{reachable: true, fetch: cutAnswers(Attempt{Class: ClassNoTCP}, probeZero)}
+		verdict := run(prober, cuttable, RunOptions{Fallback: true, CutMask: mask})
+		require.Equal(t, BlockHelloDrop, verdict.Block)
+		require.Equal(t, []string{NoteCutUntested}, verdict.Notes)
+		require.Contains(t, verdict.Why, "; with the hello cut: no TCP, then no TCP")
+	})
+	t.Run("no room in the budget: one cut", func(t *testing.T) {
+		prober := &fakeProber{reachable: true, fetch: cutAnswers(probeZero, probeZero)}
+		ctx, cancel := context.WithTimeout(context.Background(), singleTimeout-time.Second)
+		defer cancel()
+		verdict := Run(ctx, prober, cuttable, RunOptions{Fallback: true, CutMask: mask})
+		require.Equal(t, []string{NoteCutFails}, verdict.Notes)
+		cuts := 0
+		for _, request := range prober.requests {
+			if request.FinalMask != "" {
+				cuts++
+			}
+		}
+		require.Equal(t, 1, cuts)
 	})
 	t.Run("not asked of a server it does not act on, nor without a mask", func(t *testing.T) {
 		for _, options := range []struct {

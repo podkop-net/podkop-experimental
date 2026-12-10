@@ -547,6 +547,8 @@ describe('cureChoice', () => {
     ['hellodrop', 'active', ['relay_silent', 'cut_passes'], '', true],
     ['hellodrop', 'active', ['cut_fails'], '', false],
     ['hellodrop', 'active', ['relay_silent', 'cut_fails'], '', false],
+    ['hellodrop', 'active', ['cut_untested'], '', true],
+    ['hellodrop', 'active', ['relay_silent', 'cut_untested'], '', false],
     ['hellodrop', 'passive', [], '', false],
     ['pathblock', 'active', [], '', false],
     ['wrongparams', 'active', [], '', false],
@@ -714,6 +716,19 @@ describe('cureChoice', () => {
         ).options,
       ).toEqual([{ kind: 'detour', enabled: true, recommended: true }]);
     }
+    // a cut that could not be tried stays a choice, after the relay that is known to work
+    const untested = cureChoice(
+      verdict('pathblock', 'active', {
+        via: 'Relay',
+        notes: ['hello_drop', 'cut_untested'],
+      }),
+      '',
+    );
+    expect(untested.options).toEqual([
+      { kind: 'detour', enabled: true, recommended: true },
+      { kind: 'hello_cut', enabled: true },
+    ]);
+    expect(untested.default).toBe('detour');
   });
 
   it('no cure UI for undefined, passive, or weak-active verdicts', () => {
@@ -883,6 +898,11 @@ describe('verdictLines of a hello drop and its cut', () => {
       verdict('hellodrop', 'active', { notes: ['cut_fails'] }),
     );
     expect(fails.join(' ')).toContain('does not help');
+    const untested = verdictLines(
+      verdict('hellodrop', 'active', { notes: ['cut_untested'] }),
+    );
+    expect(untested.join(' ')).toContain('could not be tried');
+    expect(untested.join(' ')).not.toContain('does not help');
     expect(
       verdictLines(verdict('hellodrop', 'active')).join(' '),
     ).not.toContain('Cut into small records');

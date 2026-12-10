@@ -1874,6 +1874,9 @@ msgstr "Рукопожатие с сервером проходит, но на �
 msgid "The headers together are longer than %d bytes"
 msgstr "Заголовки вместе длиннее %d байт"
 
+msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute."
+msgstr "Нарезанное на мелкие записи приветствие проверить не удалось: в тот момент к серверу не было соединения. Проверьте сервер ещё раз через минуту."
+
 msgid "The interval between connectivity tests"
 msgstr "Интервал между тестами подключения"
 

@@ -259,8 +259,8 @@
     "call": "%s via %s",
     "key": "%s via %s",
     "places": [
-      "src/podkop/sources.ts:671",
-      "src/podkop/sources.ts:689"
+      "src/podkop/sources.ts:673",
+      "src/podkop/sources.ts:691"
     ]
   },
   {
@@ -358,7 +358,7 @@
     "call": "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s.",
     "key": "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:412"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:417"
     ]
   },
   {
@@ -428,7 +428,7 @@
     "call": "A probe of this server ran recently; try again in %d s.",
     "key": "A probe of this server ran recently; try again in %d s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:667"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:685"
     ]
   },
   {
@@ -442,7 +442,7 @@
     "call": "A search for another server is running; try again when it ends.",
     "key": "A search for another server is running; try again when it ends.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:675"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:693"
     ]
   },
   {
@@ -564,7 +564,7 @@
     "call": "Also check the clock of the router.",
     "key": "Also check the clock of the router.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:329"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:334"
     ]
   },
   {
@@ -920,14 +920,14 @@
     "call": "bypass: hello cut",
     "key": "bypass: hello cut",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:606"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:624"
     ]
   },
   {
     "call": "bypass: record fragment",
     "key": "bypass: record fragment",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:604"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:622"
     ]
   },
   {
@@ -1033,14 +1033,14 @@
     "call": "Checked %d min ago",
     "key": "Checked %d min ago",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:398"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:403"
     ]
   },
   {
     "call": "Checked just now",
     "key": "Checked just now",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:397"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:402"
     ]
   },
   {
@@ -1145,7 +1145,7 @@
     "call": "Connect through %s",
     "key": "Connect through %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:561"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:579"
     ]
   },
   {
@@ -1166,14 +1166,14 @@
     "call": "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. A disguise as a whitelisted site cannot act on this server: its protocol has no TLS handshake over TCP. Another server, one with TLS (VLESS, Trojan), may help.",
     "key": "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. A disguise as a whitelisted site cannot act on this server: its protocol has no TLS handshake over TCP. Another server, one with TLS (VLESS, Trojan), may help.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:215"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:220"
     ]
   },
   {
     "call": "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not.",
     "key": "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:223"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:228"
     ]
   },
   {
@@ -1251,7 +1251,7 @@
     "call": "Cut the TLS hello into small records",
     "key": "Cut the TLS hello into small records",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:567"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:585"
     ]
   },
   {
@@ -1360,6 +1360,7 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:62",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:539",
+      "src/podkop/sources.ts:666",
       "src/podkop/methods/custom/ruleTiles.ts:169"
     ]
   },
@@ -1811,9 +1812,9 @@
       "src/podkop/tabs/diagnostic/initController.ts:299",
       "src/podkop/tabs/diagnostic/initController.ts:336",
       "src/podkop/tabs/diagnostic/initController.ts:340",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:422",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:651",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:683"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:427",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:669",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:701"
     ]
   },
   {
@@ -2297,7 +2298,7 @@
     "call": "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network.",
     "key": "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:270"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:275"
     ]
   },
   {
@@ -2319,7 +2320,7 @@
     "call": "Keep the fingerprint, split the TLS record",
     "key": "Keep the fingerprint, split the TLS record",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:565"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:583"
     ]
   },
   {
@@ -2510,14 +2511,14 @@
     "call": "Mask as a whitelisted site",
     "key": "Mask as a whitelisted site",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:563"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:581"
     ]
   },
   {
     "call": "mask: %s",
     "key": "mask: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:602"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:620"
     ]
   },
   {
@@ -2885,7 +2886,7 @@
     "call": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "key": "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:663"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:681"
     ]
   },
   {
@@ -3082,7 +3083,7 @@
     "call": "One request passes, the requests after it do not. It looks like a limit of the server or the line.",
     "key": "One request passes, the requests after it do not. It looks like a limit of the server or the line.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:359"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:364"
     ]
   },
   {
@@ -3096,7 +3097,7 @@
     "call": "only for a server reached directly",
     "key": "only for a server reached directly",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:577"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:595"
     ]
   },
   {
@@ -3316,9 +3317,9 @@
     "call": "Podkop is not running.",
     "key": "Podkop is not running.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:418",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:647",
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:679"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:423",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:665",
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:697"
     ]
   },
   {
@@ -3432,7 +3433,7 @@
     "call": "recommended",
     "key": "recommended",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:579"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:597"
     ]
   },
   {
@@ -3948,7 +3949,7 @@
     "call": "simplest",
     "key": "simplest",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:580"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:598"
     ]
   },
   {
@@ -3969,7 +3970,7 @@
     "call": "Some of the test connections were lost, the rest passed.",
     "key": "Some of the test connections were lost, the rest passed.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:373"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:378"
     ]
   },
   {
@@ -4227,7 +4228,7 @@
     "call": "The address of the check did not answer, the server is not at fault.",
     "key": "The address of the check did not answer, the server is not at fault.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:369"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:374"
     ]
   },
   {
@@ -4241,7 +4242,7 @@
     "call": "The address of the server could not be resolved by its name.",
     "key": "The address of the server could not be resolved by its name.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:335"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:340"
     ]
   },
   {
@@ -4297,21 +4298,21 @@
     "call": "The check does not apply to a server behind a tunnel.",
     "key": "The check does not apply to a server behind a tunnel.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:379"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:384"
     ]
   },
   {
     "call": "The check gave no clear answer, repeat it later.",
     "key": "The check gave no clear answer, repeat it later.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:363"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:368"
     ]
   },
   {
     "call": "The check's hello was refused, but the running connection through this server works. Nothing needs changing.",
     "key": "The check's hello was refused, but the running connection through this server works. Nothing needs changing.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:381"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:386"
     ]
   },
   {
@@ -4381,7 +4382,7 @@
     "call": "The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help.",
     "key": "The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:232"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:237"
     ]
   },
   {
@@ -4441,8 +4442,8 @@
     ]
   },
   {
-    "call": "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly or Block works here only as the one row.",
-    "key": "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly or Block works here only as the one row.",
+    "call": "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly works here only as the one row: with fallbacks the rule goes directly while the check passes directly, and through the fallbacks when it fails (set a page of one of the rule's sites as its check URL, tab Extra). Block works here only as the one row of a rule without fallbacks.",
+    "key": "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly works here only as the one row: with fallbacks the rule goes directly while the check passes directly, and through the fallbacks when it fails (set a page of one of the rule's sites as its check URL, tab Extra). Block works here only as the one row of a rule without fallbacks.",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1248"
     ]
@@ -4451,7 +4452,7 @@
     "call": "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected.",
     "key": "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:385"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:390"
     ]
   },
   {
@@ -4465,7 +4466,7 @@
     "call": "The handshake with the server completes, but it did not answer a request during the check. The cause may be on the server or on the way to it, a check from here cannot tell. Try the server from another network, or ask whoever runs it.",
     "key": "The handshake with the server completes, but it did not answer a request during the check. The cause may be on the server or on the way to it, a check from here cannot tell. Try the server from another network, or ask whoever runs it.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:365"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:370"
     ]
   },
   {
@@ -4473,6 +4474,13 @@
     "key": "The headers together are longer than %d bytes",
     "places": [
       "src/validators/validateRequestHeader.ts:256"
+    ]
+  },
+  {
+    "call": "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute.",
+    "key": "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:199"
     ]
   },
   {
@@ -4605,7 +4613,7 @@
     "call": "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way.",
     "key": "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:267"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:272"
     ]
   },
   {
@@ -4619,7 +4627,7 @@
     "call": "The port of the server does not answer from this router. The cause cannot be told from here.",
     "key": "The port of the server does not answer from this router. The cause cannot be told from here.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:307"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:312"
     ]
   },
   {
@@ -4891,7 +4899,7 @@
     "call": "The router seems to have no internet connection: the uplink check failed.",
     "key": "The router seems to have no internet connection: the uplink check failed.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:331"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:336"
     ]
   },
   {
@@ -4933,14 +4941,14 @@
     "call": "The search is still running; its result did not come in time.",
     "key": "The search is still running; its result did not come in time.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:673"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:691"
     ]
   },
   {
     "call": "The search was stopped.",
     "key": "The search was stopped.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:671"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:689"
     ]
   },
   {
@@ -4954,56 +4962,56 @@
     "call": "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8).",
     "key": "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:342"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:347"
     ]
   },
   {
     "call": "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8). This is not a block.",
     "key": "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8). This is not a block.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:339"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:344"
     ]
   },
   {
     "call": "The server answered, but its certificate did not pass the check: expired, for another name, or from an unknown issuer.",
     "key": "The server answered, but its certificate did not pass the check: expired, for another name, or from an unknown issuer.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:243"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:248"
     ]
   },
   {
     "call": "The server answered, but the REALITY check failed: a wrong key or shortId in the link, a name the server does not list, or the server has changed. Update the link or the subscription; if that does not help, the fault is on the server.",
     "key": "The server answered, but the REALITY check failed: a wrong key or shortId in the link, a name the server does not list, or the server has changed. Update the link or the subscription; if that does not help, the fault is on the server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:246"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:251"
     ]
   },
   {
     "call": "The server answers, but the handshake does not complete with any fingerprint.",
     "key": "The server answers, but the handshake does not complete with any fingerprint.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:355"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:360"
     ]
   },
   {
     "call": "The server closed the requests without an answer. The usual reason is a user or password it does not know; a server with no way out looks the same from here.",
     "key": "The server closed the requests without an answer. The usual reason is a user or password it does not know; a server with no way out looks the same from here.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:253"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:258"
     ]
   },
   {
     "call": "The server does not answer from here or through another server of yours, which may itself be unstable. The cause cannot be told from this one try.",
     "key": "The server does not answer from here or through another server of yours, which may itself be unstable. The cause cannot be told from this one try.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:296"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:301"
     ]
   },
   {
     "call": "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work.",
     "key": "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:279"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:284"
     ]
   },
   {
@@ -5017,21 +5025,21 @@
     "call": "The server is reached through another one: the cause may be there.",
     "key": "The server is reached through another one: the cause may be there.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:375"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:380"
     ]
   },
   {
     "call": "The server is reached through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure.",
     "key": "The server is reached through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:350"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:355"
     ]
   },
   {
     "call": "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure.",
     "key": "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:347"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:352"
     ]
   },
   {
@@ -5109,7 +5117,7 @@
     "call": "The test download went through in full.",
     "key": "The test download went through in full.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:209"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:214"
     ]
   },
   {
@@ -5130,14 +5138,14 @@
     "call": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "key": "The treatment does not fit this server: a mask must be a host name other than the server’s own.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:642"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:660"
     ]
   },
   {
     "call": "The treatment does not fit this server.",
     "key": "The treatment does not fit this server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:645"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:663"
     ]
   },
   {
@@ -5151,7 +5159,7 @@
     "call": "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why.",
     "key": "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:288"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:293"
     ]
   },
   {
@@ -5229,28 +5237,28 @@
     "call": "This server has changed since the page was drawn; reopen it and try again.",
     "key": "This server has changed since the page was drawn; reopen it and try again.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:629"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:647"
     ]
   },
   {
     "call": "This server is no longer in the running configuration.",
     "key": "This server is no longer in the running configuration.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:416"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:421"
     ]
   },
   {
     "call": "This server is reached through another one; masking needs its own connection, which a relay does not give.",
     "key": "This server is reached through another one; masking needs its own connection, which a relay does not give.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:625"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:643"
     ]
   },
   {
     "call": "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give.",
     "key": "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:622"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:640"
     ]
   },
   {
@@ -5264,7 +5272,7 @@
     "call": "This server’s protocol has no TLS handshake over TCP for this treatment to act on.",
     "key": "This server’s protocol has no TLS handshake over TCP for this treatment to act on.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:633"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:651"
     ]
   },
   {
@@ -5285,7 +5293,7 @@
     "call": "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace.",
     "key": "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:637"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:655"
     ]
   },
   {
@@ -5349,7 +5357,7 @@
     "call": "through: %s",
     "key": "through: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:608"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:626"
     ]
   },
   {
@@ -5464,7 +5472,7 @@
     "call": "Turn on the uTLS fallback (switch the fingerprint)",
     "key": "Turn on the uTLS fallback (switch the fingerprint)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:569"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:587"
     ]
   },
   {
@@ -5518,7 +5526,7 @@
     "call": "unavailable through a relay",
     "key": "unavailable through a relay",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:578"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:596"
     ]
   },
   {
@@ -5888,21 +5896,21 @@
     "call": "Your account may view this page but may not change a server.",
     "key": "Your account may view this page but may not change a server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:649"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:667"
     ]
   },
   {
     "call": "Your account may view this page but may not start a check.",
     "key": "Your account may view this page but may not start a check.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:420"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:425"
     ]
   },
   {
     "call": "Your account may view this page but may not start a search.",
     "key": "Your account may view this page but may not start a search.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/verdictText.ts:681"
+      "src/podkop/tabs/dashboard/helpers/verdictText.ts:699"
     ]
   },
   {

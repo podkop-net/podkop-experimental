@@ -162,9 +162,10 @@ export namespace Podkop {
     // with a pathblock: what got no answer from here was the hello (TCP connected)
     | 'hello_drop'
     // with a hello drop: the hello cut into small records (the treatment hello_cut) went through,
-    // or got no answer either
+    // got no answer either, or could not be sent (no TCP at that moment)
     | 'cut_passes'
-    | 'cut_fails';
+    | 'cut_fails'
+    | 'cut_untested';
 
   // what the page shows of a verdict; the English why of the backend is for logs and the CLI
   export interface Verdict {

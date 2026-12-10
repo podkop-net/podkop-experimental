@@ -195,6 +195,11 @@ function cutLine(notes: Podkop.VerdictNote[]): string {
       'Cut into small records, the hello gets no answer either: cutting the hello does not help.',
     );
   }
+  if (notes.includes('cut_untested')) {
+    return _(
+      'The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in a minute.',
+    );
+  }
   return '';
 }
 
@@ -519,6 +524,19 @@ export function cureChoice(
           { kind: 'detour', enabled: true },
         ],
         default: 'hello_cut',
+        mask: false,
+      };
+    }
+    // a dropped hello whose cut could not be tried: the relay is known to work, the cut stays a
+    // choice after it
+    if (notes.includes('hello_drop') && notes.includes('cut_untested')) {
+      return {
+        show: true,
+        options: [
+          { kind: 'detour', enabled: true, recommended: true },
+          { kind: 'hello_cut', enabled: true },
+        ],
+        default: 'detour',
         mask: false,
       };
     }

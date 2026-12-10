@@ -99,6 +99,9 @@ const (
 	NoteCutPasses = "cut_passes"
 	// NoteCutFails: with a hello drop: the hello cut so got no answer either.
 	NoteCutFails = "cut_fails"
+	// NoteCutUntested: with a hello drop: no request with the hello cut got to send it (no TCP to
+	// the server at that moment, a name that did not resolve), so whether the cut helps is not known.
+	NoteCutUntested = "cut_untested"
 )
 
 // The sources of a verdict.

@@ -91,6 +91,7 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 		stages.StandIn = stages.Fingerprint != server.Fingerprint
 	}
 	for {
+		stages.CutRoom = roomFor(ctx, singleTimeout)
 		verdict, step := ClassifyStages(stages, policy)
 		if step == StepDone {
 			verdict.Burst = stages.burstSent()
@@ -147,6 +148,9 @@ func runStep(ctx context.Context, prober Prober, server Server, options RunOptio
 	case StepHelloCut:
 		attempt := fetchWithin(ctx, prober, server, ProbeRequest{Fingerprint: stages.Fingerprint, URL: ProbeTarget, FinalMask: options.CutMask}, singleTimeout)
 		stages.Cut = &attempt
+	case StepHelloCutAgain:
+		attempt := fetchWithin(ctx, prober, server, ProbeRequest{Fingerprint: stages.Fingerprint, URL: ProbeTarget, FinalMask: options.CutMask}, singleTimeout)
+		stages.CutAgain = &attempt
 	case StepControl:
 		attemptCtx, cancel := context.WithTimeout(ctx, singleTimeout)
 		defer cancel()
@@ -158,6 +162,12 @@ func runStep(ctx context.Context, prober Prober, server Server, options RunOptio
 // burstSent tells that a burst went out (the requests of a pooled server one after another too).
 func (s *Stages) burstSent() bool {
 	return s.Burst != nil || s.AlternateBurst != nil
+}
+
+// roomFor tells that the context leaves at least need before its deadline (none: always).
+func roomFor(ctx context.Context, need time.Duration) bool {
+	deadline, has := ctx.Deadline()
+	return !has || time.Until(deadline) >= need
 }
 
 func fetchWithin(ctx context.Context, prober Prober, server Server, request ProbeRequest, timeout time.Duration) Attempt {
