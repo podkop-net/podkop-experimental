@@ -9,6 +9,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
 	E "github.com/sagernet/sing/common/exceptions"
 )
@@ -17,8 +18,9 @@ import (
 // asked of GitHub when none are kept, when those kept are older than the update interval of the
 // lists, when the settings name a list they lack (once an hour at most), and with an update of
 // the lists asked for; after a failure, an hour later; kept over a reboot
-// (Options.CommunityListsPath). A rule takes them besides the built-in names
-// (plan.Options.CommunityLists); the page offers them (ctl community_lists).
+// (Options.CommunityListsPath), with the lists earlier releases had that it lacks (lists.Gone).
+// A rule takes them (plan.Options.CommunityLists, GoneCommunityLists); the page offers them
+// (ctl community_lists).
 //
 // The asking goes directly, or through the way that last brought the lists themselves
 // (communityRoutes): every other way of the lists' downloader is the group of a rule, and a
@@ -48,9 +50,9 @@ type communityRuntime struct {
 	options *Options
 	// kept is the release last asked for (or read from the file at the start); nil: none
 	kept *lists.Community
-	// missing is the list the settings name that was neither built in nor of kept, at the last
-	// build of the settings
-	missing  string
+	// missing are the lists the settings name that no release kept had, left out of their rules
+	// at the last build of the settings (plan.Result.MissingCommunityLists)
+	missing  []string
 	fetching bool
 	failures int
 	triedAt  time.Time
@@ -81,6 +83,24 @@ func (c *communityRuntime) names() []string {
 	return c.kept.Lists
 }
 
+// gone are the lists earlier releases had that the kept one lacks, for the builder.
+func (c *communityRuntime) gone() []plan.GoneCommunityList {
+	if c.kept == nil {
+		return nil
+	}
+	var gone []plan.GoneCommunityList
+	for _, list := range c.kept.Gone {
+		gone = append(gone, plan.GoneCommunityList{Name: list.Name, Release: list.Release, Dropped: list.Dropped})
+	}
+	return gone
+}
+
+// lacked tells whether a list the settings name is missing from the kept release: nil, or none
+// kept, lacks every one.
+func (c *communityRuntime) lacked() bool {
+	return slices.ContainsFunc(c.missing, func(name string) bool { return c.kept == nil || !slices.Contains(c.kept.Lists, name) })
+}
+
 // communityDue asks for the release when that is due.
 func (s *Supervisor) communityDue(now time.Time) {
 	c := s.community
@@ -89,11 +109,12 @@ func (s *Supervisor) communityDue(now time.Time) {
 	}
 	if c.failures > 0 {
 		retry := communityRetry
-		if c.missing != "" {
-			// the settings wait for a list the kept names lack and are refused until a release has
-			// it: a router restored from a backup whose WAN was not up yet would stay without podkop
-			// for the hour (lab/runs/2026-11-29-0824-battery, lists L6). Nothing runs then, or what
-			// runs is asked through as the lists go, so the backoff of a subscription wakes no group
+		if len(c.missing) > 0 {
+			// a list the settings name is left out of its rule until a release has it: a router
+			// restored from a backup whose WAN was not up yet would run without it for the hour
+			// (lab/runs/2026-11-29-0824-battery, lists L6, when such settings were refused whole).
+			// The release is asked directly or through the way of the lists (communityRoutes), so the
+			// backoff of a subscription wakes no group
 			retry = downloadBackoff(c.failures)
 		}
 		if now.Sub(c.triedAt) < retry {
@@ -108,7 +129,7 @@ func (s *Supervisor) communityDue(now time.Time) {
 	}
 	switch {
 	case c.kept == nil, now.Sub(c.kept.Fetched) >= interval:
-	case c.missing != "" && !slices.Contains(c.kept.Lists, c.missing) && now.Sub(c.triedAt) >= communityMissingRetry:
+	case c.lacked() && now.Sub(c.triedAt) >= communityMissingRetry:
 	default:
 		return
 	}
@@ -172,8 +193,12 @@ func communityRoutes(routes []subscription.Route) []subscription.Route {
 	return kept
 }
 
-// takeCommunity takes the outcome of an asking of the release: the names are kept, and the
-// settings are applied again when the release brings the list they lacked.
+// takeCommunity takes the outcome of an asking of the release: the names are kept with the lists
+// gone from them (lists.Follow), and the settings are applied again when the release brings a list
+// they lacked, or one they take from an earlier release (it is then downloaded from the latest
+// again, and updated). A list the settings name that the release drops is told of; the
+// configuration that runs keeps it (sing-box keeps what it has when the download fails) until the
+// next build takes it from the release that had it last.
 func (s *Supervisor) takeCommunity(result communityResult) {
 	c := s.community
 	c.fetching = false
@@ -188,6 +213,7 @@ func (s *Supervisor) takeCommunity(result communityResult) {
 	} else {
 		c.failures = 0
 		before := c.kept
+		lists.Follow(before, result.community)
 		c.kept = result.community
 		if err := lists.WriteCommunity(c.options.CommunityListsPath, c.kept); err != nil {
 			s.log("warn", "keep the names of the community lists: ", err)
@@ -196,14 +222,53 @@ func (s *Supervisor) takeCommunity(result communityResult) {
 		if changes := communityChanges(before, c.kept); before == nil || changes != "" {
 			s.log("info", line, changes)
 		}
+		for _, list := range c.kept.Gone {
+			if before != nil && !slices.ContainsFunc(before.Gone, func(earlier lists.Gone) bool { return earlier.Name == list.Name }) && s.namesCommunityList(list.Name) {
+				s.log("warn", "community lists: the release ", c.kept.Release, " has no list ", list.Name, ", which the settings name: their rules keep it as the release ", list.Release, " had it; choose another list")
+			}
+		}
 	}
 	if result.told != nil {
 		result.told <- line
 	}
-	if result.err == nil && c.missing != "" && slices.Contains(c.kept.Lists, c.missing) {
-		s.log("info", "the release has the list ", c.missing, " the settings name: they are applied again")
+	if result.err != nil {
+		return
+	}
+	var back []string
+	for _, name := range c.kept.Lists {
+		if slices.Contains(c.missing, name) || s.taken(name) {
+			back = append(back, name)
+		}
+	}
+	if len(back) > 0 {
+		s.log("info", "the release has the lists the settings name ", strings.Join(back, ", "), ": they are applied again")
 		s.Apply()
 	}
+}
+
+// namesCommunityList tells whether a rule of the settings that run names the community list.
+func (s *Supervisor) namesCommunityList(name string) bool {
+	if s.current == nil || s.current.settings == nil {
+		return false
+	}
+	for _, section := range s.current.settings.Sections {
+		if slices.Contains(section.CommunityLists, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// taken tells whether the configuration that runs takes the community list from an earlier
+// release, the last it was seen in (lists.Gone).
+func (s *Supervisor) taken(name string) bool {
+	if s.current == nil || s.current.result == nil {
+		return false
+	}
+	return slices.ContainsFunc(s.current.result.RuleSets, func(ruleSet plan.RuleSet) bool {
+		release, found := plan.CommunityRelease(ruleSet.URL, name)
+		return found && release != ""
+	})
 }
 
 // communityChanges tells the names a release added and those it dropped: "" when none.

@@ -41,6 +41,14 @@ func TestCommunityListsCommand(t *testing.T) {
 	require.Equal(t, []string{"anime", "brand_new_list", "youtube"}, answer.Released)
 	require.Equal(t, "2026-11-23_20-28", answer.Release)
 	require.Equal(t, fetched, *answer.Fetched)
+	require.Empty(t, answer.Gone)
+	require.NotNil(t, answer.Gone, "a list, empty")
+
+	gone := []lists.Gone{{Name: "voice_messengers", Release: "2026-03-16_15-03", Dropped: "2026-03-16_21-12"}}
+	require.NoError(t, lists.WriteCommunity(path, &lists.Community{Release: "2026-11-23_20-28", Fetched: fetched, Lists: []string{"anime"}, Gone: gone}))
+	answer = communityAnswer(t, Environment{CommunityListsPath: path})
+	require.Equal(t, gone, answer.Gone)
+	require.NotContains(t, answer.Lists, "voice_messengers", "not offered")
 
 	// without the file of the backend: the built-in names
 	require.Equal(t, plan.CommunityLists(), communityAnswer(t, Environment{}).Lists)

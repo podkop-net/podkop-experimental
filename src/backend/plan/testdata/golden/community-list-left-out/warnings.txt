@@ -1,0 +1,1 @@
+rule main: no release of allow-domains the backend knows has a community list named "no_such_list": it is left out of the rule

@@ -74,3 +74,58 @@ func TestCommunityFile(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(`garbage`), 0o644))
 	require.Nil(t, ReadCommunity(path))
 }
+
+// A list the kept release had and the next one lacks is gone, with the last release that had it
+// and the first without it; it stays gone over later releases with what was kept of it, until a
+// release has it again. The same tag asked again with a list less has no release to take it from.
+func TestFollowGone(t *testing.T) {
+	first := &Community{Release: "2025-08-29_09-02", Lists: []string{"hodca", "telegram", "voice_messengers"}}
+	second := &Community{Release: "2025-08-29_13-10", Lists: []string{"telegram", "voice_messengers"}}
+	Follow(first, second)
+	require.Equal(t, []Gone{{Name: "hodca", Release: "2025-08-29_09-02", Dropped: "2025-08-29_13-10"}}, second.Gone)
+
+	third := &Community{Release: "2026-03-16_21-12", Lists: []string{"telegram"}}
+	Follow(second, third)
+	require.Equal(t, []Gone{
+		{Name: "hodca", Release: "2025-08-29_09-02", Dropped: "2025-08-29_13-10"},
+		{Name: "voice_messengers", Release: "2025-08-29_13-10", Dropped: "2026-03-16_21-12"},
+	}, third.Gone, "sorted by name; the first release without it stays")
+
+	fourth := &Community{Release: "2026-03-23_10-00", Lists: []string{"hodca", "telegram"}}
+	Follow(third, fourth)
+	require.Equal(t, []Gone{{Name: "voice_messengers", Release: "2025-08-29_13-10", Dropped: "2026-03-16_21-12"}}, fourth.Gone, "hodca is back")
+
+	again := &Community{Release: "2026-03-23_10-00", Lists: []string{"telegram"}}
+	Follow(fourth, again)
+	require.Equal(t, []Gone{{Name: "voice_messengers", Release: "2025-08-29_13-10", Dropped: "2026-03-16_21-12"}}, again.Gone,
+		"hodca went from the release of the same tag: none to take it from")
+
+	fresh := &Community{Release: "r1", Lists: []string{"telegram"}}
+	Follow(nil, fresh)
+	require.Nil(t, fresh.Gone, "nothing kept before")
+}
+
+// The gone lists are kept in the file with the names; an entry whose name or release cannot be
+// one, is repeated, or is a list of the release is dropped on reading.
+func TestCommunityFileGone(t *testing.T) {
+	path := filepath.Join(t.TempDir(), CommunityFile)
+	kept := &Community{Release: "2026-12-07_22-03", Fetched: time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC), Lists: []string{"telegram"},
+		Gone: []Gone{{Name: "voice_messengers", Release: "2026-03-16_15-03", Dropped: "2026-03-16_21-12"}}}
+	require.NoError(t, WriteCommunity(path, kept))
+	require.Equal(t, kept, ReadCommunity(path))
+
+	require.NoError(t, os.WriteFile(path, []byte(`{"release": "r", "lists": ["telegram"], "gone": [
+		{"name": "voice_messengers", "release": "2026-03-16_15-03", "dropped": "x"},
+		{"name": "voice_messengers", "release": "2026-03-16_15-02"},
+		{"name": "telegram", "release": "a"}, {"name": "Bad", "release": "a"}, {"name": "hodca", "release": "../x"},
+		{"name": "hodca", "release": ""}, {"name": "googleai", "release": "2025-05-12_19-39"}]}`), 0o644))
+	require.Equal(t, []Gone{
+		{Name: "voice_messengers", Release: "2026-03-16_15-03", Dropped: "x"},
+		{Name: "googleai", Release: "2025-05-12_19-39"},
+	}, ReadCommunity(path).Gone)
+
+	require.True(t, ReleaseTag("2026-12-07_22-03"))
+	require.False(t, ReleaseTag("a/b"))
+	require.False(t, ReleaseTag(""))
+	require.False(t, ReleaseTag(strings.Repeat("a", 65)))
+}

@@ -20,9 +20,13 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 	if !b.routes(section) {
 		return nil
 	}
-	if !section.HasEnabledLists() {
-		// a rule may carry no more than BitTorrent (servers without a data cap): it has route
-		// rules of its own (addBitTorrentRoutes)
+	community := b.communityListURLs(section)
+	others := *section
+	others.CommunityLists = nil
+	if len(community) == 0 && !others.HasEnabledLists() {
+		// no list, or only community lists that are all left out (a route rule without a list
+		// would take every connection). A rule may carry no more than BitTorrent (servers
+		// without a data cap): it has route rules of its own (addBitTorrentRoutes)
 		if len(section.FullyRoutedIPs) == 0 && !section.MixedProxyEnabled && b.bitTorrentSection != section {
 			b.warn("rule ", b.names.RuleText(section.Name), " has no list: no route rule for it")
 		}
@@ -45,13 +49,9 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		target.fields.set("source_ip_cidr", stringsToAny(model.Texts(devices.Devices)))
 	}
 
-	for _, list := range section.CommunityLists {
-		if !slices.Contains(communityLists, list) && !slices.Contains(b.options.CommunityLists, list) {
-			// as the shell backend: a name of no list would be retried for ever
-			return &UnknownCommunityList{Rule: b.names.RuleText(section.Name), Name: list}
-		}
-		tag := ruleSetTag(section.Name, list, "community")
-		b.addRemoteRuleSet(tag, "binary", urlCommunityLists+"/"+list+".srs")
+	for _, list := range community {
+		tag := ruleSetTag(section.Name, list.name, "community")
+		b.addRemoteRuleSet(tag, "binary", list.url)
 		patch(target.fields, "rule_set", argument(tag))
 		b.listNames(section, tag)
 	}
@@ -106,6 +106,61 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		}
 	}
 	return nil
+}
+
+// CommunityRelease tells whether url is that of the rule set of the community list name, and the
+// release it is taken from: "" for the latest.
+func CommunityRelease(url string, name string) (string, bool) {
+	if url == urlCommunityLists+"/"+name+".srs" {
+		return "", true
+	}
+	release, found := strings.CutPrefix(url, urlCommunityRelease+"/")
+	if !found {
+		return "", false
+	}
+	release, found = strings.CutSuffix(release, "/"+name+".srs")
+	if !found || release == "" || strings.Contains(release, "/") {
+		return "", false
+	}
+	return release, true
+}
+
+// communityList is a community list a rule takes and the URL of its rule set.
+type communityList struct {
+	name string
+	url  string
+}
+
+// communityListURLs are the community lists of a rule and where each comes from: the latest
+// release of allow-domains when it has the list (the names the backend keeps of it; before it
+// was asked, those built in); else the last release the backend saw with it, with a warning
+// (lists.Gone); else none, and the list is left off the rule with a warning while the rest of
+// the settings run, until a release brings it (Result.MissingCommunityLists). The shell backend
+// and 0.8.24 refused the whole settings for a name of no list: a release that dropped a list
+// stopped podkop on every router whose rule had it, at its next apply or boot.
+func (b *builder) communityListURLs(section *model.Section) []communityList {
+	var taken []communityList
+	released := b.options.CommunityLists
+	for _, name := range section.CommunityLists {
+		if slices.Contains(released, name) || (len(released) == 0 && slices.Contains(communityLists, name)) {
+			taken = append(taken, communityList{name: name, url: urlCommunityLists + "/" + name + ".srs"})
+			continue
+		}
+		rule := b.names.RuleText(section.Name)
+		index := slices.IndexFunc(b.options.GoneCommunityLists, func(gone GoneCommunityList) bool { return gone.Name == name })
+		if index < 0 {
+			b.warn("rule ", rule, ": no release of allow-domains the backend knows has a community list named \"", name, "\": it is left out of the rule")
+			if !slices.Contains(b.missingCommunity, name) {
+				b.missingCommunity = append(b.missingCommunity, name)
+			}
+			continue
+		}
+		gone := b.options.GoneCommunityLists[index]
+		b.warn("rule ", rule, ": the community list ", name, " is not in the releases of allow-domains since ", gone.Dropped,
+			": the rule takes it as release ", gone.Release, " had it; choose another list")
+		taken = append(taken, communityList{name: name, url: urlCommunityRelease + "/" + gone.Release + "/" + name + ".srs"})
+	}
+	return taken
 }
 
 // isSubnet tells whether an item of a user subnet list is an address or a subnet: IPv4 or

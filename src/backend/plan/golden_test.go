@@ -362,6 +362,8 @@ type goldenTags struct {
 	RuleSets    []goldenRuleSet        `json:"rule_sets"`
 	Links       []goldenLink           `json:"links"`
 	FileOrder   []string               `json:"file_order"`
+	// Missing are the community lists left out of their rules (plan.Result.MissingCommunityLists)
+	Missing []string `json:"missing_community_lists,omitempty"`
 }
 
 type goldenRule struct {
@@ -406,6 +408,7 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 		RuleSets:    []goldenRuleSet{},
 		Links:       []goldenLink{},
 		FileOrder:   orEmpty(result.FileOrder),
+		Missing:     result.MissingCommunityLists,
 	}
 	for section, rule := range result.Tags.Rules {
 		tags.Rules[section] = goldenRule{Name: rule.Name, Selector: rule.Selector, Test: rule.Test, Pool: rule.Pool}
@@ -439,7 +442,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 11}, {dataplane.Intent{}, 10}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
+		{plan.Result{}, 12}, {dataplane.Intent{}, 10}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

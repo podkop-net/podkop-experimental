@@ -565,19 +565,21 @@ func (c *Call) listStatus() (any, error) {
 
 // communityListsAnswer is what community_lists answers: the names a rule can take, those built
 // in first in their order and then the new ones of the release, sorted; the release they came
-// from and when it was asked (none before the first asking that answered); and those of the
-// names that the release does not have (built in, gone from the release or not asked yet).
+// from and when it was asked (none before the first asking that answered); the names built in and
+// those of the release; and the lists earlier releases had that it lacks, which a rule that names
+// one takes as the last release with it had it (lists.Gone).
 type communityListsAnswer struct {
-	Lists    []string   `json:"lists"`
-	Release  string     `json:"release,omitempty"`
-	Fetched  *time.Time `json:"fetched,omitempty"`
-	BuiltIn  []string   `json:"built_in"`
-	Released []string   `json:"released"`
+	Lists    []string     `json:"lists"`
+	Release  string       `json:"release,omitempty"`
+	Fetched  *time.Time   `json:"fetched,omitempty"`
+	BuiltIn  []string     `json:"built_in"`
+	Released []string     `json:"released"`
+	Gone     []lists.Gone `json:"gone"`
 }
 
 func (c *Call) communityLists() (any, error) {
 	builtIn := plan.CommunityLists()
-	answer := communityListsAnswer{Lists: slices.Clone(builtIn), BuiltIn: builtIn, Released: []string{}}
+	answer := communityListsAnswer{Lists: slices.Clone(builtIn), BuiltIn: builtIn, Released: []string{}, Gone: []lists.Gone{}}
 	if c.env.CommunityListsPath == "" {
 		return answer, nil
 	}
@@ -586,6 +588,9 @@ func (c *Call) communityLists() (any, error) {
 		return answer, nil
 	}
 	answer.Release, answer.Fetched, answer.Released = kept.Release, &kept.Fetched, kept.Lists
+	if kept.Gone != nil {
+		answer.Gone = kept.Gone
+	}
 	for _, name := range kept.Lists {
 		if !slices.Contains(answer.Lists, name) {
 			answer.Lists = append(answer.Lists, name)

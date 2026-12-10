@@ -57,5 +57,6 @@ exit 0
     "roblox",
     "google_meet"
   ],
-  "released": []
+  "released": [],
+  "gone": []
 }

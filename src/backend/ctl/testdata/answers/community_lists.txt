@@ -65,5 +65,6 @@ exit 0
     "brand_new_list",
     "google_meet",
     "youtube"
-  ]
+  ],
+  "gone": []
 }

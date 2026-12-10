@@ -1481,7 +1481,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	build := func(ruleSetDir string) (*plan.Result, error) {
 		options := plan.Options{RuleSetDir: ruleSetDir, DecodeLink: engine.DecodeLink, CheckList: s.checkList(used), DownloadURL: s.options.DownloadURL,
-			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names(),
+			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names(), GoneCommunityLists: s.community.gone(),
 			CheckOutbound: func(outbound []byte) error {
 				_, err := engine.CheckOutbound(outbound)
 				return err
@@ -1495,15 +1495,12 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	if err == nil {
 		s.built = &running{settings: settings, result: &plan.Result{Config: result.Config, Tags: result.Tags}}
 	}
-	// a list the release the backend keeps does not have: a release asked for later may
-	// bring it (takeCommunity)
-	s.community.missing = ""
-	if unknown := (*plan.UnknownCommunityList)(nil); errors.As(err, &unknown) {
-		s.community.missing = unknown.Name
-	}
 	if err != nil {
 		return nil, err
 	}
+	// the lists no release the backend keeps has: a release asked for later may bring them
+	// (takeCommunity)
+	s.community.missing = result.MissingCommunityLists
 	// what was left out or cannot be honoured is told on every apply: who made a typo
 	// looks at the log after the change
 	// told once an apply: a configuration checked after a swap sing-box refused is built again

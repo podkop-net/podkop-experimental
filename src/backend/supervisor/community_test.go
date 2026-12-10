@@ -109,14 +109,14 @@ func TestCommunityMissingAskedHourly(t *testing.T) {
 	now := time.Now()
 	s.communityDue(now)
 	awaitCommunity(t, s)
-	s.community.missing = "newer_list"
+	s.community.missing = []string{"newer_list"}
 	s.communityDue(now.Add(10 * time.Minute))
 	require.False(t, s.community.fetching)
 	s.communityDue(now.Add(communityMissingRetry + time.Second))
 	require.True(t, s.community.fetching)
 	awaitCommunity(t, s)
 	// a list the release has is not missing from it
-	s.community.missing = "youtube"
+	s.community.missing = []string{"youtube"}
 	s.communityDue(now.Add(3 * communityMissingRetry))
 	require.False(t, s.community.fetching)
 }
@@ -130,24 +130,58 @@ func TestCommunityWithoutFile(t *testing.T) {
 	require.Nil(t, s.fetchCommunity(time.Now()))
 }
 
-// Settings that name a list neither built in nor kept are refused; the release that brings it
-// applies them again, and they run.
+// Settings that name a list no release kept has run without it, with a warning; the release that
+// brings it applies them again, and the rule takes it.
 func TestCommunityListBroughtByTheRelease(t *testing.T) {
 	f := newFixture(t)
 	s := f.supervisor
 	s.options.CommunityListsPath = filepath.Join(f.directory, lists.CommunityFile)
 	f.settings("", oneName+"\tlist community_lists 'brand_new_list'\n")
 	s.Boot()
-	require.False(t, s.Running())
-	require.True(t, f.logged(`no community list is named "brand_new_list"`), "%v", f.lines())
-	require.Equal(t, "brand_new_list", s.community.missing)
+	require.True(t, s.Running(), "%v", f.lines())
+	require.True(t, f.logged(`no release of allow-domains the backend knows has a community list named "brand_new_list": it is left out of the rule`), "%v", f.lines())
+	require.Equal(t, []string{"brand_new_list"}, s.community.missing)
+	require.NotContains(t, string(s.current.result.Config), "brand_new_list.srs")
 	f.system.take()
 
 	s.takeCommunity(communityResult{community: &lists.Community{Release: "r", Fetched: time.Now(), Lists: []string{"brand_new_list"}}})
-	require.True(t, f.logged("the release has the list brand_new_list the settings name: they are applied again"), "%v", f.lines())
+	require.True(t, f.logged("the release has the lists the settings name brand_new_list: they are applied again"), "%v", f.lines())
 	require.Empty(t, s.community.missing)
 	require.True(t, s.Running(), "%v", f.lines())
-	require.Contains(t, string(s.current.result.Config), "brand_new_list.srs")
+	require.Contains(t, string(s.current.result.Config), "latest/download/brand_new_list.srs")
+	s.Stop()
+}
+
+// A release that drops a list the settings name keeps it in the rule: a warning at once, the running
+// configuration as it was; the next build takes it from the last release that had it. A release
+// that has it again applies the settings again, and the rule takes the latest.
+func TestCommunityListGoneAndBack(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	s.options.CommunityListsPath = filepath.Join(f.directory, lists.CommunityFile)
+	require.NoError(t, lists.WriteCommunity(s.options.CommunityListsPath, &lists.Community{Release: "2025-08-29_09-02", Fetched: time.Now(), Lists: []string{"hodca", "telegram"}}))
+	s.community = newCommunityRuntime(&s.options)
+	f.settings("", oneName+"\tlist community_lists 'hodca'\n")
+	s.Boot()
+	require.True(t, s.Running(), "%v", f.lines())
+	require.Contains(t, string(s.current.result.Config), "latest/download/hodca.srs")
+	running := s.current.result.Config
+
+	s.takeCommunity(communityResult{community: &lists.Community{Release: "2025-08-29_13-10", Fetched: time.Now(), Lists: []string{"telegram"}}})
+	require.True(t, f.logged("community lists: the release 2025-08-29_13-10 has no list hodca, which the settings name: their rules keep it as the release 2025-08-29_09-02 had it; choose another list"), "%v", f.lines())
+	require.Equal(t, running, s.current.result.Config, "not applied again")
+	require.Equal(t, []lists.Gone{{Name: "hodca", Release: "2025-08-29_09-02", Dropped: "2025-08-29_13-10"}}, lists.ReadCommunity(s.options.CommunityListsPath).Gone)
+
+	s.Apply()
+	require.True(t, s.Running(), "%v", f.lines())
+	require.Contains(t, string(s.current.result.Config), "releases/download/2025-08-29_09-02/hodca.srs")
+	require.True(t, f.logged("rule main: the community list hodca is not in the releases of allow-domains since 2025-08-29_13-10: the rule takes it as release 2025-08-29_09-02 had it; choose another list"), "%v", f.lines())
+	require.Empty(t, s.community.missing)
+
+	s.takeCommunity(communityResult{community: &lists.Community{Release: "2025-08-29_15-47", Fetched: time.Now(), Lists: []string{"hodca", "telegram"}}})
+	require.True(t, f.logged("the release has the lists the settings name hodca: they are applied again"), "%v", f.lines())
+	require.Contains(t, string(s.current.result.Config), "latest/download/hodca.srs")
+	require.Nil(t, lists.ReadCommunity(s.options.CommunityListsPath).Gone)
 	s.Stop()
 }
 
@@ -179,7 +213,7 @@ func TestCommunityFailureWithSettingsWaiting(t *testing.T) {
 	source := &maskSource{body: communityRelease, err: errors.New("503")}
 	s, _, _ := communitySupervisor(t, source)
 	// a name the release lacks too: one it had would apply the settings, which this backend has none of
-	s.community.missing = "newer_list"
+	s.community.missing = []string{"newer_list"}
 	now := time.Now()
 	s.communityDue(now)
 	awaitCommunity(t, s)

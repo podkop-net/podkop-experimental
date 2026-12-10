@@ -35,6 +35,8 @@ const (
 	tagFakeIPServer       = "fakeip-server"
 
 	urlCommunityLists = "https://github.com/itdoginfo/allow-domains/releases/latest/download"
+	// urlCommunityRelease/<tag>/<name>.srs is the file of a list in the release of the tag
+	urlCommunityRelease = "https://github.com/itdoginfo/allow-domains/releases/download"
 	// DefaultRuleSetDir is where the backend keeps the rule-set files it makes (the
 	// shell backend: /tmp/sing-box/rulesets).
 	DefaultRuleSetDir    = dataplane.RunDir + "/rulesets"
@@ -52,8 +54,9 @@ const (
 
 // communityLists are the names of the community lists built into the backend: those the shell
 // backend of podkop 0.7.24 knows (COMMUNITY_SERVICES of its constants.sh), and google_meet of
-// the release of 2026-11-23. A rule takes these and the names of the latest release of
-// allow-domains the backend keeps (Options.CommunityLists); it refuses any other name.
+// the release of 2026-11-23. A rule takes these until the backend has asked for the latest release
+// of allow-domains, then the names of that release (Options.CommunityLists) and the lists gone
+// from it (Options.GoneCommunityLists); it leaves any other name out (communityListURLs).
 var communityLists = []string{
 	"russia_inside", "russia_outside", "ukraine_inside", "geoblock", "block", "porn", "news", "anime", "youtube",
 	"hdrezka", "tiktok", "google_ai", "google_play", "hodca", "discord", "meta", "twitter", "cloudflare",
@@ -65,16 +68,13 @@ func CommunityLists() []string {
 	return slices.Clone(communityLists)
 }
 
-// UnknownCommunityList is the error of a rule that names a community list that is neither
-// built in nor of the release the backend keeps: a name of no list would be retried for ever.
-// A release asked for later may bring it (the supervisor applies the settings again then).
-type UnknownCommunityList struct {
-	Rule string
-	Name string
-}
-
-func (e *UnknownCommunityList) Error() string {
-	return "rule " + e.Rule + ": no community list is named \"" + e.Name + "\""
+// GoneCommunityList is a community list the latest release of allow-domains lacks and an earlier
+// one had (lists.Gone): a rule takes the file of Release, the last release the backend saw with
+// it; Dropped is the first it saw without it.
+type GoneCommunityList struct {
+	Name    string
+	Release string
+	Dropped string
 }
 
 // What a caller that runs the configuration has to know of it besides the values of
@@ -148,9 +148,11 @@ type Options struct {
 	// was never taken has none.
 	Servers map[string][]SubscriptionServer
 	// CommunityLists are the names of the community lists of the latest release of
-	// allow-domains the backend keeps (lists.Community); a rule takes them besides those built
-	// in (CommunityLists). None: the built-in names only, as before the release is asked.
+	// allow-domains the backend keeps (lists.Community): a rule takes them. None: the built-in
+	// names (CommunityLists()), as before the release is asked.
 	CommunityLists []string
+	// GoneCommunityLists are the lists earlier releases had that the latest lacks (lists.Gone)
+	GoneCommunityLists []GoneCommunityList
 	// CheckOutbound builds an outbound alone, as sing-box would (engine.CheckOutbound): a server
 	// whose treatment sing-box refuses goes without it, with a warning, instead of the whole
 	// configuration being refused (treatmentRefused). None: a treatment is not checked.
@@ -177,6 +179,10 @@ type Result struct {
 	FileOrder []string
 	// Warnings are for the log: what was skipped or could not be honoured.
 	Warnings []string
+	// MissingCommunityLists are the community lists rules name that no release the backend
+	// knows has, left out of their rules: a release asked for later may bring them (the
+	// supervisor applies the settings again then).
+	MissingCommunityLists []string
 	// RuleSets are the rule sets of the configuration, in its order.
 	RuleSets []RuleSet
 	// Links are the proxy links the outbounds were decoded from, in the order of the
@@ -500,6 +506,8 @@ type builder struct {
 	fileOrder []string
 	warnings  []string
 	links     []Link
+	// missingCommunity are the community lists left out of their rules (communityListURLs)
+	missingCommunity []string
 
 	clashAPI    string
 	clashSecret string
@@ -646,7 +654,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// BitTorrent), and the warnings are read after it. In one composite literal the call and the
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
-	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, Links: b.links, Dataplane: intent, Facts: b.facts,
+	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
 		Swappable: b.swappable, Tags: b.tags, Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
