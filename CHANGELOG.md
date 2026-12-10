@@ -7,6 +7,145 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.25 — 2026-12-10
+
+Engine r31 (sing-box 1.14.7). Through the engine alone: Hysteria2, TUIC and XHTTP over HTTP/3 no
+longer stop for every device when a few downloads are paused; the URL test leaves a server that
+freezes connections after some 16 KB, one that is throttled, and one whose line went down; a DNS
+question that cannot be resolved is answered at once, so dnsmasq no longer runs out of its places
+during an outage; when the memory runs short the engine closes the connections idle longest
+instead of being killed; a list that failed to download is tried again after 5 s, up to every
+30 minutes, and at once when the network changes; a long download through the server in use no
+longer makes the group switch within its first 5 minutes. The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
+
+- **dnsmasq's settings are no longer written for podkop:** podkop points dnsmasq at itself with a
+  change kept in RAM (`/tmp/.uci`) that is never committed. `/etc/config/dhcp` keeps your own
+  settings, and LuCI's DHCP page shows them. podkop's own stop no longer writes an empty dhcp file
+  on a full flash (0.8.24 did, and after a reboot the LAN had no DNS and no DHCP): what it gives
+  back is written whole or not at all, and on a full flash it stays in RAM until there is room.
+  A power cut leaves nothing to give back. A take-over that 0.8.24 wrote into the file is taken
+  out at the first stop. Installing a package that brings settings of its own (any luci-* or
+  dnsmasq package) commits the staged change through OpenWrt's install script; podkop's next stop
+  or reboot cleans it. Another program's `uci commit dhcp` on a full flash can still empty the
+  file, as it can without podkop.
+  dnsmasq now keeps 1000 questions waiting while it asks podkop (150 before: right after a
+  restart at 40 questions a second only 16 of 30 were answered); a smaller number of your own is
+  kept and given back. A dnsmasq that does not run while it is pointed at podkop is started again:
+  procd gives it up when it keeps failing at its start (with `/tmp` full at a restart of podkop it
+  cannot write its settings), and one stopped by hand is started too; one disabled in its settings
+  (`option disabled '1'`) is left alone. On a VM it ran again 17 s after `/tmp` was freed, and
+  5 minutes after a stop by hand; while it keeps failing, podkop tries once in 5 minutes.
+- **Routing and the firewall table come back by themselves:** a firewall restart (by hand, by a
+  script, by an upgrade of firewall4) deleted podkop's table, and the lists' sites failed until
+  the next ifup or a restart of podkop. Now the table is put back within a second of each
+  firewall start (an fw4 include, `/usr/share/podkop/fw4-include.sh`), and every 30 s podkop
+  checks its table, its routing rules and routes and dnsmasq's settings and puts back what is
+  gone. The check costs under a millisecond on an x86 router and 6.5 to 38 ms on an emulated MIPS 24Kc.
+  Removing the package, or going back to an older release with opkg, removes the include.
+- **Other DNS records of the names of the lists:** FakeIP answers address questions (A, AAAA)
+  only. MX, TXT, SRV and the other types of a listed name failed; now they go by the new setting
+  *Other DNS records of the names of the lists*: an empty answer (the default), the DNS servers of
+  the settings, or one DNS server asked through the servers of the name's rule. SVCB is refused
+  for every name, as HTTPS already was (the same record in its general form).
+- **The router's answers to connections from outside are no longer intercepted:** with a rule
+  whose subnet list holds the address of someone who opened LuCI, ssh or a VPN server of the
+  router from the WAN, the router's IPv4 answers went to sing-box and the connection timed out.
+  IPv6 has worked so since 0.8.20.
+- **Nothing to the router itself goes through the proxy, IPv4 too:** a device routed whole sent
+  even what it addressed to the router's public address through the server, so the router's page
+  and port forwards opened by that address (NAT loopback) failed for it; a list whose subnets held
+  the router's address did the same for everyone. A redirect of fw4 to another address still does
+  not apply to a device routed whole (the guide says so).
+- **fw4's SYN-flood limit no longer throttles podkop:** the connections podkop takes are input to
+  the kernel, and fw4 counted every new one against its limit of 25 a second (on a VM with 50
+  connections at a time, 440 of 744 SYNs were dropped). podkop's connections are accepted before
+  the limit and before the zones.
+- **Guest networks reach the lists' sites:** dnsmasq gives FakeIP answers to every network it
+  serves, so a device of a network that is not a source got an address nothing took. Such
+  traffic now goes out directly by the name the address stands for, as without podkop, for a
+  network whose firewall zone forwards to the WAN (or another uplink). A network whose zone does
+  not (an isolated network, one let out only into a VPN zone) is left to its zone, as before; a
+  change of the zones counts after a firewall reload. A network held to a VPN by pbr rather than
+  by a zone still goes out directly for those names.
+- **What podkop takes while its engine restarts is refused at once:** between two sing-box runs
+  (an apply that needs a new one, a crash until procd starts podkop again) the connections podkop
+  marked were delivered to the router itself, where they waited without an answer (on a VM a
+  connection to port 22 of a FakeIP address timed out) or could meet a service of the router that
+  listens on all addresses. They are refused now (a TCP reset, an ICMP port unreachable), and the
+  application tries again.
+- **"Directly" with fallbacks (chat):** a rule whose only server row is Directly and which has
+  fallbacks goes directly while that works and through the fallbacks when it does not (on a VM:
+  through the subscription 13 s after the direct way was cut, directly again 2 s after it came
+  back, with checks every 30 s). Before, the Directly row was left out and such a rule always went
+  through the fallbacks. Give such a rule a check URL of its own: a common one may still answer
+  directly when the rule's sites no longer do. Directly next to real servers stays left out.
+- **Check URLs of a rule's own (new):** Rules → a rule → *Server check URLs of this rule*. A server
+  that answers the common check URLs but does not reach the sites of a rule (a local bypass tool
+  whose strategy stopped working for them) was never left; with the rule's own URLs it is. Test
+  latency on the dashboard checks such a rule's servers with its own URLs too.
+- **UDP is judged apart from TCP:** a server whose TCP works and whose UDP does not get through
+  (a Shadowsocks server behind a TCP-only firewall, a proxy with its UDP relay off) no longer
+  carries the rule's QUIC, calls and games while another server's UDP gets through.
+- **A server chosen by hand takes the open connections:** a choice on the dashboard (or in YACD)
+  now closes the connections of the rule, and the applications open them again through the
+  chosen server. Before, a stream opened earlier kept running through the old one.
+- **The cipher order on routers without AES:** on a CPU without the AES instructions (MT7621 and
+  other MIPS, 32-bit ARM) the chrome and edge fingerprints offer ChaCha20 first to TLS servers, as
+  the browser does there; REALITY keeps the usual order, since the REALITY of Xray 25.4.30 and
+  older refuses such a connection. Settings → *Cipher order of the Chrome fingerprints* (shown on such routers only) keeps
+  the desktop order, or takes ChaCha20 first for REALITY servers that are newer.
+- **The hello-cut check, after the reports on 0.8.24:** a cut try that got no TCP connection was
+  counted as "the cut does not help" without having tried it; now the window says the cut could
+  not be tried and to check again in 3 minutes. When the first cut hello gets no answer and time
+  is left, the check tries the cut once more (on the blocking ISPs measured in November, 4 of 112
+  first tries failed and all 4 second tries passed). The log names what each try met.
+- **A throttled server is told:** the check of a server reads r31's download test: a download
+  that comes whole but slower than 20 KiB/s after its first 20 KiB is "throttle", with its rate.
+- **Subscriptions:**
+  - a list none of whose servers this build can use (an unknown scheme, a protocol the slim build
+    leaves out) no longer replaces a list in use: every rule of the subscription refused its
+    connections for up to a day. The page says why the new list was not taken;
+  - an apply of a new list that failed is tried again after 1, 2, 4, 8, then every 10 minutes;
+    when its new sing-box did not come up and the one before runs again, it waits for the next
+    change of a list or of the settings instead (each try stopped the traffic for a moment);
+  - a list served as `text/html` is read as a list (it gave "page" and 0 servers);
+  - sysupgrade keeps the lists, so a provider reachable only through its own servers still works
+    after it (0 servers before);
+  - after a power cut, a download that failed before the WAN or the clock was up is tried again
+    when they come up, not 10 minutes later; a clock check that failed is run again then too. A
+    provider that answered (a refusal, HTTP 429, a page) keeps its pause;
+  - a list kept by another sing-box build is checked again at load, and a server this one cannot
+    build is left out instead of refusing the whole configuration at every start.
+- **A community list gone from allow-domains no longer stops podkop:** a rule naming a list that
+  the latest release dropped made the backend refuse all the settings, at the next apply or boot.
+  Now the list is taken from the last release that had it, with a warning to choose another; a
+  name no release has is left out of its rule with a warning, and the rest runs.
+- **Values sing-box refuses no longer stop podkop:** a DNS rewrite TTL such as `60s` or `1.5`, an
+  excluded address written by hand, and a mask (a spoof) on a server whose hello has no host name
+  made sing-box refuse the whole configuration at every boot. They are read as they can be or left
+  out with a warning; *Find a mask* says why it cannot be used on such a server.
+- **The cache file:**
+  - when engine r31 has to move the cache to RAM (a read-only or full flash, jffs2) or run
+    without one, the dashboard's services card and the global check say so;
+  - a cache path in RAM in the settings is named on the dashboard, in the global check and under
+    the Cache File Path field: after a reboot the lists' names get their real addresses until the
+    lists are downloaded again, and the FakeIP addresses and the dashboard's choices are lost.
+    podkop 0.8.8–0.8.24 wrote `/var/run/podkop/cache.db` when they converted the settings of
+    podkop 0.7, so many routers have it without anyone choosing it: choose Flash to keep them.
+    Settings converted from 0.7 from now on get the flash path;
+  - a `/tmp` full of data no longer keeps podkop from giving the router back after a crash, nor
+    makes it refuse the settings.
+- **Issue #6:** with YACD on and no YACD devices (settings converted from podkop 0.7 have none),
+  Save & Apply failed on every tab.
+- **YACD's guard no longer drops sites on port 9090:** with YACD on, a connection of a device
+  outside YACD's interfaces to port 9090 of a site of the lists was dropped as if it asked YACD.
+- **"Download the list":** the button of a subscription was "Load", which the Russian LuCI showed
+  as «Нагрузка» (luci-base's word for the load of the processor).
+- **A correction to 0.8.24's notes:** a server connected through another server by a treatment
+  is not checked again on its own: its tile keeps the verdict that led to the treatment. Remove
+  the treatment to see whether it works directly again.
+
 ## 0.8.24 — 2026-11-29
 
 Engine r30 (sing-box 1.14.6).
