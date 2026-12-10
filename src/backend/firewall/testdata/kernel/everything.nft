@@ -156,18 +156,18 @@ table inet PodkopTable {
 		type filter hook prerouting priority mangle; policy accept;
 		ct direction reply return
 		ip saddr 10.7.0.0/24 ip daddr @localv4 return
-		iifname @interfaces ip saddr 10.7.0.0/24 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip saddr 10.7.0.0/24 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 10.7.0.0/24 meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 10.7.0.0/24 meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		ip saddr 192.168.1.64/30 ip daddr @localv4 return
-		iifname @interfaces ip saddr 192.168.1.64/30 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip saddr 192.168.1.64/30 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.64/30 meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.64/30 meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		ip saddr 192.168.1.60 ip daddr @localv4 return
-		iifname @interfaces ip saddr 192.168.1.60 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip saddr 192.168.1.60 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.60 meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.60 meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		udp dport 123 return
 		ct status dnat return
-		iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
@@ -175,9 +175,9 @@ table inet PodkopTable {
 		meta nfproto ipv6 fib daddr type local return
 		iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip6 daddr @podkop_subnets_v6 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip daddr @podkop_discord_subnets udp dport { 19000-20000, 50000-65535 } meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_discord_subnets udp dport { 19000-20000, 50000-65535 } fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip6 daddr @podkop_discord_subnets_v6 udp dport { 19000-20000, 50000-65535 } meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip daddr @podkop_web_subnets tcp dport { 80, 443, 8443 } meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_web_subnets tcp dport { 80, 443, 8443 } fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip6 daddr @podkop_web_subnets_v6 tcp dport { 80, 443, 8443 } meta mark set 0x00100000 counter packets 0 bytes 0
 	}
 
@@ -192,8 +192,8 @@ table inet PodkopTable {
 		meta nfproto ipv4 ct direction reply ct mark & 0x05000000 == 0x05000000 jump bt_router
 		ip daddr != 198.18.0.0/15 udp dport 123 return
 		meta nfproto ipv4 ct direction reply return
-		ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
-		ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00400000 counter packets 0 bytes 0
+		ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00400000 counter packets 0 bytes 0
+		ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00400000 counter packets 0 bytes 0
 		ip6 daddr @localv6 return

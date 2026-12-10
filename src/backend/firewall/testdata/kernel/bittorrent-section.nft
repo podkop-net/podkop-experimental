@@ -71,11 +71,11 @@ table inet PodkopTable {
 		type filter hook prerouting priority mangle; policy accept;
 		ct direction reply return
 		ip saddr 192.168.1.60 ip daddr @localv4 return
-		iifname @interfaces ip saddr 192.168.1.60 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip saddr 192.168.1.60 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.60 meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip saddr 192.168.1.60 meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		ct status dnat return
-		iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
-		iifname @interfaces ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
+		iifname @interfaces ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter packets 0 bytes 0
 		iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto tcp iifname != @interfaces meta iiftype != loopback fib daddr . iif check missing meta mark set 0x00900000 counter packets 0 bytes 0
@@ -88,8 +88,8 @@ table inet PodkopTable {
 		meta mark & 0x00200000 == 0x00200000 counter packets 0 bytes 0 return
 		ip daddr != 198.18.0.0/15 udp dport 123 return
 		meta nfproto ipv4 ct direction reply return
-		ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
-		ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00400000 counter packets 0 bytes 0
+		ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00400000 counter packets 0 bytes 0
+		ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00400000 counter packets 0 bytes 0
 		ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00400000 counter packets 0 bytes 0
 	}

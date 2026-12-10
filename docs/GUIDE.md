@@ -85,6 +85,9 @@ wins; drag ☰ to change the order. A rule has four tabs:
 - **Main**: the lists of the rule. They can be community lists, your own domains and subnets (a
   **Dynamic List** or a **Text List**), lists by link, and **Fully Routed IPs**: devices whose whole IPv4 traffic goes
   by this rule. Subnets may be IPv6 (see [IPv6](#ipv6)); devices routed whole are IPv4 addresses.
+  What goes to the router itself never goes by a rule: its page, and its port forwards opened by its public
+  address (NAT loopback), work from a device routed whole. A redirect of the firewall to another address does
+  not apply to such a device.
   **Only for devices** limits the rule to some devices: see [A rule for some devices](#a-rule-for-some-devices).
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but

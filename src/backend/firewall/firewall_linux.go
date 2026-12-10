@@ -477,6 +477,13 @@ func Apply(plan *Plan) error {
 	}
 	mark := markWith(markProxy)
 	returns := []expr.Any{&expr.Verdict{Kind: expr.VerdictReturn}}
+	// Nothing to the router itself goes to the proxy (F28): not a device routed whole that opens
+	// a service of the router, or a port forward of it, by its public address (NAT loopback: fw4's
+	// DNAT comes after podkop's marking), nor a list whose subnets hold the router's address. As
+	// IPv6's "fib daddr type local" return, but as the last test of each rule that marks by a
+	// device or a subnet: only what would be marked pays the route lookup. FakeIP addresses are
+	// never the router's.
+	notLocal := notLocalDestination()
 	transports := []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP}
 
 	// mangle: what comes from the LAN. First the replies of a connection that did not begin on
@@ -496,8 +503,8 @@ func Apply(plan *Plan) error {
 	for index := len(plan.Sources) - 1; index >= 0; index-- {
 		fromDevice := append(ipv4(), addressWithin(offsetSource, plan.Sources[index])...)
 		add(mangle, fromDevice, addressIn(offsetDestination, SetLocal, idLocal), returns)
-		add(mangle, fromInterfaces, fromDevice, protocol(unix.IPPROTO_UDP), mark)
-		add(mangle, fromInterfaces, fromDevice, protocol(unix.IPPROTO_TCP), mark)
+		add(mangle, fromInterfaces, fromDevice, protocol(unix.IPPROTO_UDP), notLocal, mark)
+		add(mangle, fromInterfaces, fromDevice, protocol(unix.IPPROTO_TCP), notLocal, mark)
 	}
 	if plan.ExcludeNTP {
 		add(mangle, protocol(unix.IPPROTO_UDP), destinationPort(123), returns)
@@ -507,10 +514,11 @@ func Apply(plan *Plan) error {
 		&expr.Bitwise{SourceRegister: 1, DestRegister: 1, Len: 4, Mask: binaryutil.NativeEndian.PutUint32(statusDNAT), Xor: binaryutil.NativeEndian.PutUint32(0)},
 		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(0)},
 	}, returns)
-	for _, destination := range [][]expr.Any{toSubnets, toFakeIP} {
-		for _, transport := range transports {
-			add(mangle, fromInterfaces, destination, protocol(transport), mark)
-		}
+	for _, transport := range transports {
+		add(mangle, fromInterfaces, toSubnets, protocol(transport), notLocal, mark)
+	}
+	for _, transport := range transports {
+		add(mangle, fromInterfaces, toFakeIP, protocol(transport), mark)
 	}
 	// The other networks: what a device of a network that is not a source sends to a FakeIP
 	// address (dnsmasq answers every network it serves, from FakeIP for the names of the lists:
@@ -655,10 +663,11 @@ func Apply(plan *Plan) error {
 		&expr.Ct{Register: 1, Key: expr.CtKeyDIRECTION},
 		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{ctDirectionReply}},
 	}, returns)
-	for _, destination := range [][]expr.Any{toSubnets, toFakeIP} {
-		for _, transport := range transports {
-			add(mangleOutput, destination, protocol(transport), markWith(markRouter))
-		}
+	for _, transport := range transports {
+		add(mangleOutput, toSubnets, protocol(transport), notLocal, markWith(markRouter))
+	}
+	for _, transport := range transports {
+		add(mangleOutput, toFakeIP, protocol(transport), markWith(markRouter))
 	}
 	// the router's own IPv6, as its IPv4: nothing local, nothing of sing-box (the return of
 	// the mark above has no family), not its NTP. And, the LAN's addresses being global (in a
@@ -707,7 +716,7 @@ func Apply(plan *Plan) error {
 		add(mangle, fromInterfaces, ipv4(), addressIn(offsetDestination, group.Set, groupID), protocol(group.Protocol), []expr.Any{
 			&expr.Payload{DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 2, Len: 2},
 			&expr.Lookup{SourceRegister: 1, SetName: portSet.Name, SetID: portSet.ID},
-		}, mark)
+		}, notLocal, mark)
 		if !plan.IPv6 {
 			continue
 		}
@@ -924,6 +933,15 @@ func localDestination() []expr.Any {
 	return []expr.Any{
 		&expr.Fib{Register: 1, FlagDADDR: true, ResultADDRTYPE: true},
 		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
+	}
+}
+
+// notLocalDestination: the destination is not an address of the router itself ("fib daddr type
+// != local")
+func notLocalDestination() []expr.Any {
+	return []expr.Any{
+		&expr.Fib{Register: 1, FlagDADDR: true, ResultADDRTYPE: true},
+		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
 	}
 }
 

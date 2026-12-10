@@ -63,13 +63,15 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 	for _, name := range plan.Interfaces {
 		lines = append(lines, "add element "+table+" interfaces { "+name+" }")
 	}
+	// the backend's own: nothing to the router itself is marked (F28), the last test of each rule
+	// that marks by a device or a subnet
 	lines = append(lines,
 		"add chain "+table+" mangle { type filter hook prerouting priority -150; policy accept; }",
 		"add chain "+table+" mangle_output { type route hook output priority -150; policy accept; }",
 		"add chain "+table+" proxy { type filter hook prerouting priority -100; policy accept; }",
 		"add rule "+table+" mangle ct status dnat return",
-		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00100000 counter",
-		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00100000 counter",
+		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter",
+		"add rule "+table+" mangle iifname @interfaces ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00100000 counter",
 		"add rule "+table+" mangle iifname @interfaces ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00100000 counter",
 		// the backend's own: FakeIP addresses asked by the devices of other networks (F26) go to
@@ -87,8 +89,8 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		"add rule "+table+" mangle_output ip daddr != 198.18.0.0/15 udp dport 123 return",
 		// the backend's own: no answer of a connection that came to the router
 		"add rule "+table+" mangle_output meta nfproto ipv4 ct direction reply return",
-		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto tcp meta mark set 0x00400000 counter",
-		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto udp meta mark set 0x00400000 counter",
+		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto tcp fib daddr type != local meta mark set 0x00400000 counter",
+		"add rule "+table+" mangle_output ip daddr @podkop_subnets meta l4proto udp fib daddr type != local meta mark set 0x00400000 counter",
 		"add rule "+table+" mangle_output ip daddr 198.18.0.0/15 meta l4proto tcp meta mark set 0x00400000 counter",
 		"add rule "+table+" mangle_output ip daddr 198.18.0.0/15 meta l4proto udp meta mark set 0x00400000 counter",
 	)
@@ -129,8 +131,8 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 			address = source.Addr().String()
 		}
 		lines = append(lines,
-			"insert rule "+table+" mangle iifname @interfaces ip saddr "+address+" meta l4proto tcp meta mark set 0x00100000 counter",
-			"insert rule "+table+" mangle iifname @interfaces ip saddr "+address+" meta l4proto udp meta mark set 0x00100000 counter",
+			"insert rule "+table+" mangle iifname @interfaces ip saddr "+address+" meta l4proto tcp fib daddr type != local meta mark set 0x00100000 counter",
+			"insert rule "+table+" mangle iifname @interfaces ip saddr "+address+" meta l4proto udp fib daddr type != local meta mark set 0x00100000 counter",
 			"insert rule "+table+" mangle ip saddr "+address+" ip daddr @localv4 return",
 		)
 	}
@@ -164,7 +166,7 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		}
 		lines = append(lines,
 			"add set "+table+" "+group.Set+" { type ipv4_addr; flags interval; auto-merge; }",
-			"add rule "+table+" mangle iifname @interfaces ip daddr @"+group.Set+" udp dport { "+strings.Join(ports, ", ")+" } meta mark set 0x00100000 counter",
+			"add rule "+table+" mangle iifname @interfaces ip daddr @"+group.Set+" udp dport { "+strings.Join(ports, ", ")+" } fib daddr type != local meta mark set 0x00100000 counter",
 		)
 		elements(group.Set, group.Ranges)
 		if plan.IPv6 {
