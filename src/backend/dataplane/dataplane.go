@@ -29,7 +29,10 @@ const (
 	TProxyAddress6 = "::1"
 
 	// ProxyMark is the mark the firewall gives the traffic of the LAN that goes to the
-	// proxy; the rule of the routing table sends what has it to the table.
+	// proxy; the rule of the routing table sends what has it to the table. fw4 accepts what
+	// has it at the top of its input chain, before its SYN-flood limit and the rules of the
+	// zones (F24; the package's /usr/share/nftables.d/chain-pre/input/30-podkop.nft): it is
+	// the router's input only because the proxy takes it there.
 	ProxyMark = 0x00100000
 
 	// RouterMark is the mark the firewall gives what the router itself sends to the proxy;
@@ -43,9 +46,8 @@ const (
 	// one that is not a source, sends to a FakeIP address: dnsmasq answers every network it
 	// serves, and from FakeIP for the names of the lists (F26). The firewall sends that traffic
 	// to the inbound of OthersTProxyPort, which sends it out directly by its name, as it would go
-	// without podkop; fw4 lets it in before the rules of its zone (the package's
-	// /usr/share/nftables.d/chain-pre/input/30-podkop.nft), as a guest network's zone rejects
-	// what comes to the router itself. Under ProxyMark's mask the rule of the routing table
+	// without podkop; fw4 lets it in by its ProxyMark before the rules of its zone, which for a
+	// guest network rejects what comes to the router itself. Under ProxyMark's mask the rule of the routing table
 	// takes it as it takes ProxyMark. No program of refs/ writes it but ssr-plus, another
 	// transparent proxy, which cannot run beside podkop.
 	OthersMark = 0x00800000

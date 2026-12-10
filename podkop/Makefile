@@ -93,7 +93,7 @@ if [ "$${PKG_UPGRADE}" = "1" ]; then
 	rm -f /etc/rc.d/S95podkop-guard /var/run/podkop-guard.fifo /var/run/podkop-guard.liveness /usr/share/podkop/guard.last
 	again /etc/init.d/podkop
 fi
-# fw4 reads the rule of the other networks (/usr/share/nftables.d/chain-pre/input/30-podkop.nft) at
+# fw4 reads podkop's rule of its input (/usr/share/nftables.d/chain-pre/input/30-podkop.nft) at
 # its next start: now, when its table is loaded (a firewall stopped, or one that is not fw4, stays so)
 nft list table inet fw4 > /dev/null 2>&1 && /etc/init.d/firewall reload > /dev/null 2>&1
 exit 0
@@ -123,7 +123,7 @@ fi
 exit 0
 endef
 
-# The rule of the other networks leaves fw4's input with its file: a reload, when fw4's table is loaded.
+# podkop's rule leaves fw4's input with its file: a reload, when fw4's table is loaded.
 define Package/podkop-exp/postrm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
