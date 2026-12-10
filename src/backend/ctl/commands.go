@@ -457,6 +457,9 @@ func (c *Call) globalCheck() int {
 	var cache *api.Cache
 	if running {
 		cache = status.Cache
+	} else if path := config.Settings.CachePath; dataplane.OnRAM(path) {
+		// a choice of the settings, told also while nothing runs
+		cache = &api.Cache{RAM: path}
 	}
 	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, running, cache, func() (bool, bool) {
 		result, err := c.client.ProbeSelf()

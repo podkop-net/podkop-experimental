@@ -81,8 +81,9 @@ export function servicesStale(
 
 // cacheRow is the row of the services widget for a cache file that is not where the settings put
 // it (engine r31 moves it to RAM when the file cannot be opened or refuses a write, and runs
-// without one when that fails too): what it costs, the path and the cause when the pointer rests
-// on it. None while the cache is where it should be.
+// without one when that fails too), or that the settings put in RAM (podkop 0.8.8–0.8.24 wrote
+// such a path when they converted podkop 0.7's settings): what it costs, the path and the cause
+// when the pointer rests on it. None while the cache is on flash where it should be.
 export function cacheRow(
   cache: Podkop.GetStatusCache | undefined,
 ):
@@ -109,6 +110,18 @@ export function cacheRow(
       attributes: {
         class: 'pdk_dashboard-page__widgets-section__item__row--warning',
         title: cache.reason ? `${cache.moved}: ${cache.reason}` : cache.moved,
+      },
+    };
+  }
+  if (cache?.ram) {
+    return {
+      key: _('Cache file'),
+      value: _('⚠ In RAM by the settings: lost at every reboot'),
+      attributes: {
+        class: 'pdk_dashboard-page__widgets-section__item__row--warning',
+        title: `${cache.ram}: ${_(
+          'after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)',
+        )}`,
       },
     };
   }

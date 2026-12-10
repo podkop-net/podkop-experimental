@@ -834,18 +834,47 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "0";
   o.rmempty = false;
 
+  // a path in RAM loses what the cache keeps at every reboot, and podkop 0.8.8–0.8.24 wrote one
+  // when they converted podkop 0.7's settings (its default config named one), so many routers
+  // have it without anyone choosing it: the line under the field says what it costs, and follows
+  // the field before it is saved. The path is judged here; the global check and the dashboard ask
+  // the filesystem (the backend's dataplane.OnRAM).
+  const cacheDescription = _(
+    "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
+  );
+  const cacheWarning = _(
+    "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7",
+  );
+  const cacheInRAM = (value) =>
+    /^\/(tmp|var|dev\/shm)(\/|$)/.test(String(value || ""));
   o = section.option(
     form.Value,
     "cache_path",
     _("Cache File Path"),
-    _(
-      "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
-    ),
+    cacheDescription,
   );
   o.value("/var/run/podkop/cache.db", "RAM (/var/run/podkop/cache.db)");
   o.value("/usr/share/podkop/cache.db", "Flash (/usr/share/podkop/cache.db)");
   o.default = "/usr/share/podkop/cache.db";
   o.rmempty = false;
+  o.renderWidget = function (section_id, option_index, cfgvalue) {
+    this.description = cacheInRAM(cfgvalue != null ? cfgvalue : this.default)
+      ? cacheWarning
+      : cacheDescription;
+    return form.Value.prototype.renderWidget.call(
+      this,
+      section_id,
+      option_index,
+      cfgvalue,
+    );
+  };
+  o.onchange = function (ev, section_id, value) {
+    const line = document.querySelector(
+      "#cbi-podkop-" + section_id + "-cache_path .cbi-value-description",
+    );
+    if (line)
+      line.textContent = cacheInRAM(value) ? cacheWarning : cacheDescription;
+  };
   o.validate = function (section_id, value) {
     if (!value) {
       return _("Cache file path cannot be empty");

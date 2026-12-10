@@ -661,8 +661,10 @@ func ipv6Lines(settings *model.Settings, state netcfg.IPv6State, listeners []soc
 
 // cacheLines tell where the cache file keeps what it saves when that is not where the settings
 // put it: since r31 the engine moves it to RAM when the file cannot be opened or refuses a
-// write (a read-only or full overlay, jffs2), and runs without one when that fails too. What
-// it costs is what the user would not know otherwise.
+// write (a read-only or full overlay, jffs2), and runs without one when that fails too. Also
+// when the settings put it in RAM: podkop 0.8.8–0.8.24 wrote such a path when they converted
+// podkop 0.7's settings, which named one by default, and nobody chose it. What it costs is what
+// the user would not know otherwise.
 func cacheLines(cache *api.Cache) []string {
 	switch {
 	case cache == nil:
@@ -675,6 +677,8 @@ func cacheLines(cache *api.Cache) []string {
 			line += " (" + cache.Reason + ")"
 		}
 		return []string{line}
+	case cache.RAM != "":
+		return []string{"⚠️ The cache file is in RAM by the settings (" + cache.RAM + "): after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. A path on flash keeps them (Settings, Cache File Path); podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"}
 	}
 	return nil
 }

@@ -690,7 +690,8 @@ export namespace Podkop {
     last_at?: string;
     // 0.8.25 on, while sing-box runs: where its cache file keeps what it saves when that is not
     // where the settings put it (engine r31 moves it to RAM when the file cannot be opened or
-    // refuses a write, and runs without one when that fails too); absent while it is there
+    // refuses a write, and runs without one when that fails too), or the settings' path when
+    // that is in RAM (ram); absent while it is on flash where they put it
     cache?: GetStatusCache;
   }
 
@@ -698,6 +699,7 @@ export namespace Podkop {
     moved?: string;
     reason?: string;
     unopened?: string;
+    ram?: string;
   }
 
   export interface GetSingBoxStatus {

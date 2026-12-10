@@ -65,17 +65,21 @@ type Status struct {
 	// LastAt is when that was.
 	LastAt time.Time `json:"last_at"`
 	// Cache tells where the cache file keeps what it saves when that is not where the settings
-	// put it (engine.Cache); nil while it is there, and while nothing runs.
+	// put it (engine.Cache), or that the settings put it in RAM; nil while it is on flash where
+	// they put it, and while nothing runs.
 	Cache *Cache `json:"cache,omitempty"`
 }
 
 // Cache is where the cache file of the sing-box that runs keeps what it saves, when that is
 // not its path: Moved is the file in the temporary directory (RAM) it moved to and Reason why;
-// Unopened tells why it runs without a file at all.
+// Unopened tells why it runs without a file at all. RAM is the path of the settings when the
+// file is there and that path is in RAM (tmpfs): podkop 0.8.8–0.8.24 wrote one when they
+// converted the settings of podkop 0.7, and the page offers one.
 type Cache struct {
 	Moved    string `json:"moved,omitempty"`
 	Reason   string `json:"reason,omitempty"`
 	Unopened string `json:"unopened,omitempty"`
+	RAM      string `json:"ram,omitempty"`
 }
 
 // Facts are what the commands need to know of what runs.

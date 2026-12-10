@@ -292,10 +292,24 @@
     ]
   },
   {
+    "call": "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7",
+    "key": "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:845"
+    ]
+  },
+  {
+    "call": "⚠ In RAM by the settings: lost at every reboot",
+    "key": "⚠ In RAM by the settings: lost at every reboot",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:119"
+    ]
+  },
+  {
     "call": "⚠ In RAM: FakeIP addresses and choices are kept until a reboot",
     "key": "⚠ In RAM: FakeIP addresses and choices are kept until a reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:106"
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:107"
     ]
   },
   {
@@ -330,7 +344,7 @@
     "call": "✘ None: the lists, FakeIP addresses and choices are lost at every start",
     "key": "✘ None: the lists, FakeIP addresses and choices are lost at every start",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:94"
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:95"
     ]
   },
   {
@@ -543,6 +557,13 @@
     "key": "AES first",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:471"
+    ]
+  },
+  {
+    "call": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)",
+    "key": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:122"
     ]
   },
   {
@@ -934,22 +955,23 @@
     "call": "Cache file",
     "key": "Cache file",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:93",
-      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:105"
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:94",
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:106",
+      "src/podkop/tabs/dashboard/helpers/statsWidgets.ts:118"
     ]
   },
   {
     "call": "Cache File Path",
     "key": "Cache File Path",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:840"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:853"
     ]
   },
   {
     "call": "Cache file path cannot be empty",
     "key": "Cache file path cannot be empty",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:851"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:880"
     ]
   },
   {
@@ -1755,14 +1777,14 @@
     "call": "Exclude NTP",
     "key": "Exclude NTP",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:889"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:918"
     ]
   },
   {
     "call": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "key": "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:890"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:919"
     ]
   },
   {
@@ -2440,7 +2462,7 @@
     "call": "Log Level",
     "key": "Log Level",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:902"
     ]
   },
   {
@@ -3257,21 +3279,21 @@
     "call": "Path must be absolute (start with /)",
     "key": "Path must be absolute (start with /)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:855"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:884"
     ]
   },
   {
     "call": "Path must contain at least one directory (like /tmp/cache.db)",
     "key": "Path must contain at least one directory (like /tmp/cache.db)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:864"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:893"
     ]
   },
   {
     "call": "Path must end with cache.db",
     "key": "Path must end with cache.db",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:859"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:888"
     ]
   },
   {
@@ -3524,7 +3546,7 @@
     "call": "Routing Excluded IPs",
     "key": "Routing Excluded IPs",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:900"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:929"
     ]
   },
   {
@@ -3665,7 +3687,7 @@
     "call": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "key": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:842"
     ]
   },
   {
@@ -3693,7 +3715,7 @@
     "call": "Select the log level for sing-box",
     "key": "Select the log level for sing-box",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:874"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903"
     ]
   },
   {
@@ -4012,7 +4034,7 @@
     "call": "Specify a local IP address to be excluded from routing",
     "key": "Specify a local IP address to be excluded from routing",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:930"
     ]
   },
   {

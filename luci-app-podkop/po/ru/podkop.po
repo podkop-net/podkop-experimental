@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 08:10+0000\n"
-"PO-Revision-Date: 2026-12-10 08:10+0000\n"
+"POT-Creation-Date: 2026-12-10 10:53+0000\n"
+"PO-Revision-Date: 2026-12-10 10:53+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -140,6 +140,12 @@ msgstr "⇄N: устройств на сервере в балансировке
 msgid "~: too few checks yet"
 msgstr "~: проверок пока мало"
 
+msgid "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"
+msgstr "⚠️ /tmp и /var находятся в ОЗУ: после перезагрузки или отключения питания имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор, сделанный на дашборде, теряются. Во флеш-памяти они сохраняются. Podkop 0.8.8–0.8.24 записывали этот путь, когда переносили настройки podkop 0.7"
+
+msgid "⚠ In RAM by the settings: lost at every reboot"
+msgstr "⚠ В ОЗУ по настройкам: теряется при каждой перезагрузке"
+
 msgid "⚠ In RAM: FakeIP addresses and choices are kept until a reboot"
 msgstr "⚠ В ОЗУ: адреса FakeIP и выбор серверов хранятся до перезагрузки"
 
@@ -247,6 +253,9 @@ msgstr "Адреса списков масок"
 
 msgid "AES first"
 msgstr "Сначала AES"
+
+msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
+msgstr "после перезагрузки имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор серверов теряются. Путь во флеш-памяти их сохраняет (Настройки, Путь к файлу кэша)"
 
 msgid "all"
 msgstr "все"

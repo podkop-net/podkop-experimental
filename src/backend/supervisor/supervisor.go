@@ -436,6 +436,8 @@ type Supervisor struct {
 	liveEpoch    uint64
 	// liveMaskLists are the public lists of names a mask search downloads, none when off
 	liveMaskLists []string
+	// liveCacheRAM is the cache path of its settings when that is in RAM (dataplane.OnRAM)
+	liveCacheRAM string
 	// liveStable is the stable identity, the way (via) and the applied cure of every live server,
 	// by tag: what the detect report tells the page so it shows a treatment badge and joins a tag
 	// to its stable id (serversOf)
@@ -530,13 +532,15 @@ func (s *Supervisor) Running() bool {
 // Status returns the state of the backend. It may be called from any goroutine.
 func (s *Supervisor) Status() Status {
 	s.statusAccess.Lock()
-	status, live := s.status, s.live
+	status, live, cacheRAM := s.status, s.live, s.liveCacheRAM
 	s.statusAccess.Unlock()
 	// read when asked: the engine also moves the cache while it runs, when the overlay fills
 	// up or turns read-only
 	if live != nil {
 		if cache := live.Cache(); cache != (engine.Cache{}) {
 			status.Cache = &api.Cache{Moved: cache.Moved, Reason: cache.Reason, Unopened: cache.Unopened}
+		} else if cacheRAM != "" {
+			status.Cache = &api.Cache{RAM: cacheRAM}
 		}
 	}
 	return status
@@ -591,6 +595,15 @@ func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
 	} else if s.built != nil {
 		_, _, builtStable = serversOf(s.built)
 	}
+	// a cache path in RAM, written by the conversion of podkop 0.7's settings (0.8.8–0.8.24) or
+	// chosen: what the cache keeps is lost at every reboot. Asked of the filesystem once per
+	// state, not under the lock.
+	var cacheRAM string
+	if s.current != nil {
+		if path := s.current.settings.Settings.CachePath; onRAM(path) {
+			cacheRAM = path
+		}
+	}
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
 	now := time.Now()
@@ -606,9 +619,10 @@ func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
 		s.live, s.liveLinks = s.current.instance, s.current.result.Links
 	}
 	s.liveServers, s.liveFallback = servers, fallback
-	s.liveMaskLists = nil
+	s.liveMaskLists, s.liveCacheRAM = nil, ""
 	if s.current != nil {
 		s.liveMaskLists = s.current.settings.Settings.MaskLists
+		s.liveCacheRAM = cacheRAM
 	}
 	s.liveStable, s.builtStable = stable, builtStable
 	if stale > 0 && stale != s.liveStaleCures {
@@ -1405,6 +1419,9 @@ var faultWhileReading func()
 
 // writeStaged writes a file of the check of a configuration (a test makes it fail).
 var writeStaged = render.WriteFile
+
+// onRAM tells whether a path is in RAM; a variable for the tests
+var onRAM = dataplane.OnRAM
 
 // unwritten is a configuration that was not checked because a file of the check could not be
 // written: of the router, not of the settings. On a full /tmp, or a file system that fails

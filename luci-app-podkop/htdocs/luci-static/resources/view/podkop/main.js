@@ -4473,6 +4473,18 @@ function cacheRow(cache) {
       }
     };
   }
+  if (cache?.ram) {
+    return {
+      key: _("Cache file"),
+      value: _("\u26A0 In RAM by the settings: lost at every reboot"),
+      attributes: {
+        class: "pdk_dashboard-page__widgets-section__item__row--warning",
+        title: `${cache.ram}: ${_(
+          "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
+        )}`
+      }
+    };
+  }
   return void 0;
 }
 

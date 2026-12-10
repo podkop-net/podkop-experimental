@@ -112,4 +112,20 @@ describe('cacheRow', () => {
     expect(row?.attributes.class).toContain('--error');
     expect(row?.attributes.title).toBe('no space left on device');
   });
+
+  it('warns of a cache path in RAM by the settings, with the path and the way out on the row', () => {
+    const row = cacheRow({ ram: '/var/run/podkop/cache.db' });
+    expect(row?.value).toContain('In RAM by the settings');
+    expect(row?.attributes.class).toContain('--warning');
+    expect(row?.attributes.title).toMatch(/^\/var\/run\/podkop\/cache\.db: /);
+    expect(row?.attributes.title).toContain('Cache File Path');
+  });
+
+  it('tells a move by the engine before the path of the settings', () => {
+    const row = cacheRow({
+      moved: '/tmp/sing-box-0/c.db',
+      ram: '/var/run/podkop/cache.db',
+    });
+    expect(row?.attributes.title).toBe('/tmp/sing-box-0/c.db');
+  });
 });
