@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strconv"
 	"strings"
@@ -153,14 +154,17 @@ func (t *subscriptionRuntime) fetch(ctx context.Context, address string, custom 
 // retryFailed makes the subscriptions whose last download failed due now, when the network or the
 // clock changed: an uplink that came up, a clock that was set. After a power cut the first download
 // runs 10 to 25 s after the start, often before the WAN or the clock is up, and its failure waited
-// 10 minutes (1 to 8 for a subscription with no list) whatever came up meanwhile (F12). A failure
-// again counts as one (downloadBackoff). It tells whether one was made due.
+// 10 minutes (1 to 8 for a subscription with no list) whatever came up meanwhile (F12). Only a
+// failure of the way is made due (curable): an answer of the provider (HTTP 429, a refusal, a
+// page) is not asked again at each event of the network, and a provider that limits how often it
+// is asked keeps its pause. A failure again counts as one (downloadBackoff). It tells whether one
+// was made due.
 func (t *subscriptionRuntime) retryFailed(now time.Time) bool {
 	t.access.Lock()
 	defer t.access.Unlock()
 	retried := false
-	for _, state := range t.states {
-		if state.Error != "" && !state.Busy && state.Next != nil && state.Next.After(now) {
+	for name, state := range t.states {
+		if state.Error != "" && t.curable[name] && !state.Busy && state.Next != nil && state.Next.After(now) {
 			due := now
 			state.Next = &due
 			retried = true
@@ -315,6 +319,11 @@ func (t *subscriptionRuntime) takeResult(result downloaded) (tell func(), answer
 			}
 		}
 		state.Next = &next
+		if curable(result.err) {
+			t.curable[result.name] = true
+		} else {
+			delete(t.curable, result.name)
+		}
 		// the same failure again is told at the info level, shortly: the first of a run was
 		// told at the warning level with its reasons
 		repeated := state.Error != ""
@@ -337,6 +346,7 @@ func (t *subscriptionRuntime) takeResult(result downloaded) (tell func(), answer
 	}
 	failed := t.failures[result.name]
 	delete(t.failures, result.name)
+	delete(t.curable, result.name)
 	state.Error, state.ErrorCode, state.ErrorArgs = "", "", nil
 	state.Next, state.Checked, state.Route, state.Took = &next, &now, result.list.Route, tookOf(result.tries)
 	way := waysLine(result.tries)
@@ -416,6 +426,18 @@ func unusableList(list *subscription.Saved) error {
 	return &subscription.Failure{Code: "unusable", Args: []string{count, reason}, Text: text + ": the list in use stays"}
 }
 
+// curable tells a failed download that a network or a clock that comes up may cure: no way to
+// the provider, or a way that failed (a timeout, a name not resolved, a certificate not yet
+// valid). An answer of the provider itself (subscription.Failure.Final) and a list with no
+// server this sing-box can use come again the same.
+func curable(err error) bool {
+	var failure *subscription.Failure
+	if !errors.As(err, &failure) {
+		return true
+	}
+	return failure.Code == "noway" || !failure.Final() && failure.Code != "unusable"
+}
+
 // saveList keeps the list taken of a subscription on flash, when there is a directory for them.
 func (t *subscriptionRuntime) saveList(name string, list *subscription.Saved) {
 	if t.options.SubscriptionDir == "" {
@@ -492,7 +514,10 @@ func plural(count int, one string, many string) string {
 // apply that failed is tried again, after 1, 2, 4, 8 and then every 10 minutes (downloadBackoff,
 // as a subscription with no list), at the tick of the subscriptions it is due at: until then the
 // configuration that runs has the lists before, with servers that may be gone, while the page
-// shows the new ones (F9: it waited for an apply of another cause, or a reboot).
+// shows the new ones (F9: it waited for an apply of another cause, or a reboot). An apply whose
+// new sing-box did not come up, with the one before started again, is not tried again: each try
+// would stop the traffic for the swap, every 10 minutes; the next list that changes, or an apply
+// of another cause, tries it. Any apply that comes up took the lists (applied).
 func (t *subscriptionRuntime) applyTaken() {
 	t.access.Lock()
 	busy := false
@@ -509,10 +534,15 @@ func (t *subscriptionRuntime) applyTaken() {
 		return
 	}
 	result := t.host.apply(false)
-	t.access.Lock()
 	if result.OK {
+		return
+	}
+	t.access.Lock()
+	if t.host.rolledBackApply() {
 		t.applyFailures = 0
 		t.access.Unlock()
+		t.log("info", "the lists of the subscriptions were not applied: the new sing-box did not come up and the one before runs again; ",
+			"not tried again until a list changes or the settings are applied")
 		return
 	}
 	t.applyFailures++
@@ -521,6 +551,14 @@ func (t *subscriptionRuntime) applyTaken() {
 	again := t.applyAgain
 	t.access.Unlock()
 	t.log("info", "the lists of the subscriptions were not applied (", failures, " in a row): tried again at ", again.Format(time.TimeOnly))
+}
+
+// applied is told by every apply that came up: it took the lists taken, and an apply of them that
+// failed before is not tried again.
+func (t *subscriptionRuntime) applied() {
+	t.access.Lock()
+	t.applyFailures = 0
+	t.access.Unlock()
 }
 
 // answerWaiting answers the callers of UpdateSubscriptions waiting for a subscription, and

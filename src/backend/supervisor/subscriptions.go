@@ -116,6 +116,9 @@ type subscriptionRuntime struct {
 	forced map[string]bool
 	// failures are how many downloads of each subscription failed in a row
 	failures map[string]int
+	// curable are the subscriptions whose last download failed in a way a network or a clock
+	// that comes up may cure (curable): retryFailed makes only those due
+	curable map[string]bool
 	// applyFailures are how many applies of the lists taken failed in a row, the next tried
 	// at applyAgain (applyTaken)
 	applyFailures int
@@ -134,6 +137,9 @@ type subscriptionHost interface {
 	// with the lists taken
 	Running() bool
 	apply(force bool) Result
+	// rolledBackApply tells that the last apply ended with the configuration before it
+	// started again
+	rolledBackApply() bool
 }
 
 func newSubscriptionRuntime(options *Options, host subscriptionHost) *subscriptionRuntime {
@@ -143,7 +149,7 @@ func newSubscriptionRuntime(options *Options, host subscriptionHost) *subscripti
 		addresses: make(map[string]string), intervals: make(map[string]time.Duration), lists: make(map[string]*subscription.Saved),
 		states: make(map[string]*SubscriptionState), verdicts: make(map[string]string), customs: make(map[string]subscription.Custom),
 		waiting: make(map[string][]chan []SubscriptionState), previews: make(map[string]*preview), histories: make(map[string]*history),
-		jobs: make(map[string]*loadJob), forced: make(map[string]bool), failures: make(map[string]int),
+		jobs: make(map[string]*loadJob), forced: make(map[string]bool), failures: make(map[string]int), curable: make(map[string]bool),
 	}
 }
 
@@ -220,6 +226,7 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 				// taken). A download under way asked the old way: its answer is not taken
 				// (takeList), and the list is downloaded again when it ends
 				delete(t.failures, item.Name)
+				delete(t.curable, item.Name)
 				if state.Busy {
 					t.log("info", "subscription ", item.Name, ": the User-Agent or the headers changed during a download: its answer is not taken, ",
 						"the list is downloaded again as soon as it ends, the one in use stays until then")
@@ -240,6 +247,7 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 		t.customs[item.Name] = custom
 		delete(t.lists, item.Name)
 		delete(t.failures, item.Name)
+		delete(t.curable, item.Name)
 		next := now.Add(firstDownloadDelay)
 		state := &SubscriptionState{Name: item.Name, Next: &next, Agent: custom.UserAgent, Preset: custom.Preset, Headers: custom.Names(), Problems: problemsOf(problems)}
 		t.states[item.Name] = state
@@ -285,6 +293,7 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 			delete(t.states, name)
 			delete(t.forced, name)
 			delete(t.failures, name)
+			delete(t.curable, name)
 			delete(t.customs, name)
 		}
 	}

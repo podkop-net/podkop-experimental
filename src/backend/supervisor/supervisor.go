@@ -396,6 +396,9 @@ type Supervisor struct {
 	// few, a try waits longer each time (retryPause)
 	failures int
 	failedAt time.Time
+	// rolledBack tells that the last apply ended with the configuration before it started
+	// again: the new one did not come up (done)
+	rolledBack bool
 	// unapplied is the change of the network the settings were last applied again for
 	// without taking: the same change is not tried again at every event of the network
 	unapplied string
@@ -583,6 +586,11 @@ func factsOf(current *running) api.Facts {
 // done records what a boot or a change came to and returns it.
 func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
 	result := Result{OK: ok, Message: model.OneLine(E.New(message...).Error())}
+	s.rolledBack = !ok && replaced
+	if ok && s.current != nil {
+		// whatever the cause of the apply, it took the lists of the subscriptions taken
+		s.subscriptions.applied()
+	}
 	var servers []detect.Server
 	var fallback bool
 	var stable map[string]detect.Identity
@@ -867,10 +875,14 @@ func (s *Supervisor) restoreRouting() string {
 	// procd reloads dnsmasq for the interface that came up as well
 	s.kickDnsmasq(dnsmasqAfterNetwork)
 	// the downloads of the lists that failed may go now (the hotplug script of the clock asks
-	// too, when the clock is set); they go directly when nothing runs
-	if now := time.Now(); s.subscriptions.retryFailed(now) {
-		s.downloadDue(now, "")
-	}
+	// too, when the clock is set); they go directly when nothing runs. They go last: through
+	// the sing-box the settings applied again for the change of the network start, not through
+	// the one that is replaced under them
+	defer func() {
+		if now := time.Now(); s.subscriptions.retryFailed(now) {
+			s.downloadDue(now, "")
+		}
+	}()
 	current := s.current
 	if current == nil {
 		if !s.failed {

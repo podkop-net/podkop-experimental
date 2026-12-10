@@ -86,6 +86,12 @@ func (s *Supervisor) routes(proxies int, first string, host string) ([]subscript
 }
 
 // liveInstance is the instance that runs now.
+// rolledBackApply tells that the last apply ended with the configuration before it started
+// again (subscriptionHost); for the goroutine of Run.
+func (s *Supervisor) rolledBackApply() bool {
+	return s.rolledBack
+}
+
 func (s *Supervisor) liveInstance() Instance {
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()

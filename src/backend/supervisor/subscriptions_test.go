@@ -209,6 +209,10 @@ func TestSubscriptionLists(t *testing.T) {
 	require.Len(t, fake.built, built+2, "the new one, and the previous one again")
 	require.Contains(t, string(again.current.result.Config), `"prov1: NL 2"`)
 	require.Equal(t, []map[string]string{{"g-out": "prov1: NL 2"}}, fake.selected)
+	// not tried again: each try would stop the traffic for the swap
+	require.Zero(t, again.subscriptions.applyFailures)
+	again.subscriptions.applyTaken()
+	require.Len(t, fake.built, built+2, "an apply that went back is not tried again")
 	again.Stop()
 
 	// a subscription the settings no longer have is forgotten, its file too
@@ -1114,6 +1118,39 @@ func TestSubscriptionApplyTriedAgain(t *testing.T) {
 	s.subscriptions.applyTaken()
 	require.Contains(t, string(s.current.result.Config), `"prov1: NL 2"`)
 	require.Zero(t, s.subscriptions.applyFailures)
+	s.Stop()
+}
+
+// A download the provider answered without a list (a final failure, as HTTP 429 or a refusal) is
+// not asked again when an uplink comes up: it waits for its backoff, and a provider that limits
+// how often it is asked is not asked at each event of the network.
+func TestSubscriptionAnsweredFailureWaitsWhenTheNetworkComesUp(t *testing.T) {
+	directory := t.TempDir()
+	fake, system := &fakeEngine{refuse: map[string]error{}}, new(recorder)
+	source := &provider{body: " "}
+	options := Options{
+		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
+		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
+		ConfigDir: filepath.Join(directory, "run"), ReadyTimeout: time.Second, System: system, Engine: fake,
+		Download: source.download,
+	}
+	require.NoError(t, os.WriteFile(options.SettingsPath, []byte(subscriptionSettings(directory, "block")), 0o644))
+	s := New(options)
+	require.True(t, s.Boot().OK)
+	downloadNow(t, s)
+	state := s.subscriptionStates()[0]
+	require.Equal(t, "empty", state.ErrorCode)
+	next := *state.Next
+	require.True(t, next.After(time.Now().Add(30*time.Second)), "the backoff")
+
+	source.serve("vless://u1@nl1.example:443?security=tls&sni=nl1.example#NL%201\n")
+	s.restoreRouting()
+	select {
+	case <-s.subscriptions.downloads:
+		t.Fatal("an answer of the provider is asked again when the network came up")
+	case <-time.After(300 * time.Millisecond):
+	}
+	require.Equal(t, next, *s.subscriptionStates()[0].Next)
 	s.Stop()
 }
 
