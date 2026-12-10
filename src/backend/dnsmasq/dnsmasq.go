@@ -12,9 +12,11 @@
 // /tmp/.uci (RAM), and /etc/config/dhcp is not written. The init script of dnsmasq reads the
 // settings through the uci program, which puts what is staged on the file, so dnsmasq takes the
 // change at its next start; the give-back drops it again (uci revert). Measured on OpenWrt
-// 23.05, 24.10 and 25.12 with procd (lab/runs/2026-12-08-dnsmasq-runtime). Nothing goes to
-// flash: a full overlay cannot empty the file (a "uci commit" there writes an empty file and
-// exits 0), and a power cut leaves the settings as the user made them; the boot step stages the
+// 23.05, 24.10 and 25.12 with procd (lab/runs/2026-12-08-dnsmasq-runtime). The backend's own
+// take-over never goes to flash: it cannot empty the file on a full overlay (a "uci commit"
+// there writes an empty file and exits 0; another program's commit still can, as before, and
+// default_postinst commits after every package installed while podkop runs), and a power cut
+// leaves the settings as the user made them; the boot step stages the
 // take-over again before dnsmasq starts (Prepare). LuCI stages its own changes elsewhere
 // (/var/run/rpcd/uci-<session>): its pages show the user's settings, and what it commits leaves
 // the take-over staged. A "uci commit dhcp" of another program commits what is staged with its
@@ -408,6 +410,11 @@ func TakeOver(system System) (bool, error) {
 		write("delete " + section + ".podkop_dnsforwardmax")
 		current.keptForwardMax = ""
 	}
+	// the backend first: a /tmp that fills in the middle leaves dnsmasq asking it beside the
+	// user's servers (stage)
+	if !slices.Contains(current.servers, address) {
+		write("add_list " + section + ".server=" + Quote(address))
+	}
 	var moved []string
 	for _, server := range current.servers {
 		if server == address || !ForEveryName(server) || slices.Contains(moved, server) {
@@ -426,9 +433,6 @@ func TakeOver(system System) (bool, error) {
 	}
 	if current.cacheSize != "" && !again {
 		write("set " + section + ".podkop_cachesize=" + Quote(current.cacheSize))
-	}
-	if !slices.Contains(current.servers, address) {
-		write("add_list " + section + ".server=" + Quote(address))
 	}
 	write("set " + section + ".noresolv='1'")
 	write("set " + section + ".cachesize='0'")
@@ -490,25 +494,31 @@ func (notApplied) Apply() error { return nil }
 // A take-over that is staged is dropped (uci revert): the file has the settings as the user
 // made them, also those the user saved in LuCI meanwhile. A take-over the file holds is taken
 // out of it, from what was kept (giveBack), with a write that is whole or not at all; when
-// that write fails the same is staged, and the answer is FileKept.
+// that write fails the same is staged, and the answer is FileKept. The file is looked at
+// whatever is staged: a give-back staged by a FileKept before, with no start since, is
+// written now when the flash has room (a removal of the package after a stop on a full
+// overlay). A file that asks the backend with nothing kept and no marker (podkop 0.7 left
+// it so, ending without its stop) is the backend's when its take-over marked it (staged):
+// 0.8.24 committed that marker, and such a file is given back as one that has it.
 // It tells whether anything was changed.
 func Restore(system System) (bool, error) {
 	current, err := read(system)
 	if err != nil {
 		return false, err
 	}
-	if !current.taken() {
-		return false, nil
-	}
 	file, err := readFile(system)
 	if err != nil {
 		return false, err
+	}
+	fileTaken := file.taken() || current.marked && file.ours()
+	if !current.taken() && !fileTaken {
+		return false, nil
 	}
 	err = system.Revert(staged)
 	if err != nil {
 		return false, err
 	}
-	if !file.taken() {
+	if !fileTaken {
 		return true, system.Apply()
 	}
 	changes := giveBack(file, system.Exists(resolvFile))

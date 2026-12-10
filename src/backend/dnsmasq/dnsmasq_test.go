@@ -43,11 +43,11 @@ func TestTakeOver(t *testing.T) {
 	require.True(t, changed)
 	require.Equal(t, 1, system.Applies)
 	require.Equal(t, []string{
+		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"add_list dhcp.@dnsmasq[0].podkop_server='8.8.8.8'",
 		"del_list dhcp.@dnsmasq[0].server='8.8.8.8'",
 		"set dhcp.@dnsmasq[0].podkop_noresolv='0'",
 		"set dhcp.@dnsmasq[0].podkop_cachesize='1000'",
-		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"set dhcp.@dnsmasq[0].noresolv='1'",
 		"set dhcp.@dnsmasq[0].cachesize='0'",
 		"set dhcp.@dnsmasq[0].dnsforwardmax='1000'",
@@ -100,10 +100,10 @@ func TestTakeOver(t *testing.T) {
 		"delete dhcp.@dnsmasq[0].podkop_noresolv",
 		"delete dhcp.@dnsmasq[0].podkop_cachesize",
 		"delete dhcp.@dnsmasq[0].podkop_dnsforwardmax",
+		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"add_list dhcp.@dnsmasq[0].podkop_server='1.1.1.1'",
 		"del_list dhcp.@dnsmasq[0].server='1.1.1.1'",
 		"set dhcp.@dnsmasq[0].podkop_cachesize='500'",
-		"add_list dhcp.@dnsmasq[0].server='127.0.0.42'",
 		"set dhcp.@dnsmasq[0].noresolv='1'",
 		"set dhcp.@dnsmasq[0].cachesize='0'",
 		"set dhcp.@dnsmasq[0].dnsforwardmax='1000'",
@@ -365,6 +365,48 @@ func TestRestoreFileLater(t *testing.T) {
 	require.False(t, inFile(t, system).taken())
 	require.Equal(t, []string{"8.8.8.8"}, inFile(t, system).servers)
 	require.Equal(t, "1000", inFile(t, system).cacheSize)
+
+	// a stop after the FileKept with no start between (the removal of the package once the
+	// flash has room): what is staged is not taken, the file is, and the file is written
+	system = &router{File: user}
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	system.File = string(must(system.ReadSettings()))
+	system.Staged = nil
+	system.EditError = errFull
+	_, err = Restore(system)
+	require.True(t, errors.As(err, new(*FileKept)))
+	require.False(t, gets(t, system).taken())
+	system.EditError = nil
+	changed, err = Restore(system)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Empty(t, system.Staged)
+	require.False(t, inFile(t, system).taken())
+	require.Equal(t, []string{"8.8.8.8"}, inFile(t, system).servers)
+}
+
+// A file that asks the backend with nothing kept and no marker (podkop 0.7 ended without its
+// stop): the take-over marks it, staged, and the stop gives it back in the file, as 0.8.24 did
+// with the marker it committed. Without the staged marker (dont_touch_dhcp, a hand setting) it
+// stays (TestRestoreFile).
+func TestRestoreOursWithNothingKept(t *testing.T) {
+	t.Parallel()
+	file := "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"
+	system := &router{File: file, ResolvFile: true}
+	_, err := TakeOver(system)
+	require.NoError(t, err)
+	require.True(t, gets(t, system).marked)
+	require.False(t, inFile(t, system).marked)
+	changed, err := Restore(system)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.Empty(t, system.Staged)
+	restored := inFile(t, system)
+	require.False(t, restored.ours())
+	require.Empty(t, restored.servers)
+	require.Equal(t, "0", restored.noResolv)
+	require.Equal(t, "150", restored.cacheSize)
 }
 
 func TestQuote(t *testing.T) {

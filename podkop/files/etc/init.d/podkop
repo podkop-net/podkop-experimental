@@ -15,9 +15,11 @@ USE_PROCD=1
 # and dnsmasq gets /etc/config/dhcp as the user made it. A take-over the file itself holds
 # (another program's "uci commit dhcp", a release before 0.8.25) is given back from what the
 # backend kept, as "podkop release" gives it back: the servers kept beside those that stayed
-# (the forwardings for the names of a domain), staged and not committed, since a commit on a
-# full overlay leaves the file empty. The boot gives that back again while the binary does
-# not run (this script at each start).
+# (the forwardings for the names of a domain), staged, then written into the file whole or not
+# at all (write_dhcp): a removal of the package, or a boot with the autostart off, would find
+# the take-over in the file again with nothing left that gives it back. On a full overlay it
+# stays staged, and the boot gives it back again while the binary does not run (this script
+# at each start).
 give_back_dns() {
     local S='dhcp.@dnsmasq[0]' current servers server general noresolv cachesize forwardmax option
     nft delete table inet PodkopTable 2>/dev/null
@@ -68,11 +70,31 @@ give_back_dns() {
         for option in podkop_server podkop_noresolv podkop_cachesize podkop_dnsforwardmax podkop_taken; do
             uci -q delete $S.$option
         done
+        write_dhcp || logger -t podkop "the DNS of the LAN is given back in RAM only (/etc/config/dhcp could not be written: is the flash full?)"
         ;;
     esac
     # a restart: only a restart replaces a dnsmasq left running with an older file
     /etc/init.d/dnsmasq restart >/dev/null 2>&1
     logger -t podkop "/usr/bin/podkop does not run: dnsmasq asks the router's servers again and the firewall table is removed"
+}
+
+# write_dhcp puts what is staged on dhcp into /etc/config/dhcp, whole or not at all: a "uci
+# commit" on a full overlay leaves the file empty (F4), so the settings with what is staged
+# are copied beside the file, compared with what was copied, and renamed over it; what is
+# staged is then dropped, the file has it. A copy that did not come out whole is deleted, and
+# what is staged stays.
+write_dhcp() {
+    local settings=/tmp/podkop-dhcp.new copy=/etc/config/.podkop-dhcp.new
+    uci -q export dhcp | sed '1{/^package dhcp$/d}' > "$settings"
+    if grep -q '^config dnsmasq' "$settings" && cp "$settings" "$copy" 2>/dev/null &&
+        [ "$(md5sum < "$settings")" = "$(md5sum < "$copy")" ] && mv "$copy" /etc/config/dhcp; then
+        sync
+        rm -f "$settings"
+        uci -q revert dhcp
+        return 0
+    fi
+    rm -f "$settings" "$copy"
+    return 1
 }
 
 start_service() {
