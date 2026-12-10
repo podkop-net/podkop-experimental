@@ -98,6 +98,14 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 			return verdict
 		}
 		runStep(ctx, prober, server, options, stages, step)
+		if ctx.Err() != nil && step == StepHelloCutAgain {
+			// the second request with the cut comes only in the time left (CutRoom), and a
+			// request that gets no answer takes all of it: one the budget cut short is left out,
+			// and the verdict is that of the steps before it (the loop asks no step after the
+			// budget, CutRoom is false)
+			stages.CutAgain = nil
+			continue
+		}
 		if ctx.Err() != nil {
 			// what an attempt cut by the budget met says nothing of the server
 			verdict := inconclusive("the probe ran out of time")
@@ -164,8 +172,12 @@ func (s *Stages) burstSent() bool {
 	return s.Burst != nil || s.AlternateBurst != nil
 }
 
-// roomFor tells that the context leaves at least need before its deadline (none: always).
+// roomFor tells that the context leaves at least need before its deadline (none: always); an
+// ended context leaves none.
 func roomFor(ctx context.Context, need time.Duration) bool {
+	if ctx.Err() != nil {
+		return false
+	}
 	deadline, has := ctx.Deadline()
 	return !has || time.Until(deadline) >= need
 }

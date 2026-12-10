@@ -712,6 +712,26 @@ func TestRunHelloCut(t *testing.T) {
 		}
 		require.Equal(t, 1, cuts)
 	})
+	t.Run("the budget ends during the second cut: the verdict of the first stands", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		cuts := 0
+		prober := &fakeProber{reachable: true, fetch: func(server Server, request ProbeRequest) Attempt {
+			if request.FinalMask != "" {
+				cuts++
+				if cuts == 2 {
+					cancel()
+					return Attempt{Class: ClassCanceled}
+				}
+			}
+			return probeZero
+		}}
+		verdict := Run(ctx, prober, cuttable, RunOptions{Fallback: true, CutMask: mask})
+		require.Equal(t, 2, cuts)
+		require.Equal(t, BlockHelloDrop, verdict.Block)
+		require.Equal(t, []string{NoteCutFails}, verdict.Notes)
+		require.NotContains(t, verdict.Why, "then")
+	})
 	t.Run("not asked of a server it does not act on, nor without a mask", func(t *testing.T) {
 		for _, options := range []struct {
 			server Server
