@@ -1,3 +1,4 @@
+# shellcheck shell=busybox
 # podkop's script include of fw4: the section "podkop" of /etc/config/firewall (uci-defaults of the
 # package) names this file, and fw4 sources it after each start, restart and reload of the firewall,
 # with the ruleset loaded. A stop of the firewall ("fw4 flush": /etc/init.d/firewall stop, the Stop

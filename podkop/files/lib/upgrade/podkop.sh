@@ -1,3 +1,4 @@
+# shellcheck shell=busybox
 # podkop: the backend stages its take-over of dnsmasq in RAM (/tmp/.uci) and never commits
 # it, so /etc/config/dhcp, which a sysupgrade keeps, has the user's settings. It holds the
 # take-over when another program committed it ("uci commit dhcp" commits what is staged) or a
