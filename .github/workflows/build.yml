@@ -197,7 +197,9 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: release-files-${{ github.ref_name }}-${{ matrix.package_type }}
+          # without the ref's name: an artifact belongs to its run anyway, and a name may not
+          # hold the "/" of a branch such as rc/0.8.26
+          name: release-files-${{ matrix.package_type }}
           path: ./filtered-bin/${{ matrix.package_type }}/*.${{ matrix.package_type }}
           retention-days: 1
           if-no-files-found: error
@@ -215,13 +217,13 @@ jobs:
       - name: Download ipk artifacts
         uses: actions/download-artifact@v4
         with:
-          name: release-files-${{ github.ref_name }}-ipk
+          name: release-files-ipk
           path: ./filtered-bin/release
 
       - name: Download apk artifacts
         uses: actions/download-artifact@v4
         with:
-          name: release-files-${{ github.ref_name }}-apk
+          name: release-files-apk
           path: ./filtered-bin/release
 
       - name: Download the packages podkop
