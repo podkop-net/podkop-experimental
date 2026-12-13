@@ -3,11 +3,7 @@
     "br-lan"
   ],
   "exclude_ntp": false,
-  "sources": [
-    "192.168.1.70/32",
-    "192.168.1.71/32",
-    "192.168.1.72/32"
-  ],
+  "sources": [],
   "take_dns": true,
   "clash_api": "127.0.0.1:9090",
   "clash_secret": "a1b2c3d4e5f60718293a4b5c6d7e8f90",

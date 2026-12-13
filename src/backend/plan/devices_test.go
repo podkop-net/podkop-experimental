@@ -175,7 +175,7 @@ func TestOnlyDevicesResolve(t *testing.T) {
 // T5, T9: the devices routed whole of a rule only for some devices are those within its devices
 // (strict AND), in sing-box and in the firewall; one outside is left out with a warning. A word
 // never reaches sing-box, which refused the whole configuration for it. Without the field all are
-// kept, as in 0.8.20; a rule that does not route keeps the firewall of 0.8.20.
+// kept, as in 0.8.20; a rule that does not route marks nothing.
 func TestOnlyDevicesFullyRouted(t *testing.T) {
 	t.Parallel()
 	only := "\tlist only_devices '192.168.78.0/24'\n"
@@ -222,18 +222,19 @@ func TestOnlyDevicesFullyRouted(t *testing.T) {
 	result = devicesBuild(t, devicesSource+limited("tv", row("server", "own"), fully("word")), Facts{})
 	require.Nil(t, whole(devicesOf(t, result)))
 
-	// a rule that is off: no route rule, no warning, and the firewall marks its devices routed
-	// whole as 0.8.20 did, whatever its devices
+	// a rule that is off: no route rule, no warning, and the firewall marks none of its devices
+	// routed whole (chat 1825121: until 0.8.26 it marked them as 0.8.20 did, and their traffic
+	// went through sing-box)
 	off := strings.Replace(limited("tv", row("server", "own"), only, fully("192.168.80.7", "word")), "config section 'tv'\n", "config section 'tv'\n\toption enabled '0'\n", 1)
 	result = devicesBuild(t, devicesSource+off, Facts{})
 	require.Nil(t, whole(devicesOf(t, result)))
 	require.Empty(t, result.Warnings)
-	require.Equal(t, []netip.Prefix{netip.MustParsePrefix("192.168.80.7/32")}, result.Dataplane.Sources)
+	require.Empty(t, result.Dataplane.Sources)
 	// one without servers filled likewise
 	result = devicesBuild(t, limited("tv", "", only, fully("192.168.80.7")), Facts{})
 	require.False(t, hasWarning(result, "devices"))
 	require.False(t, hasWarning(result, "fully routed"))
-	require.Equal(t, []netip.Prefix{netip.MustParsePrefix("192.168.80.7/32")}, result.Dataplane.Sources)
+	require.Empty(t, result.Dataplane.Sources)
 }
 
 // T6: what is no device is left out with a warning; a rule of which no item is a device takes

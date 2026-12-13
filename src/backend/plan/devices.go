@@ -1,8 +1,6 @@
 package plan
 
 import (
-	"net/netip"
-
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 )
 
@@ -105,24 +103,4 @@ func leftOutOf(items []string) leftOut {
 		result.add(item)
 	}
 	return result
-}
-
-// legacySources are the IPv4 prefixes of the devices routed whole as 0.8.20 gave them to the
-// firewall: each item netip reads, masked.
-func legacySources(items []string) []netip.Prefix {
-	var sources []netip.Prefix
-	for _, text := range items {
-		prefix, err := netip.ParsePrefix(text)
-		if err != nil {
-			address, addressErr := netip.ParseAddr(text)
-			if addressErr != nil {
-				continue
-			}
-			prefix = netip.PrefixFrom(address, address.BitLen())
-		}
-		if prefix.Addr().Is4() {
-			sources = append(sources, prefix.Masked())
-		}
-	}
-	return sources
 }

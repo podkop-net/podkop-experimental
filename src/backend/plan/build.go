@@ -438,10 +438,11 @@ func (b *builder) dataplane() dataplane.Intent {
 	for index := range b.config.Sections {
 		section := &b.config.Sections[index]
 		if !b.routes(section) {
-			// A rule that does not route (off, or no source filled) keeps the firewall of 0.8.20:
-			// its devices routed whole are marked all the same, whatever its devices
-			// ("only_devices"), and their traffic leaves sing-box directly.
-			result.Sources = append(result.Sources, legacySources(section.FullyRoutedIPs)...)
+			// A rule that does not route (off, or no server yet) marks nothing: its devices routed
+			// whole go past podkop as if it were not there. Until 0.8.26 the firewall marked them
+			// all the same, as 0.8.20 had, and their traffic went through sing-box to leave
+			// directly: off a router's flow offload, every packet through its CPU (chat 1825121).
+			// A rule whose servers come later is marked then: every apply rebuilds the firewall.
 			continue
 		}
 		// a rule only for some devices has only those within them (readDevices)
