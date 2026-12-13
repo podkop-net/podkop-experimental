@@ -40,7 +40,7 @@ jobs:
   lint:
     name: gofmt, go mod tidy, go vet
     runs-on: ubuntu-latest
-    container: golang:1.26.8
+    container: golang:1.26.12
     # 83 s on nexus (vet SLIM 53 s, vet FULL 23 s)
     timeout-minutes: 15
     steps:
@@ -86,7 +86,7 @@ jobs:
   unit:
     name: go test SLIM, FULL and -race
     runs-on: ubuntu-latest
-    container: golang:1.26.8
+    container: golang:1.26.12
     # 373 s on nexus (SLIM 124 s, FULL 94 s, -race 148 s); build.yml's test job took 9 min on
     # GitHub, 2.5 min of it the save of its cache
     timeout-minutes: 30
@@ -143,7 +143,7 @@ jobs:
 
   # the tests that need the kernel: nft and ip, the right to administer the container's network
   # (a network namespace of its own), conntrack accounting and IPv6 on in it, as root; as
-  # lab/v0821/nxgo.sh fw runs them on nexus. In golang:1.26.8-alpine for its nft (see
+  # lab/v0821/nxgo.sh fw runs them on nexus. In golang:1.26.12-alpine for its nft (see
   # .github/ci/kernel.sh), started by a step: the actions (checkout, cache) stay on the runner,
   # where they need neither a node of musl nor GNU tar in the container. Any skip but those of
   # the studies run by hand fails the job. 56 s on nexus with an empty build cache.
@@ -175,4 +175,4 @@ jobs:
             --sysctl net.ipv6.conf.all.disable_ipv6=0 --sysctl net.ipv6.conf.lo.disable_ipv6=0 \
             -e GOFLAGS -e SLIM -e ALLOW -e GOMODCACHE=/cache/mod -e GOCACHE=/cache/build -e GITHUB_STEP_SUMMARY=/summary.md \
             -v "$PWD:/w" -v "$RUNNER_TEMP/cache:/cache" -v "$GITHUB_STEP_SUMMARY:/summary.md" -w /w/src/backend \
-            golang:1.26.8-alpine sh /w/.github/ci/kernel.sh
+            golang:1.26.12-alpine sh /w/.github/ci/kernel.sh

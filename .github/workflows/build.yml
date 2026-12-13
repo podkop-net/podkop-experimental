@@ -55,7 +55,7 @@ jobs:
   test:
     name: Tests of the backend
     runs-on: ubuntu-latest
-    container: golang:1.26.8
+    container: golang:1.26.12
     timeout-minutes: 30
     env:
       GOFLAGS: -buildvcs=false

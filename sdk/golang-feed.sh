@@ -1,11 +1,11 @@
 #!/bin/sh
 # The Go of the SDK of OpenWrt 24.10 is too old for the backend (src/backend/go.mod asks for
 # Go 1.25.5): lang/golang of the packages feed is taken at a commit of openwrt-25.12
-# (Go 1.26.9, which fixes the vulnerabilities of net/http, crypto/tls and net/textproto of
-# 1.26.8). Run in the directory of the SDK.
+# (Go 1.26.12: since 1.26.11 the runtime no longer spins on big-endian MIPS while idle,
+# golang/go#82147, podkop-exp issue #8). Run in the directory of the SDK.
 set -e
 REPO=https://github.com/openwrt/packages.git
-COMMIT=54fab7fa4224193a121f49a9f39dafd9323a0b2d
+COMMIT=c1d96c2087d9e9f8ac0178c38626f2ed159e098b
 tmp=$(mktemp -d)
 git -C "$tmp" init -q
 git -C "$tmp" remote add origin "$REPO"
