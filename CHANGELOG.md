@@ -7,6 +7,34 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.26 — unreleased
+
+Engine r32 (sing-box 1.14.9). Through the engine: the upstream fixes of 1.14.8 and 1.14.9 (the
+sniffing of UDP and QUIC bounded, the HTTP/2 and gRPC lite transports no longer leak a goroutine on
+a failed dial, the TLS fragment after a HelloRetryRequest), and the program is 1.2–1.4 MB smaller
+(about 0.5 MB compressed, as in the package): the engine leaves out code podkop never configures,
+such as D-Bus, kernel TLS and the port mapping of a Hysteria2 realm. The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
+
+- **Big-endian MIPS routers no longer spin at rest (issue #8):** podkop is built with Go 1.26.12
+  (0.8.25: 1.26.9). On big-endian MIPS (ath79, such as the QCA95xx and AR71xx routers, lantiq,
+  realtek) Go 1.26.9 turned every wait on a timer into a spin (golang/go#82147): an emulated
+  big-endian OpenWrt with 0.8.25 used 24–30% of its CPU at rest, and the same 0.8.25 built with
+  Go 1.26.12 used 0.5–1.3%; a report gave 18% of a real QCA9533. Little-endian MIPS (mipsel, such
+  as the MT7621), ARM and x86 were not affected.
+- **Less CPU at rest:** the engine's memory guard of 0.8.25 read the memory every second. Now it
+  reads it every 10 s once no connection has carried a byte, and none has come, for 10 s, and the
+  first byte or connection wakes it at once. At rest on an emulated mipsel router podkop used
+  0.37% of a core and made 846 system calls a minute, against 0.83% and 5379 with 0.8.25's guard;
+  on the emulated big-endian router 0.16–0.67% and 859 against 0.56–0.95% and 6702. Paused
+  downloads that fill the memory after a rest are still seen within 1–2 s. Memory that something
+  else takes while every connection is quiet is seen up to 10 s later.
+- **A rule that is off no longer routes its devices through the engine (chat):** the devices
+  "routed whole" of a rule that is off, or that has no server yet, were still marked by the
+  firewall, as 0.8.20 did, and their traffic went through sing-box only to leave directly: off the
+  router's flow offload, every packet through its CPU. Such a rule now marks nothing. A rule
+  whose servers come later is marked then: every apply rebuilds the firewall.
+
 ## 0.8.25 — 2026-12-10
 
 Engine r31 (sing-box 1.14.7). Through the engine alone: Hysteria2, TUIC and XHTTP over HTTP/3 no
