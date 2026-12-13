@@ -79,7 +79,7 @@ func TestRoutingGolden(t *testing.T) {
 	} else if recorded, err := os.ReadFile(versionPath); err != nil {
 		t.Fatal(err)
 	} else if want := strings.TrimSpace(string(recorded)); want != version {
-		t.Skipf("the goldens of %s were recorded with %q, this ip is %q, which may print the same rules otherwise: run them under that ip (golang:1.26.8-alpine with its iproute2, as .github/ci/kernel.sh), or record them anew with -update and review the diff", goldenDir, want, version)
+		t.Skipf("the goldens of %s were recorded with %q, this ip is %q, which may print the same rules otherwise: run them under that ip (golang:1.26.12-alpine3.24 with its iproute2, as .github/ci/kernel.sh), or record them anew with -update and review the diff", goldenDir, want, version)
 	}
 	TableNamesPath = filepath.Join(t.TempDir(), "rt_tables")
 	clean := func() {

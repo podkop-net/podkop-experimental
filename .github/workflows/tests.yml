@@ -143,10 +143,13 @@ jobs:
 
   # the tests that need the kernel: nft and ip, the right to administer the container's network
   # (a network namespace of its own), conntrack accounting and IPv6 on in it, as root; as
-  # lab/v0821/nxgo.sh fw runs them on nexus. In golang:1.26.12-alpine for its nft (see
-  # .github/ci/kernel.sh), started by a step: the actions (checkout, cache) stay on the runner,
-  # where they need neither a node of musl nor GNU tar in the container. Any skip but those of
-  # the studies run by hand fails the job. 56 s on nexus with an empty build cache.
+  # lab/v0821/nxgo.sh fw runs them on nexus. In golang:1.26.12-alpine3.24 for its nft (see
+  # .github/ci/kernel.sh): the goldens of testdata/kernel were recorded with Alpine 3.24's
+  # nftables 1.1.6 and iproute2 7.0.0, and golang:1.26.12-alpine is Alpine 3.25 (nftables 1.1.7,
+  # iproute2 7.3.0), so the Alpine release is pinned with the Go release. Started by a step: the
+  # actions (checkout, cache) stay on the runner, where they need neither a node of musl nor GNU
+  # tar in the container. Any skip but those of the studies run by hand fails the job. 56 s on
+  # nexus with an empty build cache.
   kernel:
     name: go test of the firewall, the routing and the traces (kernel)
     runs-on: ubuntu-latest
@@ -175,4 +178,4 @@ jobs:
             --sysctl net.ipv6.conf.all.disable_ipv6=0 --sysctl net.ipv6.conf.lo.disable_ipv6=0 \
             -e GOFLAGS -e SLIM -e ALLOW -e GOMODCACHE=/cache/mod -e GOCACHE=/cache/build -e GITHUB_STEP_SUMMARY=/summary.md \
             -v "$PWD:/w" -v "$RUNNER_TEMP/cache:/cache" -v "$GITHUB_STEP_SUMMARY:/summary.md" -w /w/src/backend \
-            golang:1.26.12-alpine sh /w/.github/ci/kernel.sh
+            golang:1.26.12-alpine3.24 sh /w/.github/ci/kernel.sh

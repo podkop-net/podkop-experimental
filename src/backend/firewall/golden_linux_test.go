@@ -178,7 +178,7 @@ func needGoldenNft(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := strings.TrimSpace(string(recorded)); version != want {
-		t.Skipf("the goldens of %s were recorded with %q, this nft is %q, which may print the same table otherwise: run them under that nft (golang:1.26.8-alpine with its nftables, as .github/ci/kernel.sh), or record them anew with -update and review the diff", goldenDir, want, version)
+		t.Skipf("the goldens of %s were recorded with %q, this nft is %q, which may print the same table otherwise: run them under that nft (golang:1.26.12-alpine3.24 with its nftables, as .github/ci/kernel.sh), or record them anew with -update and review the diff", goldenDir, want, version)
 	}
 }
 
