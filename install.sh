@@ -88,6 +88,18 @@ vcmp() {
     }'
 }
 
+# /dev/null must be the null device, before anything else. When something has replaced it with a
+# regular file, what is written there fills OpenWrt's /dev (a tmpfs of 512 KB), and once that is
+# full busybox sh fails every builtin whose output goes there: `command -v apk >/dev/null` then
+# finds no apk, and a run on an apk router took the opkg branch. OpenWrt's own scripts test the
+# same way (rc.common: `type reload_service >/dev/null`), the package scripts and the init scripts
+# that an install runs included, so this script cannot do without it. A reboot makes it again.
+if ! [ -c /dev/null ] || ! printf x >/dev/null 2>&1; then
+    red "/dev/null is broken on this router: $(ls -l /dev/null 2>&1)"
+    red "It must be the device crw-rw-rw- ... 1, 3. Without it the checks of this script, and the scripts of the packages, give wrong answers."
+    die "Reboot the router, which makes /dev/null again, and run install.sh again. If it breaks again, a program on the router replaces it."
+fi
+
 YES=0 RU_CHOICE=ask REL='' FROM=''
 while [ $# -gt 0 ]; do
     case "$1" in
