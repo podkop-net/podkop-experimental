@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.26 — unreleased
+## 0.8.26 — 2026-12-14
 
 Engine r32 (sing-box 1.14.9). Through the engine: the upstream fixes of 1.14.8 and 1.14.9 (the
 sniffing of UDP and QUIC bounded, the HTTP/2 and gRPC lite transports no longer leak a goroutine on
