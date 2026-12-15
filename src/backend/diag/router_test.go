@@ -1,8 +1,10 @@
 package diag
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/sockets"
@@ -33,7 +35,8 @@ func TestDnsmasqForwards(t *testing.T) {
 	require.True(t, read)
 	require.True(t, forwards.NoResolv)
 	require.Equal(t, []string{"127.0.0.42", "127.0.0.1#5053", "/#/192.0.2.53"}, forwards.Servers)
-	require.Equal(t, []string{"/lan/", "/.ts.net/100.100.100.100", "/example.org/192.0.2.1", "/corp.example/10.8.0.1"}, forwards.Domains)
+	// "/lan/" is answered by dnsmasq itself: not a line that sends names to a server
+	require.Equal(t, []string{"/.ts.net/100.100.100.100", "/example.org/192.0.2.1", "/corp.example/10.8.0.1"}, forwards.Domains)
 	_, read = dnsmasqForwards(7601)
 	require.False(t, read)
 	// a root that cannot be read: the file of the system
@@ -42,10 +45,41 @@ func TestDnsmasqForwards(t *testing.T) {
 	require.True(t, read)
 	require.False(t, forwards.NoResolv)
 	require.Empty(t, forwards.Servers)
-	require.Equal(t, []string{"/lan/"}, forwards.Domains)
+	require.Empty(t, forwards.Domains)
 	// the lines for the names of a domain of every dnsmasq process, each once, wherever it listens
 	listeners := []sockets.Listener{{Program: "AdGuardHome", PID: 900}, {Program: "dnsmasq", PID: 7600}, {Program: "dnsmasq", PID: 7600}, {Program: "dnsmasq", PID: 7602}}
-	require.Equal(t, []string{"/lan/", "/.ts.net/100.100.100.100", "/example.org/192.0.2.1", "/corp.example/10.8.0.1"}, DnsmasqDomains(listeners))
+	require.Equal(t, []string{"/.ts.net/100.100.100.100", "/example.org/192.0.2.1", "/corp.example/10.8.0.1"}, DnsmasqDomains(listeners))
+}
+
+// A blocker's servers file beside the configuration (adblock-fast: a line "server=/name/" for
+// each name it blocks, answered by dnsmasq itself) adds nothing: its lines send no name to a
+// server. The lines that do are kept once each, in the order of the files, across processes.
+func TestDnsmasqForwardsBlockerList(t *testing.T) {
+	root := t.TempDir()
+	procRoot = root
+	defer func() { procRoot = "/" }()
+	write := func(name string, content string) {
+		path := filepath.Join(root, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	}
+	var blocked strings.Builder
+	for i := range 200000 {
+		fmt.Fprintf(&blocked, "server=/t%06d.adnet%d.com/\n", i, i%977)
+	}
+	blocked.WriteString("server=/tracker.example/#\nserver=/corp.example/10.8.0.1\nserver=/corp.example/10.8.0.1\n")
+	for _, pid := range []string{"7600", "7601"} {
+		write("proc/"+pid+"/cmdline", "/usr/sbin/dnsmasq\x00-C\x00/var/etc/dnsmasq.conf.cfg01411c\x00")
+		write("proc/"+pid+"/root/var/etc/dnsmasq.conf.cfg01411c", "server=127.0.0.42\nno-resolv\nserver=/example.org/192.0.2.1\n"+
+			"servers-file=/var/run/adblock-fast/dnsmasq.servers\n")
+		write("proc/"+pid+"/root/var/run/adblock-fast/dnsmasq.servers", blocked.String())
+	}
+	forwards, read := dnsmasqForwards(7600)
+	require.True(t, read)
+	require.Equal(t, []string{"127.0.0.42"}, forwards.Servers)
+	require.Equal(t, []string{"/example.org/192.0.2.1", "/corp.example/10.8.0.1", "/corp.example/10.8.0.1"}, forwards.Domains)
+	listeners := []sockets.Listener{{Program: "dnsmasq", PID: 7600}, {Program: "dnsmasq", PID: 7601}}
+	require.Equal(t, []string{"/example.org/192.0.2.1", "/corp.example/10.8.0.1"}, DnsmasqDomains(listeners))
 }
 
 // A dnsmasq in a jail runs with the file of its start: stale when the file of the system

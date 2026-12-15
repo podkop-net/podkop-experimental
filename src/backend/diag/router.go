@@ -1,12 +1,12 @@
 package diag
 
 import (
+	"bufio"
 	"bytes"
 	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -198,6 +198,10 @@ func dnsmasqForwards(pid int) (forwards Forwards, read bool) {
 func DnsmasqDomains(listeners []sockets.Listener) []string {
 	var result []string
 	seen := make(map[int]bool)
+	// each line once, in the order of the files: by a set, as a blocker's list beside them may
+	// be long (a search of the lines kept so far for each was quadratic, 21 s for 200 000 lines
+	// on an x86 VM)
+	kept := make(map[string]bool)
 	for _, listener := range listeners {
 		if listener.Program != "dnsmasq" || seen[listener.PID] {
 			continue
@@ -205,7 +209,8 @@ func DnsmasqDomains(listeners []sockets.Listener) []string {
 		seen[listener.PID] = true
 		forwards, _ := dnsmasqForwards(listener.PID)
 		for _, line := range forwards.Domains {
-			if !slices.Contains(result, line) {
+			if !kept[line] {
+				kept[line] = true
 				result = append(result, line)
 			}
 		}
@@ -220,7 +225,8 @@ func processRoot(pid int) string {
 
 // Forwards is where a configuration of dnsmasq sends every name: the servers of its "server="
 // lines for every name (dnsmasq.ForEveryName), and whether it reads no resolv file
-// ("no-resolv"); Domains are its lines for the names of a domain.
+// ("no-resolv"); Domains are its lines that send the names of a domain to a server of their own
+// (forwardsDomain).
 type Forwards struct {
 	Servers  []string
 	NoResolv bool
@@ -230,55 +236,78 @@ type Forwards struct {
 // readForwards reads a configuration file of dnsmasq and the files of its conf-dir and
 // servers-file lines (the servers file of its settings, serversfile), each under root. It
 // returns the content of the file itself too; read is false when the file is not found.
+//
+// A blocker may give dnsmasq a list beside them: adblock-fast's servers file of 467 000 names
+// is as many lines "server=/name/" (15 MB). The global check reads the configuration four
+// times with one LAN, on a router with some 100 MB free: each read of it whole, and the lines of
+// its names kept, made the check run out of memory (an x86 VM of 256 MB, 2026-12-15). So the files other
+// than the one of the command line are read line by line, and a line for the names of a domain
+// is kept only when it sends them to a server, which a blocker's lines never do.
 func readForwards(root string, file string) (forwards Forwards, content []byte, read bool) {
 	content, err := os.ReadFile(filepath.Join(root, file))
 	if err != nil {
 		return Forwards{}, nil, false
 	}
 	var directories, serversFiles []string
-	readLines := func(content []byte) {
-		for _, line := range strings.Split(string(content), "\n") {
-			line = strings.TrimSpace(line)
-			key, value, _ := strings.Cut(line, "=")
-			switch key {
-			case "no-resolv":
-				forwards.NoResolv = true
-			case "server", "local":
-				// "server=/domain/address" is for the names of a domain only
-				if dnsmasq.ForEveryName(value) {
-					forwards.Servers = append(forwards.Servers, value)
-				} else {
-					forwards.Domains = append(forwards.Domains, value)
-				}
-			case "servers-file":
-				serversFiles = append(serversFiles, value)
-			case "conf-dir":
-				directory, _, _ := strings.Cut(value, ",")
-				directories = append(directories, directory)
+	readLine := func(line string) {
+		line = strings.TrimSpace(line)
+		key, value, _ := strings.Cut(line, "=")
+		switch key {
+		case "no-resolv":
+			forwards.NoResolv = true
+		case "server", "local":
+			// "server=/domain/address" is for the names of a domain only
+			switch {
+			case dnsmasq.ForEveryName(value):
+				forwards.Servers = append(forwards.Servers, value)
+			case forwardsDomain(value):
+				forwards.Domains = append(forwards.Domains, value)
 			}
+		case "servers-file":
+			serversFiles = append(serversFiles, value)
+		case "conf-dir":
+			directory, _, _ := strings.Cut(value, ",")
+			directories = append(directories, directory)
 		}
 	}
-	readLines(content)
+	readFile := func(path string) {
+		opened, err := os.Open(path)
+		if err != nil {
+			return
+		}
+		defer opened.Close()
+		scanner := bufio.NewScanner(opened)
+		// a line longer than 1 MB ends the read of the file
+		scanner.Buffer(make([]byte, 0, 64<<10), 1<<20)
+		for scanner.Scan() {
+			readLine(scanner.Text())
+		}
+	}
+	for _, line := range strings.Split(string(content), "\n") {
+		readLine(line)
+	}
 	for _, directory := range directories {
 		entries, _ := os.ReadDir(filepath.Join(root, directory))
 		for _, entry := range entries {
 			if entry.IsDir() || strings.HasSuffix(entry.Name(), "~") {
 				continue
 			}
-			content, err := os.ReadFile(filepath.Join(root, directory, entry.Name()))
-			if err == nil {
-				readLines(content)
-			}
+			readFile(filepath.Join(root, directory, entry.Name()))
 		}
 	}
 	// its lines are those of "server=" (and "rev-server="), read again at every SIGHUP
 	for _, file := range serversFiles {
-		content, err := os.ReadFile(filepath.Join(root, file))
-		if err == nil {
-			readLines(content)
-		}
+		readFile(filepath.Join(root, file))
 	}
 	return forwards, content, true
+}
+
+// forwardsDomain tells whether a line for the names of a domain sends them to a server of its
+// own: not "/lan/" or a blocker's "/ads.example/", answered by dnsmasq itself, nor
+// "/example.com/#", sent to the servers for every name (as Forwarded tells them).
+func forwardsDomain(value string) bool {
+	upstream := value[strings.LastIndexByte(value, '/')+1:]
+	return upstream != "" && upstream != "#"
 }
 
 // DnsmasqLoaded is the configuration a dnsmasq process runs with against the one written for

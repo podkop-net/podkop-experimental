@@ -291,12 +291,18 @@ func ForEveryName(server string) bool {
 		// a single slash names no domain: for every name, as far as it can be told
 		return true
 	}
-	for _, domain := range strings.Split(server[1:end], "/") {
+	// the domains one by one, not split into a slice: a blocker's servers file is read with this
+	// for each of its lines, 467 000 of adblock-fast's (diag.readForwards)
+	for rest := server[1:end]; ; {
+		domain, after, more := strings.Cut(rest, "/")
 		if domain == "#" || domain == "*" {
 			return true
 		}
+		if !more {
+			return false
+		}
+		rest = after
 	}
-	return false
 }
 
 // Split parses a "server=" line for the names of its domains: its domains and the server it
