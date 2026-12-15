@@ -89,12 +89,16 @@ export async function runDnsCheck() {
         },
       ];
 
+  // packages that write podkop's DNS settings to flash: a warning, podkop does nothing about it
+  const writers = data.dhcp_writers ?? [];
+
   // a server of the list that does not answer leaves the others: a warning
   const allGood =
     Boolean(data.dns_on_router) &&
     Boolean(data.dhcp_config_status) &&
     Boolean(data.bootstrap_dns_status) &&
-    servers.every((server) => Boolean(server.status));
+    servers.every((server) => Boolean(server.status)) &&
+    writers.length === 0;
 
   const atLeastOneGood =
     Boolean(data.dns_on_router) ||
@@ -134,6 +138,17 @@ export async function runDnsCheck() {
         key: _('DHCP has DNS server'),
         value: '',
       },
+      ...insertIf<IDiagnosticsChecksItem>(writers.length > 0, [
+        {
+          state: 'warning',
+          key: _('Packages that change the DHCP settings: %s').format(
+            writers.join(', '),
+          ),
+          value: _(
+            "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network",
+          ),
+        },
+      ]),
     ],
   });
 

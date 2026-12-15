@@ -50,6 +50,7 @@ func answerSingBox(found *diag.SingBox) singBoxAnswer {
 
 // DNSAnswer is the answer of check_dns_available. dns_type and dns_server are those of the first
 // server of the list, dns_status whether any server of it answers; dns_servers are all of them.
+// dhcp_writers are the packages that write podkop's take-over of dnsmasq to flash (a warning).
 type DNSAnswer struct {
 	DNSType            string            `json:"dns_type"`
 	DNSServer          string            `json:"dns_server"`
@@ -60,6 +61,7 @@ type DNSAnswer struct {
 	BootstrapDNSServer string            `json:"bootstrap_dns_server"`
 	BootstrapDNSStatus int               `json:"bootstrap_dns_status"`
 	DHCPConfigStatus   int               `json:"dhcp_config_status"`
+	DHCPWriters        []string          `json:"dhcp_writers"`
 }
 
 // dnsServerAnswer is a server of the list; providers are the servers of the provider's row,
@@ -81,7 +83,7 @@ func AnswerDNS(found *diag.DNS) DNSAnswer {
 	return DNSAnswer{
 		DNSType: found.Type, DNSServer: found.Server, DNSStatus: asNumber(found.ServerAnswers), DNSMode: found.Mode, DNSServers: servers,
 		DNSOnRouter: asNumber(found.RouterAnswers), BootstrapDNSServer: found.Bootstrap, BootstrapDNSStatus: asNumber(found.BootstrapAnswers),
-		DHCPConfigStatus: asNumber(found.DHCPAsksBackend),
+		DHCPConfigStatus: asNumber(found.DHCPAsksBackend), DHCPWriters: append([]string{}, found.DHCPWriters...),
 	}
 }
 

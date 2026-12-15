@@ -45,6 +45,9 @@ type DNS struct {
 	BootstrapAnswers bool
 	// DHCPAsksBackend tells whether dnsmasq is set up to ask the backend.
 	DHCPAsksBackend bool
+	// DHCPWriters are the packages that run and commit the dhcp configuration, podkop's
+	// uncommitted take-over of dnsmasq with it (DHCPWriters); the caller fills it in.
+	DHCPWriters []string
 }
 
 // DNSUpstreamReport is what the check found of a server of the list. Providers are the

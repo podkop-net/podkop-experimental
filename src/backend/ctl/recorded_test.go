@@ -343,7 +343,8 @@ func TestRecordedAnswers(t *testing.T) {
 	r.keep("check_dns_available", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): the command asks the DNS servers of the settings over the network",
 		0, encodeAnswer(t, AnswerDNS(&diag.DNS{Type: "doh", Server: "dns.example", Bootstrap: "77.88.8.8", Mode: "fastest", ServerAnswers: true, RouterAnswers: true,
 			BootstrapAnswers: false, DHCPAsksBackend: true, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true},
-				{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"}, {Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}}})), "")
+				{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"}, {Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}},
+			DHCPWriters: []string{"adblock-fast"}})), "")
 	r.keep("check_dns_available-none", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): nothing answers, no server in the settings",
 		0, encodeAnswer(t, AnswerDNS(&diag.DNS{})), "")
 	r.keep("check_nft_rules", "$ podkop check_nft_rules", "the answer to fixed findings (answerFirewall): the command reads the firewall of the kernel over netlink",

@@ -11,5 +11,6 @@ exit 0
   "dns_on_router": 0,
   "bootstrap_dns_server": "",
   "bootstrap_dns_status": 0,
-  "dhcp_config_status": 0
+  "dhcp_config_status": 0,
+  "dhcp_writers": []
 }

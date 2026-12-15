@@ -1355,6 +1355,9 @@ msgstr "свои домены"
 msgid "own subnets"
 msgstr "свои подсети"
 
+msgid "Packages that change the DHCP settings: %s"
+msgstr "Пакеты, меняющие настройки DHCP: %s"
+
 msgid "Packets from addresses that do not belong to their interface, not checked for BitTorrent: %d"
 msgstr "Пакеты с адресов, которые не относятся к своему интерфейсу, на BitTorrent не проверялись: %d"
 
@@ -2197,6 +2200,9 @@ msgstr "Нет ни одного пути к провайдеру"
 
 msgid "These are not links of servers: %s"
 msgstr "Это не ссылки на серверы: %s"
+
+msgid "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
+msgstr "Они сохраняют DNS-настройки podkop во флеш-память; если роутер загрузится без podkop, в его сети не будет DNS"
 
 msgid "This page (version %s) is newer than the backend (version %s): after an update restart podkop, after a downgrade reload this page without the cache"
 msgstr "Эта страница (версия %s) новее бэкенда (версия %s): после обновления перезапустите podkop, после возврата на прежнюю версию перезагрузите эту страницу без кэша"

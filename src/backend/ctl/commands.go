@@ -372,7 +372,13 @@ func (c *Call) showHWID() int {
 }
 
 func (c *Call) checkDNS() (any, error) {
-	return AnswerDNS(diag.CheckDNS(c.Context, dnsSettings(&c.config().Settings), readDHCP(c.env.Paths.DHCP))), nil
+	settings := &c.config().Settings
+	found := diag.CheckDNS(c.Context, dnsSettings(settings), readDHCP(c.env.Paths.DHCP))
+	// with dont_touch_dhcp podkop keeps nothing of its own in dhcp for them to write
+	if !settings.DontTouchDHCP {
+		found.DHCPWriters = diag.DHCPWriters(c.env.Paths.Root)
+	}
+	return AnswerDNS(found), nil
 }
 
 func (c *Call) checkSingBox() (any, error) {

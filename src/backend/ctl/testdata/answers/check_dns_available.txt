@@ -32,5 +32,8 @@ exit 0
   "dns_on_router": 1,
   "bootstrap_dns_server": "77.88.8.8",
   "bootstrap_dns_status": 0,
-  "dhcp_config_status": 1
+  "dhcp_config_status": 1,
+  "dhcp_writers": [
+    "adblock-fast"
+  ]
 }

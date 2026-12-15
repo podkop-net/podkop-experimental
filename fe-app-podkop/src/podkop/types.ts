@@ -494,6 +494,9 @@ export namespace Podkop {
     bootstrap_dns_server: string;
     bootstrap_dns_status: 0 | 1;
     dhcp_config_status: 0 | 1;
+    // the packages that commit the dhcp configuration as they run, podkop's take-over of
+    // dnsmasq with it (absent from a backend before 0.8.27)
+    dhcp_writers?: string[];
   }
 
   export interface NftRulesCheckResult {

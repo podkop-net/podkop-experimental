@@ -212,6 +212,11 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 	if settings.DontTouchDHCP {
 		add("⚠️ dont_touch_dhcp is enabled. 📄 DHCP config:")
 		add(blocks(string(dhcpContent), func(fields []string) bool { return fields[1] == "dnsmasq" })...)
+	} else if writers := diag.DHCPWriters(paths.Root); len(writers) > 0 {
+		// they commit dhcp as they run, and podkop's take-over of dnsmasq (kept in /tmp/.uci)
+		// with their own changes
+		add("⚠️ " + strings.Join(writers, ", ") + " commit /etc/config/dhcp as they run: podkop's DNS settings, kept in memory, " +
+			"go to flash with it; a router that boots without podkop then has no DNS on its LAN")
 	}
 	// who answers the DNS of each interface the LAN comes in on, and where dnsmasq sends it
 	for _, lan := range diag.CheckLANDNS(sources, listeners) {
