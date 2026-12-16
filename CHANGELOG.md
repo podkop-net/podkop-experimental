@@ -7,6 +7,63 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.27 — unreleased
+
+Engine r33 (sing-box 1.14.9, as in 0.8.26). Through the engine: a new connection to a server
+costs less CPU, because the TLS ClientHello no longer does public-key work that was thrown away
+(the hello on the wire keeps its form; on a Filogic 820 that work was 1.2 ms of the 15.3 ms the
+engine spends on one REALITY connection), and the log text of a DNS answer is built only when the
+line is logged (a cached answer of five records took 5.75 µs and takes 0.70 µs on an arm64
+server). The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
+
+- **A lasting connection follows the rule to its fallbacks and back, whatever the row is
+  (issue #10):** when the servers of a rule stop answering and the rule goes to its fallbacks, the
+  connections that have received nothing since are closed and made again through the new choice.
+  This was done for proxy servers only. With Directly, an interface or a row of several servers a
+  tunnel's UDP flow (WireGuard, AmneziaWG), kept open by its keepalive, stayed on the dead way for
+  hours. And nothing moved back: what had gone to a fallback stayed there after the servers
+  returned. Now it is the same for every kind of row, for TCP and UDP, and when the rule returns
+  from its fallbacks (or from one fallback to a better one), what is still open through the worse
+  ones is closed at the end of the next round of checks. Only the connections of this rule are
+  closed. On a VM with checks every 30 s both flows moved to the fallback 24–26 s after the main
+  way was cut and back 42–45 s after it was freed, for each kind of row; with 0.8.26 the flows
+  through Directly and an interface stayed on the dead way, and none came back from a fallback.
+  A TCP connection that is moved is made anew once.
+- **The names of DNS servers are resolved without a setting of their own:** the field "Bootstrap
+  DNS server" is gone from the page. A DNS server given by name (a DoH or DoT row such as
+  `dns.google`) has its address looked up at the servers of the list given by address, DoH and
+  DoT first, then UDP; then at the provider's DNS; then at 77.88.8.8 (another address: the option
+  `bootstrap_dns_server` in `/etc/config/podkop`, which keeps the value it had; a value that is
+  not an address gives way to 77.88.8.8, with a line in the log). 0.8.26 asked the address of the
+  field, 77.88.8.8 unless changed, and the provider's DNS only behind it. When every server is
+  given by address, as in the default settings, nothing is looked up. A source that gives no
+  answer makes way after 1.5–1.8 s; the sources left are then asked together and the first reply
+  is taken. The diagnostics and the global check ask the same sources in the same order and tell
+  whose reply is taken for each name. Checked on a stand of DNS servers that go silent, lie or
+  answer late (an OpenWrt container on arm64, not a router): 17 of 17 cases as designed, the
+  healthy lists answer in 16–22 ms as before.
+- **A DNS server whose own name is answered NXDOMAIN no longer takes DNS from the devices:** when
+  the lookup of a DoH or DoT server's name was answered NXDOMAIN (a filtering resolver that blocks
+  the names of public DoH servers does that), every question of every device was answered
+  NXDOMAIN for as long as it lasted, and neither the next server of the list nor the provider's
+  DNS was asked. Now such a server has failed like one that does not connect, and the next server
+  of the list or the provider's DNS answers. On the same stand, with a source that answers
+  NXDOMAIN for the server's name, 6 of 6 questions of a device were answered by the next server of
+  the list or by the provider's DNS; with 0.8.26, where 77.88.8.8 answered so, none of 6.
+- **The global check with a large blocking list (chat):** with adblock-fast blocking 467 000 names
+  the global check ended in "Operation timed out". The check read dnsmasq's files whole, several
+  times, and its time grew with the square of the list. On an x86 VM with 256 MB the check of
+  0.8.26 took 22 s at 200 000 names (the page waits 19 s), and at 467 000 the kernel killed it for
+  memory; now it takes 1.2 s at both sizes, and its heap stays at 3–4 MB.
+- **A warning about packages that save podkop's DNS settings to flash:** podkop keeps its change
+  of dnsmasq's settings in RAM (since 0.8.25). adblock-fast, adblock and pbr save the DHCP
+  settings whenever these have changes, and podkop's change is written to flash with their own.
+  podkop's next stop takes it out again, but a router that starts without podkop before that has
+  no DNS on its network. podkop does not prevent this: the diagnostics and the global check name
+  such packages (enabled at boot and switched on in their own settings) with a warning. There is
+  no warning with "Dont Touch My DHCP!", where podkop changes nothing there.
+
 ## 0.8.26 — 2026-12-14
 
 Engine r32 (sing-box 1.14.9). Through the engine: the upstream fixes of 1.14.8 and 1.14.9 (the
