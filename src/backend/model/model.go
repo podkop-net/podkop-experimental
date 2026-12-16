@@ -210,6 +210,9 @@ const DefaultCheckInterval = "1m"
 const (
 	DNSModeOrder   = "order"
 	DNSModeFastest = "fastest"
+	// DefaultBootstrapDNSServer is the last server asked for the name of a DNS server when the
+	// settings name none (bootstrap_dns_server), or name what is no address
+	DefaultBootstrapDNSServer = "77.88.8.8"
 	// DNSTypeProvider is a row of the list that takes the DNS servers of the internet provider
 	DNSTypeProvider = "provider"
 )
@@ -439,7 +442,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		DNSType:                 get(settings, "dns_type", "doh"),
 		DNSServer:               get(settings, "dns_server", "1.1.1.1"),
 		DNSMode:                 get(settings, "dns_mode", DNSModeOrder),
-		BootstrapDNSServer:      get(settings, "bootstrap_dns_server", "77.88.8.8"),
+		BootstrapDNSServer:      get(settings, "bootstrap_dns_server", DefaultBootstrapDNSServer),
 		DNSRewriteTTL:           get(settings, "dns_rewrite_ttl", "60"),
 		DNSAddresses:            get(settings, "dns_addresses", DNSAddressesPreferIPv4),
 		DNSOtherTypes:           get(settings, "dns_other_types", DNSOtherTypesEmpty),

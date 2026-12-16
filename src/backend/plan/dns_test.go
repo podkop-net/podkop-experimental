@@ -149,8 +149,37 @@ func TestBootstrapSources(t *testing.T) {
 	require.Equal(t, []BootstrapSource{{udp("77.88.8.8:53"), 1}, {provider, -1}}, BootstrapSources([]model.DNSUpstream{byName, udp("77.88.8.8:53")}, "77.88.8.8"))
 	require.Equal(t, []BootstrapSource{{udp("77.88.8.8:5353"), 1}, {provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources([]model.DNSUpstream{byName, udp("77.88.8.8:5353")}, "77.88.8.8"))
 	require.Equal(t, []BootstrapSource{{provider, -1}}, BootstrapSources(nil, ""))
-	// an address of IPv6 in brackets is the address
+	// an address of IPv6 in brackets is the address; a port or a path after an address is left out
 	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("2a02:6b8::feed:0ff"), -1}}, BootstrapSources(nil, "[2a02:6b8::feed:0ff]"))
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("8.8.4.4"), -1}}, BootstrapSources(nil, "8.8.4.4:5353"))
+	require.Equal(t, []BootstrapSource{{udp("8.8.4.4"), 1}, {provider, -1}}, BootstrapSources([]model.DNSUpstream{byName, udp("8.8.4.4")}, "8.8.4.4:5353/q"))
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("8.8.4.4"), -1}}, BootstrapSources(nil, " 8.8.4.4 "))
+	require.Equal(t, []BootstrapSource{{provider, -1}}, BootstrapSources(nil, " "))
+	// what is no address (the page of earlier versions let a name through): the default
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources(nil, "dns.example"))
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources(nil, "not an address"))
+}
+
+// A last resort that is no address does not stop podkop: the default is used, with a warning,
+// and only when a DNS server is given by name.
+func TestDNSBootstrapLastNoAddress(t *testing.T) {
+	t.Parallel()
+	const setting = "\toption bootstrap_dns_server 'dns.example'\n"
+	result, err := buildRules(t, setting+dnsRow("doh", "dns.other.example"), nil)
+	require.NoError(t, err)
+	config, _ := outboundsOf(t, result)
+	var last map[string]any
+	for _, server := range config.DNS.Servers {
+		if server["tag"] == "bootstrap-last" {
+			last = server
+		}
+	}
+	require.Equal(t, map[string]any{"type": "udp", "tag": "bootstrap-last", "server": "77.88.8.8", "server_port": float64(53)}, last)
+	require.Contains(t, strings.Join(result.Warnings, "\n"), `bootstrap_dns_server "dns.example" is no address: 77.88.8.8 is used`)
+
+	result, err = buildRules(t, setting+dnsRow("doh", "1.1.1.1"), nil)
+	require.NoError(t, err)
+	require.NotContains(t, strings.Join(result.Warnings, "\n"), "bootstrap_dns_server")
 }
 
 func TestDNSOfList(t *testing.T) {

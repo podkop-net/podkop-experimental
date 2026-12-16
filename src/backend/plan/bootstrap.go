@@ -2,6 +2,8 @@ package plan
 
 import (
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 )
@@ -16,10 +18,28 @@ type BootstrapSource struct {
 	Row int
 }
 
+// BootstrapLast is the address of the last resort the setting names (bootstrap_dns_server):
+// an address of IPv4 or IPv6 (in brackets or bare), asked at port 53. The page of earlier
+// versions let a name, a port and a path through, and the option is written by hand now: what
+// is no address is not usable (a name would need a server to resolve it), and the default
+// takes its place; a port or a path after an address is left out, and so are blanks around it.
+// An empty setting is no last resort at all.
+func BootstrapLast(setting string) (address string, usable bool) {
+	setting = strings.TrimSpace(setting)
+	if setting == "" {
+		return "", true
+	}
+	host, _, _ := splitServer(setting)
+	if !model.IsIP(host) {
+		return model.DefaultBootstrapDNSServer, false
+	}
+	return host, true
+}
+
 // BootstrapSources are the servers that resolve the names of the DNS servers given by name (a
 // row of the list, the resolver of an interface source), in the order they are asked. upstreams
-// is the DNS server list, last the address of the settings (bootstrap_dns_server: 77.88.8.8
-// when the option is not there).
+// is the DNS server list, last the setting of the last resort (bootstrap_dns_server: 77.88.8.8
+// when the option is not there; BootstrapLast).
 //
 // The order is that of trust:
 //
@@ -34,10 +54,7 @@ type BootstrapSource struct {
 // The server of a list of one row is no source: it is no member of a group and has the provider
 // fallback of its own, which the engine takes from a member of any group.
 func BootstrapSources(upstreams []model.DNSUpstream, last string) []BootstrapSource {
-	// the last resort is an address, IPv6 too ("[2001:db8::1]" or bare), on port 53
-	if host, _, _ := splitServer(last); model.IsIPv6(host) {
-		last = host
-	}
+	last, _ = BootstrapLast(last)
 	var rows []model.DNSUpstream
 	for _, upstream := range upstreams {
 		if !slices.Contains(rows, upstream) {
@@ -92,6 +109,11 @@ func (b *builder) bootstrapServers() []any {
 	var rows []model.DNSUpstream
 	for _, row := range b.dnsRows {
 		rows = append(rows, row.upstream)
+	}
+	if setting := b.config.Settings.BootstrapDNSServer; setting != "" {
+		if address, usable := BootstrapLast(setting); !usable {
+			b.warn("bootstrap_dns_server ", strconv.Quote(setting), " is no address: ", address, " is used")
+		}
 	}
 	var servers []any
 	var members []string
