@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.27 — unreleased
+## 0.8.27 — 2026-12-16
 
 Engine r33 (sing-box 1.14.9, as in 0.8.26). Through the engine: a new connection to a server
 costs less CPU, because the TLS ClientHello no longer does public-key work that was thrown away
