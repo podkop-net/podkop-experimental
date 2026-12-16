@@ -611,6 +611,24 @@ func TestExitsOfRows(t *testing.T) {
 	require.NotNil(t, resolver)
 	require.Equal(t, "https", resolver["type"])
 	require.Equal(t, "warp", resolver["detour"])
+	// given by address: nobody resolves its name, and no server for names is written
+	require.Nil(t, resolver["domain_resolver"])
+	for _, server := range config.DNS.Servers {
+		require.NotEqual(t, "bootstrap-dns-server", server["tag"])
+	}
+	// given by name: the provider's servers and the last resort resolve it (the one server of
+	// the list is not shared with them)
+	named, err := buildRules(t, strings.Replace(settings, "domain_resolver_dns_server '1.1.1.1'", "domain_resolver_dns_server 'dns.example/q'", 1),
+		map[string][]SubscriptionServer{"prov1": subscriptionList("🇳🇱 NL 1", "🇩🇪 DE 1", "🇩🇪 DE 2", "🇺🇸 USA AI-1", "🇪🇸 Spain")})
+	require.NoError(t, err)
+	namedConfig, _ := outboundsOf(t, named)
+	byTag := map[string]map[string]any{}
+	for _, server := range namedConfig.DNS.Servers {
+		byTag[server["tag"].(string)] = server
+	}
+	require.Equal(t, "bootstrap-dns-server", byTag["warp-domain-resolver"]["domain_resolver"])
+	require.Equal(t, []any{"bootstrap-provider", "bootstrap-last"}, byTag["bootstrap-dns-server"]["servers"])
+	require.Nil(t, byTag["dns-server"]["domain_resolver"])
 
 	own := outbounds["own"]
 	require.Equal(t, "socks", own.Type)

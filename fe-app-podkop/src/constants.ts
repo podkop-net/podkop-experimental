@@ -86,16 +86,6 @@ export const URLTEST_DOWNLOAD_URL_OPTIONS = {
   'https://cachefly.cachefly.net/1mb.test':
     'https://cachefly.cachefly.net/1mb.test (CacheFly)',
 };
-export const BOOTSTRAP_DNS_SERVER_OPTIONS = {
-  '77.88.8.8': '77.88.8.8 (Yandex DNS)',
-  '77.88.8.1': '77.88.8.1 (Yandex DNS)',
-  '1.1.1.1': '1.1.1.1 (Cloudflare DNS)',
-  '1.0.0.1': '1.0.0.1 (Cloudflare DNS)',
-  '8.8.8.8': '8.8.8.8 (Google DNS)',
-  '8.8.4.4': '8.8.4.4 (Google DNS)',
-  '9.9.9.9': '9.9.9.9 (Quad9 DNS)',
-  '9.9.9.11': '9.9.9.11 (Quad9 DNS)',
-};
 
 export const DIAGNOSTICS_UPDATE_INTERVAL = 10000; // 10 seconds
 export const CACHE_TIMEOUT = DIAGNOSTICS_UPDATE_INTERVAL - 1000; // 9 seconds

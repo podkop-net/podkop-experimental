@@ -2294,16 +2294,6 @@ var URLTEST_DOWNLOAD_URL_OPTIONS = {
   "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js": "https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js (jsDelivr)",
   "https://cachefly.cachefly.net/1mb.test": "https://cachefly.cachefly.net/1mb.test (CacheFly)"
 };
-var BOOTSTRAP_DNS_SERVER_OPTIONS = {
-  "77.88.8.8": "77.88.8.8 (Yandex DNS)",
-  "77.88.8.1": "77.88.8.1 (Yandex DNS)",
-  "1.1.1.1": "1.1.1.1 (Cloudflare DNS)",
-  "1.0.0.1": "1.0.0.1 (Cloudflare DNS)",
-  "8.8.8.8": "8.8.8.8 (Google DNS)",
-  "8.8.4.4": "8.8.4.4 (Google DNS)",
-  "9.9.9.9": "9.9.9.9 (Quad9 DNS)",
-  "9.9.9.11": "9.9.9.11 (Quad9 DNS)"
-};
 var DIAGNOSTICS_UPDATE_INTERVAL = 1e4;
 var CACHE_TIMEOUT = DIAGNOSTICS_UPDATE_INTERVAL - 1e3;
 var ERROR_POLL_INTERVAL = 1e4;
@@ -6121,6 +6111,32 @@ function dnsServerItems(servers, mode) {
     )
   );
 }
+function bootstrapItems(servers, names, resolved) {
+  if (servers.length === 0) {
+    return [];
+  }
+  const sources = servers.map((server) => {
+    if (server.status) return serverName(server);
+    const note = server.refusal ? _("replies %s").format(server.refusal) : _("no reply");
+    return `${serverName(server)} (${note})`;
+  });
+  const unresolved = names.filter((name) => !name.addresses?.length);
+  return [
+    {
+      state: resolved ? "success" : "error",
+      key: _("Names of the DNS servers are looked up at"),
+      value: sources.join(", ")
+    },
+    ...unresolved.map((name) => ({
+      state: "error",
+      key: name.name,
+      value: name.by >= 0 && servers[name.by] ? _("no address: %s replies %s").format(
+        serverName(servers[name.by]),
+        name.refusal ?? ""
+      ) : _("no server gave its address")
+    }))
+  ];
+}
 async function runDnsCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.DNS;
   updateCheckStore({
@@ -6151,8 +6167,10 @@ async function runDnsCheck() {
       status: data.dns_status
     }
   ];
-  const allGood = Boolean(data.dns_on_router) && Boolean(data.dhcp_config_status) && Boolean(data.bootstrap_dns_status) && servers.every((server) => Boolean(server.status));
-  const atLeastOneGood = Boolean(data.dns_on_router) || Boolean(data.dhcp_config_status) || Boolean(data.bootstrap_dns_status) || Boolean(data.dns_status);
+  const writers = data.dhcp_writers ?? [];
+  const bootstrap = data.bootstrap_servers ?? [];
+  const allGood = Boolean(data.dns_on_router) && Boolean(data.dhcp_config_status) && Boolean(data.bootstrap_dns_status) && servers.every((server) => Boolean(server.status)) && writers.length === 0;
+  const atLeastOneGood = Boolean(data.dns_on_router) || Boolean(data.dhcp_config_status) || bootstrap.length > 0 && Boolean(data.bootstrap_dns_status) || Boolean(data.dns_status);
   const { state, description } = getMeta({ atLeastOneGood, allGood });
   updateCheckStore({
     order,
@@ -6161,17 +6179,10 @@ async function runDnsCheck() {
     description,
     state,
     items: [
-      ...insertIf(
-        servers.some(
-          (server) => server.type === "doh" || server.type === "dot"
-        ) || !data.bootstrap_dns_status,
-        [
-          {
-            state: data.bootstrap_dns_status ? "success" : "error",
-            key: _("Bootsrap DNS"),
-            value: data.bootstrap_dns_server
-          }
-        ]
+      ...bootstrapItems(
+        bootstrap,
+        data.bootstrap_names ?? [],
+        Boolean(data.bootstrap_dns_status)
       ),
       ...dnsServerItems(servers, data.dns_mode),
       {
@@ -6183,7 +6194,18 @@ async function runDnsCheck() {
         state: data.dhcp_config_status ? "success" : "error",
         key: _("DHCP has DNS server"),
         value: ""
-      }
+      },
+      ...insertIf(writers.length > 0, [
+        {
+          state: "warning",
+          key: _("Packages that change the DHCP settings: %s").format(
+            writers.join(", ")
+          ),
+          value: _(
+            "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
+          )
+        }
+      ])
     ]
   });
   if (!atLeastOneGood) {
@@ -9408,7 +9430,6 @@ return baseclass.extend({
   ALLOWED_WITH_RUSSIA_INSIDE,
   APPLY_DEADLINE_MS,
   APPLY_POLL_MS,
-  BOOTSTRAP_DNS_SERVER_OPTIONS,
   BUTTON_FEEDBACK_TIMEOUT,
   CACHE_TIMEOUT,
   CLASH_API_PORT,

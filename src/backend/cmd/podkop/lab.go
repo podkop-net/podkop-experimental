@@ -68,10 +68,11 @@ var (
 var commandCheckDNS = &cobra.Command{
 	Use:   "check-dns",
 	Short: "Ask the DNS servers of the settings and the resolver of the router, and print what answered",
-	Long: "Ask the DNS server of the settings, the resolver of the router and the bootstrap\n" +
-		"server for a name, from the router itself, and tell whether dnsmasq is set up to ask\n" +
-		"the backend. The answer is the JSON object the check_dns_available command of podkop\n" +
-		"prints.",
+	Long: "Ask the DNS servers of the settings and the resolver of the router for a name, and\n" +
+		"the servers that resolve the names of the DNS servers for those, from the router\n" +
+		"itself, and tell whether dnsmasq is set up to ask the backend. The answer is the JSON\n" +
+		"object the check_dns_available command of podkop prints; the servers of the provider\n" +
+		"are not asked here (the command of podkop asks netifd for them).",
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
 		os.Exit(checkDNS(os.Stdout, os.Stderr))

@@ -17,12 +17,6 @@
       },
       {
         "type": "udp",
-        "tag": "bootstrap-dns-server",
-        "server": "77.88.8.8",
-        "server_port": 53
-      },
-      {
-        "type": "udp",
         "tag": "dns-server",
         "server": "77.88.8.8",
         "server_port": 53
@@ -31,6 +25,25 @@
         "type": "fakeip",
         "tag": "fakeip-server",
         "inet4_range": "198.18.0.0/15"
+      },
+      {
+        "type": "provider",
+        "tag": "bootstrap-provider"
+      },
+      {
+        "type": "udp",
+        "tag": "bootstrap-last",
+        "server": "77.88.8.8",
+        "server_port": 53
+      },
+      {
+        "type": "group",
+        "tag": "bootstrap-dns-server",
+        "servers": [
+          "bootstrap-provider",
+          "bootstrap-last"
+        ],
+        "strategy": "order"
       }
     ],
     "rules": [

@@ -257,29 +257,6 @@ function createSettingsContent(section, singBoxFeatures = []) {
 
   o = section.option(
     form.Value,
-    "bootstrap_dns_server",
-    _("Bootstrap DNS server"),
-    _(
-      "The DNS server used to look up the IP address of an upstream DNS server",
-    ),
-  );
-  Object.entries(main.BOOTSTRAP_DNS_SERVER_OPTIONS).forEach(([key, label]) => {
-    o.value(key, _(label));
-  });
-  o.default = "77.88.8.8";
-  o.rmempty = false;
-  o.validate = function (section_id, value) {
-    const validation = main.validateDNS(value);
-
-    if (validation.valid) {
-      return true;
-    }
-
-    return validation.message;
-  };
-
-  o = section.option(
-    form.Value,
     "dns_rewrite_ttl",
     _("DNS Rewrite TTL"),
     _("Time in seconds for DNS record caching (default: 60)"),

@@ -175,7 +175,7 @@ func TestUserSubnetsKeepIPv6(t *testing.T) {
 	}
 }
 
-// DNS servers of IPv6: in brackets with a port, or bare; no bootstrap for an address.
+// DNS servers of IPv6: in brackets with a port, or bare; no resolver for an address.
 func TestDNSServersOfIPv6(t *testing.T) {
 	for server, want := range map[string][3]string{
 		"[2001:4860:4860::8888]:853":            {"2001:4860:4860::8888", "853", ""},
@@ -197,7 +197,8 @@ func TestDNSServersOfIPv6(t *testing.T) {
 	for _, server := range document.DNS.Servers {
 		byTag[server["tag"].(string)] = server
 	}
-	require.Equal(t, "2a02:6b8::feed:ff", normalized(byTag["bootstrap-dns-server"]["server"]))
+	require.Equal(t, "2a02:6b8::feed:ff", normalized(byTag["bootstrap-last"]["server"]))
+	require.Equal(t, []any{"dns-server-1", "bootstrap-provider", "bootstrap-last"}, byTag["bootstrap-dns-server"]["servers"])
 	require.Equal(t, "2001:4860:4860::8888", byTag["dns-server-1"]["server"])
 	require.Equal(t, float64(853), byTag["dns-server-1"]["server_port"])
 	require.Nil(t, byTag["dns-server-1"]["domain_resolver"])

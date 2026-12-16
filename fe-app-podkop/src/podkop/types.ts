@@ -483,6 +483,15 @@ export namespace Podkop {
     refusal?: string;
   }
 
+  // the name of a DNS server given by name: by is the place in bootstrap_servers of the server
+  // whose reply is taken (-1: none answered), refusal its reply without an address
+  export interface DnsCheckName {
+    name: string;
+    by: number;
+    addresses?: string[];
+    refusal?: string;
+  }
+
   export interface DnsCheckResult {
     // the first server of the list, and whether any server of it answers
     dns_type: 'udp' | 'doh' | 'dot' | 'provider';
@@ -491,8 +500,12 @@ export namespace Podkop {
     dns_mode?: string;
     dns_servers?: DnsCheckServer[];
     dns_on_router: 0 | 1;
-    bootstrap_dns_server: string;
+    // whether every name of a DNS server has an address (1 with no name too); the servers
+    // that look the names up, in the order they are asked (none when every DNS server is
+    // given by address), and what was found of each name
     bootstrap_dns_status: 0 | 1;
+    bootstrap_servers?: DnsCheckServer[];
+    bootstrap_names?: DnsCheckName[];
     dhcp_config_status: 0 | 1;
     // the packages that commit the dhcp configuration as they run, podkop's take-over of
     // dnsmasq with it (absent from a backend before 0.8.27)

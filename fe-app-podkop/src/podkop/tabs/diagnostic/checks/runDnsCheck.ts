@@ -51,6 +51,46 @@ export function dnsServerItems(
   );
 }
 
+// The servers that look up the names of the DNS servers given by name, in the order they are
+// asked, with what each did, and a line of each name that got no address. Nothing when every
+// DNS server is given by address. A server of them that does not answer is no error while
+// the names are found: the next one is asked.
+export function bootstrapItems(
+  servers: Podkop.DnsCheckServer[],
+  names: Podkop.DnsCheckName[],
+  resolved: boolean,
+): IDiagnosticsChecksItem[] {
+  if (servers.length === 0) {
+    return [];
+  }
+  const sources = servers.map((server) => {
+    if (server.status) return serverName(server);
+    const note = server.refusal
+      ? _('replies %s').format(server.refusal)
+      : _('no reply');
+    return `${serverName(server)} (${note})`;
+  });
+  const unresolved = names.filter((name) => !name.addresses?.length);
+  return [
+    {
+      state: resolved ? 'success' : 'error',
+      key: _('Names of the DNS servers are looked up at'),
+      value: sources.join(', '),
+    },
+    ...unresolved.map<IDiagnosticsChecksItem>((name) => ({
+      state: 'error',
+      key: name.name,
+      value:
+        name.by >= 0 && servers[name.by]
+          ? _('no address: %s replies %s').format(
+              serverName(servers[name.by]),
+              name.refusal ?? '',
+            )
+          : _('no server gave its address'),
+    })),
+  ];
+}
+
 export async function runDnsCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.DNS;
 
@@ -92,6 +132,9 @@ export async function runDnsCheck() {
   // packages that write podkop's DNS settings to flash: a warning, podkop does nothing about it
   const writers = data.dhcp_writers ?? [];
 
+  // the servers that look up the names of DNS servers: none when no DNS server is given by name
+  const bootstrap = data.bootstrap_servers ?? [];
+
   // a server of the list that does not answer leaves the others: a warning
   const allGood =
     Boolean(data.dns_on_router) &&
@@ -103,7 +146,7 @@ export async function runDnsCheck() {
   const atLeastOneGood =
     Boolean(data.dns_on_router) ||
     Boolean(data.dhcp_config_status) ||
-    Boolean(data.bootstrap_dns_status) ||
+    (bootstrap.length > 0 && Boolean(data.bootstrap_dns_status)) ||
     Boolean(data.dns_status);
 
   const { state, description } = getMeta({ atLeastOneGood, allGood });
@@ -115,17 +158,10 @@ export async function runDnsCheck() {
     description,
     state,
     items: [
-      ...insertIf<IDiagnosticsChecksItem>(
-        servers.some(
-          (server) => server.type === 'doh' || server.type === 'dot',
-        ) || !data.bootstrap_dns_status,
-        [
-          {
-            state: data.bootstrap_dns_status ? 'success' : 'error',
-            key: _('Bootsrap DNS'),
-            value: data.bootstrap_dns_server,
-          },
-        ],
+      ...bootstrapItems(
+        bootstrap,
+        data.bootstrap_names ?? [],
+        Boolean(data.bootstrap_dns_status),
       ),
       ...dnsServerItems(servers, data.dns_mode),
       {

@@ -8,12 +8,6 @@
     "servers": [
       {
         "type": "udp",
-        "tag": "bootstrap-dns-server",
-        "server": "77.88.8.8",
-        "server_port": 53
-      },
-      {
-        "type": "udp",
         "tag": "dns-server",
         "server": "77.88.8.8",
         "server_port": 53

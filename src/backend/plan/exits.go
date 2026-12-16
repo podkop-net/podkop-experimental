@@ -1188,7 +1188,13 @@ func (b *builder) interfaceServers(source *model.Source) ([]sourceServer, error)
 			return nil, E.New("the domain resolver of the source ", b.names.SourceText(source.Name), " has no DNS server")
 		}
 		resolverTag := name + "-domain-resolver"
-		server, err := dnsServer(source.DomainResolverDNSType, resolverTag, source.DomainResolverDNSServer, tagBootstrapDNSServer, name)
+		// a resolver given by name has its name resolved as those of the DNS server list
+		// (bootstrapServers); one given by address needs nobody
+		var bootstrap string
+		if host, _, _ := splitServer(source.DomainResolverDNSServer); !model.IsIP(host) {
+			bootstrap = tagBootstrapDNSServer
+		}
+		server, err := dnsServer(source.DomainResolverDNSType, resolverTag, source.DomainResolverDNSServer, bootstrap, name)
 		if err != nil {
 			return nil, E.Cause(err, "the domain resolver of the source ", b.names.SourceText(source.Name))
 		}

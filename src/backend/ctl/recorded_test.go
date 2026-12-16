@@ -341,9 +341,13 @@ func TestRecordedAnswers(t *testing.T) {
 		r.record("check_sing_box-stopped", "no backend answers", stopped, "check_sing_box")
 	}
 	r.keep("check_dns_available", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): the command asks the DNS servers of the settings over the network",
-		0, encodeAnswer(t, AnswerDNS(&diag.DNS{Type: "doh", Server: "dns.example", Bootstrap: "77.88.8.8", Mode: "fastest", ServerAnswers: true, RouterAnswers: true,
-			BootstrapAnswers: false, DHCPAsksBackend: true, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true},
+		0, encodeAnswer(t, AnswerDNS(&diag.DNS{Type: "doh", Server: "dns.example", Mode: "fastest", ServerAnswers: true, RouterAnswers: true,
+			BootstrapAnswers: true, DHCPAsksBackend: true, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true},
 				{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"}, {Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}},
+			// the name of the first server: the second refuses, the provider's servers give it, the last resort is not there
+			Bootstrap: []diag.DNSUpstreamReport{{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"},
+				{Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}, {Type: "udp", Server: "77.88.8.8"}},
+			Names:       []diag.DNSNameReport{{Name: "dns.example", By: 1, Addresses: []string{"192.0.2.10"}}},
 			DHCPWriters: []string{"adblock-fast"}})), "")
 	r.keep("check_dns_available-none", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): nothing answers, no server in the settings",
 		0, encodeAnswer(t, AnswerDNS(&diag.DNS{})), "")

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 17:44+0000\n"
-"PO-Revision-Date: 2026-12-10 17:44+0000\n"
+"POT-Creation-Date: 2026-12-16 07:00+0000\n"
+"PO-Revision-Date: 2026-12-16 07:00+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -391,12 +391,6 @@ msgstr "Заблокировано"
 
 msgid "blocked on the way (HTTP 451)"
 msgstr "заблокировано по пути (HTTP 451)"
-
-msgid "Bootsrap DNS"
-msgstr "Bootstrap DNS"
-
-msgid "Bootstrap DNS server"
-msgstr "Bootstrap DNS-сервер"
 
 msgid "Browser DNS is not routed through podkop"
 msgstr "DNS браузера не проходит через podkop"
@@ -1127,6 +1121,9 @@ msgstr "Имя не содержит"
 msgid "Name: value is expected"
 msgstr "Нужно Имя: значение"
 
+msgid "Names of the DNS servers are looked up at"
+msgstr "Имена DNS-серверов разрешаются через"
+
 msgid "Nearly every program of the router runs as root: it cannot be told apart"
 msgstr "От root работает почти всё на роутере: его трафик отличить нельзя"
 
@@ -1147,6 +1144,9 @@ msgstr "Следующая попытка: %s"
 
 msgid "No “:” in the user name: HTTP cannot send it"
 msgstr "В имени не должно быть «:» — HTTP не может его передать"
+
+msgid "no address: %s replies %s"
+msgstr "адреса нет: %s отвечает %s"
 
 msgid "no answer"
 msgstr "нет ответа"
@@ -1202,6 +1202,9 @@ msgstr "нет пути"
 msgid "No record: the question stays on the router (default)"
 msgstr "Нет записи: запрос не уходит с роутера (по умолчанию)"
 
+msgid "no reply"
+msgstr "нет ответа"
+
 msgid "No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic"
 msgstr "Правило для BitTorrent в настройках не выбрано: BitTorrent идёт как остальной трафик"
 
@@ -1210,6 +1213,9 @@ msgstr "Правил пока нет: нажмите «Добавить»"
 
 msgid "no secure connection in %d s"
 msgstr "нет защищённого соединения за %d с"
+
+msgid "no server gave its address"
+msgstr "ни один сервер не дал адрес"
 
 msgid "No servers: the rule does nothing"
 msgstr "Нет серверов: правило не действует"
@@ -1831,9 +1837,6 @@ msgstr "Детектор видит устройства сети, а не пр�
 
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
-
-msgid "The DNS server used to look up the IP address of an upstream DNS server"
-msgstr "DNS-сервер, используемый для поиска IP-адреса вышестоящего DNS-сервера"
 
 msgid "The download is lost: podkop restarted, or it ended long ago. Download the list again"
 msgstr "Загрузка потеряна: podkop перезапускался или она закончилась давно. Нажмите «Скачать список» ещё раз"

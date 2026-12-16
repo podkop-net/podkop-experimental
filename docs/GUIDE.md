@@ -219,7 +219,7 @@ The tab is one list; here its fields are grouped by topic.
 
 | Fields | What they set |
 |---|---|
-| DNS servers | rows of DoH, DoT, UDP or **The provider's DNS**, asked **in their order** or **the fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`); the bootstrap DNS; the TTL podkop gives in its answers |
+| DNS servers | rows of DoH, DoT, UDP or **The provider's DNS**, asked **in their order** or **the fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`); the TTL podkop gives in its answers. A server given by name has its address looked up at the servers of the list given by address (DoH and DoT first, then UDP), then at the provider's DNS, then at 77.88.8.8 (another address: the option `bootstrap_dns_server` in `/etc/config/podkop`); when every server is given by address, nothing is looked up |
 | Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
 | Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
 | IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |

@@ -7,12 +7,6 @@
   "dns": {
     "servers": [
       {
-        "type": "udp",
-        "tag": "bootstrap-dns-server",
-        "server": "2001:db8::1",
-        "server_port": 53
-      },
-      {
         "type": "tls",
         "tag": "dns-server",
         "server": "2001:db8::53",

@@ -33,6 +33,8 @@ const (
 	tagDNSInbound         = "dns-in"
 	tagDNSServer          = "dns-server"
 	tagBootstrapDNSServer = "bootstrap-dns-server"
+	tagBootstrapProvider  = "bootstrap-provider"
+	tagBootstrapLast      = "bootstrap-last"
 	tagFakeIPServer       = "fakeip-server"
 
 	urlCommunityLists = "https://github.com/itdoginfo/allow-domains/releases/latest/download"
@@ -508,6 +510,9 @@ type builder struct {
 	routeRules   []*rule
 	ruleSets     []any
 	experimental *object
+	// dnsRows are the rows of a DNS server list of several rows with their tags, for the
+	// servers that resolve the names of DNS servers (bootstrapServers)
+	dnsRows []dnsListRow
 
 	files     map[string]*object
 	fileOrder []string
@@ -628,7 +633,9 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 		dnsRules = append(dnsRules, entry.fields)
 	}
 	b.detoursToCheckCopies()
-	// the servers at the end as well: a rule asked for one of its own with its lists (otherTypes)
+	// the servers at the end as well: a rule asked for one of its own with its lists (otherTypes),
+	// and those that resolve the names of DNS servers are there when a server points to them
+	b.dnsServers = append(b.dnsServers, b.bootstrapServers()...)
 	dns.set("servers", listOrEmpty(b.dnsServers))
 	dns.set("rules", listOrEmpty(dnsRules))
 	var routeRules []any
@@ -895,9 +902,15 @@ func splitServer(server string) (host string, port string, path string) {
 	return
 }
 
+// dnsListRow is a row of the DNS server list and the tag of its server.
+type dnsListRow struct {
+	tag      string
+	upstream model.DNSUpstream
+}
+
 // upstreamServer makes the DNS server of a row of the list: the servers of the internet
 // provider (podkop-engine's "provider", the servers netifd knows), or a server of its own,
-// whose name the bootstrap server resolves.
+// whose name the bootstrap servers resolve (bootstrapServers).
 func upstreamServer(upstream model.DNSUpstream, tag string) (*object, error) {
 	if upstream.Type == model.DNSTypeProvider {
 		return newObject("type", "provider", "tag", tag), nil
@@ -950,6 +963,7 @@ func (b *builder) buildDNSServers() error {
 		}
 		b.dnsServers = append(b.dnsServers, server)
 		members = append(members, tag)
+		b.dnsRows = append(b.dnsRows, dnsListRow{tag: tag, upstream: upstream})
 	}
 	b.dnsServers = append(b.dnsServers, newObject("type", "group", "tag", tagDNSServer, "servers", stringsToAny(members), "strategy", strategy))
 	return nil
@@ -957,12 +971,6 @@ func (b *builder) buildDNSServers() error {
 
 func (b *builder) buildDNS() (*object, error) {
 	settings := &b.config.Settings
-	// the bootstrap server is an address, IPv6 too ("[2001:db8::1]" or bare), on port 53
-	bootstrap := settings.BootstrapDNSServer
-	if host, _, _ := splitServer(bootstrap); model.IsIPv6(host) {
-		bootstrap = host
-	}
-	b.dnsServers = append(b.dnsServers, newObject("type", "udp", "tag", tagBootstrapDNSServer, "server", bootstrap, "server_port", 53))
 	if err := b.buildDNSServers(); err != nil {
 		return nil, err
 	}

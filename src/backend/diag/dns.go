@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,18 +31,24 @@ const (
 
 // DNS is what the check of the DNS found.
 type DNS struct {
-	// Type, Server and Bootstrap are those of the settings, Type and Server of the first
-	// server of the list; an account in the address of a server is masked.
-	Type      string
-	Server    string
-	Bootstrap string
+	// Type and Server are those of the first server of the list, as the settings have them;
+	// an account in the address of a server is masked.
+	Type   string
+	Server string
 	// Mode is how the servers of the list are asked, Upstreams what each of them did
 	Mode      string
 	Upstreams []DNSUpstreamReport
-	// ServerAnswers, RouterAnswers and BootstrapAnswers tell who answered: a server of the
-	// list, the resolver of the router, the bootstrap server.
-	ServerAnswers    bool
-	RouterAnswers    bool
+	// ServerAnswers and RouterAnswers tell who answered: a server of the list, the resolver of
+	// the router.
+	ServerAnswers bool
+	RouterAnswers bool
+	// Bootstrap are the servers that resolve the names of the DNS servers given by name, in the
+	// order sing-box asks them (plan.BootstrapSources); none when every server is given by
+	// address. Answers of one: it gave an address for every name; Refusal: the reply it gave
+	// without one. Names is what was found of each name, BootstrapAnswers whether every name
+	// has an address (also when there is no name).
+	Bootstrap        []DNSUpstreamReport
+	Names            []DNSNameReport
 	BootstrapAnswers bool
 	// DHCPAsksBackend tells whether dnsmasq is set up to ask the backend.
 	DHCPAsksBackend bool
@@ -62,13 +69,51 @@ type DNSUpstreamReport struct {
 	Refusal   string
 }
 
+// DNSNameReport is what the check found of the name of a DNS server. The check asks every
+// source for it at once and takes the reply sing-box would: that of the first source in the
+// order that answers (NOERROR or NXDOMAIN, as the group of the engine counts an answer). By is
+// the place of that source in DNS.Bootstrap, -1 when none answered; Addresses are what it
+// gave; Refusal tells an answer without an address ("NXDOMAIN", or "NODATA" for no record).
+type DNSNameReport struct {
+	Name      string
+	By        int
+	Addresses []string
+	Refusal   string
+}
+
 // DNSSettings is what the check needs of the settings, as written there. Providers are the DNS
-// servers of the uplinks netifd knows: what a row of the provider asks.
+// servers of the uplinks netifd knows: what a row of the provider asks, and the names of the
+// DNS servers are resolved with. Resolvers are the DNS servers of the interface sources that
+// have one. Bootstrap is the last server asked for the name of a DNS server
+// (bootstrap_dns_server).
 type DNSSettings struct {
 	Upstreams []model.DNSUpstream
 	Mode      string
 	Providers []string
+	Resolvers []string
 	Bootstrap string
+}
+
+// Names are the names of the DNS servers given by name, each once: those of the rows of the
+// list and of the resolvers of the interface sources. With none, nothing resolves a name of a
+// DNS server and the configuration has no servers for it.
+func (s DNSSettings) Names() []string {
+	var names []string
+	add := func(server string) {
+		host, _, _ := plan.SplitServer(server)
+		if host != "" && !model.IsIP(host) && !slices.Contains(names, host) {
+			names = append(names, host)
+		}
+	}
+	for _, upstream := range s.Upstreams {
+		if upstream.Type != model.DNSTypeProvider {
+			add(upstream.Server)
+		}
+	}
+	for _, resolver := range s.Resolvers {
+		add(resolver)
+	}
+	return names
 }
 
 // probe is the settings of the probes; a test replaces the trusted certificates and the
@@ -78,10 +123,11 @@ type probe struct {
 	localAddress string
 }
 
-// CheckDNS asks the DNS server of the settings, the resolver of the router and the
-// bootstrap server for a name, each from the router itself and not through the proxy, and
-// tells whether dnsmasq is set up to ask the backend. The three questions are asked at
-// once: the check takes the time of the slowest.
+// CheckDNS asks the DNS servers of the settings and the resolver of the router for a name,
+// each from the router itself and not through the proxy, and tells whether dnsmasq is set up
+// to ask the backend. When a DNS server is given by name, it also asks the servers that
+// resolve such names for it (plan.BootstrapSources). The questions are asked at once: the
+// check takes the time of the slowest.
 //
 // Where it differs from the shell backend, which runs dig: a port in the setting is used
 // (dig is given "host:port" as a name and fails), and the certificate of a DoT or DoH
@@ -93,7 +139,6 @@ func CheckDNS(ctx context.Context, settings DNSSettings, dhcp *uci.Package) *DNS
 func (p *probe) check(ctx context.Context, settings DNSSettings, dhcp *uci.Package) *DNS {
 	report := &DNS{
 		Mode:            settings.Mode,
-		Bootstrap:       settings.Bootstrap,
 		DHCPAsksBackend: dnsmasqAsksBackend(dhcp),
 	}
 	for _, upstream := range settings.Upstreams {
@@ -106,8 +151,22 @@ func (p *probe) check(ctx context.Context, settings DNSSettings, dhcp *uci.Packa
 	if len(report.Upstreams) > 0 {
 		report.Type, report.Server = report.Upstreams[0].Type, report.Upstreams[0].Server
 	}
-	// every server of the list, the router and the bootstrap server are asked at once
-	results := make(chan func(), len(settings.Upstreams)+2)
+	// the servers that resolve the names of the DNS servers given by name
+	names := settings.Names()
+	var sources []plan.BootstrapSource
+	if len(names) > 0 {
+		sources = plan.BootstrapSources(settings.Upstreams, settings.Bootstrap)
+	}
+	for _, source := range sources {
+		row := DNSUpstreamReport{Type: source.Type, Server: maskServer(source.Server)}
+		if source.Type == model.DNSTypeProvider {
+			row.Providers = settings.Providers
+		}
+		report.Bootstrap = append(report.Bootstrap, row)
+	}
+	// every server of the list and the router are asked at once, and each source for each name
+	questions := len(settings.Upstreams) + 1 + len(sources)*len(names)
+	results := make(chan func(), questions)
 	for index, upstream := range settings.Upstreams {
 		go func() {
 			rcode := p.listed(ctx, upstream, settings.Providers)
@@ -125,16 +184,108 @@ func (p *probe) check(ctx context.Context, settings DNSSettings, dhcp *uci.Packa
 		ok := p.plain(ctx, p.localAddress)
 		results <- func() { report.RouterAnswers = ok }
 	}()
-	go func() {
-		// an IPv6 bootstrap server may be written in brackets
-		bootstrap, _, _ := plan.SplitServer(settings.Bootstrap)
-		ok := bootstrap != "" && p.plain(ctx, net.JoinHostPort(bootstrap, "53"))
-		results <- func() { report.BootstrapAnswers = ok }
-	}()
-	for range len(settings.Upstreams) + 2 {
+	replies := make([][]nameReply, len(names))
+	for nameIndex, name := range names {
+		replies[nameIndex] = make([]nameReply, len(sources))
+		for sourceIndex, source := range sources {
+			go func() {
+				reply := p.resolve(ctx, source.DNSUpstream, settings.Providers, name)
+				results <- func() { replies[nameIndex][sourceIndex] = reply }
+			}()
+		}
+	}
+	for range questions {
 		(<-results)()
 	}
+	report.BootstrapAnswers = true
+	for nameIndex, name := range names {
+		found := DNSNameReport{Name: maskServer(name), By: -1}
+		for sourceIndex, reply := range replies[nameIndex] {
+			if len(reply.addresses) == 0 && reply.rcode != noReply && report.Bootstrap[sourceIndex].Refusal == "" {
+				report.Bootstrap[sourceIndex].Refusal = reply.refusal()
+			}
+			if found.By < 0 && answers(reply.rcode) {
+				found.By, found.Addresses = sourceIndex, reply.addresses
+				if len(reply.addresses) == 0 {
+					found.Refusal = reply.refusal()
+				}
+			}
+		}
+		report.BootstrapAnswers = report.BootstrapAnswers && len(found.Addresses) > 0
+		report.Names = append(report.Names, found)
+	}
+	for sourceIndex := range report.Bootstrap {
+		report.Bootstrap[sourceIndex].Answers = !slices.ContainsFunc(replies, func(ofName []nameReply) bool { return len(ofName[sourceIndex].addresses) == 0 })
+	}
 	return report
+}
+
+// nameReply is what a source replied to the question for the name of a DNS server.
+type nameReply struct {
+	rcode     int
+	addresses []string
+}
+
+// refusal names a reply without an address: its rcode, NODATA for NOERROR with no record.
+func (r nameReply) refusal() string {
+	if r.rcode == mDNS.RcodeSuccess {
+		return "NODATA"
+	}
+	return mDNS.RcodeToString[r.rcode]
+}
+
+// resolve asks a source for the addresses of a name: IPv4, and IPv6 when it answers that the
+// name has none of IPv4. The provider's servers are asked at once, and the first answer taken.
+func (p *probe) resolve(ctx context.Context, source model.DNSUpstream, providers []string, name string) nameReply {
+	ask := func(queryType uint16) *mDNS.Msg {
+		message := new(mDNS.Msg)
+		message.SetQuestion(mDNS.Fqdn(name), queryType)
+		if source.Type != model.DNSTypeProvider {
+			return p.ask(ctx, source.Type, source.Server, message)
+		}
+		asked := make(chan *mDNS.Msg, len(providers))
+		for _, server := range providers {
+			address := server
+			if _, _, err := net.SplitHostPort(server); err != nil {
+				address = net.JoinHostPort(server, "53")
+			}
+			go func() { asked <- p.plainAsk(ctx, address, message.Copy()) }()
+		}
+		var best *mDNS.Msg
+		for range providers {
+			reply := <-asked
+			if reply != nil && answers(reply.Rcode) {
+				return reply
+			}
+			if best == nil {
+				best = reply
+			}
+		}
+		return best
+	}
+	addressesOf := func(reply *mDNS.Msg) []string {
+		var addresses []string
+		for _, record := range reply.Answer {
+			switch address := record.(type) {
+			case *mDNS.A:
+				addresses = append(addresses, address.A.String())
+			case *mDNS.AAAA:
+				addresses = append(addresses, address.AAAA.String())
+			}
+		}
+		return addresses
+	}
+	reply := ask(mDNS.TypeA)
+	if reply == nil {
+		return nameReply{rcode: noReply}
+	}
+	found := nameReply{rcode: reply.Rcode, addresses: addressesOf(reply)}
+	if reply.Rcode == mDNS.RcodeSuccess && len(found.addresses) == 0 {
+		if other := ask(mDNS.TypeAAAA); other != nil && other.Rcode == mDNS.RcodeSuccess {
+			found.addresses = addressesOf(other)
+		}
+	}
+	return found
 }
 
 // noReply is the rcode of a probe that got no reply.
@@ -174,19 +325,25 @@ func (p *probe) listed(ctx context.Context, upstream model.DNSUpstream, provider
 }
 
 func (p *probe) upstream(ctx context.Context, serverType string, server string) int {
+	return rcodeOf(p.ask(ctx, serverType, server, question()))
+}
+
+// ask sends a question to a server of the settings, "type" and "host[:port][/path]"; nil when
+// no reply came, or the server is of no kind the backend knows.
+func (p *probe) ask(ctx context.Context, serverType string, server string, message *mDNS.Msg) *mDNS.Msg {
 	host, port, path := plan.SplitServer(server)
 	if host == "" {
-		return noReply
+		return nil
 	}
 	switch serverType {
 	case "udp":
-		return p.plainReply(ctx, net.JoinHostPort(host, cmp.Or(port, "53")))
+		return p.plainAsk(ctx, net.JoinHostPort(host, cmp.Or(port, "53")), message)
 	case "dot":
-		return p.overTLS(ctx, host, cmp.Or(port, "853"))
+		return p.overTLS(ctx, host, cmp.Or(port, "853"), message)
 	case "doh":
-		return p.overHTTPS(ctx, host, cmp.Or(port, "443"), cmp.Or(path, "/dns-query"))
+		return p.overHTTPS(ctx, host, cmp.Or(port, "443"), cmp.Or(path, "/dns-query"), message)
 	}
-	return noReply
+	return nil
 }
 
 func question() *mDNS.Msg {
@@ -196,43 +353,57 @@ func question() *mDNS.Msg {
 }
 
 // plain asks a resolver over UDP. Any reply counts, a refusal included: the resolver of the
-// router or the bootstrap server is there.
+// router is there.
 func (p *probe) plain(ctx context.Context, address string) bool {
 	return p.plainReply(ctx, address) != noReply
 }
 
 // plainReply asks over UDP for the rcode of the reply.
 func (p *probe) plainReply(ctx context.Context, address string) int {
+	return rcodeOf(p.plainAsk(ctx, address, question()))
+}
+
+// plainAsk sends a question over UDP; nil when no reply came.
+func (p *probe) plainAsk(ctx context.Context, address string, message *mDNS.Msg) *mDNS.Msg {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	client := &mDNS.Client{Net: "udp", Timeout: probeTimeout}
-	return rcodeOf(client.ExchangeContext(ctx, question(), address))
+	reply, _, err := client.ExchangeContext(ctx, message, address)
+	if err != nil {
+		return nil
+	}
+	return reply
 }
 
-func rcodeOf(reply *mDNS.Msg, _ time.Duration, err error) int {
-	if err != nil || reply == nil {
+// rcodeOf is the rcode of a reply, noReply of none.
+func rcodeOf(reply *mDNS.Msg) int {
+	if reply == nil {
 		return noReply
 	}
 	return reply.Rcode
 }
 
-func (p *probe) overTLS(ctx context.Context, host string, port string) int {
+func (p *probe) overTLS(ctx context.Context, host string, port string, message *mDNS.Msg) *mDNS.Msg {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	client := &mDNS.Client{Net: "tcp-tls", Timeout: probeTimeout, TLSConfig: &tls.Config{ServerName: host, RootCAs: p.roots}}
-	return rcodeOf(client.ExchangeContext(ctx, question(), net.JoinHostPort(host, port)))
+	reply, _, err := client.ExchangeContext(ctx, message, net.JoinHostPort(host, port))
+	if err != nil {
+		return nil
+	}
+	return reply
 }
 
-func (p *probe) overHTTPS(ctx context.Context, host string, port string, path string) int {
+func (p *probe) overHTTPS(ctx context.Context, host string, port string, path string, message *mDNS.Msg) *mDNS.Msg {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
-	packed, err := question().Pack()
+	packed, err := message.Pack()
 	if err != nil {
-		return noReply
+		return nil
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://"+net.JoinHostPort(host, port)+path, bytes.NewReader(packed))
 	if err != nil {
-		return noReply
+		return nil
 	}
 	request.Header.Set("Content-Type", "application/dns-message")
 	request.Header.Set("Accept", "application/dns-message")
@@ -240,21 +411,21 @@ func (p *probe) overHTTPS(ctx context.Context, host string, port string, path st
 	defer transport.CloseIdleConnections()
 	response, err := (&http.Client{Transport: transport}).Do(request)
 	if err != nil {
-		return noReply
+		return nil
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return noReply
+		return nil
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, 65535))
 	if err != nil {
-		return noReply
+		return nil
 	}
 	reply := new(mDNS.Msg)
 	if reply.Unpack(body) != nil {
-		return noReply
+		return nil
 	}
-	return reply.Rcode
+	return reply
 }
 
 // maskServer hides the identifier of a NextDNS account, which is a part of the server's

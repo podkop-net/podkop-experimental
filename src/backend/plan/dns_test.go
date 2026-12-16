@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/model"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -36,25 +38,129 @@ func dnsRow(serverType string, server string) string {
 func TestDNSOfOneServer(t *testing.T) {
 	t.Parallel()
 	// a file without the list: the server of the options before it
+	// given by address: nothing resolves a name of a DNS server
 	servers, tags := dnsServersOf(t, "")
-	require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server"}, tags)
+	require.Equal(t, []string{"dns-server", "fakeip-server"}, tags)
 	require.Equal(t, "udp", servers["dns-server"]["type"])
 	require.Equal(t, "8.8.8.8", servers["dns-server"]["server"])
 
-	// one row is the server itself, its name resolved by the bootstrap server
-	servers, _ = dnsServersOf(t, dnsRow("doh", "dns.example/q"))
+	// one row is the server itself, its name resolved by the bootstrap servers: the provider's
+	// and the last resort (the one server of a list is not shared with them)
+	servers, tags = dnsServersOf(t, dnsRow("doh", "dns.example/q"))
+	require.Equal(t, []string{"dns-server", "fakeip-server", "bootstrap-provider", "bootstrap-last", "bootstrap-dns-server"}, tags)
 	require.Equal(t, map[string]any{"type": "https", "tag": "dns-server", "server": "dns.example", "server_port": float64(443), "path": "/q", "domain_resolver": "bootstrap-dns-server"}, servers["dns-server"])
+	require.Equal(t, map[string]any{"type": "provider", "tag": "bootstrap-provider"}, servers["bootstrap-provider"])
+	require.Equal(t, map[string]any{"type": "udp", "tag": "bootstrap-last", "server": "77.88.8.8", "server_port": float64(53)}, servers["bootstrap-last"])
+	require.Equal(t, map[string]any{"type": "group", "tag": "bootstrap-dns-server", "servers": []any{"bootstrap-provider", "bootstrap-last"}, "strategy": "order"}, servers["bootstrap-dns-server"])
 
 	// the provider alone
-	servers, _ = dnsServersOf(t, dnsRow("provider", ""))
+	servers, tags = dnsServersOf(t, dnsRow("provider", ""))
+	require.Equal(t, []string{"dns-server", "fakeip-server"}, tags)
 	require.Equal(t, map[string]any{"type": "provider", "tag": "dns-server"}, servers["dns-server"])
+}
+
+// The servers that resolve the names of the DNS servers given by name: podkop-engine's group
+// of the rows of the list given by address (the encrypted ones first), the provider's servers
+// and the last resort, asked in that order.
+func TestDNSBootstrap(t *testing.T) {
+	t.Parallel()
+	const byName = "dns.example"
+	group := func(members ...any) map[string]any {
+		return map[string]any{"type": "group", "tag": "bootstrap-dns-server", "servers": members, "strategy": "order"}
+	}
+	last := func(address string) map[string]any {
+		return map[string]any{"type": "udp", "tag": "bootstrap-last", "server": address, "server_port": float64(53)}
+	}
+	for name, test := range map[string]struct {
+		settings string
+		tags     []string
+		group    map[string]any
+		last     map[string]any
+	}{
+		"rows by address are asked first, the encrypted before the plain, in the order of the list": {
+			dnsRow("udp", "9.9.9.9") + dnsRow("doh", byName) + dnsRow("dot", "1.1.1.1") + dnsRow("udp", "8.8.4.4:5353") + dnsRow("doh", "[2620:fe::fe]/dns-query"),
+			[]string{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server-4", "dns-server-5", "dns-server", "fakeip-server", "bootstrap-provider", "bootstrap-last", "bootstrap-dns-server"},
+			group("dns-server-3", "dns-server-5", "dns-server-1", "dns-server-4", "bootstrap-provider", "bootstrap-last"),
+			last("77.88.8.8"),
+		},
+		"the row of the provider is the provider": {
+			dnsRow("provider", "") + dnsRow("doh", byName) + dnsRow("udp", "9.9.9.9"),
+			[]string{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server", "fakeip-server", "bootstrap-last", "bootstrap-dns-server"},
+			group("dns-server-3", "dns-server-1", "bootstrap-last"),
+			last("77.88.8.8"),
+		},
+		"the last resort is a plain row already": {
+			dnsRow("doh", byName) + dnsRow("udp", "77.88.8.8"),
+			[]string{"dns-server-1", "dns-server-2", "dns-server", "fakeip-server", "bootstrap-provider", "bootstrap-dns-server"},
+			group("dns-server-2", "bootstrap-provider"),
+			nil,
+		},
+		"the last resort over DoT or on another port is another server": {
+			dnsRow("doh", byName) + dnsRow("dot", "77.88.8.8") + dnsRow("udp", "77.88.8.8:5353"),
+			[]string{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server", "fakeip-server", "bootstrap-provider", "bootstrap-last", "bootstrap-dns-server"},
+			group("dns-server-2", "dns-server-3", "bootstrap-provider", "bootstrap-last"),
+			last("77.88.8.8"),
+		},
+		"only names: the provider and the last resort, as set": {
+			"\toption bootstrap_dns_server '9.9.9.10'\n" + dnsRow("doh", byName) + dnsRow("dot", "dns.other.example"),
+			[]string{"dns-server-1", "dns-server-2", "dns-server", "fakeip-server", "bootstrap-provider", "bootstrap-last", "bootstrap-dns-server"},
+			group("bootstrap-provider", "bootstrap-last"),
+			last("9.9.9.10"),
+		},
+		"every row by address: no server for names": {
+			dnsRow("doh", "1.1.1.1") + dnsRow("udp", "9.9.9.9") + dnsRow("provider", ""),
+			[]string{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server", "fakeip-server"},
+			nil,
+			nil,
+		},
+	} {
+		servers, tags := dnsServersOf(t, test.settings)
+		require.Equal(t, test.tags, tags, name)
+		require.Equal(t, test.group, servers["bootstrap-dns-server"], name)
+		require.Equal(t, test.last, servers["bootstrap-last"], name)
+		for tag, server := range servers {
+			// a name is resolved by the group, an address by nobody
+			host, _ := server["server"].(string)
+			if host == byName || host == "dns.other.example" {
+				require.Equal(t, "bootstrap-dns-server", server["domain_resolver"], name+": "+tag)
+			} else {
+				require.Nil(t, server["domain_resolver"], name+": "+tag)
+			}
+		}
+	}
+}
+
+// BootstrapSources is what the check of the DNS asks: the same servers in the same order.
+func TestBootstrapSources(t *testing.T) {
+	t.Parallel()
+	udp := func(server string) model.DNSUpstream { return model.DNSUpstream{Type: "udp", Server: server} }
+	byName := model.DNSUpstream{Type: "doh", Server: "dns.example/q"}
+	provider := model.DNSUpstream{Type: model.DNSTypeProvider}
+	dot := model.DNSUpstream{Type: "dot", Server: "1.1.1.1"}
+	require.Equal(t, []BootstrapSource{{dot, 3}, {udp("9.9.9.9"), 0}, {provider, 2}, {udp("77.88.8.8"), -1}},
+		BootstrapSources([]model.DNSUpstream{udp("9.9.9.9"), byName, provider, dot}, "77.88.8.8"))
+	// a row given twice is one row, as in the configuration
+	require.Equal(t, []BootstrapSource{{udp("9.9.9.9"), 1}, {provider, -1}, {udp("77.88.8.8"), -1}},
+		BootstrapSources([]model.DNSUpstream{byName, udp("9.9.9.9"), byName, udp("9.9.9.9")}, "77.88.8.8"))
+	// the one row of a list is no source, by address or by name
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources([]model.DNSUpstream{udp("9.9.9.9")}, "77.88.8.8"))
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources([]model.DNSUpstream{byName, byName}, "77.88.8.8"))
+	// the last resort: left out when a plain row is that address at port 53, or when there is none
+	require.Equal(t, []BootstrapSource{{udp("77.88.8.8:53"), 1}, {provider, -1}}, BootstrapSources([]model.DNSUpstream{byName, udp("77.88.8.8:53")}, "77.88.8.8"))
+	require.Equal(t, []BootstrapSource{{udp("77.88.8.8:5353"), 1}, {provider, -1}, {udp("77.88.8.8"), -1}}, BootstrapSources([]model.DNSUpstream{byName, udp("77.88.8.8:5353")}, "77.88.8.8"))
+	require.Equal(t, []BootstrapSource{{provider, -1}}, BootstrapSources(nil, ""))
+	// an address of IPv6 in brackets is the address
+	require.Equal(t, []BootstrapSource{{provider, -1}, {udp("2a02:6b8::feed:0ff"), -1}}, BootstrapSources(nil, "[2a02:6b8::feed:0ff]"))
 }
 
 func TestDNSOfList(t *testing.T) {
 	t.Parallel()
 	rows := dnsRow("doh", "1.1.1.1") + dnsRow("provider", "") + dnsRow("dot", "dns.example:8853") + dnsRow("udp", "77.88.8.8")
 	servers, tags := dnsServersOf(t, rows)
-	require.Equal(t, []string{"bootstrap-dns-server", "dns-server-1", "dns-server-2", "dns-server-3", "dns-server-4", "dns-server", "fakeip-server"}, tags)
+	require.Equal(t, []string{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server-4", "dns-server", "fakeip-server", "bootstrap-dns-server"}, tags)
+	// the name of the third row: the first row (encrypted), the fourth (plain, the last resort
+	// itself) and the provider's row
+	require.Equal(t, map[string]any{"type": "group", "tag": "bootstrap-dns-server", "servers": []any{"dns-server-1", "dns-server-4", "dns-server-2"}, "strategy": "order"}, servers["bootstrap-dns-server"])
 	require.Equal(t, map[string]any{"type": "group", "tag": "dns-server", "servers": []any{"dns-server-1", "dns-server-2", "dns-server-3", "dns-server-4"}, "strategy": "order"}, servers["dns-server"])
 	require.Equal(t, "https", servers["dns-server-1"]["type"])
 	require.Nil(t, servers["dns-server-1"]["domain_resolver"], "an address needs no resolver")
@@ -74,7 +180,7 @@ func TestDNSOfListGivenTwice(t *testing.T) {
 	t.Parallel()
 	// a row given twice is asked once: one left is the server itself
 	servers, tags := dnsServersOf(t, dnsRow("udp", "77.88.8.8")+dnsRow("udp", "77.88.8.8"))
-	require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server"}, tags)
+	require.Equal(t, []string{"dns-server", "fakeip-server"}, tags)
 	require.Equal(t, "udp", servers["dns-server"]["type"])
 	servers, _ = dnsServersOf(t, dnsRow("provider", "")+dnsRow("udp", "77.88.8.8")+dnsRow("provider", ""))
 	require.Equal(t, []any{"dns-server-1", "dns-server-2"}, servers["dns-server"]["servers"])
@@ -107,7 +213,7 @@ func TestDNSOfListEmptyRow(t *testing.T) {
 
 	// only empty rows: the server of the options, as without the list
 	servers, tags := dnsServersOf(t, empty)
-	require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server"}, tags)
+	require.Equal(t, []string{"dns-server", "fakeip-server"}, tags)
 	require.Equal(t, "8.8.8.8", servers["dns-server"]["server"])
 
 	_, err = buildRules(t, dnsRow("udp", "77.88.8.8")+dnsRow("doh", ""), nil)
@@ -210,7 +316,7 @@ func TestDNSOtherTypesThroughTheRules(t *testing.T) {
 	settings := mode + "\toption rule_dns_type 'doh'\n\toption rule_dns_server 'dns.example:8443/q'\n" + rules
 
 	servers, tags := dnsServersOf(t, settings)
-	require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server", "link-out-dns", "tv-out-dns", "two-out-dns"}, tags)
+	require.Equal(t, []string{"dns-server", "fakeip-server", "link-out-dns", "tv-out-dns", "two-out-dns"}, tags)
 	// the name of the server goes to the far end as it is: no resolver beside the detour
 	require.Equal(t, map[string]any{"type": "https", "tag": "link-out-dns", "server": "dns.example", "server_port": float64(8443), "path": "/q", "detour": "link-out"}, servers["link-out-dns"])
 	require.Equal(t, "tv-out", servers["tv-out-dns"]["detour"])
@@ -278,7 +384,7 @@ func TestDNSOtherTypesThroughTheRules(t *testing.T) {
 		require.Equal(t, "predefined", last["action"], name)
 		require.Len(t, last["rule_set"], 2, name)
 		_, tags := dnsServersOf(t, broken+source+ruleText("link", row("server", "own"))+ruleText("tv", row("server", "own")))
-		require.Equal(t, []string{"bootstrap-dns-server", "dns-server", "fakeip-server"}, tags, name)
+		require.Equal(t, []string{"dns-server", "fakeip-server"}, tags, name)
 	}
 
 	// a rule only for devices none of which is named takes nothing: no DNS rule, no DNS server of it

@@ -151,7 +151,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 		},
 		func() { system = diag.SystemInfo(ctx, version, singBoxVersion, true) },
 		func() {
-			dns = diag.CheckDNS(ctx, dnsSettings(settings), dhcp)
+			dns = diag.CheckDNS(ctx, dnsSettings(config), dhcp)
 		},
 		func() { tables = diag.CheckFirewall(ctx, nil) },
 		func() { clockReport = clockLines(ctx, routerClockFacts) },
@@ -204,9 +204,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 	add(clockReport...)
 
 	add(rule, "➡️ DNS status")
-	if dns.Bootstrap != "" {
-		add(flag(dns.BootstrapAnswers, "Bootstrap DNS: "+dns.Bootstrap))
-	}
+	add(bootstrapLines(dns)...)
 	add(dnsServerLines(dns)...)
 	add(flag(dns.RouterAnswers, "DNS on router"))
 	if settings.DontTouchDHCP {
@@ -547,40 +545,85 @@ func wanBlock(content string) []string {
 	return result
 }
 
-// dnsSettings is what the check of the DNS takes of the settings: the list, its mode, and the
-// provider's servers netifd knows when the list has a row of the provider.
-func dnsSettings(settings *model.Settings) diag.DNSSettings {
+// dnsSettings is what the check of the DNS takes of the configuration: the list, its mode, the
+// DNS servers of the interface sources that have one of their own, and the provider's servers
+// netifd knows when something asks them: a row of the provider in the list, or the name of a
+// DNS server (the provider's servers are among those that resolve it). A source no rule takes
+// is counted too, though its DNS server is not in the configuration of sing-box then.
+func dnsSettings(config *model.Config) diag.DNSSettings {
+	settings := &config.Settings
 	result := diag.DNSSettings{Upstreams: settings.DNSUpstreams, Mode: settings.DNSMode, Bootstrap: settings.BootstrapDNSServer}
-	for _, upstream := range settings.DNSUpstreams {
-		if upstream.Type == model.DNSTypeProvider {
-			result.Providers = netcfg.UplinkDNSServers()
-			break
+	for index := range config.Sources {
+		source := &config.Sources[index]
+		if source.Type == "interface" && source.DomainResolverEnabled && source.DomainResolverDNSServer != "" {
+			result.Resolvers = append(result.Resolvers, source.DomainResolverDNSServer)
 		}
+	}
+	listed := slices.ContainsFunc(settings.DNSUpstreams, func(upstream model.DNSUpstream) bool { return upstream.Type == model.DNSTypeProvider })
+	if listed || len(result.Names()) > 0 {
+		result.Providers = netcfg.UplinkDNSServers()
 	}
 	return result
 }
 
-// dnsServerLines are the lines of the DNS servers of the list: the one server as before the
-// list, or how the list is asked and a line of each server in its order. A row of the provider
-// tells how many servers netifd knows, not their addresses: the report is copied into bug
-// reports.
-func dnsServerLines(dns *diag.DNS) []string {
-	name := func(upstream diag.DNSUpstreamReport) string {
-		if upstream.Type == model.DNSTypeProvider {
-			count := strconv.Itoa(len(upstream.Providers)) + " servers"
-			if len(upstream.Providers) == 1 {
-				count = "1 server"
-			}
-			return "the provider's DNS (" + count + " known to netifd)"
+// dnsServerName is how the reports name a DNS server: its address and type. The provider's
+// servers are told by how many netifd knows, not by their addresses: the report is copied into
+// bug reports.
+func dnsServerName(upstream diag.DNSUpstreamReport) string {
+	if upstream.Type == model.DNSTypeProvider {
+		count := strconv.Itoa(len(upstream.Providers)) + " servers"
+		if len(upstream.Providers) == 1 {
+			count = "1 server"
 		}
-		return upstream.Server + " [" + upstream.Type + "]"
+		return "the provider's DNS (" + count + " known to netifd)"
 	}
+	return upstream.Server + " [" + upstream.Type + "]"
+}
+
+// bootstrapLines are the lines of the servers that resolve the names of the DNS servers given
+// by name: who they are, in the order sing-box asks them, with what each of them did, and a
+// line of each name: its addresses and who gave them, or why it has none. A server that
+// replies that the name does not exist is taken at its word by sing-box, and the servers after
+// it are not asked. No line when every DNS server is given by address: nothing is resolved then.
+func bootstrapLines(dns *diag.DNS) []string {
+	if len(dns.Bootstrap) == 0 {
+		return nil
+	}
+	var sources []string
+	for _, source := range dns.Bootstrap {
+		text := dnsServerName(source)
+		switch {
+		case source.Answers:
+		case source.Refusal != "":
+			text += " (replies " + source.Refusal + ")"
+		default:
+			text += " (no reply)"
+		}
+		sources = append(sources, text)
+	}
+	lines := []string{flag(dns.BootstrapAnswers, "Names of the DNS servers are resolved by, in this order: "+strings.Join(sources, ", "))}
+	for _, name := range dns.Names {
+		switch {
+		case len(name.Addresses) > 0:
+			lines = append(lines, "ℹ️ "+name.Name+": "+strings.Join(name.Addresses, ", ")+" (from "+dnsServerName(dns.Bootstrap[name.By])+")")
+		case name.By < 0:
+			lines = append(lines, "❌ "+name.Name+": no server gave its address")
+		default:
+			lines = append(lines, "❌ "+name.Name+": no address, "+dnsServerName(dns.Bootstrap[name.By])+" replies "+name.Refusal)
+		}
+	}
+	return lines
+}
+
+// dnsServerLines are the lines of the DNS servers of the list: the one server as before the
+// list, or how the list is asked and a line of each server in its order.
+func dnsServerLines(dns *diag.DNS) []string {
 	// a server that replies, but with a refusal, is asked and skipped by sing-box each time
 	line := func(upstream diag.DNSUpstreamReport) string {
 		if upstream.Refusal != "" {
-			return name(upstream) + " (replies " + upstream.Refusal + ")"
+			return dnsServerName(upstream) + " (replies " + upstream.Refusal + ")"
 		}
-		return name(upstream)
+		return dnsServerName(upstream)
 	}
 	if len(dns.Upstreams) < 2 {
 		if len(dns.Upstreams) == 1 {

@@ -89,7 +89,8 @@ func TestCheckDNS(t *testing.T) {
 	closed.Close()
 
 	trusting := &probe{roots: roots, localAddress: udp}
-	// one server of the list
+	// one server of the list, given by address: no name to resolve, and the last server for
+	// the names of DNS servers (bootstrap) is not asked
 	one := func(serverType string, server string, bootstrap string) DNSSettings {
 		return DNSSettings{Upstreams: []model.DNSUpstream{{Type: serverType, Server: server}}, Mode: "order", Bootstrap: bootstrap}
 	}
@@ -114,12 +115,9 @@ func TestCheckDNS(t *testing.T) {
 		got := test.probe.check(context.Background(), test.settings, nil)
 		want := test.want
 		upstream := test.settings.Upstreams[0]
-		want.Type, want.Server, want.Bootstrap, want.Mode = upstream.Type, upstream.Server, test.settings.Bootstrap, "order"
+		want.Type, want.Server, want.Mode = upstream.Type, upstream.Server, "order"
 		want.Upstreams = []DNSUpstreamReport{{Type: upstream.Type, Server: upstream.Server, Answers: want.ServerAnswers}}
-		if test.settings.Bootstrap != "" {
-			// the bootstrap server is asked at port 53, where this host has nothing
-			want.BootstrapAnswers = got.BootstrapAnswers
-		}
+		want.BootstrapAnswers = true
 		require.Equal(t, want, *got, "%+v", test.settings)
 	}
 
@@ -161,6 +159,162 @@ func TestCheckDNS(t *testing.T) {
 	got = (&probe{localAddress: refuser}).check(context.Background(), one("udp", refuser, ""), nil)
 	require.True(t, got.RouterAnswers)
 	require.False(t, got.ServerAnswers)
+}
+
+// replying makes a server that replies to a question for an address of IPv4 with the rcode
+// and those addresses, and to one for an address of IPv6 with those of IPv6.
+func replying(rcode int, ipv4 []string, ipv6 []string) mDNS.HandlerFunc {
+	return func(writer mDNS.ResponseWriter, request *mDNS.Msg) {
+		response := new(mDNS.Msg)
+		response.SetRcode(request, rcode)
+		name := request.Question[0].Name
+		switch request.Question[0].Qtype {
+		case mDNS.TypeA:
+			for _, address := range ipv4 {
+				record, _ := mDNS.NewRR(name + " 60 IN A " + address)
+				response.Answer = append(response.Answer, record)
+			}
+		case mDNS.TypeAAAA:
+			for _, address := range ipv6 {
+				record, _ := mDNS.NewRR(name + " 60 IN AAAA " + address)
+				response.Answer = append(response.Answer, record)
+			}
+		}
+		writer.WriteMsg(response)
+	}
+}
+
+// The names of the DNS servers given by name: who is asked for them and in which order, and
+// whose reply is taken. The DNS servers given by name are not there (.invalid), only their
+// names are asked for.
+func TestCheckDNSNames(t *testing.T) {
+	good := serveUDP(t)
+	other := serveUDPWith(t, replying(mDNS.RcodeSuccess, []string{"198.51.100.7", "198.51.100.8"}, nil))
+	noSuchName := serveUDPWith(t, replying(mDNS.RcodeNameError, nil, nil))
+	noRecord := serveUDPWith(t, replying(mDNS.RcodeSuccess, nil, nil))
+	onlyIPv6 := serveUDPWith(t, replying(mDNS.RcodeSuccess, nil, []string{"2001:db8::1"}))
+	refuser := serveUDPWith(t, refusing)
+	// answers for one name only
+	partial := serveUDPWith(t, func(writer mDNS.ResponseWriter, request *mDNS.Msg) {
+		if request.Question[0].Name == "one.invalid." {
+			answering(writer, request)
+			return
+		}
+		replying(mDNS.RcodeNameError, nil, nil)(writer, request)
+	})
+	closedConnection, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	closed := closedConnection.LocalAddr().String()
+	closedConnection.Close()
+
+	byName := model.DNSUpstream{Type: "doh", Server: "one.invalid"}
+	row := func(server string) model.DNSUpstream { return model.DNSUpstream{Type: "udp", Server: server} }
+	source := func(server string, answers bool, refusal string) DNSUpstreamReport {
+		return DNSUpstreamReport{Type: "udp", Server: server, Answers: answers, Refusal: refusal}
+	}
+	provider := func(servers []string, answers bool, refusal string) DNSUpstreamReport {
+		return DNSUpstreamReport{Type: "provider", Providers: servers, Answers: answers, Refusal: refusal}
+	}
+	for name, test := range map[string]struct {
+		settings  DNSSettings
+		bootstrap []DNSUpstreamReport
+		names     []DNSNameReport
+		answers   bool
+	}{
+		"the first source answers": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(good), row(other)}, Providers: []string{other}},
+			[]DNSUpstreamReport{source(good, true, ""), source(other, true, ""), provider([]string{other}, true, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Addresses: []string{"192.0.2.1"}}},
+			true,
+		},
+		"a source that is not there gives way to the next": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(closed), row(other)}},
+			[]DNSUpstreamReport{source(closed, false, ""), source(other, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 1, Addresses: []string{"198.51.100.7", "198.51.100.8"}}},
+			true,
+		},
+		"a source that refuses gives way to the next": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(refuser), row(good)}},
+			[]DNSUpstreamReport{source(refuser, false, "REFUSED"), source(good, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 1, Addresses: []string{"192.0.2.1"}}},
+			true,
+		},
+		"a source that tells there is no such name is taken at its word": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(noSuchName), row(good)}},
+			[]DNSUpstreamReport{source(noSuchName, false, "NXDOMAIN"), source(good, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Refusal: "NXDOMAIN"}},
+			false,
+		},
+		"a source that has no record of the name is taken at its word": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(noRecord), row(good)}},
+			[]DNSUpstreamReport{source(noRecord, false, "NODATA"), source(good, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Refusal: "NODATA"}},
+			false,
+		},
+		"an address of IPv6 when the name has none of IPv4": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(onlyIPv6)}},
+			[]DNSUpstreamReport{source(onlyIPv6, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Addresses: []string{"2001:db8::1"}}},
+			true,
+		},
+		"the provider after the rows, the first of its servers that answers": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(closed)}, Providers: []string{closed, refuser, good}},
+			[]DNSUpstreamReport{source(closed, false, ""), provider([]string{closed, refuser, good}, true, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 1, Addresses: []string{"192.0.2.1"}}},
+			true,
+		},
+		"the one row of a list is no source: the provider": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName}, Providers: []string{good}},
+			[]DNSUpstreamReport{provider([]string{good}, true, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Addresses: []string{"192.0.2.1"}}},
+			true,
+		},
+		"the row of the provider is the provider's place, the encrypted rows come first": {
+			DNSSettings{Upstreams: []model.DNSUpstream{{Type: "provider"}, row(good), byName, {Type: "dot", Server: closed}}, Providers: []string{other}},
+			[]DNSUpstreamReport{{Type: "dot", Server: closed}, source(good, true, ""), provider([]string{other}, true, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 1, Addresses: []string{"192.0.2.1"}}},
+			true,
+		},
+		"the name of the DNS server of an interface source": {
+			DNSSettings{Upstreams: []model.DNSUpstream{row(good)}, Resolvers: []string{"two.invalid:853", "192.0.2.9"}, Providers: []string{other}},
+			[]DNSUpstreamReport{provider([]string{other}, true, "")},
+			[]DNSNameReport{{Name: "two.invalid", By: 0, Addresses: []string{"198.51.100.7", "198.51.100.8"}}},
+			true,
+		},
+		"two names, a source that knows one of them": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, {Type: "dot", Server: "two.invalid"}, row(partial), row(good)}},
+			[]DNSUpstreamReport{source(partial, false, "NXDOMAIN"), source(good, true, ""), provider(nil, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: 0, Addresses: []string{"192.0.2.1"}}, {Name: "two.invalid", By: 0, Refusal: "NXDOMAIN"}},
+			false,
+		},
+		"nobody answers": {
+			DNSSettings{Upstreams: []model.DNSUpstream{byName, row(closed)}, Providers: []string{closed}},
+			[]DNSUpstreamReport{source(closed, false, ""), provider([]string{closed}, false, "")},
+			[]DNSNameReport{{Name: "one.invalid", By: -1}},
+			false,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got := (&probe{localAddress: good}).check(context.Background(), test.settings, nil)
+			require.Equal(t, test.bootstrap, got.Bootstrap)
+			require.Equal(t, test.names, got.Names)
+			require.Equal(t, test.answers, got.BootstrapAnswers)
+		})
+	}
+}
+
+// The names of the DNS servers given by name, each once; an address is no name.
+func TestDNSSettingsNames(t *testing.T) {
+	t.Parallel()
+	require.Empty(t, DNSSettings{
+		Upstreams: []model.DNSUpstream{{Type: "udp", Server: "9.9.9.9"}, {Type: "doh", Server: "1.1.1.1/dns-query"}, {Type: "dot", Server: "[2620:fe::fe]:853"}, {Type: "provider"}},
+		Resolvers: []string{"192.0.2.9:5353"},
+	}.Names())
+	require.Equal(t, []string{"dns.google", "dns.quad9.net", "resolver.example"}, DNSSettings{
+		Upstreams: []model.DNSUpstream{{Type: "doh", Server: "dns.google/dns-query"}, {Type: "udp", Server: "9.9.9.9"}, {Type: "dot", Server: "dns.quad9.net:853"}, {Type: "doh", Server: "dns.google"}},
+		Resolvers: []string{"resolver.example", "dns.google"},
+	}.Names())
 }
 
 func TestMaskServer(t *testing.T) {

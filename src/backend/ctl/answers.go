@@ -1,6 +1,7 @@
 package ctl
 
 import (
+	"strings"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
@@ -50,6 +51,11 @@ func answerSingBox(found *diag.SingBox) singBoxAnswer {
 
 // DNSAnswer is the answer of check_dns_available. dns_type and dns_server are those of the first
 // server of the list, dns_status whether any server of it answers; dns_servers are all of them.
+// bootstrap_servers are the servers that resolve the names of the DNS servers given by name, in
+// the order sing-box asks them (none when every DNS server is given by address), and
+// bootstrap_names what they found of each name. bootstrap_dns_server and bootstrap_dns_status
+// are for the page of an earlier version: the servers in one line, and whether every name has
+// an address (1 with no name too).
 // dhcp_writers are the packages that write podkop's take-over of dnsmasq to flash (a warning).
 type DNSAnswer struct {
 	DNSType            string            `json:"dns_type"`
@@ -60,6 +66,8 @@ type DNSAnswer struct {
 	DNSOnRouter        int               `json:"dns_on_router"`
 	BootstrapDNSServer string            `json:"bootstrap_dns_server"`
 	BootstrapDNSStatus int               `json:"bootstrap_dns_status"`
+	BootstrapServers   []dnsServerAnswer `json:"bootstrap_servers"`
+	BootstrapNames     []dnsNameAnswer   `json:"bootstrap_names"`
 	DHCPConfigStatus   int               `json:"dhcp_config_status"`
 	DHCPWriters        []string          `json:"dhcp_writers"`
 }
@@ -74,15 +82,39 @@ type dnsServerAnswer struct {
 	Refusal   string   `json:"refusal,omitempty"`
 }
 
+// dnsNameAnswer is what was found of the name of a DNS server: by is the place in
+// bootstrap_servers of the server whose reply sing-box would take (-1: none answered), addresses
+// what it gave, refusal its reply without an address (NXDOMAIN, NODATA).
+type dnsNameAnswer struct {
+	Name      string   `json:"name"`
+	By        int      `json:"by"`
+	Addresses []string `json:"addresses"`
+	Refusal   string   `json:"refusal,omitempty"`
+}
+
 // AnswerDNS is the answer of check_dns_available to what the check found.
 func AnswerDNS(found *diag.DNS) DNSAnswer {
+	answer := func(upstream diag.DNSUpstreamReport) dnsServerAnswer {
+		return dnsServerAnswer{Type: upstream.Type, Server: upstream.Server, Providers: upstream.Providers, Status: asNumber(upstream.Answers), Refusal: upstream.Refusal}
+	}
 	servers := []dnsServerAnswer{}
 	for _, upstream := range found.Upstreams {
-		servers = append(servers, dnsServerAnswer{Type: upstream.Type, Server: upstream.Server, Providers: upstream.Providers, Status: asNumber(upstream.Answers), Refusal: upstream.Refusal})
+		servers = append(servers, answer(upstream))
+	}
+	bootstrap := []dnsServerAnswer{}
+	var bootstrapNames []string
+	for _, source := range found.Bootstrap {
+		bootstrap = append(bootstrap, answer(source))
+		bootstrapNames = append(bootstrapNames, dnsServerName(source))
+	}
+	names := []dnsNameAnswer{}
+	for _, name := range found.Names {
+		names = append(names, dnsNameAnswer{Name: name.Name, By: name.By, Addresses: append([]string{}, name.Addresses...), Refusal: name.Refusal})
 	}
 	return DNSAnswer{
 		DNSType: found.Type, DNSServer: found.Server, DNSStatus: asNumber(found.ServerAnswers), DNSMode: found.Mode, DNSServers: servers,
-		DNSOnRouter: asNumber(found.RouterAnswers), BootstrapDNSServer: found.Bootstrap, BootstrapDNSStatus: asNumber(found.BootstrapAnswers),
+		DNSOnRouter: asNumber(found.RouterAnswers), BootstrapDNSServer: strings.Join(bootstrapNames, ", "), BootstrapDNSStatus: asNumber(found.BootstrapAnswers),
+		BootstrapServers: bootstrap, BootstrapNames: names,
 		DHCPConfigStatus: asNumber(found.DHCPAsksBackend), DHCPWriters: append([]string{}, found.DHCPWriters...),
 	}
 }
