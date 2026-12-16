@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
+	"net"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -249,7 +249,16 @@ func TestDirectAsClient(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	served := make(chan error, 1)
 	go func() { served <- Serve(ctx, path, backend, logs) }()
-	require.Eventually(t, func() bool { _, err := os.Stat(path); return err == nil }, 5*time.Second, 10*time.Millisecond)
+	// the socket file is there from bind on, a connection is taken only after listen: one that
+	// comes in between is refused, so the wait is for a connection, not for the file
+	require.Eventually(t, func() bool {
+		conn, err := net.Dial("unix", path)
+		if err != nil {
+			return false
+		}
+		_ = conn.Close()
+		return true
+	}, 5*time.Second, 10*time.Millisecond)
 	for _, empty := range []bool{false, true} {
 		backend.empty = empty
 		for name, question := range questions {
