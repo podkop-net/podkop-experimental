@@ -20,7 +20,9 @@ type Intent struct {
 	// ExcludeNTP leaves UDP port 123 alone.
 	ExcludeNTP bool
 	// Sources are the devices of the LAN routed whole (fully_routed_ips), IPv4: their traffic
-	// goes to the proxy whatever its destination is, the local networks excepted. In block (not
+	// goes to the proxy whatever its destination is, the local networks excepted. What the router
+	// itself sends from one of their addresses goes too, unless the address is one of the
+	// interface it goes out of (the router's ordinary traffic; firewall: mangle_output). In block (not
 	// the whole LAN), a new connection from outside to a client's socket on one of them is
 	// dropped.
 	Sources []netip.Prefix

@@ -88,6 +88,12 @@ wins; drag ☰ to change the order. A rule has four tabs:
   What goes to the router itself never goes by a rule: its page, and its port forwards opened by its public
   address (NAT loopback), work from a device routed whole. A redirect of the firewall to another address does
   not apply to such a device.
+  An address of the router itself in the field takes what the router sends from that address. A program
+  sends from it when it is bound to it: `bind` in ZeroTier's local.conf, `local` in OpenVPN, curl
+  `--interface ADDRESS`. For ZeroTier, for example, give the router an address of its own (an interface with a
+  static address on the loopback), bind ZeroTier to it and put it in the field. The router's ordinary
+  traffic leaves from the address of the interface it goes out of (the WAN's) and never goes by the field,
+  even when a subnet of the field holds that address.
   **Only for devices** limits the rule to some devices: see [A rule for some devices](#a-rule-for-some-devices).
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but

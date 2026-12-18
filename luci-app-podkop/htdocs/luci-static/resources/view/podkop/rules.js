@@ -1133,7 +1133,7 @@ function createRulesContent(
     "fully_routed_ips",
     _("Fully Routed IPs"),
     _(
-      "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop)",
+      "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)",
     ),
   );
   o.modalonly = true;

@@ -698,6 +698,21 @@ func Apply(plan *Plan) error {
 		&expr.Ct{Register: 1, Key: expr.CtKeyDIRECTION},
 		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{ctDirectionReply}},
 	}, returns)
+	// The devices routed whole, for the router too: what a program of the router sends from an
+	// address of theirs (one it binds to: ZeroTier's "bind", OpenVPN's "local", curl --interface
+	// ADDRESS) goes by the rule as a device of the LAN does, whatever its destination; sing-box's
+	// rule of the source takes it as it takes the LAN's. Until 0.8.27 only its destinations in a
+	// list did (chat 1834180). Never what leaves from an address of the interface it goes out of:
+	// that is the router's ordinary traffic (the WAN's address, a tunnel's), which a subnet routed
+	// whole may hold (10.0.0.0/8 with a provider's 10.x address on the WAN, 192.168.0.0/16 behind
+	// another router), and taking it would send all of the router's own traffic to the proxy.
+	notFromDeviceOut := sourceNotOfDeviceOut()
+	for _, source := range plan.Sources {
+		fromDevice := append(ipv4(), addressWithin(offsetSource, source)...)
+		for _, transport := range transports {
+			add(mangleOutput, fromDevice, protocol(transport), notLocal, notFromDeviceOut, markWith(markRouter))
+		}
+	}
 	for _, transport := range transports {
 		add(mangleOutput, toSubnets, protocol(transport), notLocal, markWith(markRouter))
 	}
@@ -980,6 +995,18 @@ func localDestination() []expr.Any {
 func notLocalDestination() []expr.Any {
 	return []expr.Any{
 		&expr.Fib{Register: 1, FlagDADDR: true, ResultADDRTYPE: true},
+		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
+	}
+}
+
+// sourceNotOfDeviceOut: the source address is not one of the interface the packet goes out of
+// ("fib saddr . oif type != local"). The kernel tells the type by inet_dev_addr_type with the
+// device out, which is local only for an address whose route of the table local is that device's:
+// an address of the loopback, or of the LAN, leaving by the WAN is not. The kernel takes it in the
+// output, postrouting and forward hooks (nft_fib_validate, 5.15 and 6.12 alike).
+func sourceNotOfDeviceOut() []expr.Any {
+	return []expr.Any{
+		&expr.Fib{Register: 1, FlagSADDR: true, FlagOIF: true, ResultADDRTYPE: true},
 		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
 	}
 }

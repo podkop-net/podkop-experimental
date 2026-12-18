@@ -260,8 +260,8 @@ msgstr "после перезагрузки имена из списков по�
 msgid "all"
 msgstr "все"
 
-msgid "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop)"
-msgstr "Весь трафик IPv4 этих устройств сети идёт по этому правилу (адреса IPv4; их IPv6 идёт мимо podkop)"
+msgid "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)"
+msgstr "Весь трафик IPv4 этих устройств сети идёт по этому правилу (адреса IPv4; их IPv6 идёт мимо podkop). Адрес самого роутера забирает то, что программа роутера отправляет с этого адреса (bind в ZeroTier, local в OpenVPN)"
 
 msgid "Also check the clock of the router."
 msgstr "Также проверьте часы роутера."
