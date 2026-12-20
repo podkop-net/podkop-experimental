@@ -706,11 +706,16 @@ func Apply(plan *Plan) error {
 	// that is the router's ordinary traffic (the WAN's address, a tunnel's), which a subnet routed
 	// whole may hold (10.0.0.0/8 with a provider's 10.x address on the WAN, 192.168.0.0/16 behind
 	// another router), and taking it would send all of the router's own traffic to the proxy.
+	// Only from an address of the router's own, too: the kernel sends from a device's address
+	// what it makes in its place (the TCP reset of fw4's reject of a connection forwarded to the
+	// device, nf_send_reset through the output hook), which is no connection of a program and
+	// would be marked and lost on its way to sing-box.
+	fromOwn := localSource()
 	notFromDeviceOut := sourceNotOfDeviceOut()
 	for _, source := range plan.Sources {
 		fromDevice := append(ipv4(), addressWithin(offsetSource, source)...)
 		for _, transport := range transports {
-			add(mangleOutput, fromDevice, protocol(transport), notLocal, notFromDeviceOut, markWith(markRouter))
+			add(mangleOutput, fromDevice, protocol(transport), notLocal, fromOwn, notFromDeviceOut, markWith(markRouter))
 		}
 	}
 	for _, transport := range transports {
@@ -996,6 +1001,15 @@ func notLocalDestination() []expr.Any {
 	return []expr.Any{
 		&expr.Fib{Register: 1, FlagDADDR: true, ResultADDRTYPE: true},
 		&expr.Cmp{Op: expr.CmpOpNeq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
+	}
+}
+
+// localSource: the source address is one of the router itself, of any of its interfaces ("fib
+// saddr type local": without a device, inet_dev_addr_type looks in the table local alone).
+func localSource() []expr.Any {
+	return []expr.Any{
+		&expr.Fib{Register: 1, FlagSADDR: true, ResultADDRTYPE: true},
+		&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: binaryutil.NativeEndian.PutUint32(unix.RTN_LOCAL)},
 	}
 }
 

@@ -96,7 +96,7 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		"add rule "+table+" mangle_output meta nfproto ipv4 ct direction reply return",
 	)
 	// the backend's own: the devices routed whole for what the router sends from their addresses,
-	// never from an address of the interface it goes out of (chat 1834180)
+	// its own ones, never from an address of the interface it goes out of (chat 1834180)
 	for _, source := range plan.Sources {
 		address := source.String()
 		if source.Bits() == 32 {
@@ -104,7 +104,7 @@ func shellBackendTable(t *testing.T, plan *Plan) {
 		}
 		for _, transport := range []string{"tcp", "udp"} {
 			lines = append(lines, "add rule "+table+" mangle_output ip saddr "+address+" meta l4proto "+transport+
-				" fib daddr type != local fib saddr . oif type != local meta mark set 0x00400000 counter")
+				" fib daddr type != local fib saddr type local fib saddr . oif type != local meta mark set 0x00400000 counter")
 		}
 	}
 	lines = append(lines,
