@@ -7,8 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/ctl"
@@ -231,7 +234,8 @@ func TestCommandsOfTheProgramApart(t *testing.T) {
 }
 
 // check_links with the engine of this build: a link it takes, one whose transport it does not
-// have, and the answer of the build for VMess (the slim one has no VMess outbound)
+// have, and the answer of the build for VMess (the slim one, the package podkop-exp, has no
+// VMess outbound; podkop-exp-full and the tests' build have one)
 func TestCheckLinksWithTheEngine(t *testing.T) {
 	var output, errorOutput bytes.Buffer
 	env := ctl.Environment{CheckLink: engine.CheckLink}
@@ -247,8 +251,48 @@ func TestCheckLinksWithTheEngine(t *testing.T) {
 	require.True(t, results[0].OK)
 	require.False(t, results[1].OK)
 	require.Contains(t, results[1].Error, "mKCP")
-	// the slim build says what it has not, without the advice of the engine's own packages
+	if podkop.Build != "slim" {
+		require.True(t, results[2].OK, results[2].Error)
+		return
+	}
+	// the slim build says what it has not and the package that has it, without the advice of
+	// the engine's own packages
 	require.False(t, results[2].OK)
-	require.Contains(t, results[2].Error, "not included in this build")
+	require.Equal(t, "vmess outbound is not included in this build: podkop-exp-full has it", results[2].Error)
 	require.NotContains(t, results[2].Error, "podkop-engine-full")
+}
+
+// The page offers the protocols of podkop-exp-full (FULL_OFFERED_PROTOCOLS of
+// fe-app-podkop/src/podkop/sources.ts: vmess, hysteria, anytls) where this very engine takes their
+// links, naive where it takes naive's: told by the answer of check_links, as the page checks a link
+// before a save. Where it does not, the answer names the package that has the protocol (none for
+// naive where no package of the architecture has it: engine.TestCheckLinkWordsTheBuild).
+func TestPageFeaturesFullOutbounds(t *testing.T) {
+	check := func(links ...string) []ctl.LinkCheck {
+		var output, errorOutput bytes.Buffer
+		status := ctl.Run(ctl.Environment{CheckLink: engine.CheckLink}, append([]string{"check_links"}, links...), &output, &errorOutput)
+		require.Zero(t, status, errorOutput.String())
+		var results []ctl.LinkCheck
+		require.NoError(t, json.Unmarshal(output.Bytes(), &results))
+		require.Len(t, results, len(links))
+		return results
+	}
+	features := pageFeatures()
+	full := slices.Contains(features, ctl.FeatureFullOutbounds)
+	for index, result := range check(
+		"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=ws",
+		"hysteria://192.0.2.1:443?auth=a&peer=example.org&upmbps=10&downmbps=50",
+		"anytls://p@192.0.2.1:443?sni=example.org",
+	) {
+		require.Equal(t, full, result.OK, "link %d: %s", index, result.Error)
+		if !full {
+			require.True(t, strings.HasSuffix(result.Error, " outbound is not included in this build: podkop-exp-full has it"), result.Error)
+		}
+	}
+	naive := check("naive+https://u:p@192.0.2.1:443")[0]
+	require.Equal(t, slices.Contains(features, ctl.FeatureNaiveOutbound), naive.OK, naive.Error)
+	if !naive.OK {
+		require.True(t, strings.HasPrefix(naive.Error, "naive outbound is not included in this build"), naive.Error)
+	}
+	require.Equal(t, podkop.Build != "slim", full, podkop.Build)
 }

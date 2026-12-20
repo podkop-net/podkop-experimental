@@ -21,15 +21,18 @@ func windows(lost ...int) map[string]any {
 // The server choice of the rules that choose avoiding loss or balance, for a report: the loss
 // of their servers by the windows, the balance with its devices, a server whose probe could
 // not count, a group the engine runs otherwise, and the traffic of the probes, once a server.
+// The URL test of one server (a rule that checks it with URLs of its own) has nothing to choose.
 func TestChoiceLines(t *testing.T) {
 	proxies := map[string]map[string]any{
 		"av-out":            {"type": "Selector", "now": "av-urltest-out"},
 		"av-urltest-out":    {"type": "URLTest", "now": "s-b", "mode": "loss", "all": []string{"s-a", "s-b", "s-g", "av-fallback-1-out"}, "fallbacks": []string{"av-fallback-1-out"}},
 		"bl-out":            {"type": "Selector", "now": "bl-urltest-out"},
 		"rest-out":          {"type": "Selector", "now": "rest-urltest-out"},
-		"rest-urltest-out":  {"type": "URLTest", "now": "s-a", "mode": "balance", "all": []string{"s-a"}},
+		"rest-urltest-out":  {"type": "URLTest", "now": "s-a", "mode": "balance", "all": []string{"s-a", "s-b"}},
 		"empty-out":         {"type": "Selector", "now": "empty-urltest-out"},
-		"empty-urltest-out": {"type": "URLTest", "now": "s-a", "mode": "balance", "all": []string{"s-a"}, "balance": []map[string]any{}},
+		"empty-urltest-out": {"type": "URLTest", "now": "s-a", "mode": "balance", "all": []string{"s-a", "s-b"}, "balance": []map[string]any{}},
+		"one-out":           {"type": "Selector", "now": "one-urltest-out"},
+		"one-urltest-out":   {"type": "URLTest", "now": "s-a", "all": []string{"s-a"}},
 		"bl-urltest-out":    {"type": "URLTest", "now": "s-a", "mode": "balance", "all": []string{"s-a", "s-b"}, "balance": []map[string]any{{"name": "s-a", "devices": 2}, {"name": "s-b", "devices": 1}}},
 		"old-out":           {"type": "Selector", "now": "old-urltest-out"},
 		"old-urltest-out":   {"type": "URLTest", "now": "s-a", "all": []string{"s-a", "s-b"}},
@@ -47,6 +50,7 @@ func TestChoiceLines(t *testing.T) {
 		{Name: "old", Enabled: true, Servers: rows, Choice: model.ChoiceLoss},
 		{Name: "rest", Enabled: true, Servers: rows, Choice: model.ChoiceBalance},
 		{Name: "empty", Enabled: true, Servers: rows, Choice: model.ChoiceBalance},
+		{Name: "one", Enabled: true, Servers: rows, Choice: model.ChoiceLoss},
 	}
 	require.Equal(t, []string{
 		"🎯 av: avoiding loss, now s-b",
@@ -61,8 +65,11 @@ func TestChoiceLines(t *testing.T) {
 		"\ts-b: delay 120 ms, loss 1 h 0.00% (0 of 400, 2 probes), 6 h 0.00% (0 of 1200, 6 probes), 24 h 0.00% (0 of 2000, 10 probes) RTT 42 ms",
 		"ℹ️ rest: balance, at rest: no connection goes through it now",
 		"\ts-a: delay 80 ms, loss 1 h 0.00% (0 of 400, 2 probes), 6 h 0.50% (6 of 1200, 6 probes), 24 h 1.50% (30 of 2000, 10 probes) RTT 42 ms",
+		"\ts-b: delay 120 ms, loss 1 h 0.00% (0 of 400, 2 probes), 6 h 0.00% (0 of 1200, 6 probes), 24 h 0.00% (0 of 2000, 10 probes) RTT 42 ms",
 		"⚠️ empty: balance, but no server is in it now: the connections go by the fastest, s-a",
 		"\ts-a: delay 80 ms, loss 1 h 0.00% (0 of 400, 2 probes), 6 h 0.50% (6 of 1200, 6 probes), 24 h 1.50% (30 of 2000, 10 probes) RTT 42 ms",
+		"\ts-b: delay 120 ms, loss 1 h 0.00% (0 of 400, 2 probes), 6 h 0.00% (0 of 1200, 6 probes), 24 h 0.00% (0 of 2000, 10 probes) RTT 42 ms",
+		"ℹ️ one: one server, nothing to choose from",
 		"📶 Loss probes of the last 24 hours: 20, about 5.8 MB",
 	}, choiceLines(caller, config))
 	config.Sections = config.Sections[:1]

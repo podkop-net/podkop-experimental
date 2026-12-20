@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
@@ -369,6 +370,65 @@ func TestRefusedLinkIsNamed(t *testing.T) {
 	}
 	if left := leftFiles(t, root, "out"); len(left) != 0 {
 		t.Fatalf("files left: %v", left)
+	}
+}
+
+// A link whose outbound the build leaves out (podkop_slim) is refused with podkop's advice and
+// not the engine's: podkop-exp-full has it (engine.CheckLink). A build with the outbound takes it.
+func TestLeftOutLinkNamesTheFullPackage(t *testing.T) {
+	root := t.TempDir()
+	settings := filepath.Join(root, "podkop")
+	err := os.WriteFile(settings, []byte("config settings 'settings'\n\toption dns_type 'udp'\n\toption dns_server '8.8.8.8'\n"+
+		"\nconfig section 'main'\n\toption connection_type 'proxy'\n\toption proxy_config_type 'urltest'\n"+
+		"\tlist urltest_proxy_links 'socks5://203.0.113.15:1080'\n"+
+		"\tlist urltest_proxy_links 'vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=ws'\n"), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Run(Request{UCIPath: settings, Root: root, OutputPath: outputPath})
+	if podkop.Build != "slim" {
+		if err != nil {
+			t.Fatalf("the %s build refused the VMess link: %v", podkop.Build, err)
+		}
+		return
+	}
+	if err == nil {
+		t.Fatal("the slim build took the VMess link")
+	}
+	if !strings.HasSuffix(err.Error(), ": vmess outbound is not included in this build: podkop-exp-full has it") || strings.Contains(err.Error(), "podkop-engine-full") {
+		t.Fatalf("refused with %q", err)
+	}
+}
+
+// An outbound JSON of a type the build leaves out (SSH, ShadowTLS, Snell and Tor have no link: an
+// outbound JSON is their only way in) is refused with podkop's advice, not the engine's, and named
+// by its source, as a link is, without what it keeps secret. A build with the outbound takes it.
+func TestLeftOutJSONOutboundIsNamed(t *testing.T) {
+	const canary = "CANARY5e1b07"
+	root := t.TempDir()
+	settings := filepath.Join(root, "podkop")
+	err := os.WriteFile(settings, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '8.8.8.8'\n"+
+		"\nconfig source 'plain'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.15:1080'\n"+
+		"\nconfig source 'box'\n\toption type 'json'\n\toption label 'SSH box'\n"+
+		"\toption outbound_json '{\"type\": \"ssh\", \"server\": \"192.0.2.2\", \"server_port\": 22, \"user\": \"u\", \"password\": \""+canary+"\"}'\n"+
+		"\nconfig section 'main'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'example.com'\n"+
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'plain'\n"+
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'box'\n"), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Run(Request{UCIPath: settings, Root: root, OutputPath: outputPath})
+	if podkop.Build != "slim" {
+		if err != nil {
+			t.Fatalf("the %s build refused the SSH outbound: %v", podkop.Build, err)
+		}
+		return
+	}
+	if err == nil {
+		t.Fatal("the slim build took the SSH outbound")
+	}
+	if err.Error() != "section main: cannot use the outbound JSON of SSH box: ssh outbound is not included in this build: podkop-exp-full has it" {
+		t.Fatalf("refused with %q", err)
 	}
 }
 

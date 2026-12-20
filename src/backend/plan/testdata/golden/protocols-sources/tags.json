@@ -155,6 +155,12 @@
       "text": "ss://Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTpnb2xkZW4tcGFzcw@198.51.100.20:8388#One"
     },
     {
+      "section": "json",
+      "name": "Proxy JSON",
+      "tag": "Proxy JSON",
+      "text": ""
+    },
+    {
       "section": "others",
       "name": "My servers: NL 2",
       "tag": "My servers: NL 2",

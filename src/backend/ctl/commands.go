@@ -86,6 +86,16 @@ var PageFeatures = []string{"urltest.fallbacks", "urltest.download_url", "tls.ut
 // first, and the page shows the setting that keeps the order of a desktop (tls_cipher_order).
 const FeatureCipherOrder = "tls.cipher-order"
 
+// FeatureFullOutbounds is the name get_sing_box_features adds in the build of podkop-exp-full
+// (podkop.Build full, and all): its engine has the outbounds podkop does not write itself, so
+// the protocol field of a rule offers vmess, hysteria and anytls too.
+const FeatureFullOutbounds = "outbounds.full"
+
+// FeatureNaiveOutbound is the name get_sing_box_features adds where the engine has the naive
+// outbound (podkop.Naive: podkop-exp-full on the architectures with cronet): the protocol field
+// offers naive too.
+const FeatureNaiveOutbound = "outbounds.naive"
+
 // serviceActionVariable marks the script of the service run by start, stop and restart.
 const serviceActionVariable = "PODKOP_SERVICE_ACTION"
 
@@ -211,9 +221,10 @@ func (c *Call) config() *model.Config {
 	return c.loaded
 }
 
-// links are the check URLs the delay tests take (oneOffURLs), read by those only.
-func (c *Call) links() []string {
-	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check, ownCheckURLs(c.config())))
+// links are the check URLs the delay tests take (oneOffURLs), read by those only; caller tells
+// the tags of the configuration that runs.
+func (c *Call) links(caller *clashCaller) []string {
+	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check, ownCheckURLs(c.config()), caller.tags()))
 }
 
 // linksOf are the check URLs a test of the outbound tag takes: those of its rule when it is an
@@ -232,7 +243,7 @@ func (c *Call) linksOf(caller *clashCaller, tag string) []string {
 			}
 		}
 	}
-	return c.links()
+	return c.links(caller)
 }
 
 func (c *Call) getStatus() (any, error) {
@@ -277,10 +288,9 @@ func (c *Call) checkLinks() (any, error) {
 		if c.env.CheckLink == nil {
 			result = LinkCheck{Error: "links are not checked by this program"}
 		} else if err := c.env.CheckLink(link); err != nil {
-			// a kind of outbound the slim build leaves out: the advice of the engine names its
-			// own packages, which are not those of podkop
-			message, _, _ := strings.Cut(err.Error(), ", install podkop-engine-full")
-			result = LinkCheck{Error: message}
+			// worded for podkop by engine.CheckLink: an outbound the build leaves out names
+			// podkop-exp-full, not the engine's own packages
+			result = LinkCheck{Error: err.Error()}
 		}
 		results = append(results, result)
 	}
@@ -980,7 +990,7 @@ func (c *Call) clashGroupLatency(caller *clashCaller) int {
 		c.printJSON(`{"error":"group_tag required"}`)
 		return 1
 	}
-	content := groupLatency(caller, tag, c.links(), c.clashWait(5000))
+	content := groupLatency(caller, tag, c.links(caller), c.clashWait(5000))
 	if len(bytes.TrimSpace(content)) == 0 {
 		return 1
 	}

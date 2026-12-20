@@ -223,6 +223,9 @@ func referenceTo(content json.RawMessage, keys map[string]bool, tags map[string]
 func (s *Supervisor) swap(current *running, next *candidate, started time.Time) (Result, bool) {
 	limit := max(minKept, len(next.result.Swappable))
 	s.excludeDownloads(next.settings, next.result)
+	// a rule that gains a URL test of its only server takes it, whatever choice the cache file
+	// keeps for its new selector (plan.Unpinned): read before nowRunning makes next the current
+	unpinned := plan.Unpinned(next.result, current.result)
 	swapped, err := current.instance.Swap(next.result.Config, next.hot.swap, limit)
 	if err != nil {
 		s.excludeDownloads(current.settings, current.result)
@@ -232,6 +235,9 @@ func (s *Supervisor) swap(current *running, next *candidate, started time.Time) 
 			s.log("warn", "sing-box did not take the new servers of the groups while it runs (", err, "): the configuration is checked to start anew")
 		}
 		return Result{}, false
+	}
+	if len(unpinned) > 0 {
+		current.instance.Select(unpinned)
 	}
 	s.nowRunning(current, next, current.instance)
 	took := time.Since(started).Milliseconds()

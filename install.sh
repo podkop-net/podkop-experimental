@@ -2,7 +2,8 @@
 # shellcheck shell=dash
 
 # install.sh: podkop-exp from a release of podkop-net/podkop-experimental, the latest one unless
-# --release names another.
+# --release names another; or podkop-exp-full, the same with the other outbounds of sing-box in its
+# engine (--full). An upgrade keeps the one installed; --full and --slim change it.
 #   0. the router is checked, and the release is asked of GitHub (or the files of --from are taken)
 #   1. what will be done is shown, and the questions are asked before anything is changed: an
 #      older release, the packages podkop-exp cannot work beside, the Russian translation
@@ -11,8 +12,14 @@
 #   4. what podkop-exp cannot work beside is removed
 #   5. the flash must hold podkop-exp, compression counted; if it does not, the sing-box packages
 #      nothing needs are offered for removal. With nothing to remove at 4 the flash is measured
-#      before 3, so that question too comes before any change.
+#      before 3, so that question too comes before any change; so it is when only the package
+#      installed in the place of the one asked for is removed at 4, what its removal frees counted.
+#      It is measured again after 4.
 #   6. podkop-exp and its page are installed only when they fit
+# A change between podkop-exp and podkop-exp-full removes the one installed, with its page and
+# translation, at 4 (the settings stay, and the lists of the subscriptions, kept aside meanwhile)
+# and installs the other one with its page at 6: neither opkg nor apk replaces a package of the
+# same files by another name in one step.
 # Every command shows what it prints, as it prints it (a log of it is kept for the message of a
 # failure); one that stays silent is told about every 30 s, with what to check when a server does
 # not answer. A failure says what was done to the router already, or that nothing was changed.
@@ -25,6 +32,16 @@ RAM_MIN_MB=80
 RESERVE_KB=1024
 # the first release that reads the settings in their format of today (settings.config_version 2)
 OLDEST=0.8.8
+# The lists of the subscriptions, as the backend keeps them. The script of the removal of
+# podkop-exp deletes them (they hold the credentials of their servers), and a change between
+# podkop-exp and podkop-exp-full is a removal and an install: they are moved aside on the same
+# flash before the removal and put back before the install, so that the package installed starts
+# with them. A provider that answers only through the servers of its list (an address blocked
+# here, the white list of a mobile operator) could not be asked for them again. A failure puts
+# them back at once; a run that was stopped in between leaves them aside, and the next run puts
+# them back.
+SUBS=/usr/share/podkop/subscriptions
+SUBS_ASIDE=$SUBS.aside
 
 msg() { printf '\033[32;1m%s\033[0m\n' "$*"; }
 note() { printf '\033[33;1m%s\033[0m\n' "$*"; }
@@ -35,8 +52,34 @@ changed() { CHANGED="${CHANGED:+$CHANGED; }$*"; }
 die() {
     red "$*"
     if [ -n "$CHANGED" ]; then red "Already done: $CHANGED."; else red "Nothing was changed."; fi
+    subs_back
     rm -rf "$D"
     exit 1
+}
+# subs_aside: the lists of the subscriptions moved aside (added to those an earlier run left there)
+subs_aside() {
+    [ -d "$SUBS" ] || return 0
+    if [ -d "$SUBS_ASIDE" ]; then
+        for f in "$SUBS"/*.json; do
+            [ -f "$f" ] && mv -f "$f" "$SUBS_ASIDE/"
+        done
+        rm -rf "$SUBS"
+    else
+        mv "$SUBS" "$SUBS_ASIDE"
+    fi
+}
+# subs_back: the lists of the subscriptions back in their place; a list the backend saved there
+# since is newer and stays
+subs_back() {
+    [ -d "$SUBS_ASIDE" ] || return 0
+    if [ ! -d "$SUBS" ]; then
+        mv "$SUBS_ASIDE" "$SUBS"
+        return
+    fi
+    for f in "$SUBS_ASIDE"/*.json; do
+        [ -f "$f" ] && [ ! -e "$SUBS/${f##*/}" ] && mv "$f" "$SUBS/"
+    done
+    rm -rf "$SUBS_ASIDE"
 }
 # bad TEXT: an option that cannot be taken
 bad() {
@@ -57,9 +100,18 @@ install.sh [options]: install or upgrade podkop-exp from the releases of $REPO
   --no-ru            do not install it, and do not ask
   --release X.Y.Z    install that release instead of the latest one, an older one too
                      ($OLDEST or newer)
+  --full             install podkop-exp-full: podkop-exp whose sing-box also has the outbounds
+                     VMess, ShadowTLS, AnyTLS, Snell, SSH, Tor and Hysteria (1), for links and
+                     outbound JSON that name them, and NaiveProxy on the architectures sing-box
+                     builds it for: then about 7 MB more to download and 14-21 MB more of the
+                     flash, without NaiveProxy about 1 MB and 2-2.6 MB. It takes the place of an
+                     installed podkop-exp (0.8.28 or newer)
+  --slim             install podkop-exp, in the place of an installed podkop-exp-full. Without
+                     --full or --slim the one installed is kept, podkop-exp when there is none
   --from DIR         install the package files in DIR instead of downloading them: from the
-                     release page, podkop-exp-<version>-$arch.ipk (.apk on OpenWrt 25.12),
-                     luci-app-podkop-exp-<version>..., for Russian luci-i18n-podkop-exp-ru-<version>...
+                     release page, podkop-exp-<version>-$arch.ipk (.apk on OpenWrt 25.12) or
+                     podkop-exp-full-<version>-$arch.ipk with --full, luci-app-podkop-exp-<version>...,
+                     for Russian luci-i18n-podkop-exp-ru-<version>...
   -h, --help         this help
 The answers are read from the input when it is not a terminal (echo y | sh install.sh), else from
 the terminal.
@@ -100,10 +152,12 @@ if ! [ -c /dev/null ] || ! printf x >/dev/null 2>&1; then
     die "Reboot the router, which makes /dev/null again, and run install.sh again. If it breaks again, a program on the router replaces it."
 fi
 
-YES=0 RU_CHOICE=ask REL='' FROM=''
+YES=0 RU_CHOICE=ask REL='' FROM='' CHOSEN=''
 while [ $# -gt 0 ]; do
     case "$1" in
     -y | --yes) YES=1 ;;
+    --full) CHOSEN=podkop-exp-full ;;
+    --slim) CHOSEN=podkop-exp ;;
     --no-ru | --no-translation) RU_CHOICE=no ;;
     --ru | --translation) RU_CHOICE=yes ;;
     --release=*) REL=${1#*=} ;;
@@ -144,6 +198,8 @@ if command -v apk >/dev/null 2>&1; then
     installed() { sed -n 's/^P://p' /lib/apk/db/installed; }
     # the version of an installed package: V: in its block of the database
     version_of() { sed -n "/^P:$1\$/,/^\$/s/^V://p" /lib/apk/db/installed; }
+    # the installed size of an installed package, bytes: I: in its block
+    size_of() { sed -n "/^P:$1\$/,/^\$/s/^I://p" /lib/apk/db/installed | head -n 1; }
     # "<pkg>-<version> is required by:", then the packages
     needed_by() { apk info -r "$1" 2>/dev/null | sed '1d' | grep -v '^$'; }
     update() { apk update; }
@@ -154,6 +210,8 @@ else
     installed() { opkg list-installed | awk '{ print $1 }'; }
     # "<pkg> - <version>"
     version_of() { opkg list-installed | awk -v p="$1" '$1 == p { print $3; exit }'; }
+    # the installed size of an installed package, bytes: Installed-Size of the control file opkg keeps
+    size_of() { sed -n 's/^Installed-Size: *//p' "/usr/lib/opkg/info/$1.control" 2>/dev/null | head -n 1; }
     # "What depends on root set", then "<tab><pkg> <version><tab>depends on <name>"
     needed_by() { opkg whatdepends "$1" 2>/dev/null | awk '/depends on/ && $1 != "What" { print $1 }'; }
     update() { opkg update; }
@@ -175,11 +233,14 @@ feeds() {
 
 # ubifs and jffs2 compress: the Go binary of a package takes 40-58% of its size there
 # (measured by the install mirror); elsewhere a package takes a little more than its size.
+# SHARE is what a package is taken to need, of its unpacked size, %; FREED what the removal of
+# one frees at least (the low end, so that the flash measured after the removal is never less
+# than what was counted before it).
 # opkg compares the unpacked size with the free space: on a compressing flash it is told not to.
 FS=$(awk '$2 == "/overlay" { o = $3 } $2 == "/" { r = $3 } END { print (o != "" ? o : r) }' /proc/mounts)
 case "$FS" in
-ubifs | jffs2) SHARE=60 FORCE_SPACE=--force-space ;;
-*) SHARE=115 FORCE_SPACE= ;;
+ubifs | jffs2) SHARE=60 FREED=40 FORCE_SPACE=--force-space ;;
+*) SHARE=115 FREED=100 FORCE_SPACE= ;;
 esac
 # free KB of the flash; ubifs counts its journal as taken until it is written out
 free_kb() {
@@ -194,6 +255,15 @@ unpacked_kb() {
     esac
     [ -n "$bytes" ] || bytes=$(($(wc -c < "$1") * 27 / 10))
     echo $((bytes / 1024))
+}
+# frees PACKAGE: what the removal of the installed podkop-exp (or podkop-exp-full) frees of the
+# flash at least, KB: its installed size (else the size of its binary) by FREED. Nothing when its
+# binary is in the firmware (/rom), whose files a removal does not take off the flash.
+frees() {
+    [ -e /rom/usr/bin/podkop ] && { echo 0; return; }
+    bytes=$(size_of "$1")
+    [ -n "$bytes" ] || [ ! -f /usr/bin/podkop ] || bytes=$(wc -c </usr/bin/podkop)
+    echo $((${bytes:-0} / 1024 * FREED / 100))
 }
 # run COMMAND...: its output is shown as it comes and kept in a log. A command that prints nothing
 # for 30 s is told about every 30 s (opkg says "Downloading ..." and then waits for a server that
@@ -266,7 +336,7 @@ ask() {
         *) why="there is no terminal here" todo="run the command in an SSH session" ;;
         esac
         [ "${3:-}" = soft ] && { note "No answer to read ($why): taken as no"; return 1; }
-        die "No answer to read: $why. To install podkop-exp, $todo, or add -y to answer yes"
+        die "No answer to read: $why. To install ${WANT:-podkop-exp}, $todo, or add -y to answer yes"
     fi
     case "$answer" in y | Y | yes | Yes | YES | д | Д | да | Да | ДА) return 0 ;; esac
     return 1
@@ -357,34 +427,51 @@ settings() {
         msg "Your podkop settings stay: /etc/config/podkop is in the format of podkop-exp already and is kept as it is."
     elif [ -e /etc/config/podkop.pre-0.8.8 ]; then
         COPY=/etc/config/podkop.pre-0.8.8-$(date +%Y%m%d-%H%M%S)
-        msg "Your podkop settings stay: podkop-exp converts /etc/config/podkop to its format. /etc/config/podkop.pre-0.8.8 is there from an earlier install, so the file as it is now is copied to $COPY first."
+        msg "Your podkop settings stay: $WANT converts /etc/config/podkop to its format. /etc/config/podkop.pre-0.8.8 is there from an earlier install, so the file as it is now is copied to $COPY first."
     else
-        msg "Your podkop settings stay: podkop-exp converts /etc/config/podkop to its format and keeps them in the old one as /etc/config/podkop.pre-0.8.8."
+        msg "Your podkop settings stay: $WANT converts /etc/config/podkop to its format and keeps them in the old one as /etc/config/podkop.pre-0.8.8."
     fi
 }
 
-# room: the flash must hold podkop-exp; the sing-box packages nothing needs are offered for
-# removal when it does not (podkop-exp has sing-box inside)
+# room: the flash must hold the package (WANT); the sing-box packages nothing needs are offered for
+# removal when it does not (WANT has sing-box inside). GIVE: what the removal of the package
+# installed in the place of WANT (INSTPKG) frees, counted while that one is still installed.
 room() {
-    FREE=$(free_kb)
-    # on opkg the files of an installed podkop-exp are replaced in place
-    [ "$EXT" = ipk ] && has podkop-exp && FREE=$((FREE + NEED - RESERVE_KB))
-    msg "Flash: podkop-exp needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free"
+    FREE=$(($(free_kb) + GIVE))
+    # on opkg the files of the installed package are replaced in place (the other one is removed
+    # before room is measured, or counted by GIVE)
+    [ "$EXT" = ipk ] && has "$WANT" && FREE=$((FREE + NEED - RESERVE_KB))
+    if [ "$GIVE" -gt 0 ]; then
+        msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free with $INSTPKG removed"
+    else
+        msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free"
+    fi
     [ "$FREE" -ge "$NEED" ] && return 0
-    SHORT="Not enough flash: podkop-exp is not installed. Free $(((NEED - FREE) / 1024 + 1)) MB more and run the command again"
     BOXES=
     for p in $(installed | grep '^sing-box'); do
         others=$(needed_by "$p" | tr '\n' ' ')
         if [ -n "$others" ]; then msg "$p stays: needed by $others"; else BOXES="$BOXES $p"; fi
     done
     BOXES=${BOXES# }
-    [ -n "$BOXES" ] || die "$SHORT"
-    msg "The flash is short. podkop-exp has sing-box inside and does not use $BOXES; nothing else installed needs it."
-    ask "Remove $BOXES to make room for podkop-exp?" "Удалить $BOXES, чтобы освободить место для podkop-exp?" || die "$SHORT"
+    [ -n "$BOXES" ] || die "$(short)"
+    msg "The flash is short. $WANT has sing-box inside and does not use $BOXES; nothing else installed needs it."
+    ask "Remove $BOXES to make room for $WANT?" "Удалить $BOXES, чтобы освободить место для $WANT?" || die "$(short)"
     remove "$BOXES"
     changed "removed: $BOXES"
-    FREE=$(free_kb)
-    [ "$FREE" -ge "$NEED" ] || die "Not enough flash even without $BOXES: podkop-exp is not installed. Free $(((NEED - FREE) / 1024 + 1)) MB more and run the command again"
+    FREE=$(($(free_kb) + GIVE))
+    [ "$FREE" -ge "$NEED" ] || die "$(short " even without $BOXES")"
+}
+# short [TEXT]: the message of a flash that does not hold WANT (FREE of NEED): before the removal
+# of INSTPKG it stays; after it, BACK tells how it is installed again
+short() {
+    more="Free $(((NEED - FREE) / 1024 + 1)) MB more and run the command again"
+    if [ "$GIVE" -gt 0 ]; then
+        echo "Not enough flash${1:-}: $WANT is not installed, not even in the place of $INSTPKG, which stays as it is. $more"
+    elif [ -n "$BACK" ]; then
+        echo "Not enough flash${1:-}: $WANT is not installed. $more, or $BACK"
+    else
+        echo "Not enough flash${1:-}: $WANT is not installed. $more"
+    fi
 }
 
 # a dropped SSH session does not stop it between the removal and the install
@@ -408,26 +495,42 @@ while pidof opkg apk >/dev/null && [ $n -lt 60 ]; do
     sleep 2
     n=$((n + 1))
 done
+# the lists of the subscriptions a run that was stopped between the removal and the install left aside
+if [ -d "$SUBS_ASIDE" ]; then
+    subs_back && msg "The lists of the subscriptions an earlier run of install.sh kept aside are back in $SUBS: podkop reads them when it starts"
+fi
 
-# 0. the release: the files of --from, or the answer of GitHub
-INST=$(bare "$(version_of podkop-exp)")
+# 0. the release: the files of --from, or the answer of GitHub. The package: the one --full or
+# --slim names, else the one installed (INSTPKG), else podkop-exp; OTHER is the other one, with the
+# option that names it.
+INSTPKG=
+if has podkop-exp-full; then INSTPKG=podkop-exp-full; elif has podkop-exp; then INSTPKG=podkop-exp; fi
+WANT=${CHOSEN:-${INSTPKG:-podkop-exp}}
+if [ "$WANT" = podkop-exp-full ]; then OTHER=podkop-exp OTHEROPT=--slim; else OTHER=podkop-exp-full OTHEROPT=--full; fi
+INST=
+[ -n "$INSTPKG" ] && INST=$(bare "$(version_of "$INSTPKG")")
 if [ -n "$INST" ]; then
-    NOWTEXT="Installed now: podkop-exp v$INST."
+    NOWTEXT="Installed now: $INSTPKG v$INST."
 elif has podkop; then
     NOWTEXT="Installed now: podkop v$(bare "$(version_of podkop)")."
 else
     NOWTEXT="podkop-exp is not installed now."
 fi
 if [ -n "$FROM" ]; then
-    pick "podkop-exp-*-$DASHED.$EXT"
+    # [v0-9]: podkop-exp-v0.8.28-... (opkg) and podkop-exp-0.8.28-... (apk), not podkop-exp-full-...
+    pick "$WANT-[v0-9]*-$DASHED.$EXT"
     PKGF=$F
-    [ -n "$PKGF" ] || die "$FROM has no podkop-exp-<version>-$DASHED.$EXT, the package for this router: take it from https://github.com/$REPO/releases"
+    if [ -z "$PKGF" ]; then
+        pick "$OTHER-[v0-9]*-$DASHED.$EXT"
+        [ -n "$F" ] && die "$FROM has ${F##*/}, not $WANT-<version>-$DASHED.$EXT: add $OTHEROPT to install $OTHER"
+        die "$FROM has no $WANT-<version>-$DASHED.$EXT, the package for this router: take it from https://github.com/$REPO/releases"
+    fi
     pick "luci-app-podkop-exp-*.$EXT"
     PAGEF=$F
     [ -n "$PAGEF" ] || die "$FROM has no luci-app-podkop-exp-<version>...$EXT, the page: take it from https://github.com/$REPO/releases"
     pick "luci-i18n-podkop-exp-ru*.$EXT"
     RUF=$F
-    v=${PKGF##*/podkop-exp-}
+    v=${PKGF##*/"$WANT"-}
     TAG=v$(bare "${v%-"$DASHED".*}")
     SIZE=$(wc -c <"$PKGF")
     WHERE="the files of $FROM"
@@ -440,8 +543,15 @@ else
     TAG=$(jsonfilter -i "$D/release.json" -e '@.tag_name')
     [ -n "$TAG" ] || die "The answer of GitHub names no release (the output is above)"
 fi
-THIS="podkop-exp $TAG"
-[ -n "$FROM$REL" ] || THIS="podkop-exp $TAG, the latest release,"
+THIS="$WANT $TAG"
+[ -n "$FROM$REL" ] || THIS="$WANT $TAG, the latest release,"
+# the change between podkop-exp and podkop-exp-full: the one installed goes first, with its page
+# and translation, which depend on it (apk keeps a package another one needs)
+SWAP=
+if [ -n "$INSTPKG" ] && [ "$INSTPKG" != "$WANT" ]; then
+    SWAP=$INSTPKG
+    for p in luci-app-podkop-exp luci-i18n-podkop-exp-ru; do has "$p" && SWAP="$SWAP $p"; done
+fi
 
 # what podkop-exp cannot work beside: podkop (podkop-exp takes its service, settings and
 # files) and its sing-box podkop-engine; what takes the DNS of dnsmasq over
@@ -451,8 +561,10 @@ KMODS=
 has kmod-nft-tproxy && has kmod-nf-conntrack-netlink && KMODS=1
 CMP=
 [ -n "$INST" ] && CMP=$(vcmp "$INST" "${TAG#v}")
-# a newer podkop-exp (a test build) is not replaced by the latest release unless it is asked for
+# a newer podkop-exp (a test build) is not replaced by the latest release unless it is asked for;
+# --full or --slim that would change it is not done either, and says so
 if [ "$CMP" = 1 ] && [ -z "$FROM$REL" ]; then
+    [ -n "$SWAP" ] && die "$NOWTEXT It is newer than the latest release, $TAG, so $WANT $TAG is not installed in its place. To install it all the same, add --release ${TAG#v}."
     msg "$NOWTEXT It is newer than the latest release, $TAG: nothing is done. To install $TAG instead, add --release ${TAG#v}."
     rm -rf "$D"
     exit 0
@@ -465,6 +577,7 @@ if [ "$CMP" = 0 ]; then
     [ -n "$KMODS" ] || LEFT="$LEFT, the kernel modules"
     [ -z "$FOUND" ] || LEFT="$LEFT, the removal of what it cannot work beside"
     [ "$RU_CHOICE" != yes ] || has luci-i18n-podkop-exp-ru || LEFT="$LEFT, the Russian translation"
+    [ -z "$SWAP" ] || LEFT="$LEFT, $WANT in the place of $INSTPKG"
     if [ -z "$LEFT" ]; then
         msg "$THIS is installed already, with its page and the kernel modules. Nothing to do."
         has luci-i18n-podkop-exp-ru || [ "$RU_CHOICE" = no ] || msg "To add the Russian translation of the page: --ru."
@@ -478,19 +591,24 @@ if [ -n "$REL" ]; then
 fi
 if [ -z "$FROM" ]; then
     NAMES=$(jsonfilter -i "$D/release.json" -e '@.assets[*].name')
-    PKG=$(echo "$NAMES" | grep -m 1 "^podkop-exp-.*-$DASHED\.$EXT\$")
+    # [v0-9]: podkop-exp-v0.8.28-... (opkg) and podkop-exp-0.8.28-... (apk), not podkop-exp-full-...
+    PKG=$(echo "$NAMES" | grep -m 1 "^$WANT-v\{0,1\}[0-9].*-$DASHED\.$EXT\$")
     PAGE=$(echo "$NAMES" | grep -m 1 "^luci-app-podkop-exp-.*\.$EXT\$")
     RU=$(echo "$NAMES" | grep -m 1 "^luci-i18n-podkop-exp-ru.*\.$EXT\$")
-    [ -n "$PKG" ] && [ -n "$PAGE" ] || die "Release $TAG has no podkop-exp for this router ($DISTRIB_ARCH, .$EXT packages)"
+    if [ -z "$PKG" ] && [ "$WANT" = podkop-exp-full ] && [ "$(vcmp "${TAG#v}" 0.8.28)" = -1 ]; then
+        die "Release $TAG has no podkop-exp-full: it came with 0.8.28. Add --slim to install podkop-exp $TAG"
+    fi
+    [ -n "$PKG" ] && [ -n "$PAGE" ] || die "Release $TAG has no $WANT for this router ($DISTRIB_ARCH, .$EXT packages)"
     SIZE=$(jsonfilter -i "$D/release.json" -e "@.assets[@.name=\"$PKG\"].size")
     WHERE="from GitHub"
 fi
 
 # 1. what will be done, and the questions
-msg "podkop-exp $TAG for $DISTRIB_ARCH ($(((${SIZE:-0} + 524288) / 1048576)) MB, $WHERE) will be installed. $NOWTEXT"
+msg "$WANT $TAG for $DISTRIB_ARCH ($(((${SIZE:-0} + 524288) / 1048576)) MB, $WHERE) will be installed. $NOWTEXT"
 [ -n "$LEFT" ] && msg "It is installed already; left to do:${LEFT#,}."
+[ -n "$SWAP" ] && msg "$WANT takes the place of $INSTPKG: $SWAP are removed first, then $WANT and its page are installed; your podkop settings and the lists of the subscriptions stay."
 if [ "$CMP" = 1 ]; then
-    msg "$TAG is older than the installed podkop-exp v$INST. An older release does not undo the conversion of your settings, and it ignores the options added after it.$([ -f /etc/config/podkop.pre-0.8.8 ] && echo " The settings as they were before podkop-exp: /etc/config/podkop.pre-0.8.8.")"
+    msg "$TAG is older than the installed $INSTPKG v$INST. An older release does not undo the conversion of your settings, and it ignores the options added after it.$([ -f /etc/config/podkop.pre-0.8.8 ] && echo " The settings as they were before podkop-exp: /etc/config/podkop.pre-0.8.8.")"
     # the options of 0.8.21 an older release drops, with what that opens, widens or shows unmasked
     if [ "$(vcmp "${TAG#v}" 0.8.21)" = -1 ]; then
         SET=$(uci -q show podkop)
@@ -502,18 +620,18 @@ if [ "$CMP" = 1 ]; then
         { set_has 'user_agent|header' || asked_as_app; } && note "A subscription is asked as an app (Happ, INCY, sing-box or another User-Agent) or with extra headers: $TAG asks it as podkop, without the headers, and does not read the servers of Xray JSON or sing-box JSON; its global check and show_config print the headers unmasked."
         set_has only_devices && note "A rule has Only for devices: $TAG ignores it, and the rule takes every device."
     fi
-    ask "Install the older release $TAG?" || die "$TAG is not installed: podkop-exp v$INST stays."
+    ask "Install the older release $TAG?" || die "$TAG is not installed: $INSTPKG v$INST stays."
 fi
 OLD=
 COPY=
 if [ -n "$FOUND" ]; then
-    msg "These installed packages are removed first: podkop-exp cannot work beside them."
-    group "podkop luci-app-podkop luci-i18n-podkop-ru" "podkop-exp takes the place of podkop (the same service, settings and page)"
-    group "podkop-engine podkop-engine-full" "the sing-box of podkop 0.7; podkop-exp has sing-box inside"
+    msg "These installed packages are removed first: $WANT cannot work beside them."
+    group "podkop luci-app-podkop luci-i18n-podkop-ru" "$WANT takes the place of podkop (the same service, settings and page)"
+    group "podkop-engine podkop-engine-full" "the sing-box of podkop 0.7; $WANT has sing-box inside"
     DNS=$(echo "$FOUND" | tr ' ' '\n' | grep -E 'https-dns-proxy|nextdns|xray' | tr '\n' ' ')
     case "$DNS" in
-    *" "*" "*) group "$DNS" "they take over the DNS forwarding of dnsmasq, which podkop-exp needs" ;;
-    *) group "$DNS" "it takes over the DNS forwarding of dnsmasq, which podkop-exp needs" ;;
+    *" "*" "*) group "$DNS" "they take over the DNS forwarding of dnsmasq, which $WANT needs" ;;
+    *) group "$DNS" "it takes over the DNS forwarding of dnsmasq, which $WANT needs" ;;
     esac
     case " $FOUND " in
     *" podkop "*)
@@ -521,12 +639,12 @@ if [ -n "$FOUND" ]; then
         [ "$(head -c 2 /usr/bin/podkop 2>/dev/null)" = "#!" ] && OLD=$(uci -q get podkop.settings.config_path)
         [ -n "$OLD" ] && msg "The sing-box service podkop 0.7 ran is switched off, and its configuration $OLD is removed."
         settings
-        ask "Remove these packages and install podkop-exp?" "Удалить эти пакеты и поставить podkop-exp? Настройки podkop сохранятся." ||
-            die "podkop-exp is not installed: it cannot work while these packages are installed."
+        ask "Remove these packages and install $WANT?" "Удалить эти пакеты и поставить $WANT? Настройки podkop сохранятся." ||
+            die "$WANT is not installed: it cannot work while these packages are installed."
         ;;
     *)
-        ask "Remove these packages and install podkop-exp?" "Удалить эти пакеты и поставить podkop-exp?" ||
-            die "podkop-exp is not installed: it cannot work while these packages are installed."
+        ask "Remove these packages and install $WANT?" "Удалить эти пакеты и поставить $WANT?" ||
+            die "$WANT is not installed: it cannot work while these packages are installed."
         ;;
     esac
 fi
@@ -571,10 +689,17 @@ else
 fi
 NEED=$(($(unpacked_kb "$PKGF") * SHARE / 100 + RESERVE_KB))
 TOTAL=$(df -kP /overlay / 2>/dev/null | awk 'NR == 2 { print $2 }')
-[ "$TOTAL" -ge "$NEED" ] || die "The flash ($((TOTAL / 1024)) MB) is too small for podkop-exp ($((NEED / 1024)) MB)"
+[ "$TOTAL" -ge "$NEED" ] || die "The flash ($((TOTAL / 1024)) MB) is too small for $WANT ($((NEED / 1024)) MB)"
 
-# 5 before 3 when nothing is removed: the flash as it is now
-[ -n "$FOUND" ] || room
+# 5 before 3 when nothing is removed: the flash as it is now; or when only the package installed
+# in the place of the one asked for is, with what its removal frees counted: a flash that cannot
+# hold the one asked for leaves the one installed as it is
+GIVE=0
+BACK=
+if [ -z "$FOUND" ]; then
+    [ -z "$SWAP" ] || GIVE=$(frees "$INSTPKG")
+    room
+fi
 
 # 3. the kernel modules, asked for by name: a dependency of podkop 0.7 would go with it. A feed
 # of the firmware that does not answer is no reason to stop yet.
@@ -594,7 +719,20 @@ has kmod-nf-conntrack-netlink && WAS=1
 run add kmod-nf-conntrack-netlink || die "kmod-nf-conntrack-netlink cannot be installed (kernel $(uname -r); the output is above)$LISTS. podkop-exp needs it to end the connections of BitTorrent past podkop when the mode changes"
 [ -n "$WAS" ] || changed "kmod-nf-conntrack-netlink was installed"
 
-# 4. what podkop-exp cannot work beside, then 5. the flash
+# 4. the package installed in the place of the one asked for, what podkop-exp cannot work beside,
+# then 5. the flash
+GIVE=0
+if [ -n "$SWAP" ]; then
+    subs_aside || die "$SUBS could not be moved aside to $SUBS_ASIDE"
+    remove "$SWAP"
+    changed "removed: $SWAP, to install $WANT in its place (your podkop settings stay in /etc/config/podkop, the lists of the subscriptions in $SUBS)"
+    # the way back, should the flash measured again not hold WANT
+    if [ "$INSTPKG" = podkop-exp-full ]; then
+        BACK="run install.sh with --full to install podkop-exp-full again"
+    else
+        BACK="run install.sh without --full to install podkop-exp again"
+    fi
+fi
 if [ -n "$FOUND" ]; then
     if [ -n "$COPY" ]; then
         cp -p /etc/config/podkop "$COPY" || die "/etc/config/podkop could not be copied to $COPY"
@@ -612,18 +750,23 @@ if [ -n "$FOUND" ]; then
         msg "The sing-box service of podkop 0.7 is switched off, and $OLD is removed"
         changed "the sing-box service of podkop 0.7 was switched off and $OLD removed"
     fi
-    room
 fi
+[ -z "$FOUND$SWAP" ] || room
 
-# 6. podkop-exp and its page; an older release given by name replaces a newer one
-msg "Installing podkop-exp $TAG..."
+# 6. podkop-exp (or podkop-exp-full) and its page; an older release given by name replaces a newer one.
+# The lists of the subscriptions are in their place before it starts.
+subs_back || note "The lists of the subscriptions stay in $SUBS_ASIDE: the next run of install.sh puts them back"
+msg "Installing $WANT $TAG..."
 set -- "$PKGF" "$PAGEF"
 [ -n "$RUF" ] && set -- "$@" "$RUF"
 [ "$EXT" = ipk ] && [ -n "$FROM$REL" ] && set -- --force-downgrade "$@"
-run add "$@" || die "The install failed (the output is above): run install.sh again"
-GOT=$(bare "$(version_of podkop-exp)")
-[ -n "$GOT" ] || die "podkop-exp is not installed (the output of $PM is above): run install.sh again"
-[ "$GOT" = "${TAG#v}" ] || note "$PM kept podkop-exp v$GOT, not $TAG (the output is above)"
+# podkop-exp-full is installed again with --full: with nothing installed, the default is podkop-exp
+AGAIN="run install.sh again"
+[ "$WANT" = podkop-exp-full ] && AGAIN="$AGAIN with --full"
+run add "$@" || die "The install failed (the output is above): $AGAIN"
+GOT=$(bare "$(version_of "$WANT")")
+[ -n "$GOT" ] || die "$WANT is not installed (the output of $PM is above): $AGAIN"
+[ "$GOT" = "${TAG#v}" ] || note "$PM kept $WANT v$GOT, not $TAG (the output is above)"
 rm -rf "$D" /etc/config/podkop-opkg /etc/config/podkop.apk-new
-msg "podkop-exp v$GOT is installed. Clear the browser's cache (or use a private window) before opening Services → Podkop."
-msg "podkop-exp v$GOT установлен. Перед открытием «Службы → Podkop» очистите кэш браузера (или откройте приватное окно)."
+msg "$WANT v$GOT is installed. Clear the browser's cache (or use a private window) before opening Services → Podkop."
+msg "$WANT v$GOT установлен. Перед открытием «Службы → Podkop» очистите кэш браузера (или откройте приватное окно)."

@@ -12,9 +12,22 @@ func TestEngine(t *testing.T) {
 	saved := EngineRelease
 	defer func() { EngineRelease = saved }()
 	EngineRelease = "r16"
-	require.Equal(t, "sing-box 1.14.3, podkop-engine r16, "+Build+" (5d99dc7986cb)", Engine("1.14.3-pdk-5d99dc7986cb"))
+	// the naive outbound is told apart: the verdicts on the servers of the subscriptions are
+	// checked again when the text changes, and a package that gains naive keeps the engine
+	build := Build
+	if Naive {
+		build += ", naive"
+	}
+	require.Equal(t, "sing-box 1.14.3, podkop-engine r16, "+build+" (5d99dc7986cb)", Engine("1.14.3-pdk-5d99dc7986cb"))
 	EngineRelease = ""
-	require.Equal(t, "sing-box 1.14.3, "+Build, Engine("1.14.3"))
+	require.Equal(t, "sing-box 1.14.3, "+build, Engine("1.14.3"))
+}
+
+// Naive is told only of a build whose engine registers the naive outbound: the slim one stubs it
+// whatever with_naive_outbound says (include/podkop_full_stub.go of podkop-engine), and the page
+// would offer what the engine refuses.
+func TestNaiveOnlyWithTheFullOutbounds(t *testing.T) {
+	require.False(t, Naive && Build == "slim", "a slim build tells naive")
 }
 
 // The release of podkop-engine the package writes into the binary (ENGINE_RELEASE of its

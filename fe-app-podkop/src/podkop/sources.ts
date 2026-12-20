@@ -129,8 +129,8 @@ const PROTOCOL_SCHEMES = new Map([
   ['socks5h', 'socks'],
 ]);
 
-// The protocols the field offers: those the engine of the packages connects by (its build,
-// podkop_slim without podkop_full, has no outbound of the others)
+// The protocols the field offers: those the engine of the package podkop-exp connects by (its
+// build, podkop_slim without podkop_full, has no outbound of the others)
 export const OFFERED_PROTOCOLS = [
   'vless',
   'trojan',
@@ -140,6 +140,24 @@ export const OFFERED_PROTOCOLS = [
   'socks',
   'http',
 ];
+
+// The protocols the engine of the package podkop-exp-full connects by besides: get_sing_box_features
+// names outbounds.full (podkop_full), and outbounds.naive where it has naive's outbound too (cronet,
+// not on every architecture)
+export const FULL_OFFERED_PROTOCOLS = ['vmess', 'hysteria', 'anytls'];
+
+// offeredProtocols: the protocols the field offers with the features of the backend, in the order
+// of PROTOCOLS
+export function offeredProtocols(features: string[] = []): string[] {
+  const full = features.includes('outbounds.full');
+  const naive = features.includes('outbounds.naive');
+  return Object.keys(PROTOCOLS).filter(
+    (name) =>
+      OFFERED_PROTOCOLS.includes(name) ||
+      (full && FULL_OFFERED_PROTOCOLS.includes(name)) ||
+      (naive && name === 'naive'),
+  );
+}
 
 // knownProtocol tells whether a name is one of PROTOCOLS
 export function knownProtocol(name: string): boolean {

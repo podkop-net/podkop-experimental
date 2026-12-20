@@ -575,10 +575,10 @@
     ]
   },
   {
-    "call": "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)",
-    "key": "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)",
+    "call": "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's",
+    "key": "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1135"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1140"
     ]
   },
   {
@@ -994,17 +994,17 @@
     ]
   },
   {
-    "call": "ChaCha20 first for TLS (default)",
-    "key": "ChaCha20 first for TLS (default)",
+    "call": "ChaCha20 first always",
+    "key": "ChaCha20 first always",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:446"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:447"
     ]
   },
   {
-    "call": "ChaCha20 first, with REALITY too",
-    "key": "ChaCha20 first, with REALITY too",
+    "call": "ChaCha20 first, for REALITY with the fallback (default)",
+    "key": "ChaCha20 first, for REALITY with the fallback (default)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:447"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:446"
     ]
   },
   {
@@ -4683,8 +4683,8 @@
     ]
   },
   {
-    "call": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
-    "key": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
+    "call": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
+    "key": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:442"
     ]

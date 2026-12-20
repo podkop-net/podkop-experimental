@@ -14,6 +14,10 @@
 // the lists Russia inside holds already: podkop does not let them be chosen with it
 const IN_RUSSIA_INSIDE = main.IN_RUSSIA_INSIDE;
 
+// the protocols the field of a row offers: those of the engine of the package (podkop-exp-full has
+// more), set by createRulesContent from the features of the backend
+let offered = main.OFFERED_PROTOCOLS;
+
 function sourceOf(name) {
   const found = name ? uci.get("podkop", name) : null;
   return found && found[".type"] === "source" ? found : null;
@@ -598,7 +602,7 @@ function rowsTable(section, tab, option, role, description, placeholder) {
   column.renderWidget = function (section_id, option_index, cfgvalue) {
     this.keylist = [];
     this.vallist = [];
-    main.OFFERED_PROTOCOLS.forEach((name) => {
+    offered.forEach((name) => {
       this.value(name, main.protocolLabel(name));
     });
     // a name written by hand stays shown: no server is of one that is no protocol, but an outbound
@@ -607,7 +611,7 @@ function rowsTable(section, tab, option, role, description, placeholder) {
     const item = sourceOf(uci.get("podkop", section_id, "source"));
     const own = item ? main.sourceServerProtocols(item) : [];
     main.protocolNames(cfgvalue).forEach((name) => {
-      if (main.OFFERED_PROTOCOLS.includes(name)) {
+      if (offered.includes(name)) {
         return;
       }
       const label = main.protocolLabel(name);
@@ -773,6 +777,7 @@ function createRulesContent(
   routerMacs = [],
   communityLists = null,
 ) {
+  offered = main.offeredProtocols(singBoxFeatures);
   section.modaltitle = function (section_id) {
     return _("Rules") + " » " + ruleLabel(section_id);
   };
@@ -1133,7 +1138,7 @@ function createRulesContent(
     "fully_routed_ips",
     _("Fully Routed IPs"),
     _(
-      "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)",
+      "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's",
     ),
   );
   o.modalonly = true;

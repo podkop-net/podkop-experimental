@@ -38,6 +38,11 @@ func (s *Supervisor) routes(proxies int, first string, host string) ([]subscript
 	var tags []string
 	names := make(map[string]string)
 	for _, link := range links {
+		// the servers of the proxy links: an outbound JSON (no text) is among the links only to
+		// be named when sing-box refuses it
+		if link.Text == "" {
+			continue
+		}
 		if !slices.Contains(tags, link.Tag) {
 			tags = append(tags, link.Tag)
 			names[link.Tag] = link.Name

@@ -143,6 +143,79 @@ func TestExitTreatmentSingBoxRefuses(t *testing.T) {
 	require.Equal(t, true, tlsOf(t, result, "Own")["record_fragment"])
 }
 
+// A Tor outbound starts its program (executable_path, or tor on the PATH) within the start of
+// sing-box, which dies without it, every rule with it; the check of the configuration takes it
+// (lab/r34/n/c3tor.sh). The server of an outbound JSON of Tor whose program the router does not
+// have (Options.LookPath) is left out with a warning: its rule goes by its other servers, a rule
+// with no other one has its connections refused, and the other rules run. A build without Tor
+// refuses the outbound alone (Options.CheckOutbound): it is kept, and the check of the
+// configuration names the package that has it. Without the lookup nothing is looked for.
+func TestTorWithoutItsProgram(t *testing.T) {
+	t.Parallel()
+	settings := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" +
+		"\nconfig source 'onion'\n\toption type 'json'\n\toption label 'Onion'\n\toption outbound_json '{\"type\": \"tor\"}'\n" +
+		"\nconfig source 'mine'\n\toption type 'json'\n\toption label 'Mine'\n\toption outbound_json '{\"type\": \"tor\", \"executable_path\": \"/opt/tor/bin/tor\"}'\n" +
+		ruleText("both", row("server", "own"), row("server", "onion")) + ruleText("dark", row("server", "mine")) + ruleText("plain", row("server", "own"))
+	build := func(lookPath func(string) (string, error), check func([]byte) error) *Result {
+		parsed, err := uci.Parse([]byte(exitHead + settings))
+		require.NoError(t, err)
+		config, err := model.Load(parsed)
+		require.NoError(t, err)
+		result, err := Build(config, Facts{}, Options{DecodeLink: decodeTestLink, LookPath: lookPath, CheckOutbound: check})
+		require.NoError(t, err)
+		return result
+	}
+	tors := func(result *Result) []string {
+		_, outbounds := outboundsOf(t, result)
+		var tags []string
+		for tag, outbound := range outbounds {
+			if outbound.Type == "tor" {
+				tags = append(tags, tag)
+			}
+		}
+		slices.Sort(tags)
+		return tags
+	}
+	var looked []string
+	missing := func(file string) (string, error) {
+		looked = append(looked, file)
+		return "", errors.New("executable file not found in $PATH")
+	}
+	found := func(file string) (string, error) { return "/usr/bin/tor", nil }
+	takes := func([]byte) error { return nil }
+	var checked []string
+	refuses := func(outbound []byte) error {
+		checked = append(checked, string(outbound))
+		return errors.New("tor outbound is not included in this build")
+	}
+
+	require.Equal(t, []string{"Mine", "Onion"}, tors(build(nil, takes)), "nothing is looked for")
+	require.Equal(t, []string{"Mine", "Onion"}, tors(build(found, takes)), "the router has the program")
+
+	result := build(missing, takes)
+	require.Empty(t, tors(result))
+	require.ElementsMatch(t, []string{"tor", "/opt/tor/bin/tor"}, looked)
+	require.Contains(t, result.Warnings, "the source Onion (onion): its Tor outbound starts the program tor, which this router does not have "+
+		"(the package tor: opkg install tor, or apk add tor): the source has no server until the settings are applied with it")
+	require.Contains(t, result.Warnings, "the source Mine (mine): its Tor outbound starts the program /opt/tor/bin/tor (executable_path), "+
+		"which this router does not have: the source has no server until the settings are applied with it")
+	require.Contains(t, result.Warnings, "rule dark: its sources name no server now: its connections are refused")
+	require.NotContains(t, string(result.Config), `"Onion"`)
+	require.NotContains(t, string(result.Config), `"Mine"`)
+	for _, link := range result.Links {
+		require.NotContains(t, []string{"Onion", "Mine"}, link.Tag)
+	}
+	_, outbounds := outboundsOf(t, result)
+	require.Equal(t, []string{"Own"}, outbounds["both-out"].Outbounds, "the rule goes by its other server")
+	require.Equal(t, []string{"Own"}, outbounds["plain-out"].Outbounds)
+
+	looked = nil
+	result = build(missing, refuses)
+	require.Equal(t, []string{"Mine", "Onion"}, tors(result), "the check of the configuration tells what the build leaves out")
+	require.Len(t, checked, 2, "each outbound is checked once")
+	require.Contains(t, checked, `{"type":"tor","tag":"Onion"}`, "the outbound is checked alone")
+}
+
 // finalMaskOf is the finalmask of the outbound a tag names, as JSON ("" when it has none).
 func finalMaskOf(t *testing.T, result *Result, tag string) string {
 	t.Helper()
@@ -731,6 +804,64 @@ func TestExitOfOneServerWithCheckURLs(t *testing.T) {
 		require.Empty(t, result.Tags.Rules[rule].Test, rule)
 	}
 	require.Equal(t, []string{"site-out", "bad-out", "plain-out"}, ruleRoutes(config))
+}
+
+// The URL test of a rule of one server and its check URLs has nothing to choose from: with the
+// server choice avoiding loss or balance it goes by the fastest all the same, and probes no loss
+// (a probe of 256 KB every 30 minutes, about 12 MB a day, for nothing). A choice among the servers
+// of a fallback goes as set: there are servers to choose from.
+func TestOneServerChoosesNothing(t *testing.T) {
+	t.Parallel()
+	ownURL := func(text string) string {
+		return strings.Replace(text, "\tlist user_domains", "\tlist check_url 'https://site.example/generate_204'\n\tlist user_domains", 1)
+	}
+	settings := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" +
+		"\nconfig source 'more'\n\toption type 'links'\n\tlist link 'vless://u@a.example:443#A'\n\tlist link 'vless://u@b.example:443#B'\n" +
+		ownURL(withOptions(ruleText("lossy", row("server", "own")), "server_choice loss")) +
+		ownURL(withOptions(ruleText("bal", row("server", "own")), "server_choice balance", "loss_threshold 2")) +
+		ownURL(withOptions(ruleText("spare", row("server", "own"), row("fallback", "more")), "server_choice loss"))
+	result, err := buildRules(t, settings, nil)
+	require.NoError(t, err)
+	_, outbounds := outboundsOf(t, result)
+	for _, rule := range []string{"lossy", "bal"} {
+		test := outbounds[rule+"-urltest-out"]
+		require.Len(t, test.Outbounds, 1, rule)
+		require.Empty(t, test.Mode, rule)
+		require.Empty(t, test.LossURL, rule)
+		require.Zero(t, test.LossThreshold, rule)
+	}
+	require.Equal(t, "loss", outbounds["spare-urltest-out"].Mode, "the rule has a fallback to choose")
+}
+
+// The selector of a rule of one server for good whose URL test checks it with the rule's own check
+// URLs takes the test at a start, and when the rule gains the test: a choice of the dashboard
+// that names the server chooses nothing. Not a rule whose subscription may bring more servers,
+// nor one with a fallback; nor a rule that had the test of the same server before.
+func TestUnpinnedTheOnlyServer(t *testing.T) {
+	t.Parallel()
+	ownURL := func(text string) string {
+		return strings.Replace(text, "\tlist user_domains", "\tlist check_url 'https://site.example/generate_204'\n\tlist user_domains", 1)
+	}
+	sources := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" +
+		"\nconfig source 'prov1'\n\toption label 'prov1'\n\toption type 'subscription'\n\toption url 'https://sub.example/x'\n"
+	servers := map[string][]SubscriptionServer{"prov1": subscriptionList("NL 1")}
+	result, err := buildRules(t, sources+ownURL(ruleText("site", row("server", "own")))+
+		ownURL(ruleText("sub", row("server", "prov1")))+ownURL(ruleText("spare", row("server", "own"), row("fallback", "prov1"))), servers)
+	require.NoError(t, err)
+	_, outbounds := outboundsOf(t, result)
+	site := result.Tags.Rules["site"]
+	require.Equal(t, []string{site.Test, site.Only}, outbounds["site-out"].Outbounds)
+	require.Equal(t, []string{site.Only}, outbounds[site.Test].Outbounds)
+	for _, rule := range []string{"sub", "spare"} {
+		require.NotEmpty(t, result.Tags.Rules[rule].Test, rule)
+		require.Empty(t, result.Tags.Rules[rule].Only, rule)
+	}
+	require.Equal(t, map[string]string{"site-out": "site-urltest-out"}, Unpinned(result, nil), "a start")
+	require.Empty(t, Unpinned(result, result), "the rule had its test")
+	before, err := buildRules(t, sources+ruleText("site", row("server", "own")), servers)
+	require.NoError(t, err)
+	require.Empty(t, before.Tags.Rules["site"].Test)
+	require.Equal(t, map[string]string{"site-out": "site-urltest-out"}, Unpinned(result, before), "the rule gained its test")
 }
 
 func TestExitsWithoutServers(t *testing.T) {

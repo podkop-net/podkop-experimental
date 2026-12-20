@@ -52,7 +52,7 @@ func TestCheck(t *testing.T) {
 	}
 	checkOne := func(link string) error {
 		if strings.HasPrefix(link, "vmess") {
-			return errors.New("vmess is not included in this build, install podkop-engine-full")
+			return errors.New("vmess outbound is not included in this build: podkop-exp-full has it")
 		}
 		return nil
 	}
@@ -60,7 +60,7 @@ func TestCheck(t *testing.T) {
 	require.Len(t, configurations, 1)
 	require.Contains(t, configurations[0], `{"tag":"check-0","server":"a.example"`)
 	require.True(t, servers[0].Usable())
-	require.Equal(t, "vmess is not included in this build", servers[1].Reason)
+	require.Equal(t, "vmess outbound is not included in this build: podkop-exp-full has it", servers[1].Reason)
 	require.False(t, servers[2].Usable())
 	require.Len(t, verdicts, 2)
 	// known servers are not built again
@@ -68,7 +68,7 @@ func TestCheck(t *testing.T) {
 	require.NoError(t, err)
 	Check(again, verdicts, checkAll, checkOne)
 	require.Len(t, configurations, 1)
-	require.Equal(t, "vmess is not included in this build", again[1].Reason)
+	require.Equal(t, "vmess outbound is not included in this build: podkop-exp-full has it", again[1].Reason)
 }
 
 // A list kept by another sing-box is made ready to be checked again: a server with an ID is

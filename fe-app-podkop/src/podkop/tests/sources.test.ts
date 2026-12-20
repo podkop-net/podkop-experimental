@@ -5,6 +5,7 @@ import {
   filterWords,
   isMultiServer,
   knownProtocol,
+  offeredProtocols,
   nameHas,
   PROTOCOLS,
   protocolLabel,
@@ -491,5 +492,45 @@ describe('stagedChange', () => {
     expect(stagedChange(records, 'src1', ['url'])).toBe(true);
     expect(stagedChange(undefined, 'src1', OPTIONS)).toBe(false);
     expect(stagedChange({}, 'src1', OPTIONS)).toBe(false);
+  });
+});
+
+describe('offeredProtocols', () => {
+  it('offers the protocols of podkop-exp, and those of podkop-exp-full where the backend has them', () => {
+    expect(offeredProtocols([])).toEqual([
+      'vless',
+      'trojan',
+      'shadowsocks',
+      'hysteria2',
+      'tuic',
+      'socks',
+      'http',
+    ]);
+    expect(offeredProtocols(['urltest.modes', 'outbounds.full'])).toEqual([
+      'vless',
+      'vmess',
+      'trojan',
+      'shadowsocks',
+      'hysteria2',
+      'hysteria',
+      'tuic',
+      'anytls',
+      'socks',
+      'http',
+    ]);
+    expect(offeredProtocols(['outbounds.full'])).not.toContain('naive');
+    expect(offeredProtocols(['outbounds.full', 'outbounds.naive'])).toEqual([
+      'vless',
+      'vmess',
+      'trojan',
+      'shadowsocks',
+      'hysteria2',
+      'hysteria',
+      'tuic',
+      'anytls',
+      'naive',
+      'socks',
+      'http',
+    ]);
   });
 });

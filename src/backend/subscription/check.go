@@ -50,7 +50,7 @@ func Check(servers []Server, known map[string]string, checkAll func(configuratio
 	if checkAll([]byte(configuration.String())) != nil {
 		for _, index := range fresh {
 			if err := checkOne(servers[index].Link); err != nil {
-				servers[index].Reason = Refusal(err)
+				servers[index].Reason = err.Error()
 			}
 		}
 	}
@@ -58,11 +58,4 @@ func Check(servers []Server, known map[string]string, checkAll func(configuratio
 		verdicts[servers[index].ID] = servers[index].Reason
 	}
 	return verdicts
-}
-
-// Refusal is the reason a link is refused for, without the advice of the engine to install
-// its own packages, which are not those of podkop.
-func Refusal(err error) string {
-	message, _, _ := strings.Cut(err.Error(), ", install podkop-engine-full")
-	return message
 }

@@ -260,8 +260,8 @@ msgstr "после перезагрузки имена из списков по�
 msgid "all"
 msgstr "все"
 
-msgid "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes what a program of the router sends from it (bind in ZeroTier, local in OpenVPN)"
-msgstr "Весь трафик IPv4 этих устройств сети идёт по этому правилу (адреса IPv4; их IPv6 идёт мимо podkop). Адрес самого роутера забирает то, что программа роутера отправляет с этого адреса (bind в ZeroTier, local в OpenVPN)"
+msgid "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's"
+msgstr "Весь трафик IPv4 этих устройств сети идёт по этому правилу (адреса IPv4; их IPv6 идёт мимо podkop). Адрес самого роутера забирает TCP и UDP, которые программа роутера отправляет с этого адреса (bind в ZeroTier), если этот адрес не стоит на интерфейсе, через который уходит трафик: собственный адрес на loopback, а не адрес WAN"
 
 msgid "Also check the clock of the router."
 msgstr "Также проверьте часы роутера."
@@ -431,11 +431,11 @@ msgstr "Не удалось получить результаты проверк
 msgid "certificate"
 msgstr "сертификат"
 
-msgid "ChaCha20 first for TLS (default)"
-msgstr "Сначала ChaCha20 для TLS (по умолчанию)"
+msgid "ChaCha20 first always"
+msgstr "Всегда сначала ChaCha20"
 
-msgid "ChaCha20 first, with REALITY too"
-msgstr "Сначала ChaCha20, и с REALITY"
+msgid "ChaCha20 first, for REALITY with the fallback (default)"
+msgstr "Сначала ChaCha20, для REALITY — с fallback (по умолчанию)"
 
 msgid "Changes saved but not applied: %d"
 msgstr "Изменения сохранены, но не применены: %d"
@@ -1961,8 +1961,8 @@ msgstr "Длина префикса пишется без ведущего ну�
 msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr "Длина префикса IPv6 должна быть от 0 до 128"
 
-msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY the usual order stays, because servers of Xray older than 25.5 refuse the other one; choose “with REALITY too” when your servers are newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
-msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают серверам TLS сначала ChaCha20, как браузер на таком устройстве: соединения работают быстрее (в 1,7 раза на MT7621). С REALITY остаётся обычный порядок, потому что серверы на Xray до 25.5 другой порядок отвергают; выберите «и с REALITY», если ваши серверы новее. Сначала AES: порядок настольного браузера везде, более распространённый отпечаток и более медленное соединение"
+msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
+msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают сначала ChaCha20, как браузер на таком устройстве: соединения работают быстрее (в 1,7 раза на MT7621). С REALITY — только пока включён uTLS-fallback: серверы на Xray 25.4.30 и более ранних версиях отвергают ChaCha20 с REALITY, и fallback переходит к приветствию с AES первым, которое они принимают; с выключенным fallback REALITY остаётся с AES первым. «Всегда сначала ChaCha20» предлагает его с REALITY и при выключенном fallback — для серверов на Xray 25.5 и новее. Сначала AES: порядок настольного браузера везде, более распространённый отпечаток и более медленное соединение"
 
 msgid "The provider advises to update every %d h"
 msgstr "Провайдер советует обновлять каждые %d ч"

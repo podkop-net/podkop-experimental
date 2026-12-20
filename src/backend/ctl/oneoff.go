@@ -16,6 +16,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 )
 
 // engineDefaultURL is the URL the engine tests a delay with when it is given none, or one of
@@ -35,24 +36,31 @@ var (
 	answerSlack = 3 * time.Second
 )
 
-// checkURLs are the URLs the servers are checked with: the list of the URL tests of the
-// configuration that runs (every URL test has the list of the settings, plan/exits.go, but those
-// of a rule with check URLs of its own, own: they are skipped), else the list of the settings,
-// else (settings that cannot be read) the default one. The first two differ only after a list
-// was applied and sing-box refused it, or its start failed: the rounds then go on with the list
-// that runs. Changes LuCI has saved and not applied are in neither. A rule's own list that is
-// the same as the settings' is skipped too, and the list of the settings is that list.
-func checkURLs(configDir string, check model.Check, own [][]string) []string {
+// checkURLs are the URLs the servers are checked with: the list of the URL tests of the rules in
+// the configuration that runs (every URL test of a rule has the list of the settings,
+// plan/exits.go, but those of a rule with check URLs of its own, own: they are skipped), else the
+// list of the settings, else (settings that cannot be read) the default one. The first two differ
+// only after a list was applied and sing-box refused it, or its start failed: the rounds then go
+// on with the list that runs. Changes LuCI has saved and not applied are in neither. A rule's own
+// list that is the same as the settings' is skipped too, and the list of the settings is that
+// list. The tests of the rules are told by the tags of the configuration (TagOf.Rule): an outbound
+// JSON may itself be a URL test with URLs of its own, anywhere among the outbounds; without the
+// tags (the daemon does not answer), any URL test is taken.
+func checkURLs(configDir string, check model.Check, own [][]string, tags *plan.Tags) []string {
 	if configDir != "" {
 		if content, err := os.ReadFile(filepath.Join(configDir, api.RunningConfig)); err == nil {
 			var running struct {
 				Outbounds []struct {
 					Type string   `json:"type"`
+					Tag  string   `json:"tag"`
 					URLs []string `json:"urls"`
 				} `json:"outbounds"`
 			}
 			if json.Unmarshal(content, &running) == nil {
 				for _, outbound := range running.Outbounds {
+					if tags != nil && tags.Outbounds[outbound.Tag].Rule == "" {
+						continue
+					}
 					if outbound.Type == "urltest" && len(outbound.URLs) > 0 && !slices.ContainsFunc(own, func(urls []string) bool {
 						return slices.Equal(urls, outbound.URLs)
 					}) {

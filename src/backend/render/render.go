@@ -6,8 +6,11 @@ package render
 import (
 	"bytes"
 	"cmp"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
@@ -127,20 +130,65 @@ func Run(request Request) (*Outcome, error) {
 // files it names included, and returns what sing-box notes about it (engine.Check). The
 // outbounds of the proxy links are built there with the rest, once: when sing-box refuses
 // the configuration, the links are built one by one to name the one it cannot use, with
-// what the link keeps secret left out of the message. The words of sing-box about the
-// whole configuration are given when each link builds alone.
+// what the link keeps secret left out of the message (engine.CheckLink), and then the
+// outbound JSONs, to name the source (refusedJSON). An outbound the build leaves out is told
+// with podkop's advice, not the engine's about its own packages, whichever way it is found. The
+// words of sing-box about the whole configuration are given when none is refused alone.
 func Check(config []byte, uses []plan.Link) ([]string, error) {
 	notes, err := engine.Check(config)
 	if err == nil {
 		return notes, nil
 	}
 	for _, use := range uses {
+		if use.Text == "" {
+			continue
+		}
 		linkErr := engine.CheckLink(use.Text)
 		if linkErr != nil {
 			return nil, E.Cause(linkErr, "section ", use.Section, ": cannot use the proxy link of ", use.Name)
 		}
 	}
+	if use, jsonErr := refusedJSON(config, uses, err); jsonErr != nil {
+		return nil, E.Cause(jsonErr, "section ", use.Section, ": cannot use the outbound JSON of ", use.Name)
+	}
 	return nil, E.Cause(err, "sing-box does not take the configuration")
+}
+
+// refusedJSON is the server of an outbound JSON (a use without a link) that sing-box refuses
+// alone for the reason it refused the whole configuration with (refused), and that reason. Built
+// alone, an outbound lacks what the configuration around it gives it (a DNS server its
+// domain_resolver names): one refused for another reason is not the one the configuration was
+// refused for, and is not named.
+func refusedJSON(config []byte, uses []plan.Link, refused error) (plan.Link, error) {
+	if !slices.ContainsFunc(uses, func(use plan.Link) bool { return use.Text == "" }) {
+		return plan.Link{}, nil
+	}
+	var document struct {
+		Outbounds []json.RawMessage `json:"outbounds"`
+	}
+	if json.Unmarshal(config, &document) != nil {
+		return plan.Link{}, nil
+	}
+	byTag := make(map[string]json.RawMessage, len(document.Outbounds))
+	for _, outbound := range document.Outbounds {
+		var head struct {
+			Tag string `json:"tag"`
+		}
+		if json.Unmarshal(outbound, &head) == nil {
+			byTag[head.Tag] = outbound
+		}
+	}
+	for _, use := range uses {
+		outbound, found := byTag[use.Tag]
+		if use.Text != "" || !found {
+			continue
+		}
+		_, err := engine.CheckOutbound(outbound)
+		if err != nil && strings.HasSuffix(refused.Error(), err.Error()) {
+			return use, err
+		}
+	}
+	return plan.Link{}, nil
 }
 
 // WriteFile puts a file in place whole: written beside it and renamed. A reader, sing-box

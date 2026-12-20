@@ -87,7 +87,8 @@ func (c *Call) startOutboundCheck() (any, error) {
 		return nil, errors.New("sing-box does not run")
 	}
 	config := c.config()
-	run := startOutbounds(&clashCaller{client: c.client}, config, c.links(), time.Now().Add(backgroundBudget), true)
+	caller := &clashCaller{client: c.client}
+	run := startOutbounds(caller, config, c.links(caller), time.Now().Add(backgroundBudget), true)
 	var random [6]byte
 	_, _ = rand.Read(random[:])
 	id := hex.EncodeToString(random[:])
@@ -145,7 +146,8 @@ func (c *Call) outboundsBy(config *model.Config, deadline time.Time) []string {
 	}
 	check, started := ask("outbound_check_start")
 	if !started {
-		return outboundLinesBy(&clashCaller{client: c.client}, config, c.links(), deadline)
+		caller := &clashCaller{client: c.client}
+		return outboundLinesBy(caller, config, c.links(caller), deadline)
 	}
 	for !check.Done && time.Until(deadline) > 0 {
 		time.Sleep(min(jobPoll, time.Until(deadline)))

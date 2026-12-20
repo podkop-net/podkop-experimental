@@ -351,9 +351,10 @@ func intentOf(intent dataplane.Intent) goldenIntent {
 // goldenTags is the rest of plan.Result: what the outbounds are (plan.Tags, with the stable
 // identities of the servers, which plan.TagOf does not serialize), what sing-box may swap while it
 // runs, the tags of older releases and the choices of the dashboard carried over from them
-// (plan.Adoptions at a start), the outbounds kept off the downloads (plan.NoDownloads), the rule
-// sets, the links and the order of the rule-set files. Routes is model.Config.Routes: settings
-// without a rule that routes are not built by the supervisor at all (errNothingToRoute).
+// (plan.Adoptions at a start) and the selectors that take their URL test then (plan.Unpinned),
+// the outbounds kept off the downloads (plan.NoDownloads), the rule sets, the links and the order
+// of the rule-set files. Routes is model.Config.Routes: settings without a rule that routes are
+// not built by the supervisor at all (errNothingToRoute).
 type goldenTags struct {
 	Routes      bool                   `json:"routes"`
 	Rules       map[string]goldenRule  `json:"rules"`
@@ -362,6 +363,7 @@ type goldenTags struct {
 	Legacy      map[string]string      `json:"legacy"`
 	Selectors   map[string]string      `json:"adopted_selectors"`
 	Members     map[string]string      `json:"adopted_members"`
+	Unpinned    map[string]string      `json:"unpinned,omitempty"`
 	NoDownloads []string               `json:"no_downloads"`
 	RuleSets    []goldenRuleSet        `json:"rule_sets"`
 	Links       []goldenLink           `json:"links"`
@@ -375,6 +377,7 @@ type goldenRule struct {
 	Selector string `json:"selector"`
 	Test     string `json:"test,omitempty"`
 	Pool     string `json:"pool,omitempty"`
+	Only     string `json:"only,omitempty"`
 }
 
 type goldenOwner struct {
@@ -415,7 +418,7 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 		Missing:     result.MissingCommunityLists,
 	}
 	for section, rule := range result.Tags.Rules {
-		tags.Rules[section] = goldenRule{Name: rule.Name, Selector: rule.Selector, Test: rule.Test, Pool: rule.Pool}
+		tags.Rules[section] = goldenRule{Name: rule.Name, Selector: rule.Selector, Test: rule.Test, Pool: rule.Pool, Only: rule.Only}
 	}
 	for tag, owner := range result.Tags.Outbounds {
 		tags.Outbounds[tag] = goldenOwner{Rule: owner.Rule, Fallback: owner.Fallback, Source: owner.Source, Server: owner.Server, Via: owner.Via, Check: owner.Check, StableHash: owner.StableHash}
@@ -430,6 +433,9 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 		tags.Legacy[old] = now
 	}
 	tags.Selectors, tags.Members = plan.Adoptions(result, nil)
+	if unpinned := plan.Unpinned(result, nil); len(unpinned) > 0 {
+		tags.Unpinned = unpinned
+	}
 	for _, ruleSet := range result.RuleSets {
 		tags.RuleSets = append(tags.RuleSets, goldenRuleSet{Tag: ruleSet.Tag, Path: ruleSet.Path, URL: ruleSet.URL, Format: ruleSet.Format})
 	}
@@ -446,7 +452,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 12}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 4}, {plan.TagOf{}, 7},
+		{plan.Result{}, 12}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

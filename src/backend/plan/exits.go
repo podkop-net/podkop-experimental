@@ -128,7 +128,18 @@ func (b *builder) buildExit(section *model.Section) error {
 		choices = members
 	default:
 		test := b.claim(ruleTag(tags.Name, "urltest"), "rule\x00"+section.Name+"\x00urltest")
-		b.setChoice(b.addURLTest(test, members, tiers, b.ownCheck(section)), section, section.Choice)
+		group := b.addURLTest(test, members, tiers, b.ownCheck(section))
+		// the test of one server and no fallback has nothing to choose from: it goes by the
+		// fastest, as loss and balance would probe the loss of the one server for nothing (256 KB
+		// every 30 minutes); a subscription that brings more servers makes another configuration
+		if len(members) > 1 || len(tiers) > 0 {
+			b.setChoice(group, section, section.Choice)
+		}
+		if len(members) == 1 && len(tiers) == 0 && !changing {
+			// one server for good, with a test to check it with the rule's own check URLs: a
+			// choice of the dashboard that names the server chooses nothing (Unpinned)
+			tags.Only = members[0]
+		}
 		tags.Test = test
 		b.tags.Outbounds[test] = TagOf{Rule: section.Name}
 		choices = append([]string{test}, members...)
@@ -559,6 +570,9 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	}
 	if source := b.config.Source(server.source); source != nil && source.Type == "json" {
 		b.jsonOutbounds = append(b.jsonOutbounds, outbound)
+		// an outbound JSON may be of any type of sing-box, one the build leaves out among them
+		// (SSH, ShadowTLS, Snell and Tor have no link): named by its source as a link is
+		b.links = append(b.links, Link{Section: section.Name, Name: tag, Tag: tag})
 	}
 	return tag, nil
 }
@@ -849,16 +863,6 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 func (b *builder) treatmentRefused(treated *object, untreated *object) string {
 	if b.options.CheckOutbound == nil {
 		return ""
-	}
-	alone := func(outbound *object) []byte {
-		copied := cloneObject(outbound)
-		copied.remove("detour")
-		copied.remove("domain_resolver")
-		content, err := json.Marshal(copied)
-		if err != nil {
-			panic(err)
-		}
-		return content
 	}
 	err := b.options.CheckOutbound(alone(treated))
 	if err == nil || b.options.CheckOutbound(alone(untreated)) != nil {
@@ -1162,7 +1166,59 @@ func (b *builder) jsonServers(source *model.Source) ([]sourceServer, error) {
 	}
 	name := b.names.Source(source.Name)
 	outbound.set("tag", name)
+	if why := b.torMissing(outbound); why != "" {
+		b.warnOnce("the source ", b.names.SourceText(source.Name), ": ", why, ": the source has no server until the settings are applied with it")
+		return nil, nil
+	}
 	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}, nil
+}
+
+// torMissing tells why the Tor outbound of an outbound JSON cannot start on this router: the
+// program it starts (executable_path, or tor on the PATH, as sing-box finds it) is not there;
+// "" for another outbound, or one whose program is there. sing-box starts the program within
+// its own start, not when it builds the configuration: the check of the configuration takes the
+// outbound, and the start then fails, the router's every rule with it (lab/r34/n/c3tor.sh). The
+// source has no server instead, and the other servers and rules run, as a row that cannot go the
+// way it names takes none. Only an outbound sing-box builds (Options.CheckOutbound) is left out:
+// a build without Tor (podkop-exp) refuses it alone, and the check of the configuration names
+// the package that has it, where installing the program would not help.
+func (b *builder) torMissing(outbound *object) string {
+	if b.options.LookPath == nil {
+		return ""
+	}
+	if kind, _ := outbound.get("type"); kind != "tor" {
+		return ""
+	}
+	value, _ := outbound.get("executable_path")
+	program, _ := value.(string)
+	why := "its Tor outbound starts the program " + program + " (executable_path), which this router does not have"
+	if program == "" {
+		program = "tor"
+		why = "its Tor outbound starts the program tor, which this router does not have (the package tor: opkg install tor, or apk add tor)"
+	}
+	if _, err := b.options.LookPath(program); err == nil || b.refusedAlone(outbound) {
+		return ""
+	}
+	return why
+}
+
+// refusedAlone tells whether sing-box refuses an outbound built alone (Options.CheckOutbound);
+// without the check, it is taken.
+func (b *builder) refusedAlone(outbound *object) bool {
+	return b.options.CheckOutbound != nil && b.options.CheckOutbound(alone(outbound)) != nil
+}
+
+// alone is an outbound as it is built alone, without what names other parts of the
+// configuration (its detour, its resolver), as JSON.
+func alone(outbound *object) []byte {
+	copied := cloneObject(outbound)
+	copied.remove("detour")
+	copied.remove("domain_resolver")
+	content, err := json.Marshal(copied)
+	if err != nil {
+		panic(err)
+	}
+	return content
 }
 
 // interfaceServers is the outbound of a network interface: a direct one bound to its device

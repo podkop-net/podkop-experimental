@@ -280,9 +280,11 @@ type Settings struct {
 	UTLSFallback bool
 	// TLSCipherOrder is how the uTLS fingerprints chrome and edge of the servers order their
 	// cipher suites (utls.cipher_order of podkop-engine r31): TLSCipherOrderAuto, as the
-	// browser does on this CPU (ChaCha20 first on a CPU without the AES instructions), or
-	// TLSCipherOrderAES and TLSCipherOrderChaCha, whatever the CPU ("tls_cipher_order"; the
-	// page writes nothing for the default)
+	// browser does on this CPU (ChaCha20 first on a CPU without the AES instructions; for
+	// REALITY too since podkop-engine r34, while the fingerprint fallback is on, UTLSFallback,
+	// whose last hello puts AES-GCM first for the REALITY servers of Xray-core 25.4.30 and older,
+	// which refuse ChaCha20), or TLSCipherOrderAES and TLSCipherOrderChaCha, whatever the CPU
+	// ("tls_cipher_order"; the page writes nothing for the default)
 	TLSCipherOrder string
 	DisableQUIC    bool
 	// BitTorrent is what becomes of the traffic of BitTorrent clients that the backend takes

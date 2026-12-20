@@ -18,8 +18,10 @@ func init() {
 	goldenEngineCheck = checkWithEngine
 }
 
-// slimLeftOut are the outbounds the build of the package leaves out (podkop_slim: the fork's
-// include/podkop_full.go); none in the full build (golden_slim_test.go).
+// slimLeftOut are the outbounds the build of a package leaves out: podkop-exp's (podkop_slim: the
+// fork's include/podkop_full.go, golden_slim_test.go) and podkop-exp-full's (podkop_full: naive,
+// golden_pfull_test.go). None are listed for the tests' build of every protocol, which has no
+// naive either (no cronet without with_naive_outbound): no case names a naive server.
 var slimLeftOut []string
 
 // checkWithEngine has sing-box build the configuration of a case as the supervisor has it built

@@ -21,10 +21,11 @@ env:
   GOFLAGS: -buildvcs=false
   GOMODCACHE: /cache/mod
   GOCACHE: /cache/build
-  # the tags of build.yml's test job: SLIM is the build of the package (podkop_slim), FULL has
-  # every protocol of podkop-engine
+  # the tags of build.yml's test job: SLIM is the build of the package podkop-exp (podkop_slim),
+  # PFULL the one of podkop-exp-full (podkop_full), FULL has every protocol of podkop-engine
   FULL: with_quic,with_utls,with_clash_api,badlinkname,tfogo_checklinkname0
   SLIM: with_quic,with_utls,with_clash_api,podkop_slim,badlinkname,tfogo_checklinkname0
+  PFULL: with_quic,with_utls,with_clash_api,podkop_slim,podkop_full,badlinkname,tfogo_checklinkname0
 
 defaults:
   run:
@@ -71,12 +72,20 @@ jobs:
         if: success() || failure()
         run: go vet -tags "$FULL" ./...
 
+      - name: go vet PFULL
+        if: success() || failure()
+        run: go vet -tags "$PFULL" ./...
+
       # the release builds podkop for 32-bit targets too (arm, i386, mips), where fields of the
       # syscall structures (unix.Timeval.Sec) are int32; the first build of the tag v0.8.25 failed
       # there, after every check of the branch passed on amd64
       - name: go vet SLIM for a 32-bit target (386)
         if: success() || failure()
         run: GOARCH=386 go vet -tags "$SLIM" ./...
+
+      - name: go vet PFULL for a 32-bit target (386)
+        if: success() || failure()
+        run: GOARCH=386 go vet -tags "$PFULL" ./...
 
       - name: go vet of the summarizer of the tests
         if: success() || failure()
@@ -125,6 +134,16 @@ jobs:
           # shellcheck disable=SC2086 # one word for each package
           CGO_ENABLED=0 go test -json -ldflags=-checklinkname=0 -count=1 -tags "$FULL" $packages > /tmp/full.json || rc=$?
           testsum -title "go test FULL" -forbid ': not root$' < /tmp/full.json || rc=1
+          exit $rc
+
+      # the packages whose files the build tags choose: the backend's own (Build), plan (the
+      # goldens of the engine's outbounds), cmd/podkop (check_links of VMess, the page's features)
+      - name: go test PFULL (the build of podkop-exp-full), the packages of the build tags
+        if: success() || failure()
+        run: |
+          rc=0
+          CGO_ENABLED=0 go test -json -ldflags=-checklinkname=0 -count=1 -tags "$PFULL" . ./plan/ ./cmd/podkop/ > /tmp/pfull.json || rc=$?
+          testsum -title "go test PFULL" -forbid ': not root$' < /tmp/pfull.json || rc=1
           exit $rc
 
       # the packages that start goroutines (go statements in their code or their tests) or run

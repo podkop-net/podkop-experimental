@@ -22,9 +22,43 @@ BACKEND_DIR:=$(firstword $(wildcard $(CURDIR)/src/backend $(CURDIR)/../src/backe
 GO_PKG:=github.com/podkop-net/podkop-experimental/src/backend
 GO_PKG_BUILD_PKG:=$(GO_PKG)/cmd/podkop
 # the tags podkop-engine is built with; the commands of the lab (tag lab) are not in the
-# package
+# package. Two packages of this source, each built on its own (the build variants of OpenWrt, as
+# dnsmasq and dnsmasq-full): podkop-exp with the slim engine, and podkop-exp-full, whose engine
+# also has the outbounds podkop does not write itself but a link or an outbound JSON may name
+# (podkop_full: vmess, shadowtls, anytls, snell, ssh, tor, hysteria; and naive, below).
 GO_PKG_TAGS:=with_quic,with_utls,with_clash_api,podkop_slim,badlinkname,tfogo_checklinkname0
+ifeq ($(BUILD_VARIANT),full)
+GO_PKG_TAGS:=$(GO_PKG_TAGS),podkop_full
+endif
 GO_PKG_LDFLAGS:=-checklinkname=0
+
+# NaiveProxy in podkop-exp-full, as podkop-engine-full has it (podkop-net/podkop-engine,
+# openwrt/podkop-engine/Makefile): the naive outbound links the static libcronet.a of
+# cronet-go, which sing-box publishes for the architectures of naive.pkgarchs (a copy of
+# podkop-engine's list). Its objects carry CREL relocations: GNU ld cannot link them, lld of
+# LLVM 19+ can (sdk/build.sh fetches the lld of Chromium's clang package into PODKOP_EXP_LLD).
+# Elsewhere, or without lld, podkop-exp-full is built without NaiveProxy, and its naive outbound
+# answers that it is not included in this build. The list is part of the source: without it every
+# podkop-exp-full would lose NaiveProxy without a word.
+ifeq ($(wildcard $(CURDIR)/naive.pkgarchs),)
+$(error $(CURDIR)/naive.pkgarchs is missing: podkop-exp-full would be built without NaiveProxy on every architecture)
+endif
+NAIVE_PKGARCHS:=$(shell cat $(CURDIR)/naive.pkgarchs)
+# Both packages of an architecture of the list are told so (the tag podkop_naive_arch), whether or
+# not lld is at hand: the backend of podkop-exp names podkop-exp-full for a naive link only where
+# podkop-exp-full has NaiveProxy (sdk/build.sh fails a build of the list's architectures without it)
+ifneq ($(filter $(ARCH_PACKAGES),$(NAIVE_PKGARCHS)),)
+GO_PKG_TAGS:=$(GO_PKG_TAGS),podkop_naive_arch
+endif
+PODKOP_EXP_LLD?=$(lastword $(sort $(wildcard /usr/lib/llvm-19/bin/ld.lld /usr/lib/llvm-[2-9][0-9]/bin/ld.lld)))
+NAIVE:=$(if $(and $(filter full,$(BUILD_VARIANT)),$(filter $(ARCH_PACKAGES),$(NAIVE_PKGARCHS)),$(PODKOP_EXP_LLD)),1)
+ifeq ($(NAIVE),1)
+GO_PKG_TAGS:=$(GO_PKG_TAGS),with_naive_outbound,with_musl
+# the last -fuse-ld wins over OpenWrt's -fuse-ld=bfd; -B lets gcc find ld.lld there. Debug
+# sections are dropped on input (the package strips them anyway): on MIPS the Go linker marks
+# .debug_* PROGBITS and gcc/clang SHT_MIPS_DWARF, which lld will not merge.
+TARGET_LDFLAGS+=-fuse-ld=lld -B$(dir $(PODKOP_EXP_LLD)) -Wl,--strip-debug
+endif
 # the version of podkop the page shows, and the one of sing-box: the version of sing-box
 # go.mod requires, and the commit of podkop-engine it is replaced with
 ENGINE_BASE:=$(shell sed -n 's|^require github.com/sagernet/sing-box v||p;s|^[[:space:]]*github.com/sagernet/sing-box v\([^ ]*\)$$|\1|p' $(BACKEND_DIR)/go.mod | head -n 1)
@@ -39,12 +73,17 @@ GO_PKG_LDFLAGS_X:=$(GO_PKG).Version=$(PKG_VERSION) \
 include $(INCLUDE_DIR)/package.mk
 include $(TOPDIR)/feeds/packages/lang/golang/golang-package.mk
 
-define Package/podkop-exp
+define Package/podkop-exp/Default
 	SECTION:=net
 	CATEGORY:=Network
 	TITLE:=Domain routing app, the backend in Go (experimental)
 	URL:=https://podkop.net
 	DEPENDS:=$(GO_ARCH_DEPENDS) +ca-bundle +kmod-nft-tproxy +kmod-nft-fib +kmod-nf-conntrack-netlink
+endef
+
+define Package/podkop-exp
+	$(call Package/podkop-exp/Default)
+	VARIANT:=slim
 	# podkop is the package of itdoginfo/podkop: the same service, settings and files.
 	# https-dns-proxy, nextdns and luci-app-xray take the forwarding of dnsmasq as soon as
 	# they are installed. podkop-engine is the sing-box of podkop 0.7 and nothing else.
@@ -52,6 +91,18 @@ define Package/podkop-exp
 	# touches neither the settings nor the files of one. opkg alone reads these names
 	# (apk packages of OpenWrt have no conflicts): the backend tells what took dnsmasq or
 	# the marks over at run time (podkop global_check).
+	# podkop-exp-full is the same files with a larger engine.
+	CONFLICTS:=podkop https-dns-proxy nextdns luci-app-xray podkop-engine podkop-engine-full podkop-exp-full
+endef
+
+# The same service, settings, files and page as podkop-exp: it takes its place (luci-app-podkop-exp
+# depends on podkop-exp, which it provides). podkop-exp names it among its conflicts; a conflict
+# with podkop-exp here would be one with the name it provides itself.
+define Package/podkop-exp-full
+	$(call Package/podkop-exp/Default)
+	TITLE+= (every outbound)
+	VARIANT:=full
+	PROVIDES:=podkop-exp
 	CONFLICTS:=podkop https-dns-proxy nextdns luci-app-xray podkop-engine podkop-engine-full
 endef
 
@@ -62,9 +113,18 @@ define Package/podkop-exp/description
 	beside it.
 endef
 
+define Package/podkop-exp-full/description
+	podkop-exp whose sing-box also has the outbounds podkop does not write itself but a
+	link or an outbound JSON may name: VMess, ShadowTLS, AnyTLS, Snell, SSH, Tor, Hysteria
+	(1) and, where sing-box publishes cronet for the architecture, NaiveProxy. The same
+	service, settings and page as podkop-exp.
+endef
+
 define Package/podkop-exp/conffiles
 /etc/config/podkop
 endef
+
+Package/podkop-exp-full/conffiles = $(Package/podkop-exp/conffiles)
 
 define Build/Prepare
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)
@@ -161,4 +221,11 @@ define Package/podkop-exp/install
 	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/podkop-exp $(1)/lib/upgrade/keep.d/podkop-exp
 endef
 
+# podkop-exp-full: the scripts and files of podkop-exp
+Package/podkop-exp-full/postinst = $(Package/podkop-exp/postinst)
+Package/podkop-exp-full/prerm = $(Package/podkop-exp/prerm)
+Package/podkop-exp-full/postrm = $(Package/podkop-exp/postrm)
+Package/podkop-exp-full/install = $(Package/podkop-exp/install)
+
 $(eval $(call BuildPackage,podkop-exp))
+$(eval $(call BuildPackage,podkop-exp-full))

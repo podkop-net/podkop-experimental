@@ -91,7 +91,44 @@
       "format": "source"
     }
   ],
-  "links": [],
+  "links": [
+    {
+      "section": "main",
+      "name": "vless",
+      "tag": "vless",
+      "text": ""
+    },
+    {
+      "section": "main",
+      "name": "vless (b)",
+      "tag": "vless (b)",
+      "text": ""
+    },
+    {
+      "section": "main",
+      "name": "socks",
+      "tag": "socks",
+      "text": ""
+    },
+    {
+      "section": "main",
+      "name": "trojan",
+      "tag": "trojan",
+      "text": ""
+    },
+    {
+      "section": "relay",
+      "name": "vless (relay)",
+      "tag": "vless (relay)",
+      "text": ""
+    },
+    {
+      "section": "far",
+      "name": "vless (b) via vless (relay)",
+      "tag": "vless (b) via vless (relay)",
+      "text": ""
+    }
+  ],
   "file_order": [
     "/var/run/podkop/rulesets/main-user-domains-ruleset.json",
     "/var/run/podkop/rulesets/far-user-domains-ruleset.json"

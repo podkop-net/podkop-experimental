@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -1570,7 +1571,9 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 			CheckOutbound: func(outbound []byte) error {
 				_, err := engine.CheckOutbound(outbound)
 				return err
-			}}
+			},
+			// sing-box runs in this process: a program it starts is found on this PATH
+			LookPath: exec.LookPath}
 		if s.options.Watcher != nil {
 			options.CheckNames = plan.CheckNames{Suffix: probe.Suffix, DeadEndAddress: probe.DeadEndAddress, DeadEndPort: probe.DeadEndPort}
 		}
@@ -1750,8 +1753,12 @@ func (s *Supervisor) start(next *candidate, previous *plan.Result) (Instance, er
 		s.close(instance)
 		return nil, err
 	}
-	// the choices of the dashboard kept under the tags of a renamed rule, or of v0.8.10
+	// the choices of the dashboard kept under the tags of a renamed rule, or of v0.8.10; and none
+	// of the only server of a rule whose URL test checks it with the rule's own URLs
 	instance.AdoptSelections(plan.Adoptions(next.result, previous))
+	if unpinned := plan.Unpinned(next.result, previous); len(unpinned) > 0 {
+		instance.Select(unpinned)
+	}
 	s.tellNotes()
 	s.storeConfig(next)
 	s.tellConfig(next, true)

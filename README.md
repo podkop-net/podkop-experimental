@@ -9,6 +9,20 @@ podkop-exp is installed instead of podkop and keeps its settings file (`/etc/con
 its LuCI page. The backend is one program written in Go with sing-box inside, so no sing-box
 package is needed.
 
+There are two packages of the same service, settings and page; install one of them:
+
+- **podkop-exp**: its sing-box connects by the protocols podkop makes servers of: VLESS, Trojan,
+  Shadowsocks, Hysteria2, TUIC, SOCKS and HTTP, and WireGuard or any other interface;
+- **podkop-exp-full**: the same, and its sing-box also has the outbounds VMess, ShadowTLS, AnyTLS,
+  Snell, SSH, Tor and Hysteria (1), for the links and outbound JSON that name them, and NaiveProxy
+  where sing-box publishes cronet, Chromium's network stack, for the router's architecture (the
+  list: [podkop-engine's INSTALL.md](https://github.com/podkop-net/podkop-engine/blob/main/docs/INSTALL.md#naiveproxy)).
+  It is the bigger one. With NaiveProxy it is about 7 MB more to download and 14 MB (x86_64) to
+  21 MB (mipsel_24kc) more installed (measured on the packages of 0.8.28: x86_64 10.9 → 17.1 MB to
+  download, 28.6 → 42.3 MB installed; mipsel_24kc 9.8 → 16.8 MB and 30.4 → 51.0 MB). Where
+  there is no NaiveProxy, it is about 1 MB more to download and 2-2.6 MB more installed. The
+  installer checks the free flash before it installs either package.
+
 ## What it adds to podkop
 
 - **One backend with the engine inside.** The page asks the running backend, so it barely loads
@@ -88,6 +102,8 @@ Options, at the end of the command:
 | `-y` | yes to the questions, for scripts: remove the packages podkop-exp cannot work beside and the unused sing-box packages, install an older release named by `--release`. The translation stays as it is: kept if it was installed |
 | `--ru`, `--no-ru` | install the Russian translation of the page without the question, or leave it out |
 | `--release 0.8.19` | that release instead of the latest one, an older one too (0.8.8 or newer). An older release does not undo the conversion of the settings, and it ignores the options added after it |
+| `--full` | podkop-exp-full instead of podkop-exp (0.8.28 or newer). It takes the place of an installed podkop-exp: the installer removes podkop-exp with its page and translation and installs podkop-exp-full with the page (and the translation, as for an upgrade); the settings and the saved lists of the subscriptions stay. It checks first that the flash holds podkop-exp-full once podkop-exp is removed: if it does not, nothing is changed |
+| `--slim` | podkop-exp in the place of an installed podkop-exp-full, the same way. Without `--full` or `--slim` the package installed stays (an upgrade of podkop-exp-full is podkop-exp-full); podkop-exp when there is none |
 | `--from DIR` | the package files in `DIR` instead of a download ([below](#install-without-githubs-api)) |
 
 Without a terminal (in a script), the answers are read from the input: `echo y | sh /tmp/install.sh`.
@@ -104,9 +120,10 @@ GitHub's API allows 60 requests an hour from one address, and the subscribers of
 often share one. When the installer says "GitHub refused the request":
 
 1. On a computer, download from the [release page](https://github.com/podkop-net/podkop-experimental/releases):
-   - `podkop-exp-<version>-<architecture>.ipk` (`.apk` on OpenWrt 25.12). The architecture of the
-     router, with dashes: `. /etc/openwrt_release; echo $DISTRIB_ARCH | tr _ -`. For example
-     `podkop-exp-v0.8.20-r1-aarch64-cortex-a53.ipk`;
+   - `podkop-exp-<version>-<architecture>.ipk` (`.apk` on OpenWrt 25.12), or
+     `podkop-exp-full-<version>-<architecture>.ipk` for podkop-exp-full (and `--full` in step 3).
+     The architecture of the router, with dashes: `. /etc/openwrt_release; echo $DISTRIB_ARCH | tr _ -`.
+     For example `podkop-exp-v0.8.20-r1-aarch64-cortex-a53.ipk`;
    - `luci-app-podkop-exp-<version>-all.ipk` (`luci-app-podkop-exp-<version>.apk`);
    - for Russian, `luci-i18n-podkop-exp-ru-<version>.ipk` (`.apk`).
 2. Copy them to the router. `-O`: the SSH server of OpenWrt (dropbear) has no SFTP, which `scp`
@@ -124,7 +141,8 @@ often share one. When the installer says "GitHub refused the request":
 
 ## Back to podkop
 
-Remove the packages (leave out `luci-i18n-podkop-exp-ru` if you did not install the translation):
+Remove the packages (leave out `luci-i18n-podkop-exp-ru` if you did not install the translation;
+with podkop-exp-full, write `podkop-exp-full` in place of `podkop-exp`):
 
 ```sh
 opkg remove luci-i18n-podkop-exp-ru luci-app-podkop-exp podkop-exp   # OpenWrt 24.10

@@ -83,6 +83,15 @@ CGO_ENABLED=0 go build -trimpath -tags $TAGS \
   -o podkop ./cmd/podkop
 ```
 
+These are the tags of the package podkop-exp. The package podkop-exp-full adds `podkop_full`: the
+engine's outbounds podkop does not write itself (VMess, ShadowTLS, AnyTLS, Snell, SSH, Tor,
+Hysteria 1), and, on the architectures of `podkop/naive.pkgarchs`, `with_naive_outbound,with_musl`
+for NaiveProxy, which links cronet with cgo and lld (`podkop/Makefile`, `sdk/build.sh`). On those
+architectures both packages also get `podkop_naive_arch`: podkop-exp then answers a naive server
+with "podkop-exp-full has it", and elsewhere says that no podkop-exp package has it. CI tests
+with three sets: these tags, these with `podkop_full` (the packages whose files the tags choose:
+the backend's own, `plan`, `cmd/podkop`), and every protocol (the tags without `podkop_slim`).
+
 The tag `lab` adds commands for test stands (`render`, `check-dns`, `dnsmasq`, `nft`,
 `parse-list`); the package is built without it.
 

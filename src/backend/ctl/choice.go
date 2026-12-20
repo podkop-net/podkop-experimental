@@ -118,7 +118,9 @@ func choiceLinesBy(caller *clashCaller, config *model.Config, deadline time.Time
 		case selector.Now == blockTag:
 			lines = append(lines, "⛔ "+outbounds.Name+": its sources name no server now")
 			continue
-		case outbounds.Test == "" || !found:
+		case outbounds.Test == "" || !found || len(group.All) == 1 && len(group.Fallbacks) == 0:
+			// the URL test of a rule of one server that checks it with the rule's own URLs goes by
+			// the fastest whatever the choice (plan, setChoice)
 			lines = append(lines, "ℹ️ "+outbounds.Name+": one server, nothing to choose from")
 			continue
 		}

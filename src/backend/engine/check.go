@@ -83,17 +83,25 @@ func Notes() []string {
 // Check builds a configuration the way "sing-box check" does and closes what it built:
 // the options are decoded by sing-box's own decoder and every outbound, rule and rule
 // set is created. Nothing is listened on or dialed. It returns what sing-box notes about
-// the configuration (options that are deprecated).
+// the configuration (options that are deprecated). An outbound the build leaves out is told
+// with podkop's advice in place of the engine's (refusal): an outbound JSON may name any type.
 func Check(configuration []byte) ([]string, error) {
-	return guarded(func() ([]string, error) {
+	notes, err := guarded(func() ([]string, error) {
 		return build(configuration, true)
 	})
+	return notes, worded(err)
 }
 
 // CheckOutbound builds one outbound, as the only one of a configuration: an outbound that
 // passes is one this very sing-box takes, with the protocols and the options it was built
-// with.
+// with. One the build leaves out is told as Check tells it.
 func CheckOutbound(outbound []byte) ([]string, error) {
+	notes, err := checkOutbound(outbound)
+	return notes, worded(err)
+}
+
+// checkOutbound is CheckOutbound with the words of sing-box as they are.
+func checkOutbound(outbound []byte) ([]string, error) {
 	return guarded(func() ([]string, error) {
 		configuration := append(append([]byte(`{"log":{"disabled":true},"outbounds":[`), outbound...), "]}"...)
 		list, err := build(configuration, false)

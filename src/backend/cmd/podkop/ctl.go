@@ -29,12 +29,19 @@ var commandCtl = &cobra.Command{
 	},
 }
 
-// pageFeatures are ctl.PageFeatures and what the CPU of this router adds: the setting of the
-// cipher order is shown where it changes something.
+// pageFeatures are ctl.PageFeatures and what the CPU of this router and the build add: the
+// setting of the cipher order is shown where it changes something, the protocols of the
+// outbounds of podkop-exp-full where its engine has them.
 func pageFeatures() []string {
 	features := slices.Clone(ctl.PageFeatures)
 	if !engine.AESHardware() {
 		features = append(features, ctl.FeatureCipherOrder)
+	}
+	if podkop.Build != "slim" {
+		features = append(features, ctl.FeatureFullOutbounds)
+	}
+	if podkop.Naive {
+		features = append(features, ctl.FeatureNaiveOutbound)
 	}
 	return features
 }

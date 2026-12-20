@@ -98,7 +98,8 @@ wins; drag ☰ to change the order. A rule has four tabs:
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
   not `RU2NL`. The **Protocols** column keeps only the servers of the chosen protocols (an interface
-  has none and is always taken). The **Through** column connects to the row's servers via another
+  has none and is always taken); with podkop-exp-full it also offers VMess, Hysteria (1), AnyTLS
+  and, where the package has NaiveProxy, Naive. The **Through** column connects to the row's servers via another
   source. A row can also be **Directly** (an exclusion) or **Block**, but only as the one row. With
   one row **Directly** and no fallback, the rule's sites go directly. With fallbacks, the rule goes
   directly while the server check passes directly, and through its fallbacks when it fails: for

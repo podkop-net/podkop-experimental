@@ -305,7 +305,8 @@ func TestRecordedAnswers(t *testing.T) {
 			case strings.Contains(link, "type=kcp"):
 				return errors.New("the mKCP transport is not supported")
 			case strings.HasPrefix(link, "vmess://"):
-				return errors.New("vmess is not included in this build, install podkop-engine-full")
+				// as engine.CheckLink words an outbound the build leaves out
+				return errors.New("vmess outbound is not included in this build: podkop-exp-full has it")
 			}
 			return nil
 		},

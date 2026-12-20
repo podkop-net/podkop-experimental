@@ -1250,6 +1250,14 @@ var OFFERED_PROTOCOLS = [
   "socks",
   "http"
 ];
+var FULL_OFFERED_PROTOCOLS = ["vmess", "hysteria", "anytls"];
+function offeredProtocols(features = []) {
+  const full = features.includes("outbounds.full");
+  const naive = features.includes("outbounds.naive");
+  return Object.keys(PROTOCOLS).filter(
+    (name) => OFFERED_PROTOCOLS.includes(name) || full && FULL_OFFERED_PROTOCOLS.includes(name) || naive && name === "naive"
+  );
+}
 function knownProtocol(name) {
   return Object.keys(PROTOCOLS).includes(name);
 }
@@ -9445,6 +9453,7 @@ return baseclass.extend({
   ERROR_POLL_INTERVAL,
   FAKEIP_CHECK_SUFFIX,
   FETCH_TIMEOUT,
+  FULL_OFFERED_PROTOCOLS,
   IN_RUSSIA_INSIDE,
   Logger,
   MAX_AGENT,
@@ -9514,6 +9523,7 @@ return baseclass.extend({
   nameHas,
   narrower,
   newRecord,
+  offeredProtocols,
   onMount,
   parseQueryString,
   parseRecord,

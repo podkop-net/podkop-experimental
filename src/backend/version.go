@@ -16,9 +16,11 @@ var Version = "0.8.0-dev"
 var EngineRelease = ""
 
 // Engine tells what the sing-box inside is, for a person: its version, the release of
-// podkop-engine and the build (slim or full), and the commit of podkop-engine, from the
-// version sing-box reports ("1.14.3-pdk-5d99dc7986cb"):
-// "sing-box 1.14.3, podkop-engine r16, slim (5d99dc7986cb)".
+// podkop-engine and the build (slim, full, and naive where it has the naive outbound), and the
+// commit of podkop-engine, from the version sing-box reports ("1.14.3-pdk-5d99dc7986cb"):
+// "sing-box 1.14.3, podkop-engine r16, slim (5d99dc7986cb)". The verdicts on the servers of the
+// subscriptions are checked again when it changes (supervisor): a package that gains naive on an
+// architecture with the same engine changes it too.
 func Engine(singBoxVersion string) string {
 	base, commit, _ := strings.Cut(singBoxVersion, "-pdk-")
 	text := "sing-box " + base
@@ -26,6 +28,9 @@ func Engine(singBoxVersion string) string {
 		text += ", podkop-engine " + EngineRelease
 	}
 	text += ", " + Build
+	if Naive {
+		text += ", naive"
+	}
 	if commit != "" {
 		text += " (" + commit + ")"
 	}

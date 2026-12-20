@@ -83,6 +83,24 @@
       "name": "NL Reality",
       "tag": "NL Reality",
       "text": "vless://9c17d9be-4eaa-4336-89ce-1ecdd76b7ac4@203.0.113.10:443?security=reality&sni=www.example.com&pbk=6x33-mZSKbpyS22-wakXnzZvlay3BUianS6cPaJQ-Ow&sid=0123abcd&flow=xtls-rprx-vision&type=tcp&encryption=none&fp=chrome#NL%20Reality"
+    },
+    {
+      "section": "main",
+      "name": "socks via NL Reality",
+      "tag": "socks via NL Reality",
+      "text": ""
+    },
+    {
+      "section": "main",
+      "name": "Plain JSON",
+      "tag": "Plain JSON",
+      "text": ""
+    },
+    {
+      "section": "picked",
+      "name": "selector",
+      "tag": "selector",
+      "text": ""
     }
   ],
   "file_order": [

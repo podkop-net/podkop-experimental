@@ -164,6 +164,10 @@ type Options struct {
 	// whose treatment sing-box refuses goes without it, with a warning, instead of the whole
 	// configuration being refused (treatmentRefused). None: a treatment is not checked.
 	CheckOutbound func(outbound []byte) error
+	// LookPath finds a program as sing-box starts it (exec.LookPath): the server of an outbound
+	// JSON of Tor whose program the router does not have is left out (torMissing). None: no
+	// program is looked for.
+	LookPath func(file string) (string, error)
 }
 
 // CheckNames is a domain of names made up for checks: none of them exists, every one is
@@ -192,9 +196,9 @@ type Result struct {
 	MissingCommunityLists []string
 	// RuleSets are the rule sets of the configuration, in its order.
 	RuleSets []RuleSet
-	// Links are the proxy links the outbounds were decoded from, in the order of the
-	// outbounds: a check of the configuration that sing-box refused builds them one by one
-	// to name the one it cannot use.
+	// Links are the proxy links the outbounds were decoded from, and the servers of the outbound
+	// JSONs (Link.Text empty), in the order of the outbounds: a check of the configuration that
+	// sing-box refused builds them one by one to name the one it cannot use.
 	Links []Link
 	// Dataplane is what the router needs around the configuration.
 	Dataplane dataplane.Intent
@@ -315,6 +319,30 @@ func Adoptions(next *Result, previous *Result) (selectors map[string]string, mem
 	return selectors, members
 }
 
+// Unpinned are the selectors of the rules of next that take their URL test whatever choice of the
+// dashboard the cache file keeps: a rule of one server with check URLs of its own has a test that
+// checks the server with them (RuleTags.Only), and a choice that names the server (kept from when
+// the rule had more servers, or from 0.8.27, whose such rule had no URL test) would leave the test
+// idle while it chooses nothing; a switch between the two later would close the connections of the
+// rule for nothing (interrupt_exist_connections). By the selector, the test it takes. previous is
+// the configuration that ran before, nil at a start: a rule that had its test of the same server
+// then keeps a choice made since.
+func Unpinned(next *Result, previous *Result) map[string]string {
+	unpinned := make(map[string]string)
+	for section, rule := range next.Tags.Rules {
+		if rule.Only == "" {
+			continue
+		}
+		if previous != nil {
+			if before := previous.Tags.Rules[section]; before.Only == rule.Only && before.Selector == rule.Selector {
+				continue
+			}
+		}
+		unpinned[rule.Selector] = rule.Test
+	}
+	return unpinned
+}
+
 // Tags tell the user interface what the outbounds of a configuration are, by the section names
 // the settings refer by: the tags are made of the names of the rules and the sources
 // (model.Names), which a label changes, and are not to be taken apart.
@@ -336,6 +364,9 @@ type RuleTags struct {
 	// Pool is the URL test of the servers of its fallbacks chosen among as one (the fallback
 	// choice); "" when they go in their order, or are one server.
 	Pool string `json:"pool,omitempty"`
+	// Only is the one server of a rule that has a URL test only to check it with the rule's own
+	// check URLs: no fallback, no subscription to bring more (Unpinned). Not for the page.
+	Only string `json:"-"`
 }
 
 // TagOf is what an outbound is: a group of a rule, a server of a source, or the URL test of the
@@ -462,16 +493,18 @@ func (b *builder) dataplane() dataplane.Intent {
 	return result
 }
 
-// Link is a proxy link of the settings and the outbound it became.
+// Link is a proxy link of the settings and the outbound it became, or the outbound of a source of
+// outbound JSON.
 type Link struct {
-	// Section is the section of the settings the link is in.
+	// Section is the section of the settings the link is in: the rule whose server it is.
 	Section string
 	// Name is the name of the outbound: the section's, or with the number of the link in
 	// a group ("main-2", "main-fallback-1"); the tag of a server of a subscription.
 	Name string
 	// Tag is the tag of the outbound.
 	Tag string
-	// Text is the link as the settings hold it, a secret.
+	// Text is the link as the settings hold it, a secret; empty for an outbound JSON, whose
+	// outbound the configuration has under Tag.
 	Text string
 }
 

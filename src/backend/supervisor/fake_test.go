@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	podkop "github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/firewall"
@@ -426,6 +427,94 @@ func TestFakeStuck(t *testing.T) {
 	require.False(t, s.Running())
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, system.take())
 	require.ErrorIs(t, s.stuckError(), engine.ErrStuck)
+}
+
+// A rule of one server with check URLs of its own has a URL test of the server, which checks it
+// with them. A choice of the dashboard that names the server (kept from when the rule had more
+// servers, or from 0.8.27, where such a rule had no URL test) chooses nothing and leaves the test
+// idle: the selector takes the test when the rule gains it, while sing-box runs and at a start.
+// A rule that had its test keeps a choice made since.
+func TestFakeTheOnlyServerIsNoChoice(t *testing.T) {
+	s, fake, _, _ := fakeFixture(t)
+	directory := filepath.Dir(s.options.SettingsPath)
+	settings := func(checkURL string) {
+		text := "config settings 'settings'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n" +
+			"\toption cache_path '" + filepath.Join(directory, "cache.db") + "'\n" +
+			"\nconfig section 'main'\n\toption connection_type 'proxy'\n\toption proxy_config_type 'url'\n\toption proxy_string 'socks5://203.0.113.15:1080'\n" +
+			"\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n"
+		if checkURL != "" {
+			text += "\tlist check_url '" + checkURL + "'\n"
+		}
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(text), 0o644))
+	}
+	settings("")
+	require.True(t, s.Boot().OK)
+	require.Empty(t, fake.selected, "without check URLs of its own the rule has no URL test")
+	settings("https://site.lab.example/generate_204")
+	require.True(t, s.Apply().OK)
+	unpinned := map[string]string{"main-out": "main-urltest-out"}
+	require.Equal(t, []map[string]string{unpinned}, fake.selected, "the rule gained its URL test")
+	settings("https://site.lab.example/other")
+	require.True(t, s.Apply().OK)
+	require.Len(t, fake.selected, 1, "the rule had its URL test: a choice made since stays")
+	s.Stop()
+	again := New(s.options)
+	require.True(t, again.Boot().OK)
+	require.Equal(t, []map[string]string{unpinned, unpinned}, fake.selected, "a start")
+	again.Stop()
+}
+
+// A Tor outbound starts its program within the start of sing-box, after the check took the
+// configuration: without it sing-box dies at its start, every rule with it (lab/r34/n/c3tor.sh,
+// podkop-engine-full r33; here the fake fails a start with Tor). The server of an outbound JSON
+// of Tor whose program the router does not have is left out with a warning, and the other rules
+// run; once the program is there, the next apply takes it. The build of podkop-exp has no Tor:
+// the server is kept for the check of the configuration, which refuses it and names its source.
+func TestFakeTorWithoutItsProgram(t *testing.T) {
+	s, fake, _, _ := fakeFixture(t)
+	directory := filepath.Dir(s.options.SettingsPath)
+	var warnings []string
+	s.options.Log = func(level string, message string) {
+		if level == "warn" {
+			warnings = append(warnings, message)
+		}
+	}
+	program := filepath.Join(directory, "tor")
+	text := "config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n" +
+		"\toption cache_path '" + filepath.Join(directory, "cache.db") + "'\n" +
+		"\nconfig source 'plain'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.15:1080'\n" +
+		"\nconfig source 'onion'\n\toption type 'json'\n\toption label 'Onion'\n" +
+		"\toption outbound_json '{\"type\": \"tor\", \"executable_path\": \"" + program + "\"}'\n" +
+		"\nconfig section 'main'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n" +
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'plain'\n" +
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'onion'\n" +
+		"\nconfig section 'dark'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'two.lab.example'\n" +
+		"\nconfig member\n\toption section 'dark'\n\toption role 'server'\n\toption source 'onion'\n"
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(text), 0o644))
+	tor := `"type": "tor"`
+	fake.failing = []string{tor}
+	booted := s.Boot().OK
+	require.NotEmpty(t, fake.built, "the configuration was built: %v", warnings)
+	config := string(fake.built[len(fake.built)-1].config)
+	if podkop.Build == "slim" {
+		require.False(t, booted)
+		require.Contains(t, config, tor, "kept for the check of the configuration")
+		return
+	}
+	require.True(t, booted, "the rules without Tor run")
+	require.NotContains(t, config, tor)
+	require.Contains(t, config, "203.0.113.15")
+	require.Contains(t, warnings, "the source Onion (onion): its Tor outbound starts the program "+program+" (executable_path), "+
+		"which this router does not have: the source has no server until the settings are applied with it")
+	require.Contains(t, warnings, "rule dark: its sources name no server now: its connections are refused")
+	s.Stop()
+
+	require.NoError(t, os.WriteFile(program, []byte("#!/bin/sh\n"), 0o755))
+	fake.failing = nil
+	again := New(s.options)
+	require.True(t, again.Boot().OK)
+	require.Contains(t, string(fake.built[len(fake.built)-1].config), tor, "the router has the program")
+	again.Stop()
 }
 
 // A start that fails and whose instance does not close then is stuck too: the router is
