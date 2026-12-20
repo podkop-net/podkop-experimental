@@ -36,11 +36,13 @@ var (
 )
 
 // checkURLs are the URLs the servers are checked with: the list of the URL tests of the
-// configuration that runs (every URL test has the list of the settings, plan/exits.go), else
-// the list of the settings, else (settings that cannot be read) the default one. The first two
-// differ only after a list was applied and sing-box refused it, or its start failed: the rounds
-// then go on with the list that runs. Changes LuCI has saved and not applied are in neither.
-func checkURLs(configDir string, check model.Check) []string {
+// configuration that runs (every URL test has the list of the settings, plan/exits.go, but those
+// of a rule with check URLs of its own, own: they are skipped), else the list of the settings,
+// else (settings that cannot be read) the default one. The first two differ only after a list
+// was applied and sing-box refused it, or its start failed: the rounds then go on with the list
+// that runs. Changes LuCI has saved and not applied are in neither. A rule's own list that is
+// the same as the settings' is skipped too, and the list of the settings is that list.
+func checkURLs(configDir string, check model.Check, own [][]string) []string {
 	if configDir != "" {
 		if content, err := os.ReadFile(filepath.Join(configDir, api.RunningConfig)); err == nil {
 			var running struct {
@@ -51,7 +53,9 @@ func checkURLs(configDir string, check model.Check) []string {
 			}
 			if json.Unmarshal(content, &running) == nil {
 				for _, outbound := range running.Outbounds {
-					if outbound.Type == "urltest" && len(outbound.URLs) > 0 {
+					if outbound.Type == "urltest" && len(outbound.URLs) > 0 && !slices.ContainsFunc(own, func(urls []string) bool {
+						return slices.Equal(urls, outbound.URLs)
+					}) {
 						return outbound.URLs
 					}
 				}
@@ -80,6 +84,18 @@ func oneOffURLs(links []string) []string {
 		return []string{engineDefaultURL}
 	}
 	return kept
+}
+
+// ownCheckURLs are the check URLs of each rule that has check URLs of its own (ruleCheckURLs),
+// as the plan gives them to the rule's URL tests.
+func ownCheckURLs(config *model.Config) [][]string {
+	var own [][]string
+	for index := range config.Sections {
+		if links := ruleCheckURLs(config.Sections[index].CheckURLs); len(links) > 0 {
+			own = append(own, links)
+		}
+	}
+	return own
 }
 
 // ruleCheckURLs are the check URLs of a rule's own a test by hand takes, as the plan takes them

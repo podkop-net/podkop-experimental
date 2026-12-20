@@ -213,7 +213,7 @@ func (c *Call) config() *model.Config {
 
 // links are the check URLs the delay tests take (oneOffURLs), read by those only.
 func (c *Call) links() []string {
-	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check))
+	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check, ownCheckURLs(c.config())))
 }
 
 // linksOf are the check URLs a test of the outbound tag takes: those of its rule when it is an

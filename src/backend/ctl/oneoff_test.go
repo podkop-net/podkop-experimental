@@ -26,22 +26,45 @@ func TestOneOffURLs(t *testing.T) {
 }
 
 // The check URLs are those of the configuration that runs, which the rounds use; without one, or
-// without a URL test in it, those of the settings.
+// without a URL test in it, those of the settings. The URL test of a rule with check URLs of its
+// own is not one of the settings, wherever it stands (the stand of 2026-12-20: a rule's own
+// http:// URL came first, and every other server was tested with the engine's default).
 func TestCheckURLs(t *testing.T) {
 	directory := t.TempDir()
 	settings := model.Check{TestingURLs: []string{"https://saved.example/1"}}
-	require.Equal(t, settings.TestingURLs, checkURLs("", settings))
-	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings), "nothing runs")
+	require.Equal(t, settings.TestingURLs, checkURLs("", settings, nil))
+	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings, nil), "nothing runs")
 	write := func(content string) {
 		require.NoError(t, os.WriteFile(filepath.Join(directory, api.RunningConfig), []byte(content), 0o600))
 	}
 	write(`{"outbounds":[{"type":"selector","tag":"main-out"},{"type":"urltest","tag":"main-urltest-out","urls":["https://running.example/1","https://running.example/2"]}]}`)
-	require.Equal(t, []string{"https://running.example/1", "https://running.example/2"}, checkURLs(directory, settings))
+	require.Equal(t, []string{"https://running.example/1", "https://running.example/2"}, checkURLs(directory, settings, nil))
 	write(`{"outbounds":[{"type":"selector","tag":"main-out","outbounds":["s1"]},{"type":"vless","tag":"s1"}]}`)
-	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings), "a rule of one server has no URL test")
+	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings, nil), "a rule of one server has no URL test")
+	own := [][]string{{"http://own.example/x"}, {"https://saved.example/1"}}
+	write(`{"outbounds":[{"type":"urltest","tag":"video-urltest-out","urls":["http://own.example/x"]},{"type":"urltest","tag":"main-urltest-out","urls":["https://running.example/1"]}]}`)
+	require.Equal(t, []string{"http://own.example/x"}, checkURLs(directory, settings, nil), "without the rules' own lists the first test")
+	require.Equal(t, []string{"https://running.example/1"}, checkURLs(directory, settings, own))
+	write(`{"outbounds":[{"type":"urltest","tag":"video-urltest-out","urls":["http://own.example/x"]},{"type":"selector","tag":"main-out","outbounds":["s1"]}]}`)
+	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings, own), "only a rule's own test runs")
+	write(`{"outbounds":[{"type":"urltest","tag":"video-urltest-out","urls":["http://own.example/x","https://more.example/"]}]}`)
+	require.Equal(t, []string{"http://own.example/x", "https://more.example/"}, checkURLs(directory, settings, own), "a list that is no rule's own")
 	write(`{"outbounds":`)
-	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings))
-	require.Equal(t, model.DefaultTestingURLs, checkURLs(directory, model.Check{}), "settings that cannot be read")
+	require.Equal(t, settings.TestingURLs, checkURLs(directory, settings, nil))
+	require.Equal(t, model.DefaultTestingURLs, checkURLs(directory, model.Check{}, nil), "settings that cannot be read")
+}
+
+// The own check URLs of the rules are those the plan gives their URL tests: a rule without any,
+// or with none that can be used, has none.
+func TestOwnCheckURLs(t *testing.T) {
+	config := &model.Config{Sections: []model.Section{
+		{Name: "video", CheckURLs: []string{"http://video.example/x", "ftp://video.example/y", "https://video.example/z"}},
+		{Name: "plain"},
+		{Name: "bad", CheckURLs: []string{"video.example"}},
+		{Name: "site", CheckURLs: []string{"https://site.example/"}},
+	}}
+	require.Equal(t, [][]string{{"http://video.example/x", "https://video.example/z"}, {"https://site.example/"}}, ownCheckURLs(config))
+	require.Empty(t, ownCheckURLs(&model.Config{}))
 }
 
 // shortWaits makes the waits of a test of one outbound those of a test.
