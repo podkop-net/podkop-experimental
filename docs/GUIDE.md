@@ -92,8 +92,11 @@ wins; drag ☰ to change the order. A rule has four tabs:
   sends from it when it is bound to it: `bind` in ZeroTier's local.conf, `local` in OpenVPN, curl
   `--interface ADDRESS`. For ZeroTier, for example, give the router an address of its own (an interface with a
   static address on the loopback), bind ZeroTier to it and put it in the field. The router's ordinary
-  traffic leaves from the address of the interface it goes out of (the WAN's) and never goes by the field,
-  even when a subnet of the field holds that address.
+  traffic leaves from the address of the interface it goes out of (the WAN's) and does not go by the field,
+  even when a subnet of the field holds that address. The exception is an interface without an address of its
+  own (a WireGuard tunnel with no address, say): what the router sends into it leaves from the WAN's address,
+  and with the WAN's subnet in the field it goes by the rule. Keep the WAN's subnet out of the field on such a
+  router.
   **Only for devices** limits the rule to some devices: see [A rule for some devices](#a-rule-for-some-devices).
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but

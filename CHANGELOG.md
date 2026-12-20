@@ -48,7 +48,10 @@ The details are in
   loopback) went by the rule only to the destinations of the rule's lists. Now its TCP and UDP
   from that address go by the rule, as the traffic of a device of the network does. What
   leaves from an address of the interface it goes out of is kept out: with 10.0.0.0/8 in the
-  field and a provider's 10.x address on the WAN, the router's ordinary traffic stays direct.
+  field and a provider's 10.x address on the WAN, the router's ordinary traffic stays direct. The
+  exception is what the router sends into an interface without an address of its own (a WireGuard
+  tunnel with no address): it leaves from the WAN's address, and with the WAN's subnet in the field
+  it goes by the rule (on a VM, its requests through such a tunnel went through the rule's server).
   The 0.7 shell behaved as 0.8.27. On a VM: with 0.8.27, 108 packets of ZeroTier went direct;
   with 0.8.28 none did, and its 29 sessions went through the rule's server.
 - **A rule of one server with check URLs of its own checks its server with them:** such a rule
