@@ -7,6 +7,62 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.28 — 2026-12-XX
+
+Engine r34 (sing-box 1.14.10; 0.8.27 had r33 with 1.14.9). Through the engine:
+- The uTLS fingerprints send the hellos of the browsers of December 2026: `chrome` is Chrome 155
+  (what Chrome 155 to 159 send), `firefox` is Firefox 162, the new `edge159` is Edge 159, and
+  Chrome's order of the extensions is drawn as Chrome draws it. Behind the Russian DPI, bursts
+  of 20 and 50 connections with the hello of Chrome 133 (r33's `chrome`) froze the servers on
+  three of four lines in 23 of 23 bursts; the new hellos froze them in none of 105.
+- On a router without AES instructions (MIPS such as the MT7621, 32-bit ARM) REALITY now offers
+  ChaCha20-Poly1305 first too, as TLS already did, because podkop-exp turns the fingerprint
+  fallback on: for a REALITY server of Xray-core 25.4.30 or older, which refuses ChaCha20, the
+  fallback ends on a hello with AES first. ChaCha20 and Poly1305 are also faster on 32-bit MIPS
+  (the assembly of Go CL 585755 on mipsel). On an MT7621 against 0.8.27, on the same servers:
+  REALITY without flow 1.84 → 2.60–3.99 MB/s down at 70–75 % less engine CPU a GB, Hysteria2
+  1.85 → 3.17 MB/s down at 29–52 % less; Vision changed little. ARM and x86 are unchanged.
+- A rule's UDP flow through a server whose UDP stops while its TCP works is moved: a WireGuard
+  or AmneziaWG flow kept open by its keepalive stayed on such a server (430 s on a VM with r33)
+  and moves to the next choice at the verdict of the UDP test (26 s after the cut).
+- A test by hand of a server takes the `http://` check URL of the rule it is in, not the
+  engine's default (see the rule of one server below).
+The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
+
+- **A second package, podkop-exp-full:** the same podkop-exp whose engine also has the
+  outbounds a link or an outbound JSON may name although podkop writes none of them itself:
+  VMess, ShadowTLS, AnyTLS, Snell, SSH, Tor, Hysteria (version 1), and NaiveProxy on the 17
+  architectures where podkop-engine-full has it (x86_64, i386, aarch64, ARMv7 with VFPv3 or
+  VFPv4, mipsel 24kc and 74kc, riscv64, loongarch64). It costs flash and RAM: the package of
+  x86_64 is 10.9 → 17.1 MB (installed 28.6 → 42.3 MB), that of mipsel_24kc 9.8 → 16.8 MB
+  (installed 30.4 → 51.0 MB). `install.sh --full` installs it in place of podkop-exp, and
+  `--slim` goes back; the free flash is checked before anything is removed, the settings stay
+  and the subscriptions are set aside during the swap. With podkop-exp, a link or an outbound
+  JSON of such a protocol is named in the check and the message says that podkop-exp-full has
+  it (for NaiveProxy only on those architectures). The protocol field of a row offers what the
+  engine of the package has. A Tor outbound JSON needs the program `tor`: without it the source
+  gets no server and a warning, where the engine would not start at all.
+- **Fully Routed IPs take the router's own programs too (chat 1834180):** a program of the
+  router bound to an address of the field (ZeroTier's `bind` to an address of its own on the
+  loopback) went by the rule only to the destinations of the rule's lists. Now its TCP and UDP
+  from that address go by the rule, as the traffic of a device of the network does. What
+  leaves from an address of the interface it goes out of is kept out: with 10.0.0.0/8 in the
+  field and a provider's 10.x address on the WAN, the router's ordinary traffic stays direct.
+  The 0.7 shell behaved as 0.8.27. On a VM: with 0.8.27, 108 packets of ZeroTier went direct;
+  with 0.8.28 none did, and its 29 sessions went through the rule's server.
+- **A rule of one server with check URLs of its own checks its server with them:** such a rule
+  had no URL test, so nothing checked the server with the rule's URLs and a test by hand went
+  to the default URL. It now keeps a URL test of its one server, which goes by the fastest (no
+  loss or balance probes of a single server), and a choice the dashboard kept from 0.8.27 does
+  not hold it off. A rule of one server without check URLs of its own is as before.
+- **Tests by hand of the other servers take the check URLs of the settings:** when the first
+  URL test of the configuration was a rule's own, the tests by hand of every other server went
+  with that rule's URLs. URL tests are now matched by their tag.
+- **Page:** the setting of the cipher order says what each choice does with REALITY ("ChaCha20
+  first, for REALITY with the fallback" by default, "ChaCha20 first always"), and the
+  description of Fully Routed IPs says which router addresses take its programs.
+
 ## 0.8.27 — 2026-12-16
 
 Engine r33 (sing-box 1.14.9, as in 0.8.26). Through the engine: a new connection to a server
