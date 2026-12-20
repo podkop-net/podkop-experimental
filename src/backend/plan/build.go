@@ -330,7 +330,7 @@ type RuleTags struct {
 	// Name is the name of the rule in the tags.
 	Name string `json:"name"`
 	// Selector is the outbound its route rule goes to; Test the URL test of its servers, ""
-	// for a rule of one server.
+	// for a rule of one server (one with check URLs of its own has a test).
 	Selector string `json:"selector"`
 	Test     string `json:"test,omitempty"`
 	// Pool is the URL test of the servers of its fallbacks chosen among as one (the fallback

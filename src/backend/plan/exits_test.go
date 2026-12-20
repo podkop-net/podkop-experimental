@@ -698,6 +698,41 @@ func TestExitOfOneServer(t *testing.T) {
 	require.Equal(t, []string{"link-out", "iface-out", "obj-out", "sub-out", "spare-out", "twice-out"}, ruleRoutes(config))
 }
 
+// A rule of one server with check URLs of its own has a URL test of its server, checked with
+// them: the Clash API of podkop-engine r34 tests a server by hand with an http:// URL only when a
+// URL test of the server names it, and without the test a rule's own http:// URL was tested as
+// www.gstatic.com. Check URLs none of which can be used leave the rule as one without them.
+func TestExitOfOneServerWithCheckURLs(t *testing.T) {
+	t.Parallel()
+	ownURL := func(text string, url string) string {
+		return strings.Replace(text, "\tlist user_domains", "\tlist check_url '"+url+"'\n\tlist user_domains", 1)
+	}
+	settings := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" +
+		ownURL(ruleText("site", row("server", "own")), "http://site.example/generate_204") +
+		ownURL(ruleText("bad", row("server", "own")), "site.example") +
+		ruleText("plain", row("server", "own"))
+	result, err := buildRules(t, settings, nil)
+	require.NoError(t, err)
+	config, outbounds := outboundsOf(t, result)
+
+	test := outbounds["site-urltest-out"]
+	require.Equal(t, "urltest", test.Type)
+	require.Equal(t, []string{"http://site.example/generate_204"}, test.URLs)
+	require.Len(t, test.Outbounds, 1)
+	server := test.Outbounds[0]
+	require.Equal(t, "site", outTag(result, server).Check, "the server is an outbound of the rule's own")
+	require.Equal(t, exitOutbound{Type: "selector", Tag: "site-out", Default: "site-urltest-out", Outbounds: []string{"site-urltest-out", server}}, outbounds["site-out"])
+	require.Equal(t, "site-urltest-out", result.Tags.Rules["site"].Test)
+
+	for _, rule := range []string{"bad", "plain"} {
+		_, hasTest := outbounds[rule+"-urltest-out"]
+		require.False(t, hasTest, rule)
+		require.Equal(t, exitOutbound{Type: "selector", Tag: rule + "-out", Default: "Own", Outbounds: []string{"Own"}}, outbounds[rule+"-out"], rule)
+		require.Empty(t, result.Tags.Rules[rule].Test, rule)
+	}
+	require.Equal(t, []string{"site-out", "bad-out", "plain-out"}, ruleRoutes(config))
+}
+
 func TestExitsWithoutServers(t *testing.T) {
 	t.Parallel()
 	settings := "\nconfig source 'prov1'\n\toption type 'subscription'\n\toption url 'https://sub.example/x'\n" +

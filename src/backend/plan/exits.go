@@ -43,7 +43,8 @@ type sourceServer struct {
 // choice the servers of all of them are one, fallbackTiers), and the selector "<rule>-out" of the
 // test and all the servers, those of its fallbacks too, which its route rule goes to and the
 // dashboard pins a server on. A rule of one server and no fallback has nothing to choose from
-// and its selector takes the server alone, unless a subscription can bring more at any time. A
+// and its selector takes the server alone, unless a subscription can bring more at any time or
+// the rule has check URLs of its own, which its URL test checks the server with. A
 // rule whose one server row is Directly and which has fallbacks has a direct outbound of its own
 // as the member of its URL test (directWithFallbacks).
 // A rule whose rows name no server now refuses its connections
@@ -119,7 +120,11 @@ func (b *builder) buildExit(section *model.Section) error {
 		b.warn("rule ", b.names.RuleText(section.Name), ": its sources name no server now: its connections are refused")
 		choices = []string{tagBlockOutbound}
 		b.refused[section.Name] = true
-	case len(members) == 1 && len(tiers) == 0 && !changing:
+	case len(members) == 1 && len(tiers) == 0 && !changing && len(b.ownCheck(section)) == 0:
+		// one server for good: nothing to choose, no URL test. A rule with check URLs of its own
+		// keeps one: its URL test is what checks the server with them, and a test by hand of the
+		// server goes with an http:// one of them only because a URL test of the server names it
+		// (podkop-engine r34, the Clash API)
 		choices = members
 	default:
 		test := b.claim(ruleTag(tags.Name, "urltest"), "rule\x00"+section.Name+"\x00urltest")
