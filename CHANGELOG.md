@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.28 — 2026-12-XX
+## 0.8.28 — 2026-12-21
 
 Engine r34 (sing-box 1.14.10; 0.8.27 had r33 with 1.14.9). Through the engine:
 - The uTLS fingerprints send the hellos of the browsers of December 2026: `chrome` is Chrome 155
