@@ -186,12 +186,13 @@ type ServerCount struct {
 
 // FallbackState is a fallback of a rule: a row of the settings, or all the rows of servers as one
 // with a fallback choice other than the order (pool). Direct and block have no servers; Result is
-// what the check of direct came to.
+// what the last check of direct came to, and Age how long ago it was.
 type FallbackState struct {
 	// Kind is server, servers, pool, direct or block.
 	Kind    string       `json:"kind"`
 	Servers *ServerCount `json:"servers,omitempty"`
 	Result  string       `json:"result,omitempty"`
+	Age     *int         `json:"age_s,omitempty"`
 }
 
 // RulesBackend is a backend that tells the state of the rules.

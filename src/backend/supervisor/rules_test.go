@@ -97,10 +97,13 @@ func TestRulesStates(t *testing.T) {
 		"directly": {last: "direct", goes: direct, states: states{n1: failed(fresh), n2: failed(fresh), spare: groupOf(s1), s1: failed(fresh), s2: failed(fresh), o1: failed(fresh), direct: passed(fresh, 20)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateFallback, rule.State)
 			require.Equal(t, api.RuleNow{Tag: direct, Kind: "direct", Tier: 3, Result: "answer", Delay: 20, Age: rule.Now.Age}, *rule.Now)
-			require.Equal(t, api.FallbackState{Kind: "direct", Result: "answer"}, rule.Fallbacks[2])
+			require.Equal(t, api.FallbackState{Kind: "direct", Result: "answer", Age: rule.Now.Age}, rule.Fallbacks[2])
 		}},
 		"an old answer of a fallback is none": {last: "direct", goes: direct, states: states{n1: failed(time.Hour), n2: failed(time.Hour), direct: passed(time.Hour, 20)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateOld, rule.State)
+			require.Equal(t, "old", rule.Fallbacks[2].Result)
+			require.NotNil(t, rule.Fallbacks[2].Age)
+			require.InDelta(t, 3600, *rule.Fallbacks[2].Age, 2)
 		}},
 		"block": {last: "block", goes: block, states: silent, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateSilent, rule.State)

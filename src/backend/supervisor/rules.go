@@ -206,6 +206,14 @@ func (v *ruleView) result(tag string) (string, time.Time) {
 	return api.ResultUntested, time.Time{}
 }
 
+// age is how long ago a result was, in seconds; none for one never made.
+func (v *ruleView) age(when time.Time) *int {
+	if when.IsZero() {
+		return nil
+	}
+	return seconds(v.now.Sub(when))
+}
+
 // members are the servers of the rule and of its fallbacks, direct among them: what a round of its
 // URL test checks.
 func (v *ruleView) members() []string {
@@ -342,10 +350,7 @@ func (v *ruleView) describe(goes goal) api.RuleNow {
 		return at
 	}
 	result, when := v.result(goes.tag)
-	at.Result = result
-	if !when.IsZero() {
-		at.Age = seconds(v.now.Sub(when))
-	}
+	at.Result, at.Age = result, v.age(when)
 	if state := v.look(goes.tag); state.Failed.IsZero() {
 		at.Delay = int(state.Delay)
 	}
@@ -358,8 +363,8 @@ func (v *ruleView) fallback(tier plan.RuleTier) api.FallbackState {
 	case kind == plan.KindBlock:
 		return api.FallbackState{Kind: kind}
 	case kind == plan.KindDirect:
-		result, _ := v.result(tier.Tag)
-		return api.FallbackState{Kind: kind, Result: result}
+		result, when := v.result(tier.Tag)
+		return api.FallbackState{Kind: kind, Result: result, Age: v.age(when)}
 	case tier.Tag == v.names.Pool:
 		kind = "pool"
 	case v.isGroup(tier):
@@ -388,9 +393,7 @@ func (v *ruleView) count(tags []string) *api.ServerCount {
 			newest = when
 		}
 	}
-	if !newest.IsZero() {
-		counted.Age = seconds(v.now.Sub(newest))
-	}
+	counted.Age = v.age(newest)
 	return counted
 }
 
