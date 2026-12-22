@@ -145,6 +145,8 @@ wins; drag ☰ to change the order. A rule has four tabs:
   own (a WireGuard tunnel with no address, say): what the router sends into it leaves from the WAN's address,
   and with the WAN's subnet in the field it goes by the rule. Keep the WAN's subnet out of the field on such a
   router.
+  The names such a device asks for go to the DNS servers of the settings, as for every device, unless a list has
+  them. If those servers hide a site, it does not open on this device either.
   **Only for devices** limits the rule to some devices: see [A rule for some devices](#a-rule-for-some-devices).
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
