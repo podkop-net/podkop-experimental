@@ -66,8 +66,8 @@ func TestOutboundRunTellsWhatHasNotEnded(t *testing.T) {
 	require.Equal(t, "⏳ slow: not tested in time", waitingLine("slow", false), "a run of the program itself says no more")
 }
 
-// The report names the job of the tests that had not ended, and tells a job the Clash API has not
-// answered yet.
+// The report names the job of the tests that had not ended, and tells a job that knows no test
+// yet.
 func TestOutboundReport(t *testing.T) {
 	t.Parallel()
 	check := outboundCheck{ID: "0123456789ab", outboundState: outboundState{Planned: true, Pending: 1,
@@ -77,7 +77,7 @@ func TestOutboundReport(t *testing.T) {
 		"⏳ 1 of 2 not tested in time: their tests go on in the background (podkop outbound_check_state 0123456789ab)"}, outboundReport(check))
 	check.Pending = 0
 	require.Equal(t, check.Lines, outboundReport(check))
-	require.Equal(t, []string{"⏳ The outbounds were not tested in time: the Clash API of podkop has not told them yet; their tests go on in the background (podkop outbound_check_state 0123456789ab)"},
+	require.Equal(t, []string{"⏳ The outbounds were not tested in time: podkop has not told its servers yet; their tests go on in the background (podkop outbound_check_state 0123456789ab)"},
 		outboundReport(outboundCheck{ID: "0123456789ab"}))
 }
 
@@ -116,7 +116,7 @@ func TestOutboundsByHandsOnWhatHasNotEnded(t *testing.T) {
 	settings := filepath.Join(t.TempDir(), "podkop")
 	require.NoError(t, os.WriteFile(settings, []byte(jobSettings), 0o600))
 	env := Environment{Paths: diag.Paths{Settings: settings}}
-	running := &runnerBackend{backend: &backend{status: api.Status{Running: true}, facts: api.Facts{ClashAPI: clash.serve(t)}}}
+	running := &runnerBackend{backend: &backend{status: api.Status{Running: true}, clash: clash.handler(t)}}
 	running.run = InProcess(env, api.Direct{Backend: running}, Methods)
 	env.Socket = serve(t, running, logbuf.New(1<<12))
 	call := &Call{Name: "global_check", Context: context.Background(), methods: Methods, env: env, client: api.Client{Path: env.Socket}}
@@ -163,7 +163,7 @@ func TestOutboundsByWithoutAJobOfTheBackend(t *testing.T) {
 	settings := filepath.Join(t.TempDir(), "podkop")
 	require.NoError(t, os.WriteFile(settings, []byte(jobSettings), 0o600))
 	env := Environment{Paths: diag.Paths{Settings: settings}}
-	env.Socket = serve(t, &backend{status: api.Status{Running: true}, facts: api.Facts{ClashAPI: clash.serve(t)}}, logbuf.New(1<<12))
+	env.Socket = serve(t, &backend{status: api.Status{Running: true}, clash: clash.handler(t)}, logbuf.New(1<<12))
 	call := &Call{Name: "global_check", Context: context.Background(), methods: Methods, env: env, client: api.Client{Path: env.Socket}}
 	require.Equal(t, []string{"✅ Main: 120 ms"}, call.outboundsBy(call.config(), time.Now().Add(5*time.Second)))
 }

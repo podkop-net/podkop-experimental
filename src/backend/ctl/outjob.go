@@ -87,7 +87,7 @@ func (c *Call) startOutboundCheck() (any, error) {
 		return nil, errors.New("sing-box does not run")
 	}
 	config := c.config()
-	caller := &clashCaller{client: c.client}
+	caller := &engineCaller{client: c.client}
 	run := startOutbounds(caller, config, c.links(caller), time.Now().Add(backgroundBudget), true)
 	var random [6]byte
 	_, _ = rand.Read(random[:])
@@ -146,7 +146,7 @@ func (c *Call) outboundsBy(config *model.Config, deadline time.Time) []string {
 	}
 	check, started := ask("outbound_check_start")
 	if !started {
-		caller := &clashCaller{client: c.client}
+		caller := &engineCaller{client: c.client}
 		return outboundLinesBy(caller, config, c.links(caller), deadline)
 	}
 	for !check.Done && time.Until(deadline) > 0 {
@@ -164,7 +164,7 @@ const stateWaitOfRun = 3 * time.Second
 // outboundReport are the lines of a job as the report shows them at its deadline.
 func outboundReport(check outboundCheck) []string {
 	if !check.Planned {
-		return []string{"⏳ The outbounds were not tested in time: the Clash API of podkop has not told them yet; their tests go on in the background (podkop outbound_check_state " + check.ID + ")"}
+		return []string{"⏳ The outbounds were not tested in time: podkop has not told its servers yet; their tests go on in the background (podkop outbound_check_state " + check.ID + ")"}
 	}
 	lines := check.Lines
 	if check.Pending > 0 {

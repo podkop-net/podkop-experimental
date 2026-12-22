@@ -85,7 +85,8 @@ type Cache struct {
 // Facts are what the commands need to know of what runs.
 type Facts struct {
 	// ClashAPI is where the Clash API of the configuration that runs is reached from the
-	// router (host:port), and ClashSecret its key; empty when nothing runs.
+	// router (host:port), and ClashSecret its key, for the update of the dashboard YACD (the
+	// outbounds are asked of the backend itself, OutboundBackend); empty when nothing runs.
 	ClashAPI    string `json:"clash_api"`
 	ClashSecret string `json:"clash_secret"`
 	// Tags tell what the outbounds of the configuration that runs are (plan.Tags), as JSON:
@@ -333,6 +334,7 @@ type Backend interface {
 	BitTorrentStats() btstats.Report
 	// ResetBitTorrentStats starts those statistics again from now and answers them.
 	ResetBitTorrentStats() btstats.Report
+	OutboundBackend
 }
 
 // Runner is a backend that also answers the commands it answers itself on ubus (the method run of
@@ -477,6 +479,7 @@ func Serve(ctx context.Context, path string, backend Backend, logs *logbuf.Buffe
 		}
 		answer(writer, backend.CheckGroup(request.Context(), check))
 	})
+	serveOutbounds(mux, backend, answer)
 	if runner, ok := backend.(Runner); ok {
 		mux.HandleFunc("POST /run", func(writer http.ResponseWriter, request *http.Request) {
 			var asked runAsked

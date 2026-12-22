@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -154,6 +153,12 @@ type daemon interface {
 	LoadState(id string) (*api.LoadJob, error)
 	CancelLoad(id string) (*api.LoadJob, error)
 	CheckGroup(check api.GroupCheck, wait time.Duration) (*api.GroupPreview, error)
+	// The outbounds of the sing-box that runs (api.OutboundBackend): how long a test may take, then
+	// how long its answer is waited for.
+	Outbounds(patience time.Duration) (json.RawMessage, error)
+	TestOutbound(tag string, link string, wait time.Duration, patience time.Duration) (*api.OutboundTest, error)
+	TestGroup(tag string, wait time.Duration, patience time.Duration) (*api.GroupTest, error)
+	Choose(selector string, member string) (*api.Choice, error)
 	// Run asks the backend for a command it answers itself (api.Runner).
 	Run(command string, params []string, timeout time.Duration) (*api.RunResult, error)
 }
@@ -223,7 +228,7 @@ func (c *Call) config() *model.Config {
 
 // links are the check URLs the delay tests take (oneOffURLs), read by those only; caller tells
 // the tags of the configuration that runs.
-func (c *Call) links(caller *clashCaller) []string {
+func (c *Call) links(caller *engineCaller) []string {
 	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check, ownCheckURLs(c.config()), caller.tags()))
 }
 
@@ -233,7 +238,7 @@ func (c *Call) links(caller *clashCaller) []string {
 // finds of an outbound, and its group chooses again by it: tested with URLs its rule does not use,
 // a server or the rule's own direct way that reaches the rule's sites and not the common URLs
 // (a whitelist) was left until the next round (Diagnostics' test of each rule).
-func (c *Call) linksOf(caller *clashCaller, tag string) []string {
+func (c *Call) linksOf(caller *engineCaller, tag string) []string {
 	if tags := caller.tags(); tags != nil {
 		if of, found := tags.Outbounds[tag]; found && of.Check != "" {
 			if section := c.config().Section(of.Check); section != nil {
@@ -500,7 +505,7 @@ func (c *Call) globalCheck() int {
 		result, err := c.client.ProbeSelf()
 		return err == nil && result.DNS && result.Connection, err == nil
 	}, func() []string { return c.outboundsBy(config, deadline) },
-		func() []string { return choiceLinesBy(&clashCaller{client: c.client}, config, deadline) }, func() []string {
+		func() []string { return choiceLinesBy(&engineCaller{client: c.client}, config, deadline) }, func() []string {
 			states, err := c.client.Subscriptions()
 			if err != nil {
 				return nil
@@ -899,13 +904,13 @@ type clashAction struct {
 	name string
 	// help is what the help tells of it after its name.
 	help string
-	run  func(c *Call, caller *clashCaller) int
+	run  func(c *Call, caller *engineCaller) int
 }
 
 // clashActions are the actions of clash_api, in the order of the help.
 var clashActions = []clashAction{
 	{"get_proxies", "", (*Call).clashProxies},
-	{"get_proxy_latency", "<tag> [ms] (with the first server check URL of HTTPS, then the second when it does not answer; direct-out: all of them at once, the median)", (*Call).clashProxyLatency},
+	{"get_proxy_latency", "<tag> [ms] (with the first server check URL, then the second when it does not answer; direct-out: all of them at once, the median)", (*Call).clashProxyLatency},
 	{"get_group_latency", "<tag> [ms] (a selector with a URL test: a round of it; one without: each server as get_proxy_latency, 0 for no answer)", (*Call).clashGroupLatency},
 	{"set_group_proxy", "<group> <proxy>", (*Call).clashSetProxy},
 	{"upgrade_ui", "(the dashboard YACD of GitHub in place of the one served)", (*Call).clashUpgrade},
@@ -920,16 +925,16 @@ func clashHelp() string {
 	return strings.Join(actions, " | ")
 }
 
-// clashAPI asks the Clash API of sing-box, where the dashboard of the user interface
-// gets the outbounds, their delays and the choice of a group from. The answers are
-// printed as the shell backend prints them. Where the API listens and its key are what
-// the backend that runs tells (api.Facts): with no backend there is no API. The delays are
-// tested with the check URLs (links), read only by the actions that test.
+// clashAPI tells the dashboard of the user interface the outbounds, their delays and the choice of
+// a group, printed as the shell backend prints them, which asked the Clash API of sing-box for
+// them: the backend that runs answers them itself (api.OutboundBackend), but for the update of the
+// dashboard YACD. The delays are tested with the check URLs (links), read only by the actions that
+// test.
 func (c *Call) clashAPI() int {
 	var names []string
 	for _, action := range clashActions {
 		if action.name == c.argument(0) {
-			return action.run(c, &clashCaller{client: c.client})
+			return action.run(c, &engineCaller{client: c.client})
 		}
 		names = append(names, action.name)
 	}
@@ -959,16 +964,17 @@ func (c *Call) clashWait(defaultMilliseconds int) time.Duration {
 	return time.Duration(milliseconds) * time.Millisecond
 }
 
-func (c *Call) clashProxies(caller *clashCaller) int {
-	_, content := caller.call(http.MethodGet, "/proxies", "", 10*time.Second)
-	if len(bytes.TrimSpace(content)) == 0 {
+func (c *Call) clashProxies(caller *engineCaller) int {
+	caller.ask()
+	content := caller.list(10 * time.Second)
+	if len(content) == 0 {
 		return 1
 	}
 	c.printJSON(string(withTags(content, caller.facts.Tags)))
 	return 0
 }
 
-func (c *Call) clashProxyLatency(caller *clashCaller) int {
+func (c *Call) clashProxyLatency(caller *engineCaller) int {
 	// each try waits the time of the command line; both within oneOffBudget, which the
 	// page's cut of its call leaves room for
 	tag := c.argument(1)
@@ -984,7 +990,7 @@ func (c *Call) clashProxyLatency(caller *clashCaller) int {
 	return 0
 }
 
-func (c *Call) clashGroupLatency(caller *clashCaller) int {
+func (c *Call) clashGroupLatency(caller *engineCaller) int {
 	tag := c.argument(1)
 	if tag == "" {
 		c.printJSON(`{"error":"group_tag required"}`)
@@ -998,11 +1004,8 @@ func (c *Call) clashGroupLatency(caller *clashCaller) int {
 	return 0
 }
 
-func (c *Call) clashUpgrade(caller *clashCaller) int {
-	// sing-box downloads the dashboard of GitHub (Yacd-meta) and puts it in place of
-	// the one it serves (POST /upgrade/ui), through its direct outbound, as the button
-	// of the dashboard asks
-	status, content := caller.call(http.MethodPost, "/upgrade/ui", "", 3*time.Minute)
+func (c *Call) clashUpgrade(caller *engineCaller) int {
+	status, content := caller.upgradeDashboard()
 	if status == http.StatusOK {
 		c.printJSON(`{"success":true}`)
 		return 0
@@ -1019,36 +1022,32 @@ func (c *Call) clashUpgrade(caller *clashCaller) int {
 	return 1
 }
 
-func (c *Call) clashSetProxy(caller *clashCaller) int {
+func (c *Call) clashSetProxy(caller *engineCaller) int {
 	group, proxy := c.argument(1), c.argument(2)
 	if group == "" || proxy == "" {
 		c.printJSON(`{"error":"group_tag and proxy_tag required"}`)
 		return 1
 	}
-	status, content := caller.call(http.MethodPut, "/proxies/"+url.PathEscape(group), `{"name":`+jsonString(proxy)+`}`, 10*time.Second)
-	switch status {
-	case http.StatusNoContent:
+	choice, err := caller.client.Choose(group, proxy)
+	if err != nil {
+		c.printJSON(`{"success":false,"http_code":0}`)
+		return 1
+	}
+	switch choice.Error {
+	case "":
 		c.printJSON(`{"success":true,"group":` + jsonString(group) + `,"proxy":` + jsonString(proxy) + `}`)
 		return 0
-	case http.StatusNotFound:
+	case api.ChoiceNoGroup:
 		c.printJSON(`{"success":false,"error":"group_not_found","message":` + jsonString(group+" does not exist") + `}`)
-	case http.StatusBadRequest:
-		if bytes.Contains(content, []byte("not found")) {
-			c.printJSON(`{"success":false,"error":"proxy_not_found","message":` + jsonString(proxy+" not found in group "+group) + `}`)
-		} else {
-			c.printJSON(`{"success":false,"error":"bad_request","message":"Invalid request"}`)
-		}
+	case api.ChoiceNoMember:
+		c.printJSON(`{"success":false,"error":"proxy_not_found","message":` + jsonString(proxy+" not found in group "+group) + `}`)
 	default:
-		if json.Valid(content) && len(bytes.TrimSpace(content)) > 0 {
-			c.printJSON(`{"success":false,"http_code":` + strconv.Itoa(status) + `,"body":` + string(content) + `}`)
-		} else {
-			c.printJSON(`{"success":false,"http_code":` + strconv.Itoa(status) + `}`)
-		}
+		c.printJSON(`{"success":false,"error":"bad_request","message":"Invalid request"}`)
 	}
 	return 1
 }
 
-// withTags is the answer of the Clash API about the proxies with what their tags are
+// withTags is the list of the outbounds with what their tags are
 // (plan.Tags) under "podkop_tags": the page cannot take the tags apart, which are made of the
 // names of the rules and the sources. An answer that is no JSON object stays as it is.
 func withTags(content []byte, tags json.RawMessage) []byte {

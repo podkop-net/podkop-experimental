@@ -31,13 +31,9 @@ import (
 // are read as text without their comments. The page and the dashboard (YACD) talk to the Clash
 // API from the browser by design and are not read.
 var otherDoors = map[string][]string{
-	// the commands of the page and of the CLI: the outbounds and groups of the configuration that
-	// runs, their latency tests, the choice of a selector, the update of the dashboard
-	"src/backend/ctl/choice.go":    {"clash-api /proxies"},
-	"src/backend/ctl/clash.go":     {"clash-api key"},
-	"src/backend/ctl/commands.go":  {"clash-api /proxies", "clash-api /upgrade"},
-	"src/backend/ctl/oneoff.go":    {"clash-api /group", "clash-api /proxies"},
-	"src/backend/ctl/outbounds.go": {"clash-api /group", "clash-api /proxies"},
+	// the update of the dashboard YACD, which the Clash API serves; the outbounds, their tests and
+	// the choice of a selector are asked in process (engine.Instance.Outbounds)
+	"src/backend/ctl/clash.go": {"clash-api /upgrade", "clash-api key"},
 	// the port the configuration gives the Clash API (dataplane.ClashAPIPort)
 	"src/backend/dataplane/dataplane.go": {"clash-api port"},
 	// the service: the provider's DNS as the fallback (settings dns_fallback), the memory limit of

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,7 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fakeClash is the Clash API of a running sing-box, standing in: the proxies, the answers of the
+// fakeClash is a running sing-box as the backend tells of it, with the routes of the Clash API
+// (backend.clash): the proxies, the answers of the
 // delay test of the groups, the outbounds whose own delay test fails ("tag", or "tag host" for one
 // check URL only) and the delays of a test with one URL ("tag host"; 120 ms when not told). A test
 // of an outbound takes hold. The tests asked for are written down.
@@ -33,7 +33,7 @@ type fakeClash struct {
 	holds map[string]time.Duration
 
 	access sync.Mutex
-	// "tag host timeout" of each test of an outbound, "group tag host timeout" of a group
+	// "tag host timeout" of each test of an outbound, "group tag timeout" of a group
 	asked []string
 	// the most tests of an outbound under way at once
 	busy, mostBusy int
@@ -45,16 +45,15 @@ func (f *fakeClash) tests() []string {
 	return slices.Clone(f.asked)
 }
 
-func (f *fakeClash) caller(t *testing.T) *clashCaller {
+func (f *fakeClash) caller(t *testing.T) *engineCaller {
 	t.Helper()
-	running := &backend{facts: api.Facts{ClashAPI: f.serve(t)}}
-	return &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
+	running := &backend{clash: f.handler(t)}
+	return &engineCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
 }
 
-// serve serves the Clash API and answers its address.
-func (f *fakeClash) serve(t *testing.T) string {
+func (f *fakeClash) handler(t *testing.T) http.Handler {
 	t.Helper()
-	clash := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
 		query := request.URL.Query()
 		host := hostOf(query.Get("url"))
@@ -91,7 +90,7 @@ func (f *fakeClash) serve(t *testing.T) string {
 		case strings.HasPrefix(path, "/group/") && strings.HasSuffix(path, "/delay"):
 			tag := strings.TrimSuffix(strings.TrimPrefix(path, "/group/"), "/delay")
 			f.access.Lock()
-			f.asked = append(f.asked, "group "+tag+" "+host+" "+query.Get("timeout"))
+			f.asked = append(f.asked, "group "+tag+" "+query.Get("timeout"))
 			f.access.Unlock()
 			if f.proxies[tag]["type"] != "URLTest" {
 				t.Errorf("a test of the group %s", tag)
@@ -105,14 +104,12 @@ func (f *fakeClash) serve(t *testing.T) string {
 		default:
 			http.NotFound(writer, request)
 		}
-	}))
-	t.Cleanup(clash.Close)
-	return strings.TrimPrefix(clash.URL, "http://")
+	})
 }
 
 // outboundsCaller is fakeClash with the proxies, the answers of the delay test of the groups, and
 // the outbounds whose own delay test fails.
-func outboundsCaller(t *testing.T, proxies map[string]map[string]any, groups map[string]string, failing ...string) *clashCaller {
+func outboundsCaller(t *testing.T, proxies map[string]map[string]any, groups map[string]string, failing ...string) *engineCaller {
 	t.Helper()
 	return (&fakeClash{proxies: proxies, groups: groups, failing: failing}).caller(t)
 }
@@ -305,8 +302,8 @@ func roundOfEngine(members []string, dead map[string]bool, deadline time.Duratio
 	return answer
 }
 
-// A fake of the Clash API whose round is cut by the timeout of the request, as the engine's is.
-func roundCaller(t *testing.T, proxies map[string]map[string]any, dead map[string]bool) (*clashCaller, func() []string) {
+// A fake as fakeClash whose round is cut by the timeout of the request, as the engine's is.
+func roundCaller(t *testing.T, proxies map[string]map[string]any, dead map[string]bool) (*engineCaller, func() []string) {
 	t.Helper()
 	var access sync.Mutex
 	var asked []string
@@ -315,7 +312,7 @@ func roundCaller(t *testing.T, proxies map[string]map[string]any, dead map[strin
 		defer access.Unlock()
 		return slices.Clone(asked)
 	}
-	clash := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	clash := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
 		switch {
 		case path == "/proxies":
@@ -337,10 +334,9 @@ func roundCaller(t *testing.T, proxies map[string]map[string]any, dead map[strin
 		default:
 			http.NotFound(writer, request)
 		}
-	}))
-	t.Cleanup(clash.Close)
-	running := &backend{facts: api.Facts{ClashAPI: strings.TrimPrefix(clash.URL, "http://")}}
-	return &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}, timeouts
+	})
+	running := &backend{clash: clash}
+	return &engineCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}, timeouts
 }
 
 // servers22 are the 22 servers of a stand, 9 without TCP among them, those at the start of the list
@@ -421,19 +417,19 @@ func TestURLTestLineNoAnswerWithinTheCap(t *testing.T) {
 	require.Equal(t, []string{"✅ sweep (urltest): it goes through s00 now: 120 ms"}, outboundLines(caller, config, checkLinks))
 }
 
-// A fake of the Clash API for what follows a round without an answer: no server answers the round,
+// A fake as fakeClash for what follows a round without an answer: no server answers the round,
 // and the timeout of each test of an outbound is written down. A round that hangs waits for the end
 // of the request.
-func followUpCaller(t *testing.T, proxies map[string]map[string]any, hang bool, answer string) (*clashCaller, func() []string) {
+func followUpCaller(t *testing.T, proxies map[string]map[string]any, hang bool, answer string) (*engineCaller, func() []string) {
 	t.Helper()
 	var access sync.Mutex
 	var asked []string
-	clash := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	clash := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
 		access.Lock()
 		if strings.HasSuffix(path, "/delay") && strings.HasPrefix(path, "/proxies/") {
 			asked = append(asked, request.URL.Query().Get("timeout"))
-		} else if strings.HasPrefix(path, "/proxies/") {
+		} else if path == "/proxies" {
 			asked = append(asked, "the group")
 		}
 		access.Unlock()
@@ -447,12 +443,11 @@ func followUpCaller(t *testing.T, proxies map[string]map[string]any, hang bool, 
 		case strings.HasSuffix(path, "/delay"):
 			_, _ = writer.Write([]byte(answer))
 		default:
-			_ = json.NewEncoder(writer).Encode(proxies[strings.TrimPrefix(path, "/proxies/")])
+			_ = json.NewEncoder(writer).Encode(map[string]any{"proxies": proxies})
 		}
-	}))
-	t.Cleanup(clash.Close)
-	running := &backend{facts: api.Facts{ClashAPI: strings.TrimPrefix(clash.URL, "http://")}}
-	return &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}, func() []string {
+	})
+	running := &backend{clash: clash}
+	return &engineCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}, func() []string {
 		access.Lock()
 		defer access.Unlock()
 		return slices.Clone(asked)
@@ -508,7 +503,7 @@ func TestURLTestLineEndsAtTheDeadline(t *testing.T) {
 func TestURLTestLineNoTestAfterASlowRead(t *testing.T) {
 	var access sync.Mutex
 	tests := 0
-	clash := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+	clash := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
 		switch {
 		case strings.HasPrefix(path, "/group/"):
@@ -520,12 +515,11 @@ func TestURLTestLineNoTestAfterASlowRead(t *testing.T) {
 			_, _ = writer.Write([]byte(`{"delay": 120}`))
 		default:
 			time.Sleep(600 * time.Millisecond)
-			_, _ = writer.Write([]byte(`{"now": "b"}`))
+			_, _ = writer.Write([]byte(`{"proxies": {"sweep-urltest-out": {"now": "b"}}}`))
 		}
-	}))
-	t.Cleanup(clash.Close)
-	running := &backend{facts: api.Facts{ClashAPI: strings.TrimPrefix(clash.URL, "http://")}}
-	caller := &clashCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
+	})
+	running := &backend{clash: clash}
+	caller := &engineCaller{client: api.Client{Path: serve(t, running, logbuf.New(1<<12))}}
 	line := urlTestLine(caller, "sweep", "sweep-urltest-out", []string{"a", "b"}, nil, checkLinks, 5*time.Second, time.Now().Add(leastProxyTest+300*time.Millisecond))
 	require.Equal(t, "❌ sweep: none of its servers answers in time", line)
 	access.Lock()

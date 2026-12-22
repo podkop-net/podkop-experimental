@@ -1,5 +1,5 @@
 $ podkop clash_api set_group_proxy main-out own-1-out
-# no backend answers: no Clash API
+# no backend answers
 exit 1
 --- stdout
 {

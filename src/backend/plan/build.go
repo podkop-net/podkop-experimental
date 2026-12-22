@@ -1267,10 +1267,11 @@ func (b *builder) routes(section *model.Section) bool {
 func (b *builder) buildExperimental() {
 	settings := &b.config.Settings
 	b.experimental.set("cache_file", newObject("enabled", true, "path", settings.CachePath, "store_fakeip", true))
-	// The Clash API is for the router itself (the commands of the page ask it on this host)
-	// unless YACD is on: then it listens on every address, and the firewall lets in only
-	// the devices of YACD (Dataplane.ClashAPIInterfaces). The address of the LAN it used to
-	// follow is not known at a start before the LAN has one, nor is it that of every device.
+	// The Clash API is for the router itself (the update of YACD asks it on this host, and who uses
+	// it by hand; the commands of the page ask the engine in process) unless YACD is on: then it
+	// listens on every address, and the firewall lets in only the devices of YACD
+	// (Dataplane.ClashAPIInterfaces). The address of the LAN it used to follow is not known at a
+	// start before the LAN has one, nor is it that of every device.
 	address := "127.0.0.1"
 	if settings.EnableYACD {
 		address = "0.0.0.0"

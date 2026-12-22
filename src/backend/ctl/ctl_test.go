@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -41,6 +42,64 @@ type backend struct {
 	requests      []api.ListRequest
 	bitTorrent    btstats.Report
 	checked       []api.GroupCheck
+	// clash answers what is asked of the outbounds, with the routes and the answers of the Clash
+	// API of sing-box (askClash); nil: nothing runs
+	clash http.Handler
+}
+
+// askClash asks the clash of a backend of a test. An empty answer is one of nothing that runs.
+func (b *backend) askClash(ctx context.Context, method string, path string, body string, answer any) (status int, running bool) {
+	if b.clash == nil {
+		return 0, false
+	}
+	recorder := httptest.NewRecorder()
+	b.clash.ServeHTTP(recorder, httptest.NewRequest(method, path, strings.NewReader(body)).WithContext(ctx))
+	content := recorder.Body.Bytes()
+	if recorder.Code != http.StatusNoContent && len(content) == 0 {
+		return recorder.Code, false
+	}
+	if raw, isRaw := answer.(*json.RawMessage); isRaw {
+		*raw = content
+	} else if answer != nil {
+		_ = json.Unmarshal(content, answer)
+	}
+	return recorder.Code, true
+}
+
+func (b *backend) Outbounds() (json.RawMessage, bool) {
+	var listed json.RawMessage
+	_, running := b.askClash(context.Background(), http.MethodGet, "/proxies", "", &listed)
+	return listed, running
+}
+
+func (b *backend) TestOutbound(tag string, link string, wait time.Duration) (api.OutboundTest, bool) {
+	var answer struct {
+		Delay   int    `json:"delay"`
+		Message string `json:"message"`
+	}
+	_, running := b.askClash(context.Background(), http.MethodGet, "/proxies/"+url.PathEscape(tag)+"/delay?"+testQuery(link, wait), "", &answer)
+	return api.OutboundTest{Delay: answer.Delay, Error: answer.Message}, running
+}
+
+func (b *backend) TestGroup(ctx context.Context, tag string, wait time.Duration) (api.GroupTest, bool) {
+	var delays map[string]uint16
+	_, running := b.askClash(ctx, http.MethodGet, "/group/"+url.PathEscape(tag)+"/delay?"+testQuery("", wait), "", &delays)
+	return api.GroupTest{Delays: delays}, running
+}
+
+func (b *backend) Choose(selector string, member string) (api.Choice, bool) {
+	status, running := b.askClash(context.Background(), http.MethodPut, "/proxies/"+url.PathEscape(selector), `{"name":`+jsonString(member)+`}`, nil)
+	switch status {
+	case http.StatusNotFound:
+		return api.Choice{Error: api.ChoiceNoGroup}, running
+	case http.StatusBadRequest:
+		return api.Choice{Error: api.ChoiceNoMember}, running
+	}
+	return api.Choice{}, running
+}
+
+func testQuery(link string, wait time.Duration) string {
+	return url.Values{"url": {link}, "timeout": {strconv.Itoa(int(wait.Milliseconds()))}}.Encode()
 }
 
 func (b *backend) UpdateLists(context.Context) api.ListsUpdate { return b.lists }
@@ -328,12 +387,14 @@ func TestCommands(t *testing.T) {
 	require.Equal(t, 1, status)
 }
 
-// The Clash API as the commands ask it and as they print its answers.
+// The outbounds as the commands ask the backend of them and as they print its answers. The Clash
+// API is asked for the update of the dashboard alone, where the backend says it listens and with
+// the key it says: here nothing else of it would answer, as with its port taken by another program.
 func TestClashAPI(t *testing.T) {
 	var seen []string
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /proxies", func(writer http.ResponseWriter, request *http.Request) {
-		seen = append(seen, request.Header.Get("Authorization"))
+		seen = append(seen, "the list")
 		writer.Write([]byte(`{"proxies":{"main-out":{"type":"Selector","name":"main-out","now":"main-1-out","all":["main-1-out"]}}}`))
 	})
 	mux.HandleFunc("GET /proxies/{tag}/delay", func(writer http.ResponseWriter, request *http.Request) {
@@ -358,24 +419,27 @@ func TestClashAPI(t *testing.T) {
 		}
 	})
 	upgrades := 0
-	mux.HandleFunc("POST /upgrade/ui", func(writer http.ResponseWriter, request *http.Request) {
+	dashboard := http.NewServeMux()
+	dashboard.HandleFunc("POST /upgrade/ui", func(writer http.ResponseWriter, request *http.Request) {
 		upgrades++
+		if request.Header.Get("Authorization") != "Bearer s3cret" {
+			t.Errorf("the key of the update: %q", request.Header.Get("Authorization"))
+		}
 		if upgrades > 1 {
 			http.Error(writer, `{"message":"download external ui failed: 404 Not Found"}`, http.StatusInternalServerError)
 			return
 		}
 		writer.Write([]byte(`{"status":"ok"}`))
 	})
-	// the commands ask the API where the backend says it listens, with the key it says
-	server := httptest.NewServer(mux)
+	server := httptest.NewServer(dashboard)
 	defer server.Close()
-	running := &backend{facts: api.Facts{ClashAPI: server.Listener.Addr().String(), ClashSecret: "s3cret"}}
+	running := &backend{clash: mux, facts: api.Facts{ClashAPI: server.Listener.Addr().String(), ClashSecret: "s3cret"}}
 	env := Environment{Socket: serve(t, running, logbuf.New(1<<16))}
 
 	output, status := run(env, "clash_api", "get_proxies")
 	require.Zero(t, status)
 	require.True(t, strings.HasPrefix(output, "{\n  \"proxies\": {\n    \"main-out\": {\n      \"type\": \"Selector\","), output)
-	require.Equal(t, []string{"Bearer s3cret"}, seen, "the key the backend tells")
+	require.Equal(t, []string{"the list"}, seen)
 	// the first check URL of the settings (here their defaults), and which it was
 	output, _ = run(env, "clash_api", "get_proxy_latency", "main-1-out", "5000")
 	require.JSONEq(t, `{"delay": 42, "urls": ["https://www.gstatic.com/generate_204"]}`, output)
@@ -412,9 +476,9 @@ func TestClashAPI(t *testing.T) {
 	require.Contains(t, output, "download external ui failed: 404 Not Found")
 	require.Contains(t, output, "\"http_code\": 500")
 
-	// nothing runs: no API, and no answer
+	// nothing runs: no answer
 	asked := len(seen)
-	running.facts = api.Facts{}
+	running.facts, running.clash = api.Facts{}, nil
 	output, status = run(env, "clash_api", "get_proxies")
 	require.Equal(t, 1, status)
 	require.Empty(t, output)
@@ -422,7 +486,7 @@ func TestClashAPI(t *testing.T) {
 	output, status = run(Environment{Socket: filepath.Join(t.TempDir(), "none.sock")}, "clash_api", "get_proxies")
 	require.Equal(t, 1, status)
 	require.Empty(t, output)
-	require.Len(t, seen, asked, "the API was asked with nothing running")
+	require.Len(t, seen, asked, "the outbounds were asked with nothing running")
 }
 
 // The notices of the user interface ask with a cursor: each line comes once, and the lines

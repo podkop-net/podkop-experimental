@@ -184,6 +184,36 @@ func (f *fixed) ResetBitTorrentStats() btstats.Report {
 	return btstats.Report{ResetAt: 1}
 }
 
+// The outbounds, with nothing running when every answer is empty.
+func (f *fixed) Outbounds() (json.RawMessage, bool) {
+	f.note("outbounds")
+	return json.RawMessage(`{"proxies":{"A & <B>":{"type":"VLESS"}}}`), !f.empty
+}
+
+func (f *fixed) TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool) {
+	f.note("test " + tag + " " + link + " " + wait.String())
+	if tag == "silent" {
+		return OutboundTest{Error: "Timeout"}, !f.empty
+	}
+	return OutboundTest{Delay: 42}, !f.empty
+}
+
+func (f *fixed) TestGroup(_ context.Context, tag string, wait time.Duration) (GroupTest, bool) {
+	f.note("round " + tag + " " + wait.String())
+	if tag == "busy" {
+		return GroupTest{}, !f.empty
+	}
+	return GroupTest{Delays: map[string]uint16{"A & <B>": 42}}, !f.empty
+}
+
+func (f *fixed) Choose(selector string, member string) (Choice, bool) {
+	f.note("choose " + selector + " " + member)
+	if member == "none" {
+		return Choice{Error: ChoiceNoMember}, !f.empty
+	}
+	return Choice{}, !f.empty
+}
+
 // Direct answers what Client answers, as JSON, and asks the backend the same: the commands print
 // the same inside the backend and in a program of their own.
 func TestDirectAsClient(t *testing.T) {
@@ -208,6 +238,10 @@ func TestDirectAsClient(t *testing.T) {
 		LoadState(string) (*LoadJob, error)
 		CancelLoad(string) (*LoadJob, error)
 		CheckGroup(GroupCheck, time.Duration) (*GroupPreview, error)
+		Outbounds(time.Duration) (json.RawMessage, error)
+		TestOutbound(string, string, time.Duration, time.Duration) (*OutboundTest, error)
+		TestGroup(string, time.Duration, time.Duration) (*GroupTest, error)
+		Choose(string, string) (*Choice, error)
 	}
 	request := ListRequest{Preset: "custom", UserAgent: "A & <B>", Headers: []string{"X: 1"}}
 	questions := map[string]func(c client) (any, error){
@@ -240,6 +274,15 @@ func TestDirectAsClient(t *testing.T) {
 			return c.CheckGroup(GroupCheck{Subscriptions: []string{"s"}, Requests: map[string]ListRequest{"s": request}}, time.Minute)
 		},
 		"CheckGroup of nothing": func(c client) (any, error) { return c.CheckGroup(GroupCheck{}, time.Minute) },
+		"Outbounds":             func(c client) (any, error) { return c.Outbounds(time.Minute) },
+		"TestOutbound": func(c client) (any, error) {
+			return c.TestOutbound("A & <B>", "http://c.example/?a=1&b=<2>", 1500*time.Millisecond, time.Minute)
+		},
+		"TestOutbound silent": func(c client) (any, error) { return c.TestOutbound("silent", "", time.Second, time.Minute) },
+		"TestGroup":           func(c client) (any, error) { return c.TestGroup("A & <B>", time.Second, time.Minute) },
+		"TestGroup busy":      func(c client) (any, error) { return c.TestGroup("busy", time.Second, time.Minute) },
+		"Choose":              func(c client) (any, error) { return c.Choose("main-out", "A & <B>") },
+		"Choose none":         func(c client) (any, error) { return c.Choose("main-out", "none") },
 	}
 	logs := logbuf.New(1 << 12)
 	logs.Write("backend", "info", "one <1>")

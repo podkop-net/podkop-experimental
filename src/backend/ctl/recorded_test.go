@@ -215,7 +215,7 @@ func TestRecordedAnswers(t *testing.T) {
 		return &moment
 	}
 
-	// the Clash API of sing-box: a selector of a rule with its URL test, two servers of a source
+	// the outbounds of sing-box, with the routes of its Clash API: a selector of a rule with its URL test, two servers of a source
 	// (one does not answer its delay tests), the group's round
 	clash := http.NewServeMux()
 	clash.HandleFunc("GET /proxies", func(writer http.ResponseWriter, request *http.Request) {
@@ -252,14 +252,15 @@ func TestRecordedAnswers(t *testing.T) {
 		}
 	})
 	upgradeFails := false
-	clash.HandleFunc("POST /upgrade/ui", func(writer http.ResponseWriter, request *http.Request) {
+	dashboard := http.NewServeMux()
+	dashboard.HandleFunc("POST /upgrade/ui", func(writer http.ResponseWriter, request *http.Request) {
 		if upgradeFails {
 			http.Error(writer, `{"message":"download external ui failed: 404 Not Found"}`, http.StatusInternalServerError)
 			return
 		}
 		writer.Write([]byte(`{"status":"ok"}`))
 	})
-	server := httptest.NewServer(clash)
+	server := httptest.NewServer(dashboard)
 	defer server.Close()
 
 	// the backend: the answers of its socket
@@ -268,6 +269,7 @@ func TestRecordedAnswers(t *testing.T) {
 	logs.Write("backend", "warn", "rule main: the server own-2-out does not answer its delay test")
 	logs.Write("sing-box", "error", "outbound/vless[own-2-out]: dial tcp 203.0.113.11:443: i/o timeout")
 	fake := &backend{
+		clash: clash,
 		status: api.Status{Protocol: api.ProtocolVersion, Running: true, Since: time.Date(2026, 11, 23, 12, 3, 4, 123456789, msk),
 			Last: api.Result{OK: true, Message: "applied in 40 ms, sing-box runs the new configuration"}, LastAt: time.Date(2026, 11, 23, 12, 3, 4, 163000000, msk)},
 		facts: api.Facts{ClashAPI: server.Listener.Addr().String(), ClashSecret: "s3cret-key",
@@ -371,15 +373,15 @@ func TestRecordedAnswers(t *testing.T) {
 		return logTimes.ReplaceAllString(text, "<time> ")
 	}, running, "check_logs")
 
-	// the dashboard: the outbounds of the Clash API, their delays, the choice of a selector
-	r.record("clash_api-get_proxies", "the outbounds of the Clash API with podkop_tags of the backend", running, "clash_api", "get_proxies")
+	// the dashboard: the outbounds of sing-box, their delays, the choice of a selector
+	r.record("clash_api-get_proxies", "the outbounds of sing-box with podkop_tags of the backend", running, "clash_api", "get_proxies")
 	r.record("clash_api-get_proxy_latency", "a server that answers its delay test (the check URLs of the configuration that runs)", running, "clash_api", "get_proxy_latency", "own-1-out", "5000")
 	r.record("clash_api-get_proxy_latency-silent", "a server that does not answer", running, "clash_api", "get_proxy_latency", "own-2-out", "5000")
 	r.record("clash_api-get_group_latency", "a round of the URL test of a rule's selector", running, "clash_api", "get_group_latency", "main-out", "12000")
 	r.record("clash_api-set_group_proxy", "the choice of a selector", running, "clash_api", "set_group_proxy", "main-out", "own-1-out")
 	r.record("clash_api-set_group_proxy-no-group", "a group the API does not know", running, "clash_api", "set_group_proxy", "other-out", "own-1-out")
 	r.record("clash_api-set_group_proxy-no-proxy", "a server the group does not have", running, "clash_api", "set_group_proxy", "main-out", "other-1-out")
-	r.record("clash_api-get_proxies-stopped", "no backend answers: no Clash API", stopped, "clash_api", "get_proxies")
+	r.record("clash_api-get_proxies-stopped", "no backend answers", stopped, "clash_api", "get_proxies")
 
 	// the configuration and the settings, masked
 	r.record("show_sing_box_config", "the configuration that runs, masked", running, "show_sing_box_config")
@@ -453,18 +455,18 @@ func recordActions(t *testing.T, r *recorder, fake *backend, running Environment
 		return runOfLog.ReplaceAllString(logLineTimes.ReplaceAllString(text, `"<time> `), `"run":"<run>"`)
 	}, running, "check_logs", "--since", "otherrun:1")
 
-	// the actions of the Clash API but its answers to the page
+	// the actions of clash_api but its answers to the page
 	r.record("clash_api-none", "no action", running, "clash_api")
 	r.record("clash_api-unknown", "an action that is none", running, "clash_api", "get_rules")
 	r.record("clash_api-get_proxy_latency-none", "no outbound", running, "clash_api", "get_proxy_latency")
 	r.record("clash_api-get_group_latency-none", "no group", running, "clash_api", "get_group_latency")
-	r.record("clash_api-get_group_latency-stopped", "no backend answers: no Clash API", stopped, "clash_api", "get_group_latency", "main-out")
+	r.record("clash_api-get_group_latency-stopped", "no backend answers", stopped, "clash_api", "get_group_latency", "main-out")
 	r.record("clash_api-set_group_proxy-none", "no group and no server", running, "clash_api", "set_group_proxy")
-	r.record("clash_api-set_group_proxy-stopped", "no backend answers: no Clash API", stopped, "clash_api", "set_group_proxy", "main-out", "own-1-out")
+	r.record("clash_api-set_group_proxy-stopped", "no backend answers", stopped, "clash_api", "set_group_proxy", "main-out", "own-1-out")
 	r.record("clash_api-upgrade_ui", "the dashboard of GitHub", running, "clash_api", "upgrade_ui")
 	*upgradeFails = true
 	r.record("clash_api-upgrade_ui-failed", "the dashboard of GitHub, not downloaded", running, "clash_api", "upgrade_ui")
-	r.record("clash_api-upgrade_ui-stopped", "no backend answers: no Clash API", stopped, "clash_api", "upgrade_ui")
+	r.record("clash_api-upgrade_ui-stopped", "no backend answers", stopped, "clash_api", "upgrade_ui")
 
 	// the subscriptions and the jobs
 	r.record("subscription_load", "a list downloaded to be shown: the job's preview once it ended", running, "subscription_load", "https://sub.example/sub/TOKEN")

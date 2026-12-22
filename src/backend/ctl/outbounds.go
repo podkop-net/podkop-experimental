@@ -3,8 +3,6 @@ package ctl
 import (
 	"cmp"
 	"encoding/json"
-	"net/http"
-	"net/url"
 	"slices"
 	"sort"
 	"strconv"
@@ -36,7 +34,7 @@ const (
 	leastProxyTest = time.Second
 )
 
-// clashProxy is an outbound as the Clash API lists it.
+// clashProxy is an outbound as the backend lists it, in the form of the Clash API.
 type clashProxy struct {
 	Type string   `json:"type"`
 	Now  string   `json:"now"`
@@ -59,14 +57,14 @@ const (
 // the dashboard, with the first URL and then the second (serverDelay). A test of the selector
 // itself would test every server of every fallback with them. The direct one is tested with all
 // the URLs at once (directDelay). The tests run at once, all within outboundsBudget.
-func outboundLines(caller *clashCaller, config *model.Config, links []string) []string {
+func outboundLines(caller *engineCaller, config *model.Config, links []string) []string {
 	return outboundLinesBy(caller, config, links, time.Now().Add(outboundsBudget))
 }
 
 // outboundLinesBy is outboundLines with the tests cut at deadline: what did not answer by then
 // is told as it is, a server that gave no delay. The global check takes it when the backend
 // cannot test for it (outboundCheck).
-func outboundLinesBy(caller *clashCaller, config *model.Config, links []string, deadline time.Time) []string {
+func outboundLinesBy(caller *engineCaller, config *model.Config, links []string, deadline time.Time) []string {
 	run := startOutbounds(caller, config, links, deadline, false)
 	<-run.done
 	return run.state().Lines
@@ -89,13 +87,13 @@ type outboundPlan struct {
 	failure string
 }
 
-func planOutbounds(caller *clashCaller, config *model.Config) outboundPlan {
-	_, content := caller.call(http.MethodGet, "/proxies", "", 10*time.Second)
+func planOutbounds(caller *engineCaller, config *model.Config) outboundPlan {
+	content := caller.list(10 * time.Second)
 	var listed struct {
 		Proxies map[string]clashProxy `json:"proxies"`
 	}
 	if json.Unmarshal(content, &listed) != nil || len(listed.Proxies) == 0 {
-		return outboundPlan{failure: "❌ The outbounds could not be tested: the Clash API of podkop does not answer"}
+		return outboundPlan{failure: "❌ The outbounds could not be tested: podkop does not tell its servers"}
 	}
 	var tests []outboundTest
 	var refused []string
@@ -149,7 +147,7 @@ func planOutbounds(caller *clashCaller, config *model.Config) outboundPlan {
 }
 
 // test makes the line of a test of the plan.
-func (p *outboundPlan) test(caller *clashCaller, item outboundTest, links []string, deadline time.Time) string {
+func (p *outboundPlan) test(caller *engineCaller, item outboundTest, links []string, deadline time.Time) string {
 	switch {
 	case item.kind == "URLTest":
 		proxy := p.proxies[item.tag]
@@ -161,7 +159,7 @@ func (p *outboundPlan) test(caller *clashCaller, item outboundTest, links []stri
 }
 
 // outboundRun is a run of the tests of the outbounds, each on a goroutine of its own, all within
-// deadline: their lines as they come. Until the Clash API has told what there is to test the run
+// deadline: their lines as they come. Until the backend has told what there is to test the run
 // holds no test; a test that has not ended is told by its waiting line (waitingLine).
 type outboundRun struct {
 	// background: the tests go on after the report that waited for them (a job of the backend,
@@ -177,7 +175,7 @@ type outboundRun struct {
 }
 
 // startOutbounds starts the tests and returns at once; done closes when all have ended.
-func startOutbounds(caller *clashCaller, config *model.Config, links []string, deadline time.Time, background bool) *outboundRun {
+func startOutbounds(caller *engineCaller, config *model.Config, links []string, deadline time.Time, background bool) *outboundRun {
 	run := &outboundRun{background: background, deadline: deadline, done: make(chan struct{})}
 	go func() {
 		defer close(run.done)
@@ -312,7 +310,7 @@ func groupWait(servers int) time.Duration {
 
 // proxyLine tests one outbound with the first check URL and then the second (serverDelay): "✅ main:
 // 123 ms", "✅ main: 123 ms with cp.cloudflare.com; www.gstatic.com did not answer through it".
-func proxyLine(caller *clashCaller, label string, tag string, links []string, deadline time.Time) string {
+func proxyLine(caller *engineCaller, label string, tag string, links []string, deadline time.Time) string {
 	result := serverDelay(caller, tag, links, outboundWait, deadline)
 	if result.Delay > 0 {
 		return "✅ " + label + ": " + result.text()
@@ -323,7 +321,7 @@ func proxyLine(caller *clashCaller, label string, tag string, links []string, de
 // directLine tests what goes without a proxy with all the check URLs at once (directDelay): "✅
 // direct (without a proxy): 45 ms, the median of 5 check URLs". The URLs that do not answer
 // without a proxy are named: the provider may block them, and the line is a warning.
-func directLine(caller *clashCaller, label string, links []string, deadline time.Time) string {
+func directLine(caller *engineCaller, label string, links []string, deadline time.Time) string {
 	result := directDelay(caller, links, outboundWait, deadline)
 	switch {
 	case len(links) == 1 && result.Delay > 0:
@@ -351,12 +349,10 @@ func directLine(caller *clashCaller, label string, links []string, deadline time
 // cut and one that never got a slot look alike, and the slots are shared with the rounds of other
 // rules, so it is "no answer in time" for all of them. Nothing here goes past deadline: what it goes
 // through is tested with what is left, not at all when too little is. The round tests with the
-// check URLs of the URL test itself, in turn, and takes no URL of the Clash API; the first of links
-// is given all the same. What it goes through is tested as one outbound (outboundDelay).
-func urlTestLine(caller *clashCaller, label string, tag string, members []string, fallbacks []string, links []string, wait time.Duration, deadline time.Time) string {
-	_, content := caller.call(http.MethodGet, "/group/"+url.PathEscape(tag)+"/delay?"+delayQuery(links[0], wait), "", min(wait+answerSlack, time.Until(deadline)))
-	delays := map[string]int{}
-	_ = json.Unmarshal(content, &delays)
+// check URLs of the URL test itself, in turn. What it goes through is tested as one outbound, with
+// links (outboundDelay).
+func urlTestLine(caller *engineCaller, label string, tag string, members []string, fallbacks []string, links []string, wait time.Duration, deadline time.Time) string {
+	delays, _, _ := caller.round(tag, wait, min(wait+answerSlack, time.Until(deadline)))
 	answering := make([]string, 0, len(members))
 	for _, member := range members {
 		if delays[member] > 0 {
@@ -367,12 +363,12 @@ func urlTestLine(caller *clashCaller, label string, tag string, members []string
 		sort.Slice(answering, func(left int, right int) bool { return delays[answering[left]] < delays[answering[right]] })
 		var answered []string
 		for _, member := range answering {
-			answered = append(answered, member+" "+strconv.Itoa(delays[member])+" ms")
+			answered = append(answered, member+" "+strconv.Itoa(int(delays[member]))+" ms")
 		}
 		line := "✅ " + label + ": " + strings.Join(answered, ", ")
 		var silent []string
 		for _, member := range members {
-			if delays[member] <= 0 {
+			if delays[member] == 0 {
 				silent = append(silent, member)
 			}
 		}
@@ -385,13 +381,13 @@ func urlTestLine(caller *clashCaller, label string, tag string, members []string
 	if time.Until(deadline) < leastProxyTest {
 		return none
 	}
-	_, content = caller.call(http.MethodGet, "/proxies/"+url.PathEscape(tag), "", min(outboundWait, time.Until(deadline)))
-	var group struct {
-		Now string `json:"now"`
+	var listed struct {
+		Proxies map[string]clashProxy `json:"proxies"`
 	}
-	if json.Unmarshal(content, &group) != nil || group.Now == "" {
+	if json.Unmarshal(caller.list(min(outboundWait, time.Until(deadline))), &listed) != nil || listed.Proxies[tag].Now == "" {
 		return none
 	}
+	group := listed.Proxies[tag]
 	if group.Now == blockTag {
 		return none + "; its fallback block refuses its connections"
 	}

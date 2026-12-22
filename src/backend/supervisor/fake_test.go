@@ -312,6 +312,49 @@ func (i *fakeInstance) Prober() detect.Prober {
 	return i.engine.prober
 }
 
+func (i *fakeInstance) Outbounds() ([]byte, error) {
+	if i.closed {
+		return nil, engine.ErrClosed
+	}
+	return []byte(`{"proxies":{"direct-out":{"type":"Direct"}}}`), nil
+}
+
+// TestOutbound answers the delay the engine has of the tag, and that there is no other.
+func (i *fakeInstance) TestOutbound(tag string, link string, wait time.Duration) (uint16, error) {
+	if i.closed {
+		return 0, engine.ErrClosed
+	}
+	if delay, found := i.engine.delays[tag]; found {
+		return delay, nil
+	}
+	return 0, engine.ErrNoOutbound
+}
+
+func (i *fakeInstance) TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error) {
+	if i.closed {
+		return nil, engine.ErrClosed
+	}
+	if tag != "main-urltest-out" {
+		return nil, engine.ErrNoOutbound
+	}
+	return i.engine.delays, nil
+}
+
+func (i *fakeInstance) Choose(selector string, member string) error {
+	switch {
+	case i.closed:
+		return engine.ErrClosed
+	case selector == "main-urltest-out":
+		return engine.ErrNotSelector
+	case selector != "main-out":
+		return engine.ErrNoOutbound
+	case i.engine.delays[member] == 0:
+		return engine.ErrNoMember
+	}
+	i.Select(map[string]string{selector: member})
+	return nil
+}
+
 func (i *fakeInstance) SuggestMask(context.Context, []byte, <-chan string) (string, int, error) {
 	return "", 0, nil
 }

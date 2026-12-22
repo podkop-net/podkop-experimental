@@ -21,6 +21,7 @@ import (
 	"github.com/sagernet/sing-box/experimental/cachefile"
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
+	"github.com/sagernet/sing-box/protocol/group/urltestgroup"
 	"github.com/sagernet/sing-box/route"
 	R "github.com/sagernet/sing-box/route/rule"
 	M "github.com/sagernet/sing/common/metadata"
@@ -76,6 +77,22 @@ type (
 		LoadURLTestFailure(tag string) (time.Time, bool)
 		LoadDownloadResult(tag string) (urltest.DownloadResult, bool)
 	}
+	// urlTestGroup is a URL test of the fork: its fallbacks, its mode and its balance, for the list of
+	// the outbounds (0410; Instance.Outbounds).
+	urlTestGroup interface {
+		Fallbacks() []string
+		Mode() string
+		Balance() []urltestgroup.BalanceMember
+	}
+	// roundHistory is the history of the URL tests of the fork: whether a delay is the median of
+	// several rounds, which one test does not replace, and what the loss probes counted (0410).
+	roundHistory interface {
+		URLTestSmoothed(tag string) bool
+		StoreURLTestFailure(tag string, at time.Time)
+		LossWindows(tag string, now time.Time) []urltest.LossWindow
+		LossNotCounted(tag string) time.Time
+		LossRTT(tag string, now time.Time) time.Duration
+	}
 	// downloadWays is a downloader of an HTTP client of the fork (adapter.HTTPDownloader): the
 	// order of the ways it takes for a host, and what a download through one came to (0423).
 	downloadWays interface {
@@ -112,6 +129,8 @@ var (
 	_ detectFlows     = (*trafficcontrol.Manager)(nil)
 	_ detectPending   = (*trafficcontrol.TrackerMetadata)(nil)
 	_ detectHistory   = (*urltest.HistoryStorage)(nil)
+	_ urlTestGroup    = (*urltestgroup.URLTest)(nil)
+	_ roundHistory    = (*urltest.HistoryStorage)(nil)
 	// the HTTP clients of the box have downloaders: the run-time check of the engine finds none in
 	// another manager
 	_ adapter.HTTPDownloaders           = (*httpclient.Manager)(nil)

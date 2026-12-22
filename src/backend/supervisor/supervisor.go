@@ -220,6 +220,12 @@ type Instance interface {
 	Select(choices map[string]string)
 	// AdoptSelections takes over the choices kept under the old tags of renamed selectors.
 	AdoptSelections(selectors map[string]string, members map[string]string)
+	// Outbounds lists the outbounds as the Clash API does; TestOutbound, TestGroup and Choose are a
+	// test of one, a round of a URL test and the choice of a selector (outbounds.go).
+	Outbounds() ([]byte, error)
+	TestOutbound(tag string, link string, wait time.Duration) (uint16, error)
+	TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error)
+	Choose(selector string, member string) error
 }
 
 var _ Instance = (*engine.Instance)(nil)

@@ -16,13 +16,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The URLs of a test of one outbound are the check URLs of HTTPS, in their order: the Clash API
-// tests www.gstatic.com in place of an http:// URL.
+// The URLs of a test of one outbound are the check URLs, in their order, those of plain HTTP too:
+// the engine tests with the URL it is given (its Clash API tested www.gstatic.com in place of an
+// http:// one).
 func TestOneOffURLs(t *testing.T) {
 	require.Equal(t, model.DefaultTestingURLs, oneOffURLs(model.DefaultTestingURLs))
-	require.Equal(t, []string{"https://b.example/y", "https://d.example/z"},
+	require.Equal(t, []string{"http://a.example/x", "https://b.example/y", "https://d.example/z"},
 		oneOffURLs([]string{"http://a.example/x", "https://b.example/y", " https://b.example/y ", "ftp://c.example/", "https://d.example/z"}))
-	require.Equal(t, []string{engineDefaultURL}, oneOffURLs([]string{"http://a.example/x"}))
+	require.Equal(t, []string{"http://a.example/x"}, oneOffURLs([]string{"http://a.example/x"}))
+	require.Equal(t, []string{engineDefaultURL}, oneOffURLs([]string{"ftp://c.example/", "a.example"}))
 	require.Equal(t, []string{engineDefaultURL}, oneOffURLs(nil))
 }
 
@@ -143,7 +145,7 @@ func TestProxyLatencyKeepsWithinTheBudget(t *testing.T) {
 	require.Len(t, fake.tests(), 1, "less than leastProxyTest left")
 	require.Equal(t, []string{"https://www.gstatic.com/generate_204"}, answer.Silent)
 
-	// no Clash API: no answer at all
+	// no backend: no answer at all
 	output, status := run(Environment{Socket: filepath.Join(t.TempDir(), "none.sock")}, "clash_api", "get_proxy_latency", "s1", "5000")
 	require.Equal(t, 1, status)
 	require.Empty(t, output)
@@ -216,8 +218,8 @@ func TestGroupLatency(t *testing.T) {
 	require.Equal(t, map[string]int{"a": 100, "c": 90, "main-fallback-1-out": 90}, delays)
 	require.Len(t, tests, 1)
 	fields := strings.Fields(tests[0])
-	require.Equal(t, []string{"group", "main-urltest-out", "www.gstatic.com"}, fields[:3])
-	timeout, err := strconv.Atoi(fields[3])
+	require.Equal(t, []string{"group", "main-urltest-out"}, fields[:2])
+	timeout, err := strconv.Atoi(fields[2])
 	require.NoError(t, err)
 	require.LessOrEqual(t, timeout, 12000)
 	require.Greater(t, timeout, 11000, "the round gets the wait of the page")
