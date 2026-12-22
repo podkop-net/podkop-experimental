@@ -680,17 +680,19 @@ large packet that may not be split:
 | Linux | `ping -M do -s 1472 77.88.8.8` |
 | macOS | `ping -D -s 1472 77.88.8.8` |
 
-An answer means that the line carries 1500 bytes and the fault is elsewhere. No answer: make the
-number smaller until there is one. The largest number that is answered, plus 28, is the MTU: 1392
-gives 1420.
+An answer means that the line carries 1500 bytes and the fault is elsewhere. A message that the packet
+needs to be fragmented or is too long is not an answer, even when the router sends it. No answer: make
+the number smaller until there is one. The largest number that is answered, plus 28, is the MTU: 1392
+gives 1420. With PPPoE the usual MTU is 1492: 1472 gets no answer and 1464 gets one, and that is no
+fault.
 
 **Set it on the router,** in LuCI under Network → Interfaces:
 
 - PPPoE: **Edit** at the WAN interface → **Advanced Settings** → **Override MTU**;
 - other lines: tab **Devices** → **Configure…** at the device of the WAN → **MTU**.
 
-Save, apply, and restart podkop (tab Diagnostics). In our test, at 1420 bytes all servers and the sites
-without podkop worked again after that.
+Save, apply, and restart podkop (tab Diagnostics). In our test (1420 bytes, no PPPoE) all servers and
+the sites without podkop worked again after that.
 
 - **A line of 1280 bytes** (a tunnel within a tunnel, say): Hysteria2 and NaiveProxy over QUIC do not
   connect there, also with the right MTU. Take a server that works over TCP, such as VLESS.
