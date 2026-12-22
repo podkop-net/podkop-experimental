@@ -230,7 +230,8 @@ func (v *ruleView) fill(state *api.RuleState) {
 	for _, tier := range v.exit.Tiers {
 		state.Fallbacks = append(state.Fallbacks, v.fallback(tier))
 	}
-	if len(v.exit.Servers)+len(v.exit.Tiers) == 0 {
+	if len(v.members()) == 0 {
+		// nothing to go through: no fallback, or only Block, which refuses its connections the same
 		state.State = api.StateNoServers
 		return
 	}
@@ -252,8 +253,13 @@ func (v *ruleView) fill(state *api.RuleState) {
 			state.State = api.StatePinnedSilent
 		}
 	case at.Kind == plan.KindBlock:
-		// the engine takes Block when nothing before it answers
-		state.State = api.StateSilent
+		// the engine took Block when nothing before it answered. It stays there while the rule rests,
+		// hours after those failures. A server that answered since is taken by the next round: until
+		// then the connections are refused
+		state.State = stateOfResult(v.summary(v.count(v.members())))
+		if state.State == api.StateAnswers {
+			state.State = api.StateSilent
+		}
 	case goes.tier > 0 && at.Result == api.ResultAnswer:
 		state.State = api.StateFallback
 	case goes.tier > 0:

@@ -50,14 +50,15 @@ const (
 	StateAnswers = "answers"
 	// StateFallback: the rule goes through a fallback, which answered.
 	StateFallback = "fallback"
-	// StateSilent: nothing the rule can go through answers.
+	// StateSilent: nothing the rule can go through answered its last check, or its connections still
+	// go to Block though something does again.
 	StateSilent = "silent"
 	// StatePinnedSilent: the server chosen by hand does not answer, and not every other is silent.
 	StatePinnedSilent = "pinned_silent"
-	// StateNoServers: its sources name no server now and it has no fallback; its connections are
-	// refused.
+	// StateNoServers: its sources name no server now and it has no fallback, or only Block; its
+	// connections are refused.
 	StateNoServers = "no_servers"
-	// StateOld: what answered did so longer ago than FreshFor; nothing was checked since.
+	// StateOld: its last checks, passed or failed, were longer ago than FreshFor.
 	StateOld = "old"
 	// StateUntested: nothing of it was checked yet.
 	StateUntested = "untested"
@@ -172,7 +173,7 @@ type BalanceServer struct {
 }
 
 // ServerCount counts servers by the result of their last check: those that answered, those that
-// did not, those whose answer is older than FreshFor and those not checked yet. Age is how long
+// did not, those whose result is older than FreshFor and those not checked yet. Age is how long
 // ago the newest of the results was.
 type ServerCount struct {
 	All      int  `json:"all"`

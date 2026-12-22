@@ -107,6 +107,19 @@ func TestRulesStates(t *testing.T) {
 			require.Equal(t, api.RuleNow{Tag: block, Kind: "block", Tier: 3}, *rule.Now)
 			require.Equal(t, api.FallbackState{Kind: "block"}, rule.Fallbacks[2])
 		}},
+		// the engine stopped its rounds with Block chosen: the servers may be back since
+		"block, at rest": {last: "block", goes: block, states: states{n1: failed(3 * time.Hour), n2: failed(3 * time.Hour), s1: failed(3 * time.Hour), s2: failed(3 * time.Hour), o1: failed(3 * time.Hour)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+			require.Equal(t, api.RuleNow{Tag: block, Kind: "block", Tier: 3}, *rule.Now)
+		}},
+		"block, a fallback not checked yet": {last: "block", goes: block, states: states{n1: failed(fresh), n2: failed(fresh), s1: failed(fresh), s2: failed(fresh), o1: untested}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateUntested, rule.State)
+		}},
+		// the next round takes it, until then the connections are refused
+		"block, a server answers again": {last: "block", goes: block, states: states{n1: passed(time.Second, 80), n2: failed(3 * time.Hour), s1: failed(3 * time.Hour), s2: failed(3 * time.Hour), o1: failed(3 * time.Hour)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateSilent, rule.State)
+			require.Equal(t, 1, rule.Servers.Answer)
+		}},
 		"silent": {goes: n1, states: silent, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateSilent, rule.State)
 			require.Equal(t, api.ServerCount{All: 2, Silent: 2, Age: rule.Servers.Age}, *rule.Servers)
@@ -186,10 +199,13 @@ func TestRulesOfOtherExits(t *testing.T) {
 		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n"+
 			"\toption cache_path '"+t.TempDir()+"/cache.db'\n\toption yacd_secret_key 'k'\n"+text), 0o600))
 	}
+	member := func(name string, role string, source string) string {
+		return "\nconfig member\n\toption section '" + name + "'\n\toption role '" + role + "'\n\toption source '" + source + "'\n"
+	}
 	rule := func(name string, sources []string, options string) string {
 		text := "\nconfig section '" + name + "'\n" + options
 		for _, source := range sources {
-			text += "\nconfig member\n\toption section '" + name + "'\n\toption role 'server'\n\toption source '" + source + "'\n"
+			text += member(name, "server", source)
 		}
 		return text
 	}
@@ -203,10 +219,13 @@ func TestRulesOfOtherExits(t *testing.T) {
 	write(own + "\nconfig source 'empty'\n\toption type 'subscription'\n\toption url 'https://sub.example/a'\n" +
 		rule("one", []string{"own"}, list) + rule("dir", []string{"direct"}, list) + rule("blk", []string{"block"}, list) +
 		rule("nosrc", nil, list) + rule("nolist", []string{"own"}, "") + rule("routed", []string{"own"}, "\tlist fully_routed_ips '192.168.1.7'\n") +
-		rule("nosub", []string{"empty"}, list) + rule("off", []string{"own"}, list+"\toption enabled '0'\n"))
+		rule("nosub", []string{"empty"}, list) + rule("nosubblk", []string{"empty"}, list) + member("nosubblk", "fallback", "block") +
+		rule("nosubdir", []string{"empty"}, list) + member("nosubdir", "fallback", "direct") + rule("off", []string{"own"}, list+"\toption enabled '0'\n"))
 	require.True(t, s.Boot().OK)
 	defer s.Stop()
-	fake.states = map[string]engine.OutboundState{"one-out": groupOf("own"), "nolist-out": groupOf("own"), "routed-out": groupOf("own"), "nosub-out": groupOf("block")}
+	fake.states = map[string]engine.OutboundState{"one-out": groupOf("own"), "nolist-out": groupOf("own"), "routed-out": groupOf("own"), "nosub-out": groupOf("block"),
+		"nosubblk-out": groupOf("nosubblk-urltest-out"), "nosubblk-urltest-out": groupOf("block"),
+		"nosubdir-out": groupOf("nosubdir-urltest-out"), "nosubdir-urltest-out": groupOf("direct-out"), "direct-out": passed(time.Second, 5)}
 	told = s.Rules(context.Background())
 	got := make(map[string][]string)
 	for _, state := range told.Rules {
@@ -215,6 +234,7 @@ func TestRulesOfOtherExits(t *testing.T) {
 	require.Equal(t, map[string][]string{
 		"one": {"servers", "", "untested"}, "dir": {"direct", "", ""}, "blk": {"block", "", ""}, "nosrc": {"none", "", ""},
 		"nolist": {"servers", "no_list", "untested"}, "routed": {"servers", "", "untested"}, "nosub": {"servers", "", "no_servers"},
+		"nosubblk": {"servers", "", "no_servers"}, "nosubdir": {"servers", "", "fallback"},
 	}, got)
 	for _, state := range told.Rules {
 		require.False(t, state.Pinned, "%s: one server for good is no choice", state.Rule)
