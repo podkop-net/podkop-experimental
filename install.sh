@@ -16,7 +16,8 @@
 #      nothing needs are offered for removal. It is measured before 3, with what the removals of 4
 #      free counted at the least, so that a flash too small, and that question too, come before
 #      any change; and again after 4.
-#   6. podkop-exp and its page are installed only when they fit
+#   6. podkop-exp and its page are installed only when they fit, and what podkop's first start
+#      came to is told: it runs, it waits for a server, or why it refused the settings
 # A change between podkop-exp and podkop-exp-full removes the one installed, with its page and
 # translation, at 4 (the settings stay, and the lists of the subscriptions, kept aside meanwhile)
 # and installs the other one with its page at 6: neither opkg nor apk replaces a package of the
@@ -25,6 +26,9 @@
 # 30 s, with what to check when a server does not answer. A failure says what was done to the
 # router already, or that nothing was changed. All of it is kept in LOG until the next run or a
 # reboot, and the last line names that file.
+# The exit status: 0 when the package is installed (or nothing was to be done), also when podkop
+# refuses its settings, which is told in the last lines and is not mended by another install; 1
+# when it is not installed or its program does not run; 2 for an option that cannot be taken.
 # The options: install.sh -h.
 
 REPO=podkop-net/podkop-experimental
@@ -40,6 +44,10 @@ OLDEST=0.8.8
 # the architectures whose podkop-exp-full has NaiveProxy: podkop/naive.pkgarchs (compared by
 # .github/ci/shellcheck.sh)
 NAIVE_ARCHS="x86_64 i386_pentium4 aarch64_cortex-a53 aarch64_cortex-a72 aarch64_cortex-a76 aarch64_generic arm_cortex-a5_vfpv4 arm_cortex-a7_neon-vfpv4 arm_cortex-a7_vfpv4 arm_cortex-a8_vfpv3 arm_cortex-a9_neon arm_cortex-a9_vfpv3-d16 arm_cortex-a15_neon-vfpv4 mipsel_24kc mipsel_74kc riscv64_generic loongarch64_generic"
+# How long podkop's first result is waited for, s. It is asked for every 2 s, so only a podkop that
+# gives none costs this time. The longest seen after an install on a router is 5.8 s (Filogic 820);
+# a slower one (MT7621) was not measured, hence ten times that.
+FIRST_MAX=60
 # The lists of the subscriptions, as the backend keeps them. The script of the removal of
 # podkop-exp deletes them (they hold the credentials of their servers), and a change between
 # podkop-exp and podkop-exp-full is a removal and an install: they are moved aside on the same
@@ -590,6 +598,59 @@ short() {
 # smaller: the way out of a flash that does not hold podkop-exp-full taken for the settings
 smaller() { [ -z "$BYSETTINGS" ] || echo ". podkop-exp needs less (--slim), but it cannot use $NEEDS"; }
 
+# The first result of podkop: what its start came to with the settings it found, which the answer
+# of get_status has as "last" since 0.8.22. A backend that was running before the install has a
+# result too, so the one from before (FIRST_OLD) is not taken for the new one.
+first_at() { jsonfilter -s "$STATUS" -e '@.last_at' 2>/dev/null; }
+# first_result SECONDS: tells it, in the last lines of a run; a start that is still going on is
+# waited for, SECONDS at most
+first_result() {
+    waited=0
+    while :; do
+        STATUS=$(/usr/bin/podkop get_status 2>/dev/null)
+        backend=$(jsonfilter -s "$STATUS" -e '@.backend' 2>/dev/null)
+        # a release before 0.8.22 does not tell it
+        [ -n "$backend" ] || return 0
+        at=$(first_at)
+        [ -n "$at" ] && [ "$at" != "$FIRST_OLD" ] && break
+        if [ "$waited" -ge "$1" ]; then
+            if [ "$backend" = false ] && [ "$(jsonfilter -s "$STATUS" -e '@.enabled')" = 0 ]; then
+                note "podkop is not started: its autostart is off (service podkop enable; service podkop start)"
+                note "podkop не запущен: его автозапуск выключен (service podkop enable; service podkop start)"
+            elif [ "$backend" = false ]; then
+                red "podkop DOES NOT RUN: its service is not started, or its program ends at once (service podkop start; its log: logread -e podkop)"
+                red "podkop НЕ РАБОТАЕТ: его служба не запущена или программа сразу завершается (service podkop start; журнал: logread -e podkop)"
+            else
+                red "podkop has not told (in $waited s) whether it runs: look at its log (logread -e podkop) and at Services → Podkop → Diagnostics"
+                red "podkop (за $waited с) не сообщил, работает ли он: смотрите его журнал (logread -e podkop) и «Службы → Podkop → Диагностика»"
+            fi
+            return 0
+        fi
+        [ "$waited" = 0 ] && msg "Waiting for the first result of podkop (at most $1 s)..."
+        sleep 2
+        waited=$((waited + 2))
+    done
+    ok=$(jsonfilter -s "$STATUS" -e '@.last.ok')
+    running=$(jsonfilter -s "$STATUS" -e '@.running')
+    text=$(jsonfilter -s "$STATUS" -e '@.last.message')
+    if [ "$ok" != true ]; then
+        red "But podkop DOES NOT RUN your settings: $text"
+        red "Но podkop НЕ РАБОТАЕТ с вашими настройками: $text"
+        [ "$running" = true ] || note "Until that is mended the router works as without podkop: the sites of your rules go directly."
+        [ "$running" = true ] || note "Пока это не исправлено, роутер работает как без podkop: сайты ваших правил идут напрямую."
+    elif [ "$running" = true ]; then
+        msg "podkop runs ($text)."
+        msg "podkop работает."
+    else
+        msg "podkop waits for its first server ($text). Add one in Services → Podkop."
+        msg "podkop ждёт первый сервер: добавьте его в «Службы → Podkop»."
+    fi
+    if [ "$WANT" = podkop-exp ] && [ -n "$NEEDS" ]; then
+        note "podkop-exp cannot use $NEEDS: install.sh --full installs podkop-exp-full, which can"
+        note "podkop-exp не работает с $NEEDS: install.sh --full ставит podkop-exp-full, который умеет"
+    fi
+}
+
 # a dropped SSH session does not stop it between the removal and the install
 trap '' HUP
 rm -rf "$D"
@@ -689,10 +750,11 @@ THIS="$WANT $TAG"
 # the change between podkop-exp and podkop-exp-full: the one installed goes first, with its page
 # and translation, which depend on it (apk keeps a package another one needs)
 SWAP=
-if [ -n "$INSTPKG" ] && [ "$INSTPKG" != "$WANT" ]; then
+swap() {
     SWAP=$INSTPKG
     for p in luci-app-podkop-exp luci-i18n-podkop-exp-ru; do has "$p" && SWAP="$SWAP $p"; done
-fi
+}
+[ -z "$INSTPKG" ] || [ "$INSTPKG" = "$WANT" ] || swap
 
 # what podkop-exp cannot work beside: podkop (podkop-exp takes its service, settings and
 # files) and its sing-box podkop-engine; what takes the DNS of dnsmasq over
@@ -718,9 +780,16 @@ if [ "$CMP" = 0 ]; then
     [ -z "$FOUND" ] || LEFT="$LEFT, the removal of what it cannot work beside"
     [ "$RU_CHOICE" != yes ] || has luci-i18n-podkop-exp-ru || LEFT="$LEFT, the Russian translation"
     [ -z "$SWAP" ] || LEFT="$LEFT, $WANT in the place of $INSTPKG"
+    # a program that does not run (cut short, say): neither opkg nor apk puts the same version
+    # in the place of itself, so the package is removed first, as the other one would be
+    if [ -z "$SWAP" ] && ! /usr/bin/podkop show_version >/dev/null 2>&1; then
+        LEFT="$LEFT, its program /usr/bin/podkop, which does not run"
+        swap
+    fi
     if [ -z "$LEFT" ]; then
         msg "$THIS is installed already, with its page and the kernel modules. Nothing to do."
         has luci-i18n-podkop-exp-ru || [ "$RU_CHOICE" = no ] || msg "To add the Russian translation of the page: --ru."
+        first_result 0
         end 0
     fi
 fi
@@ -745,7 +814,7 @@ fi
 # 1. what will be done, and the questions
 msg "$WANT $TAG for $DISTRIB_ARCH ($(((${SIZE:-0} + 524288) / 1048576)) MB, $WHERE) will be installed. $NOWTEXT"
 [ -n "$LEFT" ] && msg "It is installed already; left to do:${LEFT#,}."
-[ -n "$SWAP" ] && msg "$WANT takes the place of $INSTPKG: $SWAP are removed first, then $WANT and its page are installed; your podkop settings and the lists of the subscriptions stay."
+[ -n "$SWAP" ] && msg "$([ "$WANT" = "$INSTPKG" ] && echo "$WANT is installed again" || echo "$WANT takes the place of $INSTPKG"): $SWAP are removed first, then $WANT and its page are installed; your podkop settings and the lists of the subscriptions stay."
 if [ "$CMP" = 1 ]; then
     msg "$TAG is older than the installed $INSTPKG v$INST. An older release does not undo the conversion of your settings, and it ignores the options added after it.$([ -f /etc/config/podkop.pre-0.8.8 ] && echo " The settings as they were before podkop-exp: /etc/config/podkop.pre-0.8.8.")"
     # the options of 0.8.21 an older release drops, with what that opens, widens or shows unmasked
@@ -915,6 +984,8 @@ fi
 
 # 6. podkop-exp (or podkop-exp-full) and its page; an older release given by name replaces a newer one.
 # The lists of the subscriptions are in their place before it starts.
+STATUS=$(/usr/bin/podkop get_status 2>/dev/null)
+FIRST_OLD=$(first_at)
 subs_back || note "The lists of the subscriptions stay in $SUBS_ASIDE: the next run of install.sh puts them back"
 msg "Installing $WANT $TAG..."
 set -- "$PKGF" "$PAGEF"
@@ -926,8 +997,14 @@ AGAIN="run install.sh again"
 run add "$@" || die "The install failed (the output is above): $AGAIN"
 GOT=$(bare "$(version_of "$WANT")")
 [ -n "$GOT" ] || die "$WANT is not installed (the output of $PM is above): $AGAIN"
+changed "$WANT v$GOT was installed"
+if ! WHY=$(/usr/bin/podkop show_version 2>&1); then
+    WHY=$(echo "$WHY" | tail -n 1)
+    die "$WANT v$GOT is installed, but its program /usr/bin/podkop does not run${WHY:+ ($WHY)}: $AGAIN"
+fi
 [ "$GOT" = "${TAG#v}" ] || note "$PM kept $WANT v$GOT, not $TAG (the output is above)"
 rm -rf /etc/config/podkop-opkg /etc/config/podkop.apk-new
 msg "$WANT v$GOT is installed. Clear the browser's cache (or use a private window) before opening Services → Podkop."
 msg "$WANT v$GOT установлен. Перед открытием «Службы → Podkop» очистите кэш браузера (или откройте приватное окно)."
+first_result "$FIRST_MAX"
 end 0
