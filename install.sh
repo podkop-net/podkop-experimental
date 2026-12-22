@@ -677,6 +677,7 @@ room() {
     fi
     [ "$FREE" -ge "$NEED" ] && return 0
     for p in $(installed | grep '^sing-box'); do
+        case " $ALONG " in *" $p "*) continue ;; esac
         others=
         for x in $(needed_by "$p"); do leaves "$x" || others="$others $x"; done
         if [ -n "$others" ]; then msg "$p stays: needed by$others"; else BOXES="$BOXES $p"; fi
@@ -685,7 +686,7 @@ room() {
     [ -n "$BOXES" ] || die "$(short)"
     if [ -z "$DONE" ]; then
         # shellcheck disable=SC2086
-        with=$((FREE - GIVE + $(gives $GOING $BOXES)))
+        with=$((FREE - GIVE + $(gives $GOING $ALONG $BOXES)))
         [ "$with" -ge "$NEED" ] || { FREE=$with; die "$(short " even without $BOXES")"; }
     fi
     msg "The flash is short. $WANT has sing-box inside and does not use $BOXES; nothing else installed needs it."
@@ -1014,10 +1015,22 @@ TOTAL=$(df -kP /overlay / 2>/dev/null | awk 'NR == 2 { print $2 }')
 GOING="$SWAP $FOUND"
 GOING=${GOING# }
 GOING=${GOING% }
+# apk removes with them what only they needed (opkg leaves it): the sing-box podkop 0.7 brought from
+# the feeds, mostly. The kernel modules are not counted: 3 asks for them by name.
+ALONG=
+if [ "$PM" = apk ] && [ -n "$GOING" ]; then
+    # shellcheck disable=SC2086
+    for p in $(apk del -s $GOING 2>/dev/null | purged); do
+        case " $GOING " in *" $p "*) continue ;; esac
+        case "$p" in kmod-*) ;; *) ALONG="$ALONG $p" ;; esac
+    done
+    ALONG=${ALONG# }
+fi
+[ -z "$ALONG" ] || msg "Along with $GOING apk removes what nothing else needs: $ALONG"
 BACK=
 DONE=
 # shellcheck disable=SC2086
-GIVE=$(gives $GOING)
+GIVE=$(gives $GOING $ALONG)
 room
 DROP=$BOXES
 
@@ -1044,7 +1057,7 @@ run add kmod-nf-conntrack-netlink || die "kmod-nf-conntrack-netlink cannot be in
 GIVE=0
 DONE=1
 # shellcheck disable=SC2086
-OUT=$(size_kb $GOING $DROP)
+OUT=$(size_kb $GOING $ALONG $DROP)
 BEFORE=$(free_kb)
 if [ -n "$SWAP" ]; then
     subs_aside || die "$SUBS could not be moved aside to $SUBS_ASIDE"
