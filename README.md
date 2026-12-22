@@ -91,9 +91,18 @@ once whether to remove them, and whether to install the Russian translation, bef
 anything: if you answer no, nothing on the router is changed. Your podkop settings stay:
 podkop-exp converts them and keeps them in the old format as `/etc/config/podkop.pre-0.8.8` (if
 that file is left from an earlier install, the installer first copies the current file to a dated
-name and tells it). If the flash is short, it then offers to remove the sing-box packages nothing
-uses (podkop-exp has sing-box inside). It shows the output of every command as it goes; when
-something fails, it says what was done already.
+name and tells it). It measures the flash before it removes anything. If the flash is short, it
+offers to remove the sing-box packages nothing uses (podkop-exp has sing-box inside); if that is not
+enough, nothing is changed. It shows the output of every command as it goes; when something fails,
+it says what was done already.
+
+If your settings have a server that only podkop-exp-full can use (a VMess link or an outbound JSON
+of SSH, say), also those of podkop 0.7 with podkop-engine-full, the installer takes podkop-exp-full
+by itself and names the server.
+
+The last lines tell whether podkop runs with your settings, and the reason if it does not. The
+output of the last run stays in `/tmp/podkop-install.log` until a reboot: send that file with a
+question about the installer.
 
 Options, at the end of the command:
 
@@ -103,7 +112,7 @@ Options, at the end of the command:
 | `--ru`, `--no-ru` | install the Russian translation of the page without the question, or leave it out |
 | `--release 0.8.19` | that release instead of the latest one, an older one too (0.8.8 or newer). An older release does not undo the conversion of the settings, and it ignores the options added after it |
 | `--full` | podkop-exp-full instead of podkop-exp (0.8.28 or newer). It takes the place of an installed podkop-exp: the installer removes podkop-exp with its page and translation and installs podkop-exp-full with the page (and the translation, as for an upgrade); the settings and the saved lists of the subscriptions stay. It checks first that the flash holds podkop-exp-full once podkop-exp is removed: if it does not, nothing is changed |
-| `--slim` | podkop-exp in the place of an installed podkop-exp-full, the same way. Without `--full` or `--slim` the package installed stays (an upgrade of podkop-exp-full is podkop-exp-full); podkop-exp when there is none |
+| `--slim` | podkop-exp in the place of an installed podkop-exp-full, the same way. If your settings have a server podkop-exp cannot use, the installer names it first. Without `--full` or `--slim` podkop-exp-full is installed when it is installed already or a server in your settings needs it, podkop-exp otherwise |
 | `--from DIR` | the package files in `DIR` instead of a download ([below](#install-without-githubs-api)) |
 
 Without a terminal (in a script), the answers are read from the input: `echo y | sh /tmp/install.sh`.
