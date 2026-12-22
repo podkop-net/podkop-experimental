@@ -212,6 +212,8 @@ type Result struct {
 	Swappable map[string]bool
 	// Tags tell what the outbounds are, by the sections of the settings.
 	Tags Tags
+	// Rules are what the rules that are on go through, in the order of the settings.
+	Rules []RuleExit
 	// Legacy maps the tags the outbounds had while tags were made of the sections (v0.8.10
 	// and before: "main-out", "src3: NL 1") to their tags of now: the cache file keeps the
 	// choices of the dashboard by those (Adoptions).
@@ -584,6 +586,9 @@ type builder struct {
 	groups           map[string]bool
 	swappable        map[string]bool
 	refused          map[string]bool
+	// what the rules go through, and why those that take nothing do (rules.go), by section
+	exits        map[string]RuleExit
+	takesNothing map[string]string
 
 	// the names of the rules and the sources the tags are made of; the owner of each tag and
 	// the tag of each owner (claim); what the tags are, for the user interface
@@ -625,7 +630,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	}
 	b := &builder{config: config, facts: facts, options: options, experimental: new(object), files: make(map[string]*object),
 		subscriptionTags: make(map[string][]string), decoded: make(map[string]*object), sourceCache: make(map[string][]sourceServer), servers: make(map[string]bool), groups: make(map[string]bool),
-		swappable: make(map[string]bool), refused: make(map[string]bool), otherTypesOf: make(map[string]*rule),
+		swappable: make(map[string]bool), refused: make(map[string]bool), exits: make(map[string]RuleExit), takesNothing: make(map[string]string), otherTypesOf: make(map[string]*rule),
 		names: config.Names(), owners: make(map[string]string), tagOf: make(map[string]string),
 		tags: Tags{Rules: make(map[string]RuleTags), Outbounds: make(map[string]TagOf)}}
 	b.claimRuleTags()
@@ -707,7 +712,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
 	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
-		Swappable: b.swappable, Tags: b.tags, Legacy: b.legacyTags()}
+		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
 		tag, _ := fields.get("tag")

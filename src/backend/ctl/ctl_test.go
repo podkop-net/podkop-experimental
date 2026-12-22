@@ -45,7 +45,11 @@ type backend struct {
 	// clash answers what is asked of the outbounds, with the routes and the answers of the Clash
 	// API of sing-box (askClash); nil: nothing runs
 	clash http.Handler
+	// rules is what Rules answers
+	rules api.RulesState
 }
+
+func (b *backend) Rules(context.Context) api.RulesState { return b.rules }
 
 // askClash asks the clash of a backend of a test. An empty answer is one of nothing that runs.
 func (b *backend) askClash(ctx context.Context, method string, path string, body string, answer any) (status int, running bool) {

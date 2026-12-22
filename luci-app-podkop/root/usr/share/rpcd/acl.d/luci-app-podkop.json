@@ -21,7 +21,8 @@
           "run",
           "stats",
           "detect",
-          "bittorrent"
+          "bittorrent",
+          "rules"
         ],
         "luci-rpc": [
           "getHostHints"

@@ -114,6 +114,15 @@ func (b *builder) buildExit(section *model.Section) error {
 	if err != nil {
 		return err
 	}
+	exit := RuleExit{Servers: members}
+	for _, tier := range tiers {
+		servers, isGroup := groups[tier]
+		if !isGroup && b.tags.KindOf(tier) == KindServer {
+			servers = []string{tier}
+		}
+		exit.Tiers = append(exit.Tiers, RuleTier{Tag: tier, Servers: servers})
+	}
+	b.exits[section.Name] = exit
 	var choices []string
 	switch {
 	case len(members) == 0 && len(tiers) == 0:
@@ -143,14 +152,10 @@ func (b *builder) buildExit(section *model.Section) error {
 		tags.Test = test
 		b.tags.Outbounds[test] = TagOf{Rule: section.Name}
 		choices = append([]string{test}, members...)
-		for _, tier := range tiers {
+		for _, tier := range exit.Tiers {
 			// a fallback of several servers is offered by its servers, so that the dashboard
 			// pins any server it shows; direct and block are only fallbacks
-			servers, isGroup := groups[tier]
-			if !isGroup && tier != tagDirectOutbound && tier != tagBlockOutbound {
-				servers = []string{tier}
-			}
-			for _, server := range servers {
+			for _, server := range tier.Servers {
 				if !slices.Contains(choices, server) {
 					choices = append(choices, server)
 				}

@@ -27,7 +27,8 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		// no list, or only community lists that are all left out (a route rule without a list
 		// would take every connection). A rule may carry no more than BitTorrent (servers
 		// without a data cap): it has route rules of its own (addBitTorrentRoutes)
-		if len(section.FullyRoutedIPs) == 0 && !section.MixedProxyEnabled && b.bitTorrentSection != section {
+		if b.onlyByLists(section) {
+			b.takesNothing[section.Name] = TakesNoList
 			b.warn("rule ", b.names.RuleText(section.Name), " has no list: no route rule for it")
 		}
 		return nil
@@ -39,6 +40,9 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		// any device, and its names are not answered from FakeIP. Its place is kept for
 		// DeviceRoutes, with no route rule.
 		b.routeRules = append(b.routeRules, &rule{device: device})
+		if b.onlyByLists(section) {
+			b.takesNothing[section.Name] = TakesNoDevice
+		}
 		return nil
 	}
 	target := b.addRouteRule("section "+section.Name, b.sectionRoute(section, b.proxyInbounds()))

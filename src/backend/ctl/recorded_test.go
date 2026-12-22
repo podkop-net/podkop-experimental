@@ -326,6 +326,19 @@ func TestRecordedAnswers(t *testing.T) {
 	fake.status = api.Status{Protocol: api.ProtocolVersion, Running: true}
 	r.record("get_status-no-result", "the backend runs and has no result yet", running, "get_status")
 	r.record("get_status-stopped", "no backend answers, the service does not start at boot", stopped, "get_status")
+	// how each rule is now
+	fake.status = api.Status{Protocol: api.ProtocolVersion, Running: true, Since: time.Date(2026, 11, 23, 12, 3, 4, 0, msk),
+		Last: api.Result{OK: true, Code: api.OutcomeStarted, Message: "sing-box started in 40 ms"}, LastAt: time.Date(2026, 11, 23, 12, 3, 4, 0, msk)}
+	age, fallbackAge, uplink := 12, 15, true
+	fake.rules = api.RulesState{Interval: 60, FreshFor: 75, Uplink: &uplink, Rules: []api.RuleState{
+		{Rule: "main", Name: "Main", Exit: "servers", Selector: "main-out", State: api.StateFallback, Mode: "fastest",
+			Now:       &api.RuleNow{Tag: "own-2-out", Kind: "server", Tier: 1, Result: api.ResultAnswer, Delay: 118, Age: &age},
+			Servers:   &api.ServerCount{All: 3, Silent: 2, Old: 1, Age: &age},
+			Fallbacks: []api.FallbackState{{Kind: "server", Servers: &api.ServerCount{All: 1, Answer: 1, Age: &fallbackAge}}, {Kind: "direct", Result: api.ResultUntested}}},
+		{Rule: "torrents", Name: "Torrents", Exit: "direct", TakesNothing: "no_list"},
+	}, Tags: json.RawMessage(`{"own-2-out":{"source":"own","server":"DE 2"}}`)}
+	r.record("rules", "the backend runs: how each rule is, with the status", running, "rules")
+	r.record("rules-stopped", "no backend answers: the status alone", stopped, "rules")
 	if executable(singBoxAutostartPath) {
 		t.Logf("get_sing_box_status not recorded: %s is there on this host", singBoxAutostartPath)
 		r.written["get_sing_box_status-running"], r.written["get_sing_box_status-stopped"] = true, true

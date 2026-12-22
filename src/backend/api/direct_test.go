@@ -190,6 +190,16 @@ func (f *fixed) Outbounds() (json.RawMessage, bool) {
 	return json.RawMessage(`{"proxies":{"A & <B>":{"type":"VLESS"}}}`), !f.empty
 }
 
+func (f *fixed) Rules(context.Context) RulesState {
+	f.note("rules")
+	if f.empty {
+		return RulesState{Rules: []RuleState{}}
+	}
+	yes, age := true, 7
+	return RulesState{Interval: 60, FreshFor: 75, Uplink: &yes, Tags: json.RawMessage(`{"A & <B>":{"source":"s"}}`), Rules: []RuleState{{Rule: "main", Name: "main", Exit: "servers",
+		State: StateAnswers, Now: &RuleNow{Tag: "A & <B>", Kind: "server", Result: ResultAnswer, Delay: 9, Age: &age}, Servers: &ServerCount{All: 1, Answer: 1, Age: &age}}}}
+}
+
 func (f *fixed) TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool) {
 	f.note("test " + tag + " " + link + " " + wait.String())
 	if tag == "silent" {
@@ -242,6 +252,7 @@ func TestDirectAsClient(t *testing.T) {
 		TestOutbound(string, string, time.Duration, time.Duration) (*OutboundTest, error)
 		TestGroup(string, time.Duration, time.Duration) (*GroupTest, error)
 		Choose(string, string) (*Choice, error)
+		Rules() (*RulesState, error)
 	}
 	request := ListRequest{Preset: "custom", UserAgent: "A & <B>", Headers: []string{"X: 1"}}
 	questions := map[string]func(c client) (any, error){
@@ -282,6 +293,7 @@ func TestDirectAsClient(t *testing.T) {
 		"TestGroup":           func(c client) (any, error) { return c.TestGroup("A & <B>", time.Second, time.Minute) },
 		"TestGroup busy":      func(c client) (any, error) { return c.TestGroup("busy", time.Second, time.Minute) },
 		"Choose":              func(c client) (any, error) { return c.Choose("main-out", "A & <B>") },
+		"Rules":               func(c client) (any, error) { return c.Rules() },
 		"Choose none":         func(c client) (any, error) { return c.Choose("main-out", "none") },
 	}
 	logs := logbuf.New(1 << 12)

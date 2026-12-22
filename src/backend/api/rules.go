@@ -1,0 +1,161 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+)
+
+// RulesState is what the dashboard tells of the rules without testing anything: of each rule that
+// is on where its traffic goes now and how many of its servers answered the last check. The
+// configuration that runs and the memory of the engine have all of it; only netifd is asked, for
+// Uplink. Times are ages, in seconds: the clock of a router jumps at its first
+// synchronisation, and that of the browser is another one.
+type RulesState struct {
+	// Interval is how often the servers of a rule in use are checked, in seconds. A result older
+	// than FreshFor (an interval and the time a check may take) tells nothing of now: the engine
+	// stops the checks of a rule nothing goes through. Zero while nothing runs.
+	Interval int `json:"interval_s,omitempty"`
+	FreshFor int `json:"fresh_s,omitempty"`
+	// RetryIn is in how many seconds a start that failed is tried again by the clock (0: any moment
+	// now), with the last result "retrying"; a change of the network tries it sooner.
+	RetryIn *int `json:"retry_in_s,omitempty"`
+	// Uplink tells whether an interface of the router is up with a default route; absent when netifd
+	// did not answer. A router whose way out netifd does not know has none here: a server that
+	// answered lately says more.
+	Uplink *bool `json:"uplink,omitempty"`
+	// Rules are the rules that are on, in the order of the settings; none while nothing runs.
+	Rules []RuleState `json:"rules"`
+	// Tags tell what the outbounds named here are (plan.TagOf, as podkop_tags of clash_api
+	// get_proxies has them): a tag is not to be taken apart.
+	Tags json.RawMessage `json:"tags,omitempty"`
+}
+
+// The states of a rule that goes through servers. An answer counts while it is not older than
+// FreshFor.
+const (
+	// StateAnswers: a server of the rule answered.
+	StateAnswers = "answers"
+	// StateFallback: the rule goes through a fallback, which answered.
+	StateFallback = "fallback"
+	// StateSilent: nothing the rule can go through answers.
+	StateSilent = "silent"
+	// StatePinnedSilent: the server chosen by hand does not answer, and not every other is silent.
+	StatePinnedSilent = "pinned_silent"
+	// StateNoServers: its sources name no server now and it has no fallback; its connections are
+	// refused.
+	StateNoServers = "no_servers"
+	// StateOld: what answered did so longer ago than FreshFor; nothing was checked since.
+	StateOld = "old"
+	// StateUntested: nothing of it was checked yet.
+	StateUntested = "untested"
+)
+
+// The results of a server or a fallback.
+const (
+	ResultAnswer   = "answer"
+	ResultSilent   = "silent"
+	ResultOld      = "old"
+	ResultUntested = "untested"
+)
+
+// RuleState is how a rule is now.
+type RuleState struct {
+	// Rule is the section of the rule, Name its name.
+	Rule string `json:"rule"`
+	Name string `json:"name"`
+	// Exit is where it goes: servers, direct, block, or none when no row of it names a filled
+	// source. Everything after TakesNothing is there for a rule that goes through servers.
+	Exit string `json:"exit"`
+	// TakesNothing tells that no traffic goes through the rule: no_list (no list, and nothing else
+	// brings it traffic), no_device (only for devices, and none of them is one).
+	TakesNothing string `json:"takes_nothing,omitempty"`
+	// Selector is the outbound of the rule: a round of its URL test is asked for by it
+	// (clash_api get_group_latency), a server chosen by hand through it.
+	Selector string `json:"selector,omitempty"`
+	State    string `json:"state,omitempty"`
+	// Now is what the TCP of the rule goes to; none for StateNoServers.
+	Now *RuleNow `json:"now,omitempty"`
+	// Pinned tells that Now was chosen by hand on the dashboard.
+	Pinned bool `json:"pinned,omitempty"`
+	// Mode is the server choice: fastest, loss or balance; none for a rule without a URL test, whose
+	// one server is checked only when asked. Balance are the servers a balance uses now, with the
+	// devices on each.
+	Mode    string          `json:"mode,omitempty"`
+	Balance []BalanceServer `json:"balance,omitempty"`
+	// Servers count the servers of the rule, Fallbacks those of each fallback, in their order.
+	Servers   *ServerCount    `json:"servers,omitempty"`
+	Fallbacks []FallbackState `json:"fallbacks,omitempty"`
+}
+
+// RuleNow is an outbound a rule goes through.
+type RuleNow struct {
+	Tag string `json:"tag"`
+	// Kind is server, direct or block.
+	Kind string `json:"kind"`
+	// Tier is 0 for a server of the rule, else the number of the fallback in Fallbacks, from 1.
+	Tier int `json:"tier"`
+	// Result is what its last check came to, Delay what that measured, in milliseconds, and Age how
+	// long ago it was; block is never checked and has none.
+	Result string `json:"result,omitempty"`
+	Delay  int    `json:"delay,omitempty"`
+	Age    *int   `json:"age_s,omitempty"`
+}
+
+// BalanceServer is a server a balance uses and the devices with open connections on it.
+type BalanceServer struct {
+	Tag     string `json:"tag"`
+	Devices int    `json:"devices"`
+}
+
+// ServerCount counts servers by the result of their last check: those that answered, those that
+// did not, those whose answer is older than FreshFor and those not checked yet. Age is how long
+// ago the newest of the results was.
+type ServerCount struct {
+	All      int  `json:"all"`
+	Answer   int  `json:"answer"`
+	Silent   int  `json:"silent"`
+	Old      int  `json:"old"`
+	Untested int  `json:"untested"`
+	Age      *int `json:"age_s,omitempty"`
+}
+
+// FallbackState is a fallback of a rule: a row of the settings, or all the rows of servers as one
+// with a fallback choice other than the order (pool). Direct and block have no servers; Result is
+// what the check of direct came to.
+type FallbackState struct {
+	// Kind is server, servers, pool, direct or block.
+	Kind    string       `json:"kind"`
+	Servers *ServerCount `json:"servers,omitempty"`
+	Result  string       `json:"result,omitempty"`
+}
+
+// RulesBackend is a backend that tells the state of the rules.
+type RulesBackend interface {
+	Rules(ctx context.Context) RulesState
+}
+
+// serveRules answers the state of the rules.
+func serveRules(mux *http.ServeMux, backend Backend, answer func(writer http.ResponseWriter, value any)) {
+	mux.HandleFunc("GET /rule-states", func(writer http.ResponseWriter, request *http.Request) {
+		answer(writer, backend.Rules(request.Context()))
+	})
+}
+
+// Rules tells the state of the rules; an error when no backend runs.
+func (c Client) Rules() (*RulesState, error) {
+	state := new(RulesState)
+	err := c.call(http.MethodGet, "/rule-states", stateWait, state)
+	if err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
+// Rules is Client.Rules.
+func (d Direct) Rules() (*RulesState, error) {
+	return ask(d, stateWait, func(ctx context.Context) (*RulesState, error) {
+		state := d.Backend.Rules(ctx)
+		return &state, nil
+	})
+}

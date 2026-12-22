@@ -93,6 +93,9 @@ type System interface {
 	RouteUplinks() ([]string, error)
 	// SetClashSecret writes the key of the Clash API into the settings.
 	SetClashSecret(key string) error
+	// DefaultRoute tells whether an interface of the router is up with a default route; known is
+	// false when netifd does not answer (netcfg.DefaultRoute). From any goroutine.
+	DefaultRoute() (routed bool, known bool)
 	// UpdateFirewall brings the firewall table from the previous plan to the next; with
 	// no previous plan the table is made anew.
 	UpdateFirewall(previous *firewall.Plan, next *firewall.Plan) error
@@ -223,6 +226,9 @@ type Instance interface {
 	// Outbounds lists the outbounds as the Clash API does; TestOutbound, TestGroup and Choose are a
 	// test of one, a round of a URL test and the choice of a selector (outbounds.go).
 	Outbounds() ([]byte, error)
+	// OutboundStates is where the groups send what goes through them now and what the URL tests
+	// last found of each outbound (rules.go).
+	OutboundStates(tags []string) (map[string]engine.OutboundState, error)
 	TestOutbound(tag string, link string, wait time.Duration) (uint16, error)
 	TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error)
 	Choose(selector string, member string) error
@@ -463,6 +469,10 @@ type Supervisor struct {
 	builtStable map[string]detect.Identity
 	// liveStaleCures counts the stored treatments that name no live server (detect report)
 	liveStaleCures int
+	// liveRules is what the rules of its configuration go through, and retryAt when a start that
+	// failed is tried again by the clock, zero when none is: the state of the rules (rules.go)
+	liveRules *ruleSet
+	retryAt   time.Time
 
 	// detector is the block detector and the treatments of the servers, with locks of their own
 	detector *detectorRuntime
@@ -635,6 +645,11 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 			cacheRAM = path
 		}
 	}
+	var rules *ruleSet
+	if s.current != nil {
+		rules = ruleSetOf(s.current)
+	}
+	retryAt, _ := s.retryDue()
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
 	now := time.Now()
@@ -645,10 +660,11 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 	}
 	s.status.Last, s.status.LastAt = result, now
 	s.facts = factsOf(s.current)
-	s.live, s.liveLinks = nil, nil
+	s.live, s.liveLinks, s.liveRules = nil, nil, rules
 	if s.current != nil {
 		s.live, s.liveLinks = s.current.instance, s.current.result.Links
 	}
+	s.retryAt = retryAt
 	s.liveServers, s.liveFallback = servers, fallback
 	s.liveMaskLists, s.liveCacheRAM = nil, ""
 	if s.current != nil {

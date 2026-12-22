@@ -52,6 +52,11 @@ var aclUncalled = map[string]string{
 	"service list": "granted since upstream's a6a171e (2024); nothing of the page asks it today",
 }
 
+// aclAhead are the methods of the backend the ACL grants before the page calls them.
+var aclAhead = map[string]string{
+	"podkop rules": "the dashboard of 0.8.29 asks it; its front end is a change of its own",
+}
+
 // pageLuCICalls are the calls of ubus the page makes through LuCI's own modules: the text of the
 // call in a view, and the method of ubus LuCI asks.
 var pageLuCICalls = map[string]string{
@@ -206,8 +211,11 @@ func TestCommandLists(t *testing.T) {
 		case object == "podkop":
 			// the methods of the backend: TestBusMethodsInACL holds them to those it has; the page
 			// calls them by rpc.declare
-			if !slices.Contains(declared, grant) {
+			_, coming := aclAhead[grant]
+			if called := slices.Contains(declared, grant); !called && !coming {
 				t.Errorf("the ACL grants %s, which the page does not call", grant)
+			} else if called && coming {
+				t.Errorf("the page calls %s now: take it out of aclAhead", grant)
 			}
 		case slices.Contains(declared, grant) && uncalled:
 			t.Errorf("the page calls %s now: take it out of aclUncalled", grant)

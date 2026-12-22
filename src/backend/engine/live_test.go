@@ -101,6 +101,42 @@ func TestOutboundsAsTheClashAPI(t *testing.T) {
 	require.ErrorIs(t, err, ErrClosed)
 }
 
+// The state of outbounds is what the URL tests found, with when, and what the groups chose for TCP
+// and for UDP: a proxy of HTTP takes only TCP, and the choice for UDP passes over it.
+func TestOutboundStates(t *testing.T) {
+	live := newLive(t)
+	states, err := live.instance.OutboundStates([]string{"live works", "live dead", "live http", "live-urltest-out", "live-out", "live works", "no such"})
+	require.NoError(t, err)
+	require.Len(t, states, 5, "one the instance does not have is not there")
+
+	works, dead := states["live works"], states["live dead"]
+	require.Equal(t, "direct", works.Type)
+	require.WithinDuration(t, time.Now(), works.Passed, 15*time.Second)
+	require.NotZero(t, works.Delay)
+	require.True(t, works.Failed.IsZero())
+	require.True(t, works.UDP)
+	require.WithinDuration(t, time.Now(), dead.Failed, 15*time.Second)
+	require.True(t, dead.Passed.IsZero())
+	require.False(t, states["live http"].UDP, "a proxy of HTTP takes only TCP")
+
+	test, selector := states["live-urltest-out"], states["live-out"]
+	require.True(t, test.Group)
+	require.Equal(t, []string{"live works", "live works", "fastest"}, []string{test.Now, test.NowUDP, test.Mode})
+	require.Equal(t, works.Passed, test.Passed, "what a test found is of the server the group chose")
+	require.True(t, selector.Group)
+	require.Equal(t, []string{"live-urltest-out", "live-urltest-out", ""}, []string{selector.Now, selector.NowUDP, selector.Mode})
+
+	require.NoError(t, live.instance.Choose("live-out", "live dead"))
+	states, err = live.instance.OutboundStates([]string{"live-out"})
+	require.NoError(t, err)
+	require.Equal(t, "live dead", states["live-out"].Now)
+	require.Equal(t, dead.Failed, states["live-out"].Failed)
+
+	require.NoError(t, live.instance.Close(10*time.Second))
+	_, err = live.instance.OutboundStates([]string{"live works"})
+	require.ErrorIs(t, err, ErrClosed)
+}
+
 // A test takes the URL it is given, an http:// one that no group tests with too, and keeps what it
 // found, so that the groups choose by it.
 func TestTestOutbound(t *testing.T) {

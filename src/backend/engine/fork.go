@@ -93,6 +93,11 @@ type (
 		LossNotCounted(tag string) time.Time
 		LossRTT(tag string, now time.Time) time.Duration
 	}
+	// udpHistory is the history of the URL tests of the fork: what the test of the UDP of a server
+	// found (0905; Instance.OutboundStates).
+	udpHistory interface {
+		LoadUDPResult(tag string) (urltest.UDPResult, bool)
+	}
 	// downloadWays is a downloader of an HTTP client of the fork (adapter.HTTPDownloader): the
 	// order of the ways it takes for a host, and what a download through one came to (0423).
 	downloadWays interface {
@@ -131,6 +136,7 @@ var (
 	_ detectHistory   = (*urltest.HistoryStorage)(nil)
 	_ urlTestGroup    = (*urltestgroup.URLTest)(nil)
 	_ roundHistory    = (*urltest.HistoryStorage)(nil)
+	_ udpHistory      = (*urltest.HistoryStorage)(nil)
 	// the HTTP clients of the box have downloaders: the run-time check of the engine finds none in
 	// another manager
 	_ adapter.HTTPDownloaders           = (*httpclient.Manager)(nil)

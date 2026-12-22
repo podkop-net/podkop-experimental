@@ -1,0 +1,235 @@
+package supervisor
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+
+	"github.com/stretchr/testify/require"
+)
+
+// ruleSettings is a rule of a list with two servers, a fallback of two servers, one of one, and
+// Directly or Block after them, as config_version 2 has them; more is of the settings.
+func ruleSettings(directory string, last string, more string) string {
+	member := func(role string, source string) string {
+		return "\nconfig member\n\toption section 'main'\n\toption role '" + role + "'\n\toption source '" + source + "'\n"
+	}
+	text := "config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n" +
+		"\toption cache_path '" + directory + "/cache.db'\n\toption yacd_secret_key 'k'\n" + more +
+		"\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.1:1#n1'\n\tlist link 'socks5://203.0.113.2:1#n2'\n" +
+		"\nconfig source 'spare'\n\toption label 'spare'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.3:1#s1'\n\tlist link 'socks5://203.0.113.4:1#s2'\n" +
+		"\nconfig source 'one'\n\toption label 'one'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.5:1#o1'\n" +
+		"\nconfig section 'main'\n\toption label 'Video'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n" +
+		member("server", "own") + member("fallback", "spare") + member("fallback", "one")
+	if last != "" {
+		text += member("fallback", last)
+	}
+	return text
+}
+
+func passed(age time.Duration, delay uint16) engine.OutboundState {
+	return engine.OutboundState{Type: "socks", UDP: true, Passed: time.Now().Add(-age), Delay: delay}
+}
+
+func failed(age time.Duration) engine.OutboundState {
+	return engine.OutboundState{Type: "socks", UDP: true, Failed: time.Now().Add(-age)}
+}
+
+func groupOf(now string) engine.OutboundState {
+	return engine.OutboundState{Type: "urltest", UDP: true, Group: true, Now: now, NowUDP: now, Mode: "fastest"}
+}
+
+// The state of a rule that goes through servers, in every case the dashboard tells apart: which of
+// its servers answered the last check, how long ago, and where its connections go. An answer older
+// than an interval and the 15 s of a check does not count as one, of a fallback neither.
+func TestRulesStates(t *testing.T) {
+	const (
+		n1, n2, s1, s2, o1   = "own: n1", "own: n2", "spare: s1", "spare: s2", "one"
+		selector, urltest    = "Video-out", "Video-urltest-out"
+		spare, direct, block = "Video-fallback-1-out", "direct-out", "block"
+	)
+	const fresh, old = 40 * time.Second, 80 * time.Second // the interval is a minute
+	untested := untestedState
+	type states = map[string]engine.OutboundState
+	silent := states{n1: failed(fresh), n2: failed(fresh), s1: failed(fresh), s2: failed(fresh), o1: failed(fresh), spare: groupOf(s1)}
+	for name, test := range map[string]struct {
+		last   string
+		goes   string // of the URL test; pinned: of the selector
+		pinned string
+		states states
+		want   func(t *testing.T, rule api.RuleState)
+	}{
+		"answers": {last: "direct", goes: n2, states: states{n1: failed(fresh), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateAnswers, rule.State)
+			require.Equal(t, api.RuleNow{Tag: n2, Kind: "server", Result: "answer", Delay: 80, Age: rule.Now.Age}, *rule.Now)
+			require.InDelta(t, 40, *rule.Now.Age, 2)
+			require.Equal(t, api.ServerCount{All: 2, Answer: 1, Silent: 1, Age: rule.Servers.Age}, *rule.Servers)
+			require.Equal(t, api.ServerCount{All: 2, Answer: 0, Untested: 2}, *rule.Fallbacks[0].Servers)
+			require.Equal(t, []string{"servers", "server", "direct"}, []string{rule.Fallbacks[0].Kind, rule.Fallbacks[1].Kind, rule.Fallbacks[2].Kind})
+		}},
+		// nothing goes through the rule: the engine stopped its rounds, and the delays are of then
+		"an old answer is none": {last: "direct", goes: n2, states: states{n1: passed(3*time.Hour, 50), n2: passed(3*time.Hour, 40), s1: passed(3*time.Hour, 9)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+			require.Equal(t, api.ResultOld, rule.Now.Result)
+			require.Equal(t, 40, rule.Now.Delay)
+			require.InDelta(t, 3*3600, *rule.Now.Age, 2)
+			require.Equal(t, api.ServerCount{All: 2, Old: 2, Age: rule.Servers.Age}, *rule.Servers)
+			require.Equal(t, api.ServerCount{All: 2, Old: 1, Untested: 1, Age: rule.Fallbacks[0].Servers.Age}, *rule.Fallbacks[0].Servers)
+		}},
+		"past an interval and the time of a check": {last: "direct", goes: n2, states: states{n1: passed(old, 50), n2: passed(old, 40)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+		}},
+		"not checked yet": {last: "direct", goes: n1, states: states{n1: untested, n2: untested}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateUntested, rule.State)
+			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "untested"}, *rule.Now)
+			require.Equal(t, api.ServerCount{All: 2, Untested: 2}, *rule.Servers)
+		}},
+		"a fallback of several servers": {last: "direct", goes: spare, states: states{n1: failed(fresh), n2: failed(fresh), spare: groupOf(s2), s1: failed(fresh), s2: passed(fresh, 70)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateFallback, rule.State)
+			require.Equal(t, api.RuleNow{Tag: s2, Kind: "server", Tier: 1, Result: "answer", Delay: 70, Age: rule.Now.Age}, *rule.Now)
+			require.False(t, rule.Pinned)
+		}},
+		"directly": {last: "direct", goes: direct, states: states{n1: failed(fresh), n2: failed(fresh), spare: groupOf(s1), s1: failed(fresh), s2: failed(fresh), o1: failed(fresh), direct: passed(fresh, 20)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateFallback, rule.State)
+			require.Equal(t, api.RuleNow{Tag: direct, Kind: "direct", Tier: 3, Result: "answer", Delay: 20, Age: rule.Now.Age}, *rule.Now)
+			require.Equal(t, api.FallbackState{Kind: "direct", Result: "answer"}, rule.Fallbacks[2])
+		}},
+		"an old answer of a fallback is none": {last: "direct", goes: direct, states: states{n1: failed(time.Hour), n2: failed(time.Hour), direct: passed(time.Hour, 20)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+		}},
+		"block": {last: "block", goes: block, states: silent, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateSilent, rule.State)
+			require.Equal(t, api.RuleNow{Tag: block, Kind: "block", Tier: 3}, *rule.Now)
+			require.Equal(t, api.FallbackState{Kind: "block"}, rule.Fallbacks[2])
+		}},
+		"silent": {goes: n1, states: silent, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateSilent, rule.State)
+			require.Equal(t, api.ServerCount{All: 2, Silent: 2, Age: rule.Servers.Age}, *rule.Servers)
+		}},
+		// the engine checks a server that stays down at every 8th round while another one answers
+		"a dead server rests": {goes: n2, states: states{n1: failed(8 * time.Minute), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.ServerCount{All: 2, Answer: 1, Silent: 1, Age: rule.Servers.Age}, *rule.Servers)
+		}},
+		"a failure of a rule at rest is old": {goes: n1, states: states{n1: failed(8 * time.Minute), n2: failed(8 * time.Minute)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+			require.Zero(t, rule.Now.Delay)
+		}},
+		"pinned, answers": {pinned: n1, goes: n2, states: states{n1: passed(fresh, 300), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateAnswers, rule.State)
+			require.True(t, rule.Pinned)
+			require.Equal(t, n1, rule.Now.Tag)
+		}},
+		"pinned to a dead one": {pinned: n1, goes: n2, states: states{n1: failed(fresh), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StatePinnedSilent, rule.State)
+			require.True(t, rule.Pinned)
+			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "silent", Age: rule.Now.Age}, *rule.Now)
+		}},
+		"pinned and nothing answers": {pinned: n1, goes: n2, states: silent, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateSilent, rule.State)
+			require.True(t, rule.Pinned)
+		}},
+		"pinned to a fallback's server": {pinned: s2, goes: n2, states: states{n2: passed(fresh, 80), s2: passed(fresh, 90)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateAnswers, rule.State)
+			require.Equal(t, 1, rule.Now.Tier)
+		}},
+		"pinned long ago": {pinned: n1, goes: n2, states: states{n1: passed(time.Hour, 80), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, fake, system, _ := fakeFixture(t)
+			directory := t.TempDir()
+			require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(ruleSettings(directory, test.last, "\toption urltest_check_interval '1m'\n")), 0o600))
+			require.True(t, s.Boot().OK)
+			defer s.Stop()
+			fake.states = states{urltest: groupOf(test.goes), selector: groupOf(urltest)}
+			if test.pinned != "" {
+				fake.states[selector] = groupOf(test.pinned)
+			}
+			for tag, state := range test.states {
+				fake.states[tag] = state
+			}
+			told := s.Rules(context.Background())
+			require.Equal(t, 60, told.Interval)
+			require.Equal(t, 75, told.FreshFor)
+			require.True(t, *told.Uplink)
+			require.Nil(t, told.RetryIn)
+			require.Len(t, told.Rules, 1)
+			rule := told.Rules[0]
+			require.Equal(t, []string{"main", "Video", "servers", "", selector}, []string{rule.Rule, rule.Name, rule.Exit, rule.TakesNothing, rule.Selector})
+			test.want(t, rule)
+			if rule.Now != nil && rule.Now.Kind == "server" {
+				// the page names a server by what the tag is
+				var tags map[string]struct{ Source, Server string }
+				require.NoError(t, json.Unmarshal(told.Tags, &tags))
+				require.Contains(t, tags, rule.Now.Tag)
+				require.NotEmpty(t, tags[rule.Now.Tag].Source)
+			}
+			system.noUplink = true
+			require.False(t, *s.Rules(context.Background()).Uplink)
+			system.netifdSilent = true
+			require.Nil(t, s.Rules(context.Background()).Uplink, "netifd does not answer: not known")
+		})
+	}
+}
+
+// What the state of the rules tells of the rules that go through no server, and of the backend
+// while nothing runs.
+func TestRulesOfOtherExits(t *testing.T) {
+	s, fake, _, _ := fakeFixture(t)
+	write := func(text string) {
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n"+
+			"\toption cache_path '"+t.TempDir()+"/cache.db'\n\toption yacd_secret_key 'k'\n"+text), 0o600))
+	}
+	rule := func(name string, sources []string, options string) string {
+		text := "\nconfig section '" + name + "'\n" + options
+		for _, source := range sources {
+			text += "\nconfig member\n\toption section '" + name + "'\n\toption role 'server'\n\toption source '" + source + "'\n"
+		}
+		return text
+	}
+	const list = "\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n"
+	const own = "\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.1:1#n1'\n"
+	told := s.Rules(context.Background())
+	require.Empty(t, told.Rules)
+	require.NotNil(t, told.Rules, "a list, not null")
+	require.Zero(t, told.Interval)
+
+	write(own + "\nconfig source 'empty'\n\toption type 'subscription'\n\toption url 'https://sub.example/a'\n" +
+		rule("one", []string{"own"}, list) + rule("dir", []string{"direct"}, list) + rule("blk", []string{"block"}, list) +
+		rule("nosrc", nil, list) + rule("nolist", []string{"own"}, "") + rule("routed", []string{"own"}, "\tlist fully_routed_ips '192.168.1.7'\n") +
+		rule("nosub", []string{"empty"}, list) + rule("off", []string{"own"}, list+"\toption enabled '0'\n"))
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	fake.states = map[string]engine.OutboundState{"one-out": groupOf("own"), "nolist-out": groupOf("own"), "routed-out": groupOf("own"), "nosub-out": groupOf("block")}
+	told = s.Rules(context.Background())
+	got := make(map[string][]string)
+	for _, state := range told.Rules {
+		got[state.Rule] = []string{state.Exit, state.TakesNothing, state.State}
+	}
+	require.Equal(t, map[string][]string{
+		"one": {"servers", "", "untested"}, "dir": {"direct", "", ""}, "blk": {"block", "", ""}, "nosrc": {"none", "", ""},
+		"nolist": {"servers", "no_list", "untested"}, "routed": {"servers", "", "untested"}, "nosub": {"servers", "", "no_servers"},
+	}, got)
+	for _, state := range told.Rules {
+		require.False(t, state.Pinned, "%s: one server for good is no choice", state.Rule)
+	}
+
+	// a start that failed is tried again: in how long
+	fake.failing = []string{`"rewrite_ttl": 61`}
+	write("\toption dns_rewrite_ttl '61'\n" + own + rule("one", []string{"own"}, list))
+	s.Stop()
+	require.False(t, s.Boot().OK)
+	told = s.Rules(context.Background())
+	require.Empty(t, told.Rules)
+	require.InDelta(t, 60, *told.RetryIn, 2)
+	require.Equal(t, api.OutcomeRetrying, s.Status().Last.Code)
+}
+
+// untestedState is a server no check was made of.
+var untestedState = engine.OutboundState{Type: "socks", UDP: true}

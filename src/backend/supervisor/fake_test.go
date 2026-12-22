@@ -77,6 +77,8 @@ type fakeEngine struct {
 	flows     map[string]detect.FlowSample
 	flowReads int
 	prober    detect.Prober
+	// states are what the instances tell of their outbounds (OutboundStates)
+	states map[string]engine.OutboundState
 	// onClose, when set, runs in the Close of an instance
 	onClose func()
 }
@@ -311,6 +313,21 @@ func (i *fakeInstance) Prober() detect.Prober {
 	i.engine.access.Lock()
 	defer i.engine.access.Unlock()
 	return i.engine.prober
+}
+
+func (i *fakeInstance) OutboundStates(tags []string) (map[string]engine.OutboundState, error) {
+	if i.closed {
+		return nil, engine.ErrClosed
+	}
+	i.engine.access.Lock()
+	defer i.engine.access.Unlock()
+	states := make(map[string]engine.OutboundState)
+	for _, tag := range tags {
+		if state, found := i.engine.states[tag]; found {
+			states[tag] = state
+		}
+	}
+	return states, nil
 }
 
 func (i *fakeInstance) Outbounds() ([]byte, error) {

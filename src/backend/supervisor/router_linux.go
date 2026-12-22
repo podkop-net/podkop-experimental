@@ -49,6 +49,8 @@ func (Router) IPv6() bool { return netcfg.IPv6Loopback() }
 
 func (Router) RouteUplinks() ([]string, error) { return netcfg.RouteUplinks() }
 
+func (Router) DefaultRoute() (bool, bool) { return netcfg.DefaultRoute() }
+
 func (Router) FirewallCount() (firewall.Fingerprint, error) { return firewall.Count() }
 
 func (Router) SetClashSecret(key string) error {

@@ -446,13 +446,15 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 }
 
 // The golden files carry every field of what a build gives (but plan.Result.Facts, which are its
-// input): a field added to these types is to be mapped by goldenIntent or goldenTags.
+// input, and what tells the tags and the outbounds of the files again, for the state of the rules:
+// rules_test.go and exits_test.go have it): a field added to these types is to be mapped by
+// goldenIntent or goldenTags.
 func TestGoldenMapsTheResult(t *testing.T) {
 	for _, known := range []struct {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 12}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 7},
+		{plan.Result{}, 13}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

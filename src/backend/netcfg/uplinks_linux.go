@@ -46,6 +46,16 @@ func UplinkDNSServers() []string {
 	return uplinkDNSServersOf(interfaces)
 }
 
+// DefaultRoute tells whether an interface of the router is up with a default route, IPv4 or IPv6;
+// known is false when netifd does not answer.
+func DefaultRoute() (routed bool, known bool) {
+	interfaces, err := dumpInterfaces()
+	if err != nil {
+		return false, false
+	}
+	return slices.ContainsFunc(interfaces, hasDefaultRoute), true
+}
+
 func uplinkDNSServersOf(interfaces []netifdInterface) []string {
 	var servers []string
 	for _, networkInterface := range interfaces {

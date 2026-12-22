@@ -1,0 +1,5 @@
+$ podkop rules
+# no backend answers: the status alone
+exit 0
+--- stdout
+{"status":{"enabled":0,"status":"disabled","backend":false,"running":false}}

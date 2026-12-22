@@ -83,6 +83,8 @@ type recorder struct {
 	routingError error
 	// uplinks are the devices RouteUplinks adds a rule for, once
 	uplinks []string
+	// noUplink: no interface has a default route; netifdSilent: netifd does not answer
+	noUplink, netifdSilent bool
 	// endCause is what EndCause tells of any process
 	endCause string
 }
@@ -125,6 +127,10 @@ func (r *recorder) RouteUplinks() ([]string, error) {
 	added := r.uplinks
 	r.uplinks = nil
 	return added, nil
+}
+
+func (r *recorder) DefaultRoute() (bool, bool) {
+	return !r.noUplink && !r.netifdSilent, !r.netifdSilent
 }
 
 func (r *recorder) NTPServerNames() []string { return r.ntpNames }

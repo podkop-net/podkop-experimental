@@ -159,6 +159,8 @@ type daemon interface {
 	TestOutbound(tag string, link string, wait time.Duration, patience time.Duration) (*api.OutboundTest, error)
 	TestGroup(tag string, wait time.Duration, patience time.Duration) (*api.GroupTest, error)
 	Choose(selector string, member string) (*api.Choice, error)
+	// Rules is the state of the rules (api.RulesState).
+	Rules() (*api.RulesState, error)
 	// Run asks the backend for a command it answers itself (api.Runner).
 	Run(command string, params []string, timeout time.Duration) (*api.RunResult, error)
 }
@@ -257,6 +259,26 @@ func (c *Call) getStatus() (any, error) {
 		status = nil
 	}
 	return answerStatus(executable(c.env.AutostartPath), status), nil
+}
+
+// rulesAnswer is the answer of rules: the state of the rules, and that of the backend as get_status
+// tells it, so that the page asks once. Without a backend that answers there is its status alone.
+type rulesAnswer struct {
+	Status statusAnswer `json:"status"`
+	*api.RulesState
+}
+
+func (c *Call) rules() (any, error) {
+	// the state first: a status read before it could tell of the configuration before
+	state, err := c.client.Rules()
+	if err != nil {
+		state = nil
+	}
+	status, err := c.client.Status()
+	if err != nil {
+		status, state = nil, nil
+	}
+	return rulesAnswer{Status: answerStatus(executable(c.env.AutostartPath), status), RulesState: state}, nil
 }
 
 func (c *Call) getSingBoxStatus() (any, error) {

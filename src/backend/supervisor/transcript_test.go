@@ -396,6 +396,8 @@ func (r *tapeSystem) FirewallCount() (firewall.Fingerprint, error) {
 	return firewall.Fingerprint{Present: true, Table: 1, Chains: map[string]uint32{"mangle": 1}}, nil
 }
 
+func (r *tapeSystem) DefaultRoute() (bool, bool) { return true, true }
+
 func (r *tapeSystem) DNSStamp() string {
 	r.tape.add("system DNSStamp -> stamp")
 	return "stamp"

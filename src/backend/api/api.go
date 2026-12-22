@@ -366,6 +366,7 @@ type Backend interface {
 	// ResetBitTorrentStats starts those statistics again from now and answers them.
 	ResetBitTorrentStats() btstats.Report
 	OutboundBackend
+	RulesBackend
 }
 
 // Runner is a backend that also answers the commands it answers itself on ubus (the method run of
@@ -511,6 +512,7 @@ func Serve(ctx context.Context, path string, backend Backend, logs *logbuf.Buffe
 		answer(writer, backend.CheckGroup(request.Context(), check))
 	})
 	serveOutbounds(mux, backend, answer)
+	serveRules(mux, backend, answer)
 	if runner, ok := backend.(Runner); ok {
 		mux.HandleFunc("POST /run", func(writer http.ResponseWriter, request *http.Request) {
 			var asked runAsked
