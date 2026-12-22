@@ -17,6 +17,7 @@ hints do not.
 - [BitTorrent](#bittorrent)
 - [IPv6](#ipv6)
 - [Other DNS records](#other-dns-records)
+- [Two uplinks with mwan3](#two-uplinks-with-mwan3)
 - [Dashboard](#dashboard)
 - [Diagnostics](#diagnostics)
 - [When something does not work](#when-something-does-not-work)
@@ -368,6 +369,109 @@ lists** says what such a question gets:
 HTTPS and SVCB records are refused for every name in every mode: they bring the keys of an
 encrypted ClientHello (ECH), which is blocked for most users, and SVCB is also how a device finds
 an encrypted DNS server to ask in place of the router.
+
+## Two uplinks with mwan3
+
+mwan3 is the OpenWrt package for two internet lines: one as a backup for the other, or both at once.
+podkop works with it, but **mwan3's default rules have to be changed**.
+
+**Why.** mwan3 keeps everything that one device sends to port 443 on one line. The router makes all
+connections to your servers itself, so for mwan3 they come from one device. When that line dies,
+servers on port 443 stay dead until it is back, and so do DNS servers over HTTPS. The fault is absent
+after a reboot of the router and comes back when mwan3 is restarted or its settings are saved. So a
+test after a reboot can mislead you.
+
+**Before you start.** The commands are for the default settings file of mwan3. The main line is called
+`wan` and the second one `wanb`. Each has its own metric in the network settings, and `wanb` is in the
+firewall zone of `wan`. The commands are for IPv4. Keep a copy of the file first:
+
+```sh
+cp /etc/config/mwan3 /root/mwan3.before
+```
+
+We tested all this on a virtual machine with OpenWrt 25.12 and mwan3 2.12.0, not on a router.
+
+### A backup line
+
+`wanb` is used only while `wan` does not work:
+
+```sh
+uci set mwan3.wanb.enabled='1'
+uci set mwan3.https.use_policy='wan_wanb'
+uci set mwan3.default_rule_v4.use_policy='wan_wanb'
+uci set mwan3.https.sticky='0'
+uci -q delete mwan3.wan.flush_conntrack
+uci add_list mwan3.wan.flush_conntrack='ifup'
+uci add_list mwan3.wan.flush_conntrack='connected'
+uci add_list mwan3.wan.flush_conntrack='disconnected'
+uci commit mwan3
+/etc/init.d/mwan3 restart
+```
+
+- `sticky='0'` lets port 443 go over to the backup line. Most servers then answer 1 to 5 seconds after
+  mwan3 has noticed the failure. It costs nothing here.
+- `flush_conntrack` ends the old connections when the main line fails and when it is back. Without it
+  a gRPC server hangs until the main line is back, and XHTTP and Hysteria2 servers stay on the backup
+  line afterwards, which is often the one you pay for by the gigabyte.
+- **The price:** downloads that are open when the main line comes back break off once, on all devices.
+- A gRPC server still needs about 2 minutes more than the others.
+
+### Both lines at once
+
+```sh
+uci set mwan3.wanb.enabled='1'
+uci set mwan3.https.src_iface='lan'
+uci commit mwan3
+/etc/init.d/mwan3 restart
+```
+
+- podkop's connections to the servers are then spread over both lines, about half on each. A gRPC or
+  Hysteria2 server uses one line at a time, so a rule with one such server gains no speed.
+- When a line dies, servers on port 443 answer about a second after mwan3 has noticed it.
+- What a device sends to port 443 without podkop stays on one line, as before, because some sites do
+  not like a visitor with two addresses. If that line dies, this traffic waits for it. After a reboot
+  of the router mwan3 no longer keeps a device on one line, until you run `/etc/init.d/mwan3 restart`
+  with both lines up.
+- If such traffic must survive a dead line too, use `uci set mwan3.https.sticky='0'` in place of the
+  line with `src_iface`. A site may then see a device under two addresses.
+
+**If the only server of a rule is gRPC**, that rule is dead for as long as the line is. These lines
+help, run before `uci commit mwan3`:
+
+```sh
+uci -q delete mwan3.wan.flush_conntrack
+uci -q delete mwan3.wanb.flush_conntrack
+uci add_list mwan3.wan.flush_conntrack='disconnected'
+uci add_list mwan3.wanb.flush_conntrack='disconnected'
+```
+
+The price is high: at each failure nearly all open downloads in the house break off, also those on the
+line that works. A rule with several servers or a fallback does not need this.
+
+### How soon a failure is noticed
+
+- **The router sees it itself** (the cable is out, say): the servers answer again within 4 seconds.
+- **The line is dead behind the modem:** mwan3 needs about 2 minutes to notice it. These values make
+  it 40 seconds, but a poor line may then pass for a dead one now and then: we did not test that. With
+  both lines at once, set them for `wanb` too.
+
+  ```sh
+  uci set mwan3.wan.timeout='2'
+  uci set mwan3.wan.interval='5'
+  uci set mwan3.wan.down='3'
+  uci set mwan3.wan.up='8'
+  uci commit mwan3
+  /etc/init.d/mwan3 restart
+  ```
+
+- **A line with a static address:** OpenWrt does not notice that its cable is out, so this takes 2
+  minutes as well. This helps (the same for `wanb`, if it has a static address):
+
+  ```sh
+  uci set network.wan.force_link='0'
+  uci commit network
+  /etc/init.d/network reload
+  ```
 
 ## Dashboard
 

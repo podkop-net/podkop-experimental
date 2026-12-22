@@ -65,8 +65,9 @@ There are two packages of the same service, settings and page; install one of th
   of dnsmasq, the server choice and an MTU hint for VPN interfaces.
 - **IPv6:** past podkop, or through it for the IPv6 subnets of the lists, as IPv4
   ([guide](docs/GUIDE.md#ipv6)).
-- **Several uplinks:** mwan3 (balance and failover), PPPoE, routes to single hosts and Tailscale
-  work.
+- **Several uplinks:** PPPoE, routes to single hosts and Tailscale work. mwan3 works for a backup
+  line and for two lines at once, after changes to its default rules
+  ([guide](docs/GUIDE.md#two-uplinks-with-mwan3)).
 - **YACD in the package**, open only from the devices you choose.
 - **Your podkop settings are converted** at install, and the old file is kept for going back.
 
