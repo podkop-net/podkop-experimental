@@ -35,11 +35,16 @@ type ruleSet struct {
 	interval time.Duration
 	rules    []plan.RuleExit
 	tags     plan.Tags
+	// udpThrough are the servers that send their UDP through another outbound (plan.Result.
+	// UDPThrough), quicRefused whether the settings refuse QUIC
+	udpThrough  map[string]string
+	quicRefused bool
 }
 
 // ruleSetOf is the ruleSet of a state that runs.
 func ruleSetOf(current *running) *ruleSet {
-	return &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), rules: current.result.Rules, tags: current.result.Tags}
+	return &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), rules: current.result.Rules, tags: current.result.Tags,
+		udpThrough: current.result.UDPThrough, quicRefused: current.settings.Settings.DisableQUIC}
 }
 
 // serverCheckInterval is the interval of the server check as the engine reads it; none is the engine's
@@ -142,6 +147,13 @@ func (r *ruleSet) named(states []api.RuleState) json.RawMessage {
 		}
 		for _, server := range state.Balance {
 			add(server.Tag)
+		}
+		if state.UDP != nil {
+			add(state.UDP.Server)
+			if state.UDP.Lost != nil {
+				add(state.UDP.Lost.Server)
+				add(state.UDP.Lost.Through)
+			}
 		}
 	}
 	if len(named) == 0 {
@@ -248,6 +260,7 @@ func (v *ruleView) fill(state *api.RuleState) {
 			state.Balance = append(state.Balance, api.BalanceServer{Tag: member.Tag, Devices: member.Devices})
 		}
 	}
+	state.UDP = v.udp(state)
 }
 
 // goal is where a rule sends its connections: the outbound, and the number of the fallback it is

@@ -454,7 +454,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 13}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 7},
+		{plan.Result{}, 14}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 7},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

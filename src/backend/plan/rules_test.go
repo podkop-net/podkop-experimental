@@ -58,3 +58,22 @@ func TestRuleExits(t *testing.T) {
 		require.Equal(t, kind, result.Tags.KindOf(tag), tag)
 	}
 }
+
+// Shadowsocks and SOCKS send UDP as packets of their own: those that go through another source are
+// told with it, unless UDP over TCP or multiplex carries it.
+func TestUDPThrough(t *testing.T) {
+	t.Parallel()
+	json := func(name string, text string) string {
+		return "\nconfig source '" + name + "'\n\toption label '" + name + "'\n\toption type 'json'\n\toption outbound_json '" + text + "'\n"
+	}
+	const ss = `{"type":"shadowsocks","server":"s.example","server_port":8388,"method":"aes-128-gcm","password":"p"`
+	settings := json("stls", `{"type":"shadowtls","server":"t.example","server_port":443,"version":3,"password":"p","tls":{"enabled":true,"server_name":"t.example"}}`) +
+		json("ss", ss+`}`) + json("uot", ss+`,"udp_over_tcp":true}`) + json("uotobject", ss+`,"udp_over_tcp":{"enabled":true,"version":2}}`) +
+		json("uotoff", ss+`,"udp_over_tcp":{"enabled":false}}`) + json("mux", ss+`,"multiplex":{"enabled":true}}`) +
+		json("socks", `{"type":"socks","server":"s.example","server_port":1080}`) + json("vless", `{"type":"vless","server":"s.example","server_port":443,"uuid":"6f1c9a0e-3b52-4c1e-9a55-2d4a1b0f7c11"}`) +
+		ruleText("a", row("server", "ss"), row("server", "ss", "via stls"), row("server", "uot", "via stls"), row("server", "uotobject", "via stls"),
+			row("server", "uotoff", "via stls"), row("server", "mux", "via stls"), row("server", "socks", "via stls"), row("server", "vless", "via stls"))
+	result, err := buildRules(t, settings, nil)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"ss via stls": "stls", "uotoff via stls": "stls", "socks via stls": "stls"}, result.UDPThrough)
+}

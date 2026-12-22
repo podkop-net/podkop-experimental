@@ -79,3 +79,38 @@ func (b *builder) ruleExits() []RuleExit {
 func (b *builder) onlyByLists(section *model.Section) bool {
 	return len(section.FullyRoutedIPs) == 0 && !section.MixedProxyEnabled && b.bitTorrentSection != section
 }
+
+// udpThrough is Result.UDPThrough. Shadowsocks and SOCKS send UDP as packets of their own: through
+// an outbound that carries only TCP (ShadowTLS, an HTTP proxy) they do not get, though the TCP of
+// the server does. UDP over TCP and multiplex put it into a TCP connection.
+func (b *builder) udpThrough() map[string]string {
+	through := make(map[string]string)
+	enabled := func(outbound *object, key string) bool {
+		switch value, _ := outbound.get(key); value := value.(type) {
+		case bool:
+			return value
+		case *object:
+			on, _ := value.get("enabled")
+			return on == true
+		}
+		return false
+	}
+	for _, entry := range b.outbounds {
+		outbound, isObject := entry.(*object)
+		if !isObject {
+			continue
+		}
+		kind, _ := outbound.get("type")
+		if kind != "shadowsocks" && kind != "socks" || enabled(outbound, "udp_over_tcp") || enabled(outbound, "multiplex") {
+			continue
+		}
+		detour, _ := outbound.get("detour")
+		tag, _ := outbound.get("tag")
+		if detour, isText := detour.(string); isText && detour != "" {
+			if tag, isText := tag.(string); isText {
+				through[tag] = detour
+			}
+		}
+	}
+	return through
+}

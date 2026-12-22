@@ -86,6 +86,57 @@ type RuleState struct {
 	// Servers count the servers of the rule, Fallbacks those of each fallback, in their order.
 	Servers   *ServerCount    `json:"servers,omitempty"`
 	Fallbacks []FallbackState `json:"fallbacks,omitempty"`
+	// UDP tells that the UDP of the rule does not go where its TCP does, or does not get through;
+	// none when nothing is wrong with it.
+	UDP *RuleUDP `json:"udp,omitempty"`
+}
+
+// What becomes of the UDP of a rule whose TCP goes through a server (RuleUDP.Code).
+const (
+	// UDPDirect: it leaves directly, from the address of the router itself, past the proxy.
+	UDPDirect = "direct"
+	// UDPFallback: it goes through another server, a fallback (Server).
+	UDPFallback = "fallback"
+	// UDPRefused: nothing takes it; Server is the server chosen by hand, when one is.
+	UDPRefused = "refused"
+	// UDPLost: its server sends it through another one that carries only TCP (Lost).
+	UDPLost = "lost"
+	// UDPFailed: its server (Server) did not pass the test of its UDP, or does not answer at all.
+	UDPFailed = "failed"
+)
+
+// Why the servers of the rule do not carry its UDP (RuleUDP.Cause).
+const (
+	// UDPCauseTCPOnly: none of them carries UDP.
+	UDPCauseTCPOnly = "tcp_only"
+	// UDPCauseAnsweringTCPOnly: those that carry UDP do not answer; those that answer do not.
+	UDPCauseAnsweringTCPOnly = "answering_tcp_only"
+	// UDPCauseFailed: UDP does not get through those that carry it.
+	UDPCauseFailed = "failed"
+)
+
+// RuleUDP is where the UDP of a rule goes, as the engine chose it, when its TCP goes elsewhere.
+type RuleUDP struct {
+	Code string `json:"code"`
+	// Warning tells what a user has to know of: UDP that leaves past the proxy, or is lost. That it
+	// goes through another proxy or is refused is a note.
+	Warning bool `json:"warning"`
+	// Cause is why the servers of the rule do not carry it, for UDPDirect, UDPFallback and UDPRefused
+	// without a server chosen by hand.
+	Cause  string `json:"cause,omitempty"`
+	Server string `json:"server,omitempty"`
+	// Lost is a server whose UDP cannot get to it, and the one it goes through that carries only
+	// TCP: with UDPLost, and with UDPCauseFailed when that is the reason.
+	Lost *UDPLoss `json:"lost,omitempty"`
+	// QUICRefused tells that the settings refuse HTTP/3 already (Disable QUIC): it does not leave
+	// this way.
+	QUICRefused bool `json:"quic_refused,omitempty"`
+}
+
+// UDPLoss is a server that sends its UDP as packets, and the outbound it sends them through.
+type UDPLoss struct {
+	Server  string `json:"server"`
+	Through string `json:"through"`
 }
 
 // RuleNow is an outbound a rule goes through.

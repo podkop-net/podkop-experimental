@@ -214,6 +214,9 @@ type Result struct {
 	Tags Tags
 	// Rules are what the rules that are on go through, in the order of the settings.
 	Rules []RuleExit
+	// UDPThrough are the servers that send their UDP as packets through another outbound, by tag,
+	// with the tag of that one: it gets through only when that one carries UDP.
+	UDPThrough map[string]string
 	// Legacy maps the tags the outbounds had while tags were made of the sections (v0.8.10
 	// and before: "main-out", "src3: NL 1") to their tags of now: the cache file keeps the
 	// choices of the dashboard by those (Adoptions).
@@ -712,7 +715,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
 	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
-		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), Legacy: b.legacyTags()}
+		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
 		tag, _ := fields.get("tag")

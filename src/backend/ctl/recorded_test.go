@@ -334,7 +334,8 @@ func TestRecordedAnswers(t *testing.T) {
 		{Rule: "main", Name: "Main", Exit: "servers", Selector: "main-out", State: api.StateFallback, Mode: "fastest",
 			Now:       &api.RuleNow{Tag: "own-2-out", Kind: "server", Tier: 1, Result: api.ResultAnswer, Delay: 118, Age: &age},
 			Servers:   &api.ServerCount{All: 3, Silent: 2, Old: 1, Age: &age},
-			Fallbacks: []api.FallbackState{{Kind: "server", Servers: &api.ServerCount{All: 1, Answer: 1, Age: &fallbackAge}}, {Kind: "direct", Result: api.ResultUntested}}},
+			Fallbacks: []api.FallbackState{{Kind: "server", Servers: &api.ServerCount{All: 1, Answer: 1, Age: &fallbackAge}}, {Kind: "direct", Result: api.ResultUntested}},
+			UDP:       &api.RuleUDP{Code: api.UDPDirect, Warning: true, Cause: api.UDPCauseTCPOnly}},
 		{Rule: "torrents", Name: "Torrents", Exit: "direct", TakesNothing: "no_list"},
 	}, Tags: json.RawMessage(`{"own-2-out":{"source":"own","server":"DE 2"}}`)}
 	r.record("rules", "the backend runs: how each rule is, with the status", running, "rules")

@@ -231,5 +231,87 @@ func TestRulesOfOtherExits(t *testing.T) {
 	require.Equal(t, api.OutcomeRetrying, s.Status().Last.Code)
 }
 
+// The UDP of a rule whose TCP goes through a server: where the engine sends it, and why not through
+// that server. The choice of the engine is told, with what a user has to know of it: UDP past the
+// proxy, or lost, is a warning; through a fallback, or refused, a note; a server that carries
+// both, nothing.
+func TestRulesUDP(t *testing.T) {
+	const (
+		http, vless, spare, stls = "own: n1", "own: n2", "one", "stls"
+		selector, urltest        = "Video-out", "Video-urltest-out"
+		direct, block            = "direct-out", "block"
+	)
+	const fresh = 40 * time.Second
+	tcpOnly := func(state engine.OutboundState) engine.OutboundState { state.UDP = false; return state }
+	udpTest := func(state engine.OutboundState, passed bool, age time.Duration) engine.OutboundState {
+		state.UDPTested, state.UDPPassed = time.Now().Add(-age), passed
+		return state
+	}
+	chooses := func(tcp string, udp string) engine.OutboundState {
+		return engine.OutboundState{Type: "urltest", UDP: udp != "", Group: true, Now: tcp, NowUDP: udp, Mode: "fastest"}
+	}
+	type states = map[string]engine.OutboundState
+	for name, test := range map[string]struct {
+		tcp, udp string
+		pinned   string
+		more     string
+		through  map[string]string
+		states   states
+		want     *api.RuleUDP
+	}{
+		"both through one server": {tcp: vless, udp: vless, states: states{vless: passed(fresh, 50)}},
+		// a healthy mixed rule: the fastest carries only TCP, another server of the rule has the UDP
+		"through another server of the rule": {tcp: http, udp: vless, states: states{http: tcpOnly(passed(fresh, 9)), vless: udpTest(passed(fresh, 50), true, fresh)}},
+		"only TCP, and Directly": {tcp: http, udp: direct, states: states{http: tcpOnly(passed(fresh, 9)), vless: tcpOnly(passed(fresh, 9)), direct: passed(fresh, 5)},
+			want: &api.RuleUDP{Code: "direct", Warning: true, Cause: "tcp_only"}},
+		"HTTP/3 is refused already": {tcp: http, udp: direct, more: "\toption disable_quic '1'\n", states: states{http: tcpOnly(passed(fresh, 9)), vless: tcpOnly(passed(fresh, 9)), direct: passed(fresh, 5)},
+			want: &api.RuleUDP{Code: "direct", Warning: true, Cause: "tcp_only", QUICRefused: true}},
+		// the choice stays while the rule rests, and so does what is told
+		"at rest": {tcp: http, udp: direct, states: states{http: tcpOnly(passed(time.Hour, 9)), vless: tcpOnly(passed(time.Hour, 9)), direct: passed(time.Hour, 5)},
+			want: &api.RuleUDP{Code: "direct", Warning: true, Cause: "tcp_only"}},
+		"the server that carries UDP is down": {tcp: http, udp: direct, states: states{http: tcpOnly(passed(fresh, 9)), vless: failed(fresh), direct: passed(fresh, 5)},
+			want: &api.RuleUDP{Code: "direct", Warning: true, Cause: "answering_tcp_only"}},
+		"UDP fails its test": {tcp: vless, udp: direct, states: states{http: tcpOnly(failed(fresh)), vless: udpTest(passed(fresh, 9), false, fresh), direct: passed(fresh, 5)},
+			want: &api.RuleUDP{Code: "direct", Warning: true, Cause: "failed"}},
+		"UDP fails its test: it goes through a server of only TCP": {tcp: vless, udp: direct, through: map[string]string{vless: stls},
+			states: states{http: tcpOnly(failed(fresh)), vless: udpTest(passed(fresh, 9), false, fresh), direct: passed(fresh, 5), stls: tcpOnly(untestedState)},
+			want:   &api.RuleUDP{Code: "direct", Warning: true, Cause: "failed", Lost: &api.UDPLoss{Server: vless, Through: stls}}},
+		"through a fallback": {tcp: http, udp: spare, states: states{http: tcpOnly(passed(fresh, 9)), vless: tcpOnly(passed(fresh, 9)), spare: passed(fresh, 5)},
+			want: &api.RuleUDP{Code: "fallback", Cause: "tcp_only", Server: spare}},
+		"through the fallback the TCP goes through": {tcp: spare, udp: spare, states: states{http: tcpOnly(failed(fresh)), vless: failed(fresh), spare: passed(fresh, 5)}},
+		"refused by Block":                          {tcp: http, udp: block, states: states{http: tcpOnly(passed(fresh, 9)), vless: tcpOnly(passed(fresh, 9))}, want: &api.RuleUDP{Code: "refused", Cause: "tcp_only"}},
+		"nothing takes it":                          {tcp: http, udp: "", states: states{http: tcpOnly(passed(fresh, 9)), vless: tcpOnly(passed(fresh, 9))}, want: &api.RuleUDP{Code: "refused", Cause: "tcp_only"}},
+		"the chosen server":                         {tcp: vless, udp: vless, pinned: http, states: states{http: tcpOnly(passed(fresh, 9)), vless: passed(fresh, 9)}, want: &api.RuleUDP{Code: "refused", Server: http}},
+		"left on a server that is down":             {tcp: http, udp: vless, states: states{http: tcpOnly(passed(fresh, 9)), vless: failed(fresh)}, want: &api.RuleUDP{Code: "failed", Warning: true, Server: vless}},
+		"left on a server whose UDP fails":          {tcp: vless, udp: vless, states: states{vless: udpTest(passed(fresh, 9), false, 8*time.Minute)}, want: &api.RuleUDP{Code: "failed", Warning: true, Server: vless}},
+		"a failure of its UDP of long ago":          {tcp: vless, udp: vless, states: states{vless: udpTest(passed(fresh, 9), false, time.Hour)}},
+		"Shadowsocks through ShadowTLS": {tcp: vless, udp: vless, through: map[string]string{vless: stls}, states: states{vless: passed(fresh, 9), stls: tcpOnly(untestedState)},
+			want: &api.RuleUDP{Code: "lost", Warning: true, Lost: &api.UDPLoss{Server: vless, Through: stls}}},
+		"Shadowsocks through the best of a source": {tcp: vless, udp: vless, through: map[string]string{vless: "best"}, states: states{vless: passed(fresh, 9), "best": chooses(stls, ""), stls: tcpOnly(untestedState)},
+			want: &api.RuleUDP{Code: "lost", Warning: true, Lost: &api.UDPLoss{Server: vless, Through: stls}}},
+		"Shadowsocks through a server that carries UDP": {tcp: vless, udp: vless, through: map[string]string{vless: "best"}, states: states{vless: passed(fresh, 9), "best": chooses(stls, spare), spare: passed(fresh, 9)}},
+		"a chain of two":            {tcp: vless, udp: vless, through: map[string]string{vless: spare, spare: stls}, states: states{vless: passed(fresh, 9), spare: passed(fresh, 9), stls: tcpOnly(untestedState)}, want: &api.RuleUDP{Code: "lost", Warning: true, Lost: &api.UDPLoss{Server: vless, Through: stls}}},
+		"the TCP goes directly too": {tcp: direct, udp: direct, states: states{http: tcpOnly(failed(fresh)), vless: failed(fresh), direct: passed(fresh, 5)}},
+		"nothing answers":           {tcp: http, udp: "", states: states{http: tcpOnly(failed(fresh)), vless: tcpOnly(failed(fresh)), spare: tcpOnly(failed(fresh)), direct: failed(fresh)}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, fake, _, _ := fakeFixture(t)
+			require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(ruleSettings(t.TempDir(), "direct", test.more)), 0o600))
+			require.True(t, s.Boot().OK)
+			defer s.Stop()
+			s.liveRules.udpThrough = test.through
+			fake.states = states{urltest: chooses(test.tcp, test.udp), selector: chooses(urltest, urltest)}
+			if test.pinned != "" {
+				fake.states[selector] = chooses(test.pinned, "")
+			}
+			for tag, state := range test.states {
+				fake.states[tag] = state
+			}
+			told := s.Rules(context.Background())
+			require.Equal(t, test.want, told.Rules[0].UDP)
+		})
+	}
+}
+
 // untestedState is a server no check was made of.
 var untestedState = engine.OutboundState{Type: "socks", UDP: true}

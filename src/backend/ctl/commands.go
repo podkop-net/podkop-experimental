@@ -526,7 +526,14 @@ func (c *Call) globalCheck() int {
 	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, running, cache, func() (bool, bool) {
 		result, err := c.client.ProbeSelf()
 		return err == nil && result.DNS && result.Connection, err == nil
-	}, func() []string { return c.outboundsBy(config, deadline) },
+	}, func() []string {
+		lines := c.outboundsBy(config, deadline)
+		// after the tests: the engine chose by them
+		if state, err := c.client.Rules(); err == nil {
+			lines = append(lines, udpLines(state)...)
+		}
+		return lines
+	},
 		func() []string { return choiceLinesBy(&engineCaller{client: c.client}, config, deadline) }, func() []string {
 			states, err := c.client.Subscriptions()
 			if err != nil {
