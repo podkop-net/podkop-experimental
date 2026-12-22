@@ -37,6 +37,8 @@ D=/tmp/podkop-exp
 # what this run printed, without colours and progress lines: in RAM, so that a run costs the flash
 # nothing, and outside $D, which every run empties
 LOGFILE=/tmp/podkop-install.log
+# the list of the packages offered in the place of an /etc/apk/world that was cut (apk_whole)
+WHOLE=/tmp/podkop-apk-world
 RAM_MIN_MB=80
 # the page, the translation and a margin, KB
 RESERVE_KB=1024
@@ -430,22 +432,60 @@ world_bad() {
         echo "$n $line"
     done </etc/apk/world
 }
+# purged: the packages apk says it removes (its output here)
+purged() { sed -n 's/^([ 0-9/]*) Purging \([^ ]*\) .*/\1/p'; }
+# apk_loses LIST: the packages apk would remove by itself at its next change, whatever it installs,
+# with LIST as /etc/apk/world: those the list does not name and no package it names needs. apk is
+# asked on a copy of its files and changes nothing. None on a router as it should be: apk removes
+# such packages with every change it makes.
+apk_loses() {
+    rm -rf "$D/root"
+    mkdir -p "$D/root/etc/apk" "$D/root/lib/apk/db"
+    cp /etc/apk/arch "$D/root/etc/apk/" 2>/dev/null
+    cp /lib/apk/db/installed "$D/root/lib/apk/db/"
+    cp "$1" "$D/root/etc/apk/world"
+    apk add -s --no-network --root "$D/root" 2>/dev/null | purged
+}
+# apk_whole LIST LOST: ends the run over a list of the packages asked for that is not whole. LIST
+# is what can be read of it, LOST are the packages apk would remove with it. The list made here
+# names every package installed besides; apk is asked about it before it is offered.
+apk_whole() {
+    awk 1 "$1" >"$D/whole"
+    # (busybox's grep takes a file without a pattern for one that matches every line)
+    { echo '#'; sed 's/[!<>=~@].*//' "$D/whole"; } >"$D/named"
+    installed | grep -v -x -F -f "$D/named" >>"$D/whole"
+    red "/etc/apk/world is not whole, as a loss of power can leave it: it does not name packages this router has, and apk removes those at its next change, whatever it installs: $(echo "$2" | tr '\n' ' ')"
+    if [ -n "$(apk_loses "$D/whole")" ] || ! cp "$D/whole" "$WHOLE"; then
+        die "Install, update and remove no packages before that file is whole again"
+    fi
+    note "This command puts a whole list in its place, of what apk can read of it and the packages installed now. Install, update and remove no packages before it:"
+    note "    cp $WHOLE /etc/apk/world"
+    die "Then run install.sh again"
+}
 # apk_reads: ends the run when apk cannot read its own files. It then refuses every command, and an
 # install.sh that went on blamed the connection to the feeds. "Unable to read database: package
 # version is invalid" never comes of an installed package: of apk's files only /etc/apk/world, the
 # list of the packages asked for, has its versions checked when it is read (apk-tools 3.0.5,
 # apk_db_read_layer), so the line of it is looked for, and the command that mends it is named.
+# A list cut within a version gives the same error, and one cut after a whole line gives none. The
+# names after the cut are gone then, and with a list apk can read it would remove LuCI, uci or ppp
+# along with the first package installed: apk_whole tells it instead (of a list that was readable
+# only when a package of the firmware would go).
 apk_reads() {
     [ "$PM" = apk ] || return 0
-    apk info >/dev/null 2>"$D/apk" && return 0
-    why=$(sed -n 's/^ERROR: *//p' "$D/apk" | grep -m 1 -i database)
-    [ -n "$why" ] || return 0
+    why=
+    apk info >/dev/null 2>"$D/apk" || why=$(sed -n 's/^ERROR: *//p' "$D/apk" | grep -m 1 -i database)
+    if [ -z "$why" ]; then
+        lost=$(for p in $(apk_loses /etc/apk/world); do in_firmware "$p" && echo "$p"; done)
+        [ -z "$lost" ] || apk_whole /etc/apk/world "$lost"
+        return 0
+    fi
     keep_output <"$D/apk"
     lines=$(world_bad 2>/dev/null)
     if [ -z "$lines" ]; then
         die "apk cannot read its own files ($why), so it installs, updates and removes nothing on this router. This is not the connection, and not podkop-exp: they are /etc/apk/world and those of /lib/apk/db, and \"apk info\" gives the same error until they are repaired"
     fi
-    red "apk cannot read its own files ($why), so it installs, updates and removes nothing on this router. This is not the connection, and not podkop-exp. The cause is in /etc/apk/world, the list of the packages asked for:"
+    red "apk cannot read its own files ($why), so it installs, updates and removes nothing on this router. This is not the connection. The cause is in /etc/apk/world, the list of the packages asked for:"
     mend='' packages=''
     while read -r number line; do
         name=${line%%[<>=~]*}
@@ -459,6 +499,10 @@ apk_reads() {
     done <<EOF
 $lines
 EOF
+    # (only numbers of lines and the words above are in $mend)
+    eval "sed$mend /etc/apk/world" >"$D/mended"
+    lost=$(apk_loses "$D/mended")
+    [ -z "$lost" ] || apk_whole "$D/mended" "$lost"
     note "This command mends it${packages:+ (the package stays, without a version asked for:$packages)}:"
     note "    sed -i$mend /etc/apk/world"
     die "Then run install.sh again"
