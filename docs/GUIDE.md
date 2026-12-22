@@ -25,6 +25,7 @@ hints do not.
 - [Diagnostics](#diagnostics)
 - [When something does not work](#when-something-does-not-work)
   - [The address of a server is blocked](#the-address-of-a-server-is-blocked)
+  - [A line with a small MTU](#a-line-with-a-small-mtu)
 - [Upgrade](#upgrade)
 - [Command line](#command-line)
 
@@ -648,6 +649,43 @@ If that is so, two things help:
   only when you need them.
 
 And put several servers into a rule: when one is gone, the rule goes on with another.
+
+### A line with a small MTU
+
+The MTU is the size of the largest packet a line carries: 1500 bytes on most lines, less on some
+mobile lines and tunnels. Usually the devices learn it by themselves. If they do not, large packets
+are lost.
+
+**How it looks:** many sites do not open or stop halfway, **also those that go without podkop**. The
+check of podkop's servers says that they give no answer or are blocked, although small requests
+pass.
+
+**Find the size.** On a computer in your network, first `ping 77.88.8.8`. If that is answered, send a
+large packet that may not be split:
+
+| | |
+|---|---|
+| Windows | `ping -f -l 1472 77.88.8.8` |
+| Linux | `ping -M do -s 1472 77.88.8.8` |
+| macOS | `ping -D -s 1472 77.88.8.8` |
+
+An answer means that the line carries 1500 bytes and the fault is elsewhere. No answer: make the
+number smaller until there is one. The largest number that is answered, plus 28, is the MTU: 1392
+gives 1420.
+
+**Set it on the router,** in LuCI under Network → Interfaces:
+
+- PPPoE: **Edit** at the WAN interface → **Advanced Settings** → **Override MTU**;
+- other lines: tab **Devices** → **Configure…** at the device of the WAN → **MTU**.
+
+Save, apply, and restart podkop (tab Diagnostics). In our test, at 1420 bytes all servers and the sites
+without podkop worked again after that.
+
+- **A line of 1280 bytes** (a tunnel within a tunnel, say): Hysteria2 and NaiveProxy over QUIC do not
+  connect there, also with the right MTU. Take a server that works over TCP, such as VLESS.
+- **If you cannot set the MTU:** at 1420 bytes Hysteria2 worked without it.
+- **A WireGuard or AmneziaWG interface as a source** has an MTU of its own. If its test fails, the
+  global check names the value to set.
 
 ## Upgrade
 
