@@ -20,13 +20,17 @@
 # translation, at 4 (the settings stay, and the lists of the subscriptions, kept aside meanwhile)
 # and installs the other one with its page at 6: neither opkg nor apk replaces a package of the
 # same files by another name in one step.
-# Every command shows what it prints, as it prints it (a log of it is kept for the message of a
-# failure); one that stays silent is told about every 30 s, with what to check when a server does
-# not answer. A failure says what was done to the router already, or that nothing was changed.
+# Every command shows what it prints, as it prints it; one that stays silent is told about every
+# 30 s, with what to check when a server does not answer. A failure says what was done to the
+# router already, or that nothing was changed. All of it is kept in LOG until the next run or a
+# reboot, and the last line names that file.
 # The options: install.sh -h.
 
 REPO=podkop-net/podkop-experimental
 D=/tmp/podkop-exp
+# what this run printed, without colours and progress lines: in RAM, so that a run costs the flash
+# nothing, and outside $D, which every run empties
+LOGFILE=/tmp/podkop-install.log
 RAM_MIN_MB=80
 # the page, the translation and a margin, KB
 RESERVE_KB=1024
@@ -43,9 +47,27 @@ OLDEST=0.8.8
 SUBS=/usr/share/podkop/subscriptions
 SUBS_ASIDE=$SUBS.aside
 
-msg() { printf '\033[32;1m%s\033[0m\n' "$*"; }
-note() { printf '\033[33;1m%s\033[0m\n' "$*"; }
-red() { printf '\033[31;1m%s\033[0m\n' "$*"; }
+# the log is written once log_start has made it
+LOG=
+keep() { [ -z "$LOG" ] || printf '%s\n' "$*" >>"$LOG"; }
+msg() { printf '\033[32;1m%s\033[0m\n' "$*"; keep "$*"; }
+note() { printf '\033[33;1m%s\033[0m\n' "$*"; keep "$*"; }
+red() { printf '\033[31;1m%s\033[0m\n' "$*"; keep "$*"; }
+# log_start ARGS: a new log, readable by root only; without one (a full /tmp) the run goes on
+log_start() {
+    rm -f "$LOGFILE"
+    (umask 077 && echo "install.sh $* ($(date '+%Y-%m-%d %H:%M:%S'))" >"$LOGFILE") 2>/dev/null && LOG=$LOGFILE
+}
+# keep_output: the output of a command (its input here) into the log: without the lines of a
+# progress bar, without what an address may hide (a login of a feed, the signature in the query of
+# a download), and no more than its last 100 lines
+keep_output() {
+    [ -n "$LOG" ] || return 0
+    tr '\r' '\n' | sed -e '/^[[:space:]]*$/d' -e '/[0-9]% |[* ]*|/d' -e '/^[- 0-9.:kMG]*$/d' -e '/% Total .*% Received/d' -e '/ Dload  *Upload /d' \
+        -e 's#://[^/@ ]*@#://***@#g' -e 's#\([^ ?]\)?[A-Za-z0-9_-]*=[^ ]*#\1?***#g' -e 's/^/    /' | tail -n 100 | cut -c 1-400 >>"$LOG"
+}
+# log_line: the last line of a run
+log_line() { [ -z "$LOG" ] || msg "The log of this run (журнал установки): $LOG"; }
 # what was done to the router so far, for the message of a failure
 CHANGED=
 changed() { CHANGED="${CHANGED:+$CHANGED; }$*"; }
@@ -53,8 +75,13 @@ die() {
     red "$*"
     if [ -n "$CHANGED" ]; then red "Already done: $CHANGED."; else red "Nothing was changed."; fi
     subs_back
+    end 1
+}
+# end STATUS: the work directory goes, the log is named, and the run ends
+end() {
     rm -rf "$D"
-    exit 1
+    log_line
+    exit "$1"
 }
 # subs_aside: the lists of the subscriptions moved aside (added to those an earlier run left there)
 subs_aside() {
@@ -114,7 +141,7 @@ install.sh [options]: install or upgrade podkop-exp from the releases of $REPO
                      for Russian luci-i18n-podkop-exp-ru-<version>...
   -h, --help         this help
 The answers are read from the input when it is not a terminal (echo y | sh install.sh), else from
-the terminal.
+the terminal. What the run printed is kept in $LOGFILE until the next run or a reboot.
 EOF
 }
 
@@ -147,11 +174,13 @@ vcmp() {
 # same way (rc.common: `type reload_service >/dev/null`), the package scripts and the init scripts
 # that an install runs included, so this script cannot do without it. A reboot makes it again.
 if ! [ -c /dev/null ] || ! printf x >/dev/null 2>&1; then
+    log_start "$*"
     red "/dev/null is broken on this router: $(ls -l /dev/null 2>&1)"
     red "It must be the device crw-rw-rw- ... 1, 3. Without it the checks of this script, and the scripts of the packages, give wrong answers."
     die "Reboot the router, which makes /dev/null again, and run install.sh again. If it breaks again, a program on the router replaces it."
 fi
 
+ARGS=$*
 YES=0 RU_CHOICE=ask REL='' FROM='' CHOSEN=''
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -192,6 +221,8 @@ fi
 if [ -n "$FROM" ]; then
     case "$(cd "$FROM" && pwd -P)/" in "$D"/*) bad "--from cannot take $FROM: install.sh empties its work directory $D first. Put the files in another directory, such as /tmp/pkgs" ;; esac
 fi
+
+log_start "$ARGS"
 
 if command -v apk >/dev/null 2>&1; then
     EXT=apk PM=apk
@@ -270,6 +301,8 @@ frees() {
 # may not answer: busybox has no timeout to cut it short, so the user sees what it waits for and
 # can stop it with Ctrl+C). The command runs in the background, so it never reads the input.
 run() {
+    # the package manager runs by functions (add, del, update)
+    case "$1" in wget | curl) keep "\$ $*" ;; *) keep "\$ ($PM) $*" ;; esac
     rm -f "$D/rc"
     : >"$D/log"
     { "$@" 2>&1; echo $? >"$D/rc"; } | tee "$D/log" &
@@ -286,7 +319,10 @@ run() {
         fi
     done
     wait "$pid" 2>/dev/null
-    return "$(cat "$D/rc" 2>/dev/null || echo 1)"
+    keep_output <"$D/log"
+    rc=$(cat "$D/rc" 2>/dev/null || echo 1)
+    [ "$rc" = 0 ] || keep "    exit status $rc"
+    return "$rc"
 }
 # remove PACKAGES: the settings of podkop stay
 remove() {
@@ -318,6 +354,7 @@ read_answer() {
     answer=$(printf '%s' "$answer" | tr -d ' \t\r')
     # an answer from the input is not seen otherwise
     [ "$ANSWERS" = input ] && echo "$answer"
+    keep "answer: $answer"
     return 0
 }
 # ask QUESTION [RUSSIAN] [soft]: 0 for yes (y, yes, д, да). -y answers yes to a question that is
@@ -566,8 +603,7 @@ CMP=
 if [ "$CMP" = 1 ] && [ -z "$FROM$REL" ]; then
     [ -n "$SWAP" ] && die "$NOWTEXT It is newer than the latest release, $TAG, so $WANT $TAG is not installed in its place. To install it all the same, add --release ${TAG#v}."
     msg "$NOWTEXT It is newer than the latest release, $TAG: nothing is done. To install $TAG instead, add --release ${TAG#v}."
-    rm -rf "$D"
-    exit 0
+    end 0
 fi
 # the same release: nothing to do when its page, the kernel modules and the translation asked for
 # are there and nothing podkop-exp cannot work beside is
@@ -581,8 +617,7 @@ if [ "$CMP" = 0 ]; then
     if [ -z "$LEFT" ]; then
         msg "$THIS is installed already, with its page and the kernel modules. Nothing to do."
         has luci-i18n-podkop-exp-ru || [ "$RU_CHOICE" = no ] || msg "To add the Russian translation of the page: --ru."
-        rm -rf "$D"
-        exit 0
+        end 0
     fi
 fi
 if [ -n "$REL" ]; then
@@ -767,6 +802,7 @@ run add "$@" || die "The install failed (the output is above): $AGAIN"
 GOT=$(bare "$(version_of "$WANT")")
 [ -n "$GOT" ] || die "$WANT is not installed (the output of $PM is above): $AGAIN"
 [ "$GOT" = "${TAG#v}" ] || note "$PM kept $WANT v$GOT, not $TAG (the output is above)"
-rm -rf "$D" /etc/config/podkop-opkg /etc/config/podkop.apk-new
+rm -rf /etc/config/podkop-opkg /etc/config/podkop.apk-new
 msg "$WANT v$GOT is installed. Clear the browser's cache (or use a private window) before opening Services → Podkop."
 msg "$WANT v$GOT установлен. Перед открытием «Службы → Podkop» очистите кэш браузера (или откройте приватное окно)."
+end 0
