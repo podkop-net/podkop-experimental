@@ -7,9 +7,15 @@
 # .github/ci/shellcheck.baseline lists it (file, severity, message and code, without line and
 # column: an edit elsewhere in the file keeps it); a listed finding no longer made fails too, so
 # the list only shrinks. Findings are told as GitHub annotations.
+# It also compares the architectures with NaiveProxy that install.sh names (it runs alone on a
+# router) with podkop/naive.pkgarchs, by which the packages are built.
 set -eu
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+sed -n 's/^NAIVE_ARCHS="\(.*\)"$/\1/p' install.sh | tr ' ' '\n' | sort > "$tmp/installer"
+sort podkop/naive.pkgarchs | cmp -s - "$tmp/installer" ||
+	{ echo "::error file=install.sh::NAIVE_ARCHS of install.sh is not the list of podkop/naive.pkgarchs"; exit 1; }
 
 # the scripts of the packages' Makefiles, $$ of make as $; at a fixed place for stable names
 mk=/tmp/makefile-scripts

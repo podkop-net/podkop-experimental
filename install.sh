@@ -3,7 +3,9 @@
 
 # install.sh: podkop-exp from a release of podkop-net/podkop-experimental, the latest one unless
 # --release names another; or podkop-exp-full, the same with the other outbounds of sing-box in its
-# engine (--full). An upgrade keeps the one installed; --full and --slim change it.
+# engine (--full). An upgrade keeps the one installed, and podkop-exp-full is taken without an
+# option when the settings of podkop name a server that only it can use (VMess, SSH, ...), those of
+# podkop 0.7 too: podkop-exp cannot run such a server. --full and --slim decide it by hand.
 #   0. the router is checked, and the release is asked of GitHub (or the files of --from are taken)
 #   1. what will be done is shown, and the questions are asked before anything is changed: an
 #      older release, the packages podkop-exp cannot work beside, the Russian translation
@@ -11,10 +13,9 @@
 #   3. kmod-nft-tproxy and kmod-nf-conntrack-netlink are installed from the feeds of OpenWrt
 #   4. what podkop-exp cannot work beside is removed
 #   5. the flash must hold podkop-exp, compression counted; if it does not, the sing-box packages
-#      nothing needs are offered for removal. With nothing to remove at 4 the flash is measured
-#      before 3, so that question too comes before any change; so it is when only the package
-#      installed in the place of the one asked for is removed at 4, what its removal frees counted.
-#      It is measured again after 4.
+#      nothing needs are offered for removal. It is measured before 3, with what the removals of 4
+#      free counted at the least, so that a flash too small, and that question too, come before
+#      any change; and again after 4.
 #   6. podkop-exp and its page are installed only when they fit
 # A change between podkop-exp and podkop-exp-full removes the one installed, with its page and
 # translation, at 4 (the settings stay, and the lists of the subscriptions, kept aside meanwhile)
@@ -36,6 +37,9 @@ RAM_MIN_MB=80
 RESERVE_KB=1024
 # the first release that reads the settings in their format of today (settings.config_version 2)
 OLDEST=0.8.8
+# the architectures whose podkop-exp-full has NaiveProxy: podkop/naive.pkgarchs (compared by
+# .github/ci/shellcheck.sh)
+NAIVE_ARCHS="x86_64 i386_pentium4 aarch64_cortex-a53 aarch64_cortex-a72 aarch64_cortex-a76 aarch64_generic arm_cortex-a5_vfpv4 arm_cortex-a7_neon-vfpv4 arm_cortex-a7_vfpv4 arm_cortex-a8_vfpv3 arm_cortex-a9_neon arm_cortex-a9_vfpv3-d16 arm_cortex-a15_neon-vfpv4 mipsel_24kc mipsel_74kc riscv64_generic loongarch64_generic"
 # The lists of the subscriptions, as the backend keeps them. The script of the removal of
 # podkop-exp deletes them (they hold the credentials of their servers), and a change between
 # podkop-exp and podkop-exp-full is a removal and an install: they are moved aside on the same
@@ -133,8 +137,10 @@ install.sh [options]: install or upgrade podkop-exp from the releases of $REPO
                      builds it for: then about 7 MB more to download and 14-21 MB more of the
                      flash, without NaiveProxy about 1 MB and 2-2.6 MB. It takes the place of an
                      installed podkop-exp (0.8.28 or newer)
-  --slim             install podkop-exp, in the place of an installed podkop-exp-full. Without
-                     --full or --slim the one installed is kept, podkop-exp when there is none
+  --slim             install podkop-exp, in the place of an installed podkop-exp-full.
+                     Without --full or --slim: podkop-exp-full when it is installed, or when the
+                     settings of podkop (those of podkop 0.7 too) have a server of a protocol only
+                     it has; else podkop-exp
   --from DIR         install the package files in DIR instead of downloading them: from the
                      release page, podkop-exp-<version>-$arch.ipk (.apk on OpenWrt 25.12) or
                      podkop-exp-full-<version>-$arch.ipk with --full, luci-app-podkop-exp-<version>...,
@@ -233,6 +239,7 @@ if command -v apk >/dev/null 2>&1; then
     size_of() { sed -n "/^P:$1\$/,/^\$/s/^I://p" /lib/apk/db/installed | head -n 1; }
     # "<pkg>-<version> is required by:", then the packages
     needed_by() { apk info -r "$1" 2>/dev/null | sed '1d' | grep -v '^$'; }
+    in_firmware() { grep -qx "P:$1" /rom/lib/apk/db/installed 2>/dev/null; }
     update() { apk update; }
     add() { apk add --allow-untrusted "$@"; }
     del() { apk del "$@"; }
@@ -245,6 +252,7 @@ else
     size_of() { sed -n 's/^Installed-Size: *//p' "/usr/lib/opkg/info/$1.control" 2>/dev/null | head -n 1; }
     # "What depends on root set", then "<tab><pkg> <version><tab>depends on <name>"
     needed_by() { opkg whatdepends "$1" 2>/dev/null | awk '/depends on/ && $1 != "What" { print $1 }'; }
+    in_firmware() { [ -e "/rom/usr/lib/opkg/info/$1.control" ]; }
     update() { opkg update; }
     # shellcheck disable=SC2086
     add() { opkg install $FORCE_SPACE "$@"; }
@@ -265,13 +273,16 @@ feeds() {
 # ubifs and jffs2 compress: the Go binary of a package takes 40-58% of its size there
 # (measured by the install mirror); elsewhere a package takes a little more than its size.
 # SHARE is what a package is taken to need, of its unpacked size, %; FREED what the removal of
-# one frees at least (the low end, so that the flash measured after the removal is never less
-# than what was counted before it).
+# one frees at least (the low end). On one flash all these programs take about the same share:
+# within 1 point where it was measured, and 4 at the most (SPREAD), a full one against a slim one,
+# computed for r34 and 0.8.28 in blocks of 4 KB. So what goes and what comes in its place are
+# counted by the same share, but for SPREAD (gives, measured): counting the one at its least and
+# the other at its most refused an upgrade that fits.
 # opkg compares the unpacked size with the free space: on a compressing flash it is told not to.
 FS=$(awk '$2 == "/overlay" { o = $3 } $2 == "/" { r = $3 } END { print (o != "" ? o : r) }' /proc/mounts)
 case "$FS" in
-ubifs | jffs2) SHARE=60 FREED=40 FORCE_SPACE=--force-space ;;
-*) SHARE=115 FREED=100 FORCE_SPACE= ;;
+ubifs | jffs2) SHARE=60 FREED=40 SPREAD=4 FORCE_SPACE=--force-space ;;
+*) SHARE=115 FREED=100 SPREAD=15 FORCE_SPACE= ;;
 esac
 # free KB of the flash; ubifs counts its journal as taken until it is written out
 free_kb() {
@@ -287,14 +298,35 @@ unpacked_kb() {
     [ -n "$bytes" ] || bytes=$(($(wc -c < "$1") * 27 / 10))
     echo $((bytes / 1024))
 }
-# frees PACKAGE: what the removal of the installed podkop-exp (or podkop-exp-full) frees of the
-# flash at least, KB: its installed size (else the size of its binary) by FREED. Nothing when its
-# binary is in the firmware (/rom), whose files a removal does not take off the flash.
-frees() {
-    [ -e /rom/usr/bin/podkop ] && { echo 0; return; }
-    bytes=$(size_of "$1")
-    [ -n "$bytes" ] || [ ! -f /usr/bin/podkop ] || bytes=$(wc -c </usr/bin/podkop)
-    echo $((${bytes:-0} / 1024 * FREED / 100))
+# size_kb PACKAGES...: the installed size of the installed packages, KB (for podkop-exp and
+# podkop-exp-full else the size of the binary). Nothing for a package of the firmware (/rom), whose
+# files a removal does not take off the flash.
+size_kb() {
+    kb=0
+    for x in "$@"; do
+        in_firmware "$x" && continue
+        bytes=$(size_of "$x")
+        case "$x" in podkop-exp | podkop-exp-full) [ -n "$bytes" ] || [ ! -f /usr/bin/podkop ] || bytes=$(wc -c </usr/bin/podkop) ;; esac
+        kb=$((kb + ${bytes:-0} / 1024))
+    done
+    echo "$kb"
+}
+# gives PACKAGES...: what their removal frees at the least for WANT (UNPACKED KB,
+# counted by SHARE), KB: as much of them as WANT is large by the share of WANT, the rest by FREED
+gives() {
+    out=$(size_kb "$@")
+    both=$out
+    [ "$both" -le "$UNPACKED" ] || both=$UNPACKED
+    echo $((both * (SHARE - SPREAD) / 100 + (out - both) * FREED / 100))
+}
+# measured OUT FREE: what WANT needs by the share this flash has, KB, now that OUT KB of packages
+# are gone and that freed FREE KB; within the bounds counted with before, and with half of the
+# reserve: the other half was for the kernel modules installed since
+measured() {
+    least=$(($1 * FREED / 100)) most=$(($1 * (SHARE - SPREAD) / 100)) got=$2
+    [ "$got" -ge "$least" ] || got=$least
+    [ "$got" -le "$most" ] || got=$most
+    echo $((UNPACKED * got / $1 + UNPACKED * SPREAD / 100 + RESERVE_KB / 2))
 }
 # run COMMAND...: its output is shown as it comes and kept in a log. A command that prints nothing
 # for 30 s is told about every 30 s (opkg says "Downloading ..." and then waits for a server that
@@ -333,6 +365,43 @@ remove() {
     [ -f /etc/config/podkop ] || cp "$D/podkop.config" /etc/config/podkop 2>/dev/null
 }
 
+# full_only: the servers in the settings of podkop that only podkop-exp-full can use, "TYPE NAME"
+# each: the type of an outbound JSON, the scheme of a link. Both formats are read: the sources of
+# podkop-exp (NAME is the label of the source, or its section), and the sections of podkop 0.7 and
+# of podkop-exp up to 0.8.7, of which only what the chosen way of the section uses counts, as the
+# conversion takes it. The types are those podkop-engine's include/podkop_full_stub.go leaves out
+# of podkop-exp, and hysteria (1); no other "type" within an outbound (a transport, an obfuscation)
+# has one of these names. (busybox's tr on OpenWrt knows no classes: [:space:] would be letters.)
+full_only() {
+    uci -q -X show podkop | sed -n 's/^podkop\.\([A-Za-z0-9_]*\)=\(section\|source\)$/\1 \2/p' | while read -r s kind; do
+        opt() { uci -q get "podkop.$s.$1"; }
+        links='' json='' name=$s
+        if [ "$kind" = source ]; then
+            case "$(opt type)" in
+            links) links=$(opt link) ;;
+            json) json=$(opt outbound_json) ;;
+            esac
+            label=$(opt label | tr -s '\t\r\n' ' ')
+            [ -z "${label% }" ] || name=${label% }
+        else
+            case "$(opt connection_type):$(opt proxy_config_type)" in
+            proxy: | : | proxy:url | :url) links=$(opt proxy_string) ;;
+            proxy:selector | :selector) links=$(opt selector_proxy_links) ;;
+            proxy:urltest | :urltest) links="$(opt urltest_proxy_links) $(opt urltest_fallback_links)" ;;
+            proxy:outbound | :outbound) json=$(opt outbound_json) ;;
+            esac
+        fi
+        {
+            echo "$links" | tr -s ' \t\r' '\n' | sed -n 's#://.*##p' | tr 'A-Z' 'a-z' | sed -e 's/^naive+\(https\|quic\)$/naive/' -e '/^\(vmess\|anytls\|hysteria\|naive\)$/!d'
+            echo "$json" | tr -d ' \t\r\n' | grep -oE '"type":"(vmess|shadowtls|anytls|snell|ssh|tor|hysteria|naive)"' | cut -d '"' -f 4
+        } | sort -u | sed "s/\$/ $(echo "$name" | sed 's#[\\/&]#\\&#g')/"
+    done
+}
+# in_words: the lines of full_only (its input) as a text: VMess (work), SSH (My VPS)
+in_words() {
+    awk 'BEGIN { split("vmess VMess shadowtls ShadowTLS anytls AnyTLS snell Snell ssh SSH tor Tor hysteria Hysteria_1 naive NaiveProxy", w, " "); for (i = 1; i in w; i += 2) t[w[i]] = w[i + 1] }
+        { k = $1; sub(/^[^ ]* /, ""); n = t[k]; sub(/_/, " ", n); printf "%s%s (%s)", (NR > 1 ? ", " : ""), n, $0 }'
+}
 # Where the answers come from: the input when it is not a terminal and the script did not come by
 # it (echo y | sh install.sh; with wget -O - URL | sh the input is the rest of the script, and a
 # line read there would be lost to the shell); else the terminal, when there is one (sh <(wget
@@ -470,46 +539,56 @@ settings() {
     fi
 }
 
-# room: the flash must hold the package (WANT); the sing-box packages nothing needs are offered for
-# removal when it does not (WANT has sing-box inside). GIVE: what the removal of the package
-# installed in the place of WANT (INSTPKG) frees, counted while that one is still installed.
+# leaves PACKAGE: whether it is one of those this run removes (GOING); PACKAGE as needed_by names
+# it, with its version on apk
+leaves() {
+    for x in $GOING; do
+        case "$1" in "$x" | "$x"-[0-9]*) return 0 ;; esac
+    done
+    return 1
+}
+# room: the flash must hold the package (WANT). When it does not, the sing-box packages nothing
+# needs (but what this run removes) are offered for removal, as WANT has sing-box inside: BOXES
+# are those to remove. GIVE: what the removals still to come free at the least, 0 once they are
+# done and the flash is measured as it is.
 room() {
+    BOXES=
     FREE=$(($(free_kb) + GIVE))
     # on opkg the files of the installed package are replaced in place (the other one is removed
     # before room is measured, or counted by GIVE)
     [ "$EXT" = ipk ] && has "$WANT" && FREE=$((FREE + NEED - RESERVE_KB))
     if [ "$GIVE" -gt 0 ]; then
-        msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free with $INSTPKG removed"
+        msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free with $GOING removed"
     else
         msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free"
     fi
     [ "$FREE" -ge "$NEED" ] && return 0
-    BOXES=
     for p in $(installed | grep '^sing-box'); do
-        others=$(needed_by "$p" | tr '\n' ' ')
-        if [ -n "$others" ]; then msg "$p stays: needed by $others"; else BOXES="$BOXES $p"; fi
+        others=
+        for x in $(needed_by "$p"); do leaves "$x" || others="$others $x"; done
+        if [ -n "$others" ]; then msg "$p stays: needed by$others"; else BOXES="$BOXES $p"; fi
     done
     BOXES=${BOXES# }
     [ -n "$BOXES" ] || die "$(short)"
+    # shellcheck disable=SC2086
+    [ $((FREE - GIVE + $(gives $GOING $BOXES))) -ge "$NEED" ] || [ "$GIVE" = 0 ] || die "$(short " even without $BOXES")"
     msg "The flash is short. $WANT has sing-box inside and does not use $BOXES; nothing else installed needs it."
     ask "Remove $BOXES to make room for $WANT?" "Удалить $BOXES, чтобы освободить место для $WANT?" || die "$(short)"
-    remove "$BOXES"
-    changed "removed: $BOXES"
-    FREE=$(($(free_kb) + GIVE))
-    [ "$FREE" -ge "$NEED" ] || die "$(short " even without $BOXES")"
 }
-# short [TEXT]: the message of a flash that does not hold WANT (FREE of NEED): before the removal
-# of INSTPKG it stays; after it, BACK tells how it is installed again
+# short [TEXT]: the message of a flash that does not hold WANT (FREE of NEED): before the removals
+# (GIVE) what is installed stays; after them, BACK tells how the one removed is installed again
 short() {
     more="Free $(((NEED - FREE) / 1024 + 1)) MB more and run the command again"
     if [ "$GIVE" -gt 0 ]; then
-        echo "Not enough flash${1:-}: $WANT is not installed, not even in the place of $INSTPKG, which stays as it is. $more"
+        echo "Not enough flash${1:-}: $WANT is not installed, not even in the place of $GOING, which stay as they are. $more$(smaller)"
     elif [ -n "$BACK" ]; then
         echo "Not enough flash${1:-}: $WANT is not installed. $more, or $BACK"
     else
-        echo "Not enough flash${1:-}: $WANT is not installed. $more"
+        echo "Not enough flash${1:-}: $WANT is not installed. $more$(smaller)"
     fi
 }
+# smaller: the way out of a flash that does not hold podkop-exp-full taken for the settings
+smaller() { [ -z "$BYSETTINGS" ] || echo ". podkop-exp needs less (--slim), but it cannot use $NEEDS"; }
 
 # a dropped SSH session does not stop it between the removal and the install
 trap '' HUP
@@ -538,11 +617,36 @@ if [ -d "$SUBS_ASIDE" ]; then
 fi
 
 # 0. the release: the files of --from, or the answer of GitHub. The package: the one --full or
-# --slim names, else the one installed (INSTPKG), else podkop-exp; OTHER is the other one, with the
-# option that names it.
+# --slim names, else podkop-exp-full when it is installed (INSTPKG) or when the settings need it
+# (BYSETTINGS; NEEDS names the servers), else podkop-exp; OTHER is the other one, with the option
+# that names it.
 INSTPKG=
 if has podkop-exp-full; then INSTPKG=podkop-exp-full; elif has podkop-exp; then INSTPKG=podkop-exp; fi
 WANT=${CHOSEN:-${INSTPKG:-podkop-exp}}
+BYSETTINGS=
+NEEDS=$(full_only)
+# NaiveProxy is in neither package where there is no library of it for the architecture
+case " $NAIVE_ARCHS " in
+*" $DISTRIB_ARCH "*) ;;
+*)
+    NAIVE=$(echo "$NEEDS" | grep '^naive ')
+    [ -z "$NAIVE" ] || note "Your settings have a server no podkop-exp package can use on this router ($DISTRIB_ARCH): $(echo "$NAIVE" | in_words)"
+    NEEDS=$(echo "$NEEDS" | grep -v '^naive ')
+    ;;
+esac
+[ -z "$NEEDS" ] || NEEDS=$(echo "$NEEDS" | in_words)
+if [ -n "$NEEDS" ]; then
+    if [ "$WANT" = podkop-exp-full ]; then
+        msg "Your settings have a server that needs podkop-exp-full: $NEEDS"
+    elif [ -z "$CHOSEN" ]; then
+        WANT=podkop-exp-full BYSETTINGS=1
+        msg "podkop-exp-full is taken, because your settings have a server that podkop-exp cannot use: $NEEDS. (--slim installs podkop-exp all the same.)"
+        msg "Ставим podkop-exp-full: в ваших настройках есть сервер, с которым podkop-exp не работает: $NEEDS."
+    else
+        note "podkop-exp cannot use a server of your settings: $NEEDS. With --slim the rules that go through it stop working, and podkop may refuse the settings as a whole. Without --slim podkop-exp-full is installed, which has it."
+        note "podkop-exp не работает с сервером из ваших настроек: $NEEDS. С --slim правила, которые идут через него, перестанут работать, и podkop может не принять настройки целиком. Без --slim ставится podkop-exp-full, где он есть."
+    fi
+fi
 if [ "$WANT" = podkop-exp-full ]; then OTHER=podkop-exp OTHEROPT=--slim; else OTHER=podkop-exp-full OTHEROPT=--full; fi
 INST=
 [ -n "$INSTPKG" ] && INST=$(bare "$(version_of "$INSTPKG")")
@@ -559,7 +663,7 @@ if [ -n "$FROM" ]; then
     PKGF=$F
     if [ -z "$PKGF" ]; then
         pick "$OTHER-[v0-9]*-$DASHED.$EXT"
-        [ -n "$F" ] && die "$FROM has ${F##*/}, not $WANT-<version>-$DASHED.$EXT: add $OTHEROPT to install $OTHER"
+        [ -n "$F" ] && die "$FROM has ${F##*/}, not $WANT-<version>-$DASHED.$EXT: add $OTHEROPT to install $OTHER${BYSETTINGS:+, which cannot use $NEEDS}"
         die "$FROM has no $WANT-<version>-$DASHED.$EXT, the package for this router: take it from https://github.com/$REPO/releases"
     fi
     pick "luci-app-podkop-exp-*.$EXT"
@@ -601,8 +705,8 @@ CMP=
 # a newer podkop-exp (a test build) is not replaced by the latest release unless it is asked for;
 # --full or --slim that would change it is not done either, and says so
 if [ "$CMP" = 1 ] && [ -z "$FROM$REL" ]; then
-    [ -n "$SWAP" ] && die "$NOWTEXT It is newer than the latest release, $TAG, so $WANT $TAG is not installed in its place. To install it all the same, add --release ${TAG#v}."
-    msg "$NOWTEXT It is newer than the latest release, $TAG: nothing is done. To install $TAG instead, add --release ${TAG#v}."
+    [ -n "$SWAP" ] && [ -z "$BYSETTINGS" ] && die "$NOWTEXT It is newer than the latest release, $TAG, so $WANT $TAG is not installed in its place. To install it all the same, add --release ${TAG#v}."
+    msg "$NOWTEXT It is newer than the latest release, $TAG: nothing is done${BYSETTINGS:+, and podkop-exp-full is not installed in its place}. To install $TAG instead, add --release ${TAG#v}."
     end 0
 fi
 # the same release: nothing to do when its page, the kernel modules and the translation asked for
@@ -631,7 +735,7 @@ if [ -z "$FROM" ]; then
     PAGE=$(echo "$NAMES" | grep -m 1 "^luci-app-podkop-exp-.*\.$EXT\$")
     RU=$(echo "$NAMES" | grep -m 1 "^luci-i18n-podkop-exp-ru.*\.$EXT\$")
     if [ -z "$PKG" ] && [ "$WANT" = podkop-exp-full ] && [ "$(vcmp "${TAG#v}" 0.8.28)" = -1 ]; then
-        die "Release $TAG has no podkop-exp-full: it came with 0.8.28. Add --slim to install podkop-exp $TAG"
+        die "Release $TAG has no podkop-exp-full: it came with 0.8.28. Add --slim to install podkop-exp $TAG${NEEDS:+, which cannot use $NEEDS}"
     fi
     [ -n "$PKG" ] && [ -n "$PAGE" ] || die "Release $TAG has no $WANT for this router ($DISTRIB_ARCH, .$EXT packages)"
     SIZE=$(jsonfilter -i "$D/release.json" -e "@.assets[@.name=\"$PKG\"].size")
@@ -722,19 +826,21 @@ if [ -z "$FROM" ]; then
 else
     [ -n "$WANT_RU" ] || RUF=
 fi
-NEED=$(($(unpacked_kb "$PKGF") * SHARE / 100 + RESERVE_KB))
+UNPACKED=$(unpacked_kb "$PKGF")
+NEED=$((UNPACKED * SHARE / 100 + RESERVE_KB))
 TOTAL=$(df -kP /overlay / 2>/dev/null | awk 'NR == 2 { print $2 }')
-[ "$TOTAL" -ge "$NEED" ] || die "The flash ($((TOTAL / 1024)) MB) is too small for $WANT ($((NEED / 1024)) MB)"
+[ "$TOTAL" -ge "$NEED" ] || die "The flash ($((TOTAL / 1024)) MB) is too small for $WANT ($((NEED / 1024)) MB)$(smaller)"
 
-# 5 before 3 when nothing is removed: the flash as it is now; or when only the package installed
-# in the place of the one asked for is, with what its removal frees counted: a flash that cannot
-# hold the one asked for leaves the one installed as it is
-GIVE=0
+# 5 before 3: the flash as it is now, with what the removals of 4 free counted at the least: a flash
+# that cannot hold the package leaves everything installed as it is
+GOING="$SWAP $FOUND"
+GOING=${GOING# }
+GOING=${GOING% }
 BACK=
-if [ -z "$FOUND" ]; then
-    [ -z "$SWAP" ] || GIVE=$(frees "$INSTPKG")
-    room
-fi
+# shellcheck disable=SC2086
+GIVE=$(gives $GOING)
+room
+DROP=$BOXES
 
 # 3. the kernel modules, asked for by name: a dependency of podkop 0.7 would go with it. A feed
 # of the firmware that does not answer is no reason to stop yet.
@@ -757,15 +863,18 @@ run add kmod-nf-conntrack-netlink || die "kmod-nf-conntrack-netlink cannot be in
 # 4. the package installed in the place of the one asked for, what podkop-exp cannot work beside,
 # then 5. the flash
 GIVE=0
+# shellcheck disable=SC2086
+OUT=$(size_kb $GOING $DROP)
+BEFORE=$(free_kb)
 if [ -n "$SWAP" ]; then
     subs_aside || die "$SUBS could not be moved aside to $SUBS_ASIDE"
     remove "$SWAP"
     changed "removed: $SWAP, to install $WANT in its place (your podkop settings stay in /etc/config/podkop, the lists of the subscriptions in $SUBS)"
-    # the way back, should the flash measured again not hold WANT
+    # the way back, should the flash measured again not hold WANT after all
     if [ "$INSTPKG" = podkop-exp-full ]; then
         BACK="run install.sh with --full to install podkop-exp-full again"
     else
-        BACK="run install.sh without --full to install podkop-exp again"
+        BACK="run install.sh with --slim to install podkop-exp again"
     fi
 fi
 if [ -n "$FOUND" ]; then
@@ -786,7 +895,23 @@ if [ -n "$FOUND" ]; then
         changed "the sing-box service of podkop 0.7 was switched off and $OLD removed"
     fi
 fi
-[ -z "$FOUND$SWAP" ] || room
+# the sing-box packages the answer above gave up: apk has taken one along that podkop had brought
+BOXES=$DROP
+drop() {
+    LEAVE=
+    for p in $BOXES; do has "$p" && LEAVE="$LEAVE $p"; done
+    [ -z "$LEAVE" ] || remove "${LEAVE# }"
+    changed "removed: $BOXES"
+}
+[ -z "$BOXES" ] || drop
+if [ -n "$GOING$BOXES" ]; then
+    [ "$OUT" = 0 ] || [ "$FREED" = 100 ] || NEED=$(measured "$OUT" $(($(free_kb) - BEFORE)))
+    room
+    if [ -n "$BOXES" ]; then
+        drop
+        room
+    fi
+fi
 
 # 6. podkop-exp (or podkop-exp-full) and its page; an older release given by name replaces a newer one.
 # The lists of the subscriptions are in their place before it starts.
