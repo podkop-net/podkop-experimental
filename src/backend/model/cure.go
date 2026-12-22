@@ -2,6 +2,7 @@ package model
 
 import (
 	"net/netip"
+	"slices"
 	"strings"
 )
 
@@ -60,16 +61,31 @@ const HelloCutMask = `{"tcp": [{"type": "fragment", "packets": "tlshello", "leng
 	`{"type": "fragment", "packets": "1-1", "length": "100-200", "max_split": "2"}]}`
 
 // Cure returns the cure stored for a server reached a given way, or nil. Via "" is the direct
-// path. When the file holds more than one row for a {hash, via} the last wins, as a UCI reader
-// takes the last of repeated options.
-func (c *Config) Cure(hash, via string) *Cure {
+// path; before is the identity an earlier podkop stored it by, when that was another one
+// (serverid.Before0829). When the file holds more than one row for a {hash, via} the last wins, as a
+// UCI reader takes the last of repeated options.
+func (c *Config) Cure(hash, via string, before ...string) *Cure {
 	var found *Cure
 	for index := range c.Cures {
-		if c.Cures[index].Hash == hash && c.Cures[index].Via == via {
+		if stored := c.Cures[index].Hash; c.Cures[index].Via == via && (stored == hash || stored != "" && slices.Contains(before, stored)) {
 			found = &c.Cures[index]
 		}
 	}
 	return found
+}
+
+// RenameCures gives the cures stored by an identity of before, their own or that of their relay, the
+// identity of now (now by before).
+func (c *Config) RenameCures(now map[string]string) {
+	for index := range c.Cures {
+		cure := &c.Cures[index]
+		if identity, renamed := now[cure.Hash]; renamed {
+			cure.Hash = identity
+		}
+		if identity, renamed := now[cure.Relay]; renamed {
+			cure.Relay = identity
+		}
+	}
 }
 
 // SpoofRefused tells why the engine refuses a spoof mask on a TLS server, "" when it takes it. The

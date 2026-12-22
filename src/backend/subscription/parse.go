@@ -37,6 +37,8 @@ type Server struct {
 
 	// outbound is the decoded outbound without its tag, for Check
 	outbound []byte
+	// idBefore is the ID podkop 0.8.28 and before gave this server, when that was another one
+	idBefore string
 }
 
 // Usable tells whether sing-box can use the server.
@@ -331,7 +333,7 @@ func parseLink(link string, number int, decode Decoder) Server {
 	}
 	// the stable identity of the outbound: the same value as before (a sharelink outbound has
 	// no detour), now from the one definition shared with the plan and the cure store
-	server.ID = serverid.Canonical(content)
+	server.ID, server.idBefore = serverid.Canonical(content), serverid.Before0829(content)
 	server.Name = cleanName(name, number)
 	server.Notes = warnings
 	server.outbound = canonical

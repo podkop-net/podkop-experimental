@@ -409,6 +409,65 @@ func TestExitCureRelay(t *testing.T) {
 	}
 }
 
+// A treatment stored by the identity 0.8.28 gave a VMess server with the packet encoding XUDP
+// (serverid.Before0829) is taken for it still, its own and that of a relay; so is one stored by the
+// identity of now, and the last row of the two wins.
+func TestExitCureOfTheIdentityBefore(t *testing.T) {
+	t.Parallel()
+	source := func(name string, outbound string) string {
+		return "\nconfig source '" + name + "'\n\toption label '" + name + "'\n\toption type 'json'\n\toption outbound_json '" + outbound + "'\n"
+	}
+	const vmess = `{"type":"vmess","server":"a.example","server_port":443,"uuid":"6f1c9a0e-3b52-4c1e-9a55-2d4a1b0f7c11","tls":{"enabled":true},"packet_encoding":"xudp"}`
+	base := source("vm", vmess) + "\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443?security=reality#Own'\n" +
+		ruleText("yt", row("server", "vm")) + ruleText("tg", row("server", "own"))
+	result, err := buildRules(t, base, nil)
+	require.NoError(t, err)
+	vm, own := result.Tags.Outbounds["vm"], result.Tags.Outbounds["own"]
+	require.NotEmpty(t, vm.BeforeHash)
+	require.NotEqual(t, vm.StableHash, vm.BeforeHash)
+	require.Empty(t, own.BeforeHash)
+	require.Equal(t, map[string]string{vm.BeforeHash: vm.StableHash}, result.Tags.RenamedServers())
+
+	cure := func(options ...string) string {
+		return "\nconfig cure\n\toption " + strings.Join(options, "\n\toption ") + "\n"
+	}
+	fragments := func(cures string) bool {
+		got, err := buildRules(t, base+cures, nil)
+		require.NoError(t, err)
+		return strings.Contains(string(got.Config), `"record_fragment"`)
+	}
+	require.False(t, fragments(""))
+	split := func(hash string) string { return cure("hash '"+hash+"'", "kind 'record_fragment'") }
+	spoof := func(hash string) string { return cure("hash '"+hash+"'", "kind 'spoof'", "sni 'packagist.org'") }
+	require.True(t, fragments(split(vm.BeforeHash)))
+	require.True(t, fragments(split(vm.StableHash)))
+	require.True(t, fragments(spoof(vm.BeforeHash)+split(vm.StableHash)), "the last row wins")
+	require.False(t, fragments(split(vm.StableHash)+spoof(vm.BeforeHash)), "the last row wins")
+
+	detour := func(hash string, through string, relay string) string {
+		return cure("hash '"+hash+"'", "kind 'detour'", "through '"+through+"'", "relay '"+relay+"'")
+	}
+	detours := func(cures string) map[string]exitOutbound {
+		got, err := buildRules(t, base+cures, nil)
+		require.NoError(t, err)
+		_, outbounds := outboundsOf(t, got)
+		return outbounds
+	}
+	for _, relay := range []string{vm.BeforeHash, vm.StableHash} {
+		require.Equal(t, "vm", detours(detour(own.StableHash, "vm", relay))["own"].Detour, "through the server by either identity")
+		require.Empty(t, detours(detour(vm.BeforeHash, "vm", relay))["vm"].Detour, "itself, by either identity")
+		chain := detours(detour(own.StableHash, "vm", relay) + detour(vm.BeforeHash, "own", own.StableHash))
+		require.Empty(t, chain["own"].Detour, "a chain, by either identity")
+	}
+
+	// the supervisor keeps the treatments by the identities of now
+	config := &model.Config{Cures: []model.Cure{{Hash: own.StableHash, Kind: model.CureDetour, Through: "vm", Relay: vm.BeforeHash}, {Hash: vm.BeforeHash, Kind: model.CureRecordFragment}}}
+	config.RenameCures(result.Tags.RenamedServers())
+	require.Equal(t, vm.StableHash, config.Cures[0].Relay)
+	require.NotNil(t, config.Cure(vm.StableHash, ""))
+	require.Nil(t, config.Cure(vm.BeforeHash, ""))
+}
+
 // An SSH server taken with any host key is told of, one in use and once: any of its forms without a
 // key.
 func TestAnyHostKey(t *testing.T) {

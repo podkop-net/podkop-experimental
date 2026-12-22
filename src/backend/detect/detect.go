@@ -180,7 +180,10 @@ type Cure struct {
 // server with no block, so the tile badge shows without a verdict.
 type Identity struct {
 	Hash string `json:"hash"`
-	Via  string `json:"via,omitempty"`
+	// Before is the identity podkop 0.8.28 and before gave the server, when that was another one: a
+	// treatment they stored has it. Not for the page.
+	Before string `json:"-"`
+	Via    string `json:"via,omitempty"`
 	// Source is the source the server comes from (a detour cure goes through another one).
 	Source string `json:"source,omitempty"`
 	// ViaInterface: the source of Via is an interface, which gives the server its own socket

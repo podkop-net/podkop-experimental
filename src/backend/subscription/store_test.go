@@ -109,3 +109,23 @@ func TestSavedAgain(t *testing.T) {
 	require.Equal(t, "unsupported link type", again.Servers[0].Reason)
 	require.Equal(t, id, again.Servers[0].ID)
 }
+
+// The ID a server of VMess had in the list 0.8.28 kept is replaced by the one it has now: the next
+// download finds the same servers.
+func TestSavedAgainTakesTheIDOfNow(t *testing.T) {
+	t.Parallel()
+	decode := func(link string) ([]byte, []string, error) {
+		return []byte(`{"type":"vmess","tag":"A","server":"a.example","uuid":"u","packet_encoding":"xudp"}`), nil, nil
+	}
+	servers, err := Parse([]byte("vmess://u@a.example:443?packetEncoding=xudp#A\n"), decode)
+	require.NoError(t, err)
+	kept := Saved{Servers: []Server{{Name: "A", Link: servers[0].Link, ID: servers[0].idBefore}}}
+	require.NotEqual(t, servers[0].ID, kept.Servers[0].ID)
+	kept.Again(decode)
+	require.Equal(t, servers[0].ID, kept.Servers[0].ID)
+	require.True(t, SameServers(servers, kept.Servers))
+	// an ID of another outbound stays: the server changed
+	kept.Servers[0].ID = "000000000000000000000000"
+	kept.Again(decode)
+	require.Equal(t, "000000000000000000000000", kept.Servers[0].ID)
+}

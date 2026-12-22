@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -153,7 +154,7 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 		// source has none of: an interface is a detour to its direct outbound too
 		return CureResult{State: CureViaDetour}
 	}
-	if err := r.writeCure(cure); err != nil {
+	if err := r.writeCure(cure, identity.Before); err != nil {
 		r.host.log("warn", "set the treatment of ", tag, ": ", err)
 		return CureResult{State: CureInvalid}
 	}
@@ -181,7 +182,7 @@ func (r *detectorRuntime) clearCure(ctx context.Context, tag string) CureResult 
 		return CureResult{State: CureUnknown}
 	}
 	removed, err := r.editCures(func(sections []*uci.Section) []*uci.Section {
-		return dropCure(sections, identity.Hash, identity.Via)
+		return dropCure(sections, identity.Via, identity.Hash, identity.Before)
 	})
 	if err != nil {
 		r.host.log("warn", "clear the treatment of ", tag, ": ", err)
@@ -204,17 +205,31 @@ func (r *detectorRuntime) dropStaleCures(ctx context.Context) CureResult {
 		return CureResult{State: CureNotRunning}
 	}
 	live, direct := liveKeys(snapshot.stable)
+	// a row of 0.8.28 or before may name a server by the identity it had then
+	renamed := make(map[string]string)
+	for _, identity := range snapshot.stable {
+		if identity.Before != "" {
+			renamed[identity.Before] = identity.Hash
+		}
+	}
+	identityOf := func(section *uci.Section, option string) string {
+		stored := section.Get(option)
+		if now, found := renamed[stored]; found {
+			return now
+		}
+		return stored
+	}
 	removed, err := r.editCures(func(sections []*uci.Section) []*uci.Section {
 		detoured := make(map[string]bool)
 		for _, section := range sections {
 			if section.Type == "cure" && section.Get("kind") == model.CureDetour && section.Get("via") == "" {
-				detoured[section.Get("hash")] = true
+				detoured[identityOf(section, "hash")] = true
 			}
 		}
 		kept := make([]*uci.Section, 0, len(sections))
 		for _, section := range sections {
 			kind := section.Get("kind")
-			cure := model.Cure{Hash: section.Get("hash"), Via: section.Get("via"), Kind: kind, Through: section.Get("through"), Relay: section.Get("relay")}
+			cure := model.Cure{Hash: identityOf(section, "hash"), Via: section.Get("via"), Kind: kind, Through: section.Get("through"), Relay: identityOf(section, "relay")}
 			if section.Type == "cure" && (!model.ValidCureKind(kind) || (kind == model.CureDetour && cure.Through == "") ||
 				staleCure(cure, live, direct, func(hash string) bool { return detoured[hash] })) {
 				continue
@@ -411,10 +426,11 @@ func tlsNameOf(content []byte) (serverName string, server string, disableSNI boo
 	return outbound.TLS.ServerName, outbound.Server, outbound.TLS.DisableSNI, true
 }
 
-// writeCure stores one cure, replacing any with the same {hash, via}.
-func (r *detectorRuntime) writeCure(cure model.Cure) error {
+// writeCure stores one cure, replacing any with the same {hash, via}, and any stored by the identity
+// the server had before ("": the same one).
+func (r *detectorRuntime) writeCure(cure model.Cure, before string) error {
 	_, err := r.editCures(func(sections []*uci.Section) []*uci.Section {
-		kept := dropCure(sections, cure.Hash, cure.Via)
+		kept := dropCure(sections, cure.Via, cure.Hash, before)
 		section := uci.NewSection("cure", "", true)
 		section.Set("hash", cure.Hash)
 		if cure.Via != "" {
@@ -435,11 +451,12 @@ func (r *detectorRuntime) writeCure(cure model.Cure) error {
 	return err
 }
 
-// dropCure returns the sections without the `cure` sections of a {hash, via}, the others untouched.
-func dropCure(sections []*uci.Section, hash, via string) []*uci.Section {
+// dropCure returns the sections without the `cure` sections of a server reached a given way, the
+// others untouched. The server is given by its identities ("": none).
+func dropCure(sections []*uci.Section, via string, identities ...string) []*uci.Section {
 	kept := make([]*uci.Section, 0, len(sections))
 	for _, section := range sections {
-		if section.Type == "cure" && section.Get("hash") == hash && section.Get("via") == via {
+		if hash := section.Get("hash"); section.Type == "cure" && hash != "" && slices.Contains(identities, hash) && section.Get("via") == via {
 			continue
 		}
 		kept = append(kept, section)

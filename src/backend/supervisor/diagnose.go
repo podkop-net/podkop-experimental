@@ -179,7 +179,7 @@ func serversOf(current *running) ([]detect.Server, bool, map[string]detect.Ident
 	for index := range servers {
 		tagOf := current.result.Tags.Outbounds[servers[index].Tag]
 		servers[index].StableHash = tagOf.StableHash
-		identity := detect.Identity{Hash: tagOf.StableHash, Via: tagOf.Via, Source: tagOf.Source}
+		identity := detect.Identity{Hash: tagOf.StableHash, Before: tagOf.BeforeHash, Via: tagOf.Via, Source: tagOf.Source}
 		if source := current.settings.Source(tagOf.Via); source != nil && source.Type == "interface" {
 			// an interface gives the server its own socket: a mask works through it
 			identity.ViaInterface = true

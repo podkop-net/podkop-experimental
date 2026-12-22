@@ -527,9 +527,9 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	// tag to. Taken from the outbound before the tag and the detour are set on it, so it is the
 	// same across a rebuild and whatever way the server is reached.
 	raw, _ := json.Marshal(server.outbound)
-	stableHash := serverid.Canonical(raw)
-	b.tags.Outbounds[tag] = TagOf{Source: server.source, Server: server.shown, Via: through, Check: check, StableHash: stableHash}
-	cure := b.config.Cure(stableHash, through)
+	stableHash, beforeHash := serverid.Canonical(raw), serverid.Before0829(raw)
+	b.tags.Outbounds[tag] = TagOf{Source: server.source, Server: server.shown, Via: through, Check: check, StableHash: stableHash, BeforeHash: beforeHash}
+	cure := b.config.Cure(stableHash, through, beforeHash)
 	// the hello cut of the whole source reaches the servers without a treatment of their own
 	source := b.config.Source(server.source)
 	sourceCut := cure == nil && source != nil && source.HelloCut
@@ -746,7 +746,7 @@ func jsonDetour(source *model.Source, servers []sourceServer) string {
 // through another server.
 func (b *builder) detoursItself(server sourceServer) bool {
 	raw, _ := json.Marshal(server.outbound)
-	cure := b.config.Cure(serverid.Canonical(raw), "")
+	cure := b.config.Cure(serverid.Canonical(raw), "", serverid.Before0829(raw))
 	return cure != nil && cure.Kind == model.CureDetour
 }
 
@@ -949,35 +949,53 @@ func (b *builder) applyDetour(section *model.Section, tag string, server sourceS
 // through another server by a treatment of its own (a chain) leaves the treatment off, with a
 // warning; the dashboard counts such a treatment as stale.
 func (b *builder) applyRelay(tag string, outbound *object, cure *model.Cure) error {
-	if cure.Relay == cure.Hash {
+	relay, identities, err := b.relayServer(cure)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(identities, cure.Hash) {
 		b.warnOnce("server ", tag, ": its treatment connects it through itself: left off")
 		return nil
 	}
-	if relayCure := b.config.Cure(cure.Relay, ""); relayCure != nil && relayCure.Kind == model.CureDetour {
+	if relayCure := b.config.Cure(identities[0], "", identities[1:]...); relayCure != nil && relayCure.Kind == model.CureDetour {
 		b.warnOnce("server ", tag, ": the server its treatment connects it through is connected through another one itself: left off, so no chain is made")
 		return nil
 	}
+	if relay == nil {
+		b.warnOnce("server ", tag, ": the server its treatment connects it through is not in the source ", b.names.SourceText(cure.Through), " now: the treatment is left off")
+		return nil
+	}
+	relayTag, err := b.addServer(&model.Section{Name: cure.Through}, *relay, "", "")
+	if err != nil {
+		return err
+	}
+	outbound.set("detour", relayTag)
+	return nil
+}
+
+// relayServer is the server a treatment connects another one through, in the source it names now
+// (nil: it is not there), and its identities: that of now, and that of before (serverid.Before0829)
+// when it had another one.
+func (b *builder) relayServer(cure *model.Cure) (*sourceServer, []string, error) {
 	source := b.config.Source(cure.Through)
-	if source != nil && source.Filled() {
-		servers, err := b.sourceServers(source)
-		if err != nil {
-			return err
+	if source == nil || !source.Filled() {
+		return nil, []string{cure.Relay}, nil
+	}
+	servers, err := b.sourceServers(source)
+	if err != nil {
+		return nil, nil, err
+	}
+	for index := range servers {
+		raw, _ := json.Marshal(servers[index].outbound)
+		identities := []string{serverid.Canonical(raw)}
+		if before := serverid.Before0829(raw); before != "" {
+			identities = append(identities, before)
 		}
-		for _, candidate := range servers {
-			raw, _ := json.Marshal(candidate.outbound)
-			if serverid.Canonical(raw) != cure.Relay {
-				continue
-			}
-			relayTag, err := b.addServer(&model.Section{Name: cure.Through}, candidate, "", "")
-			if err != nil {
-				return err
-			}
-			outbound.set("detour", relayTag)
-			return nil
+		if slices.Contains(identities, cure.Relay) {
+			return &servers[index], identities, nil
 		}
 	}
-	b.warnOnce("server ", tag, ": the server its treatment connects it through is not in the source ", b.names.SourceText(cure.Through), " now: the treatment is left off")
-	return nil
+	return nil, []string{cure.Relay}, nil
 }
 
 // dropSpoofThrough leaves tls.spoof off a server reached through a proxy, with a warning: it

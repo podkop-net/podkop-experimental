@@ -80,6 +80,10 @@ func (s *Saved) Again(decode Decoder) int {
 			continue
 		}
 		decoded := parseLink(server.Link, index+1, decode)
+		if decoded.idBefore != "" && server.ID == decoded.idBefore {
+			// kept by podkop 0.8.28 or before: the next download finds the server by its ID of now
+			server.ID = decoded.ID
+		}
 		server.Reason, server.Notes, server.outbound = decoded.Reason, decoded.Notes, decoded.outbound
 	}
 	return before

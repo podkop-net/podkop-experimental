@@ -41,8 +41,8 @@ func TestCureStoreRoundTrip(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte("config settings 'settings'\n\toption config_version '2'\n"), 0o640))
 	s := New(Options{SettingsPath: path})
 
-	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h1", Kind: model.CureSpoof, SNI: "packagist.org"}))
-	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h2", Via: "relay", Kind: model.CureRecordFragment}))
+	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h1", Kind: model.CureSpoof, SNI: "packagist.org"}, ""))
+	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h2", Via: "relay", Kind: model.CureRecordFragment}, ""))
 	parsed := parseFile(t, path)
 	require.Len(t, parsed.SectionsOfType("cure"), 2)
 	require.Equal(t, "2", parsed.Section("settings").Get("config_version"), "the settings section is kept")
@@ -61,14 +61,14 @@ func TestCureStoreRoundTrip(t *testing.T) {
 	require.Equal(t, os.FileMode(0o640), info.Mode().Perm(), "the permissions are kept")
 
 	// updating the same {hash, via} replaces, it does not add a second row
-	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h1", Kind: model.CureRecordFragment}))
+	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h1", Kind: model.CureRecordFragment}, ""))
 	parsed = parseFile(t, path)
 	require.Len(t, parsed.SectionsOfType("cure"), 2)
 	h1 = cureByHash(parsed, "h1", "")
 	require.Equal(t, "record_fragment", h1.Get("kind"))
 	require.Empty(t, h1.Get("sni"), "a non-spoof cure keeps no sni")
 
-	removed, err := s.detector.editCures(func(sections []*uci.Section) []*uci.Section { return dropCure(sections, "h2", "relay") })
+	removed, err := s.detector.editCures(func(sections []*uci.Section) []*uci.Section { return dropCure(sections, "relay", "h2") })
 	require.NoError(t, err)
 	require.Equal(t, 1, removed)
 	parsed = parseFile(t, path)
@@ -84,11 +84,48 @@ func TestDropCure(t *testing.T) {
 		cureSection("h1", "relay", "record_fragment", ""),
 		cureSection("h2", "", "record_fragment", ""),
 	}
-	kept := dropCure(sections, "h1", "")
+	kept := dropCure(sections, "", "h1")
 	require.Len(t, kept, 3)
 	require.Nil(t, cureByHash(&uci.Package{Sections: kept}, "h1", ""))
 	require.NotNil(t, cureByHash(&uci.Package{Sections: kept}, "h1", "relay"), "a different via is left")
 	require.NotNil(t, cureByHash(&uci.Package{Sections: kept}, "h2", ""))
+}
+
+// A treatment stored by 0.8.28 or before has the identity the server had then: a new one takes its
+// place, clearing removes it, and it is no stale one while its server is live; nor is a detour
+// through a server it names so.
+func TestCureOfTheIdentityBefore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "podkop")
+	write := func() {
+		require.NoError(t, os.WriteFile(path, []byte("config settings 'settings'\n\toption config_version '2'\n"+
+			"\nconfig cure\n\toption hash 'before1'\n\toption kind 'record_fragment'\n"+
+			"\nconfig cure\n\toption hash 'h2'\n\toption kind 'detour'\n\toption through 'src'\n\toption relay 'before1'\n"+
+			"\nconfig cure\n\toption hash 'gone'\n\toption kind 'record_fragment'\n"), 0o600))
+	}
+	write()
+	s := New(Options{SettingsPath: path})
+	s.live = &fakeInstance{}
+	s.liveStable = map[string]detect.Identity{"one": {Hash: "h1", Before: "before1", Source: "src"}, "two": {Hash: "h2", Source: "src"}}
+
+	// nothing takes the request for an apply here: it is not waited for
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s.detector.dropStaleCures(ctx)
+	parsed := parseFile(t, path)
+	require.Len(t, parsed.SectionsOfType("cure"), 2, "only the treatment of a server that is gone goes")
+	require.Nil(t, cureByHash(parsed, "gone", ""))
+
+	require.NoError(t, s.detector.writeCure(model.Cure{Hash: "h1", Kind: model.CureSpoof, SNI: "packagist.org"}, "before1"))
+	parsed = parseFile(t, path)
+	require.Len(t, parsed.SectionsOfType("cure"), 2)
+	require.Nil(t, cureByHash(parsed, "before1", ""), "one treatment of a server")
+	require.Equal(t, "spoof", cureByHash(parsed, "h1", "").Get("kind"))
+
+	write()
+	require.Equal(t, CureOK, s.detector.clearCure(ctx, "one").State)
+	parsed = parseFile(t, path)
+	require.Len(t, parsed.SectionsOfType("cure"), 2)
+	require.Nil(t, cureByHash(parsed, "before1", ""))
 }
 
 func cureSection(hash, via, kind, sni string) *uci.Section {

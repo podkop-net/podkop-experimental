@@ -1605,6 +1605,8 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	result, err := build(s.options.RuleSetDir)
 	if err == nil {
+		// the treatments stored by 0.8.28 and before are taken by the identities of now from here on
+		settings.RenameCures(result.Tags.RenamedServers())
 		s.built = &running{settings: settings, result: &plan.Result{Config: result.Config, Tags: result.Tags}}
 	}
 	if err != nil {

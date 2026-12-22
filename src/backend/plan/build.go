@@ -297,7 +297,7 @@ func Adoptions(next *Result, previous *Result) (selectors map[string]string, mem
 				continue
 			}
 			key := owner
-			key.StableHash = ""
+			key.StableHash, key.BeforeHash = "", ""
 			if _, seen := owned[key]; seen {
 				shared[key] = true
 			}
@@ -305,7 +305,7 @@ func Adoptions(next *Result, previous *Result) (selectors map[string]string, mem
 		}
 		for tag, owner := range previous.Tags.Outbounds {
 			key := owner
-			key.StableHash = ""
+			key.StableHash, key.BeforeHash = "", ""
 			if now, found := owned[key]; found && !shared[key] && now != tag {
 				members[tag] = now
 			}
@@ -399,6 +399,21 @@ type TagOf struct {
 	// stripped in Adoptions so adding it does not change which outbounds carry a pin across a
 	// rebuild.
 	StableHash string `json:"-"`
+	// BeforeHash is the identity podkop 0.8.28 and before gave the server, when that was another one
+	// (serverid.Before0829): a treatment they stored is kept by it.
+	BeforeHash string `json:"-"`
+}
+
+// RenamedServers are the servers whose identity was another one before (TagOf.BeforeHash): that of
+// now by that of before.
+func (t Tags) RenamedServers() map[string]string {
+	renamed := make(map[string]string)
+	for _, of := range t.Outbounds {
+		if of.BeforeHash != "" {
+			renamed[of.BeforeHash] = of.StableHash
+		}
+	}
+	return renamed
 }
 
 // defaultInterface is the interface the firewall takes traffic from when the settings

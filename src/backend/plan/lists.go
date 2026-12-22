@@ -229,7 +229,7 @@ func NoDownloads(config *model.Config, tags Tags) []string {
 		if of.StableHash == "" {
 			return false
 		}
-		cure := config.Cure(of.StableHash, of.Via)
+		cure := config.Cure(of.StableHash, of.Via, of.BeforeHash)
 		return cure != nil && cure.Kind == model.CureDetour && skipped(cure.Through)
 	}
 	var result []string
