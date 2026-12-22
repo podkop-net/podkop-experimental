@@ -11,6 +11,7 @@ hints do not.
 
 - [First start](#first-start)
 - [Servers](#servers)
+  - [The protocols of podkop-exp-full](#the-protocols-of-podkop-exp-full)
 - [Rules](#rules)
   - [What the server checks cost](#what-the-server-checks-cost)
   - [A rule for some devices](#a-rule-for-some-devices)
@@ -79,6 +80,50 @@ address without it; in 3x-ui take the `sub` address.
 The order of the sources (drag ☰) changes nothing but the view. **Do not use for downloading
 lists and subscriptions** keeps a source out of downloads. Use it for a subscription with little
 traffic, or a tunnel into a closed network.
+
+### The protocols of podkop-exp-full
+
+podkop-exp-full can use more kinds of servers than podkop-exp. Not all of them suit a filtered line,
+where the provider looks for proxies and blocks them. Some carry no UDP, which calls, games and
+HTTP/3 need.
+
+| Protocol | On a filtered line | UDP |
+|---|---|---|
+| AnyTLS | no report of a block is known to us | yes |
+| NaiveProxy | no report of a block is known to us | no (see below) |
+| Hysteria (1) | only where the provider lets QUIC through; Hysteria2 looks more like a browser there | yes |
+| VMess | does not suit it: a filter can recognise it, with TLS too | yes |
+| ShadowTLS with Shadowsocks | does not suit it: a filter can tell it from the site it imitates | no (see below) |
+| Snell | does not suit it: a filter can recognise it | yes |
+| SSH | does not suit it: it says openly that it is SSH | no |
+| Tor | does not suit it: the addresses of its servers are public | no |
+
+The middle column rests on public reports up to December 2026 and on the code. We did not try these
+protocols on a filtered line. If you can choose, take VLESS with REALITY for such a line: both
+packages have it.
+
+**ShadowTLS never works alone.** It is only a cover for another protocol, usually Shadowsocks. Make
+two sources: the ShadowTLS server as an outbound JSON, and the Shadowsocks server as a link with the
+address and the port of the ShadowTLS server. In the rule, add the Shadowsocks source and choose the
+ShadowTLS source in its column **Through**. A rule that has the ShadowTLS source itself as a server
+gets no connection through it.
+
+**What carries no UDP:** SSH, Tor, NaiveProxy and ShadowTLS, and an HTTP proxy in both packages.
+
+- When no server of a rule carries UDP, its UDP goes to a fallback that does. With the fallback
+  **Directly** it leaves from your own address, although the sites of the rule open through the
+  server. Without a fallback, or with **Block**, it is refused: the sites open, calls do not work.
+- To keep calls and games in the proxy, add a server that carries UDP to the rule. To hide your
+  address, take **Directly** out of its fallbacks. **Disable QUIC** in the settings helps with HTTP/3
+  only.
+- Shadowsocks through ShadowTLS carries UDP when **UDP over TCP** is on in the Shadowsocks source and
+  the server supports it (sing-box does). Without it, UDP is lost while the rule uses this server,
+  even if the rule has other servers. NaiveProxy needs `"udp_over_tcp": true` in an outbound JSON, and
+  a server that supports it.
+- The global check has a line for each rule whose UDP does not go through its servers.
+
+Snell can encrypt with AES only. It is a poor choice for a router whose processor has no AES
+instructions (MT7621 and other MIPS).
 
 ## Rules
 

@@ -21,7 +21,9 @@ There are two packages of the same service, settings and page; install one of th
   21 MB (mipsel_24kc) more installed (measured on the packages of 0.8.28: x86_64 10.9 → 17.1 MB to
   download, 28.6 → 42.3 MB installed; mipsel_24kc 9.8 → 16.8 MB and 30.4 → 51.0 MB). Where
   there is no NaiveProxy, it is about 1 MB more to download and 2-2.6 MB more installed. The
-  installer checks the free flash before it installs either package.
+  installer checks the free flash before it installs either package. Not all of the added protocols
+  suit a filtered line, and some carry no UDP: see the
+  [guide](docs/GUIDE.md#the-protocols-of-podkop-exp-full).
 
 ## What it adds to podkop
 
