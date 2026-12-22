@@ -12,6 +12,8 @@ hints do not.
 - [First start](#first-start)
 - [Servers](#servers)
 - [Rules](#rules)
+  - [What the server checks cost](#what-the-server-checks-cost)
+  - [A rule for some devices](#a-rule-for-some-devices)
   - [Mixed proxy](#mixed-proxy)
 - [Settings](#settings)
 - [BitTorrent](#bittorrent)
@@ -124,7 +126,7 @@ Server choice:
 
 | Mode | How the server is chosen | Cost |
 |---|---|---|
-| Fastest | the lowest median delay of the server checks; it switches only to a server faster by the tolerance (Settings) | the checks only |
+| Fastest | the lowest median delay of the server checks; it switches only to a server faster by the tolerance (Settings) | the checks only ([what they cost](#what-the-server-checks-cost)) |
 | Fastest, avoiding loss | the delay weighed by the loss that downloads of 256 KB count, through the server in use and the three next best | about 50 MB a day per rule at the default 30 minutes |
 | Balance between the best | devices are spread over the best servers and keep theirs; a server with high loss gets no devices | about 60 MB a day per rule (five servers checked) |
 
@@ -142,6 +144,37 @@ UDP is watched apart from TCP. When packets sent through the server in use get n
 calls, games), podkop asks 1.1.1.1 and 8.8.8.8 a DNS question over UDP through that server. If
 none answers, the rule's UDP goes through another server whose UDP works, while TCP stays where
 it is; the server is asked again from time to time and takes UDP back when it answers.
+
+### What the server checks cost
+
+While a rule is in use, podkop tests each of its servers once a minute, those of its fallbacks too.
+At this default **one server costs about 30 MB of traffic a day** (measured: 26 to 49 MB, by the
+protocol). Ten servers cost about 300 MB, fifty about 1.5 GB. On a mobile line with a data cap that
+is money. On a line of 128 kbit/s the checks of fifty servers took all of it in our test.
+
+The checks of a rule stop when it has no open connection and has had no new one for half an hour. At
+home that is rare. A rule with one server link and no fallback has nothing to choose from, so it has
+no regular check.
+
+To pay less:
+
+- **Take fewer servers into the rule.** The filters **Name contains** and **Protocols** do that.
+- **Check less often.** Settings → **Server check interval** → **Every 5 minutes** costs a fifth,
+  about 6 MB a day for a server.
+
+A longer interval has a price: podkop learns later what has changed.
+
+| | Every minute | Every 5 minutes |
+|---|---|---|
+| The delay of a server is the median of | the last 5 minutes | the last 25 minutes |
+| A server that was down is tried again after | 8 minutes at most | 40 minutes at most |
+
+So a server that has become faster is found later, and so is one that works again. A server in use
+that stops answering is noticed sooner, from your own traffic.
+
+On a very slow line (64 kbit/s in our test) working servers can fail the **Download Check**, because
+64 KB do not arrive in time. The rule then goes to its fallback. On such a line, do not take
+**Directly** as the fallback of a rule that must not show your address.
 
 ### A rule for some devices
 
@@ -234,7 +267,7 @@ The tab is one list; here its fields are grouped by topic.
 | Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
 | Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
 | IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |
-| Server check | the URLs, the interval and the tolerance of the delay checks of every rule; the download check |
+| Server check | the URLs, the interval and the tolerance of the delay checks of every rule; the download check. See [What the server checks cost](#what-the-server-checks-cost) |
 | uTLS-fallback | on by default: the link's fingerprint is tried first without the X25519MLKEM768 key share, then firefox, then as it is; the first that passes is kept for the server and checked again once a day |
 | Cipher order of the Chrome fingerprints | shown only on a router whose processor has no AES instructions (MT7621 and other MIPS, 32-bit ARM). There the fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections run faster (3.25 against 1.8–2.0 MB/s measured on an MT7621). With REALITY the usual order stays, because REALITY servers of Xray older than 25.5 refuse such a connection; **ChaCha20 first, with REALITY too** is for servers that are newer. **AES first** keeps the order of a desktop browser everywhere: a more common fingerprint, a slower connection |
 | BitTorrent | **As the other traffic**, **Past podkop**, **Block** or **Through the servers of a rule**; the last two apply to what podkop takes or to the whole LAN. See [BitTorrent](#bittorrent) |
