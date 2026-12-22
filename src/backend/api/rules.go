@@ -26,9 +26,21 @@ type RulesState struct {
 	Uplink *bool `json:"uplink,omitempty"`
 	// Rules are the rules that are on, in the order of the settings; none while nothing runs.
 	Rules []RuleState `json:"rules"`
+	// Notices are what a user has to know of the servers in use; none when there is nothing.
+	Notices []Notice `json:"notices,omitempty"`
 	// Tags tell what the outbounds named here are (plan.TagOf, as podkop_tags of clash_api
 	// get_proxies has them): a tag is not to be taken apart.
 	Tags json.RawMessage `json:"tags,omitempty"`
+}
+
+// NoticeSSHHostKey: the SSH server of a source is taken with any host key, as its outbound JSON names
+// none.
+const NoticeSSHHostKey = "ssh_no_host_key"
+
+// Notice is something to know of a source, by its section.
+type Notice struct {
+	Code   string `json:"code"`
+	Source string `json:"source"`
 }
 
 // The states of a rule that goes through servers. An answer counts while it is not older than

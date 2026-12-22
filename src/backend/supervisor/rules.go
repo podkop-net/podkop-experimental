@@ -39,12 +39,17 @@ type ruleSet struct {
 	// UDPThrough), quicRefused whether the settings refuse QUIC
 	udpThrough  map[string]string
 	quicRefused bool
+	notices     []api.Notice
 }
 
 // ruleSetOf is the ruleSet of a state that runs.
 func ruleSetOf(current *running) *ruleSet {
-	return &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), rules: current.result.Rules, tags: current.result.Tags,
+	rules := &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), rules: current.result.Rules, tags: current.result.Tags,
 		udpThrough: current.result.UDPThrough, quicRefused: current.settings.Settings.DisableQUIC}
+	for _, source := range current.result.AnyHostKey {
+		rules.notices = append(rules.notices, api.Notice{Code: api.NoticeSSHHostKey, Source: source})
+	}
+	return rules
 }
 
 // serverCheckInterval is the interval of the server check as the engine reads it; none is the engine's
@@ -91,6 +96,7 @@ func (s *Supervisor) Rules(context.Context) api.RulesState {
 	state.Interval, state.FreshFor = int(rules.interval/time.Second), int(rules.fresh()/time.Second)
 	state.Rules = rules.states(look, time.Now())
 	state.Tags = rules.named(state.Rules)
+	state.Notices = rules.notices
 	return state
 }
 

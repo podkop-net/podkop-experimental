@@ -409,6 +409,29 @@ func TestExitCureRelay(t *testing.T) {
 	}
 }
 
+// An SSH server taken with any host key is told of, one in use and once: any of its forms without a
+// key.
+func TestAnyHostKey(t *testing.T) {
+	t.Parallel()
+	source := func(name string, fields string) string {
+		return "\nconfig source '" + name + "'\n\toption label '" + name + "'\n\toption type 'json'\n\toption outbound_json '{\"type\":\"ssh\",\"server\":\"box.example\",\"user\":\"u\",\"password\":\"p\"" + fields + "}'\n"
+	}
+	result, err := buildRules(t, source("open", "")+source("emptylist", `,"host_key":[]`)+source("unused", "")+
+		source("one", `,"host_key":"ssh-ed25519 AAAA"`)+source("two", `,"host_key":["ssh-ed25519 AAAA","ssh-rsa AAAA"]`)+
+		ruleText("yt", row("server", "open"), row("server", "one"), row("server", "two"), row("fallback", "emptylist"))+ruleText("tg", row("server", "open")), nil)
+	require.NoError(t, err)
+	require.Equal(t, []string{"open", "emptylist"}, result.AnyHostKey)
+	told := 0
+	for _, warning := range result.Warnings {
+		if strings.Contains(warning, "host_key") {
+			told++
+			require.Contains(t, warning, "anyone on the path can pose as this server")
+			require.NotContains(t, warning, "box.example")
+		}
+	}
+	require.Equal(t, 2, told)
+}
+
 // A detour of 0.8.13 (no relay) through a source leaves out the servers of that source treated to
 // go through another server themselves: whatever the order of the rules, they keep that treatment
 // for their other uses, and the treated server never goes through them (a chain, or a loop).

@@ -337,7 +337,8 @@ func TestRecordedAnswers(t *testing.T) {
 			Fallbacks: []api.FallbackState{{Kind: "server", Servers: &api.ServerCount{All: 1, Answer: 1, Age: &fallbackAge}}, {Kind: "direct", Result: api.ResultUntested}},
 			UDP:       &api.RuleUDP{Code: api.UDPDirect, Warning: true, Cause: api.UDPCauseTCPOnly}},
 		{Rule: "torrents", Name: "Torrents", Exit: "direct", TakesNothing: "no_list"},
-	}, Tags: json.RawMessage(`{"own-2-out":{"source":"own","server":"DE 2"}}`)}
+	}, Notices: []api.Notice{{Code: api.NoticeSSHHostKey, Source: "box"}},
+		Tags: json.RawMessage(`{"own-2-out":{"source":"own","server":"DE 2"}}`)}
 	r.record("rules", "the backend runs: how each rule is, with the status", running, "rules")
 	r.record("rules-stopped", "no backend answers: the status alone", stopped, "rules")
 	if executable(singBoxAutostartPath) {

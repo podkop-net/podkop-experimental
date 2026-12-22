@@ -1175,7 +1175,27 @@ func (b *builder) jsonServers(source *model.Source) ([]sourceServer, error) {
 		b.warnOnce("the source ", b.names.SourceText(source.Name), ": ", why, ": the source has no server until the settings are applied with it")
 		return nil, nil
 	}
+	if hostKeyMissing(outbound) {
+		b.anyHostKey = append(b.anyHostKey, source.Name)
+		b.warnOnce("the source ", b.names.SourceText(source.Name), ": the key of its SSH server is not checked (its outbound JSON has no host_key): anyone on the path can pose as this server")
+	}
 	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}, nil
+}
+
+// hostKeyMissing tells an SSH outbound that names no key of its server: sing-box takes any then. Only
+// an outbound JSON makes one: no link and no subscription brings an SSH server.
+func hostKeyMissing(outbound *object) bool {
+	if kind, _ := outbound.get("type"); kind != "ssh" {
+		return false
+	}
+	switch key, _ := outbound.get("host_key"); value := key.(type) {
+	case nil:
+		return true
+	case []any:
+		return len(value) == 0
+	default:
+		return false
+	}
 }
 
 // torMissing tells why the Tor outbound of an outbound JSON cannot start on this router: the

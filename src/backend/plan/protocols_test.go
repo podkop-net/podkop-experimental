@@ -22,7 +22,7 @@ func mixedList() map[string][]SubscriptionServer {
 const protocolSources = "\nconfig source 'prov1'\n\toption label 'prov1'\n\toption type 'subscription'\n\toption url 'https://sub.example/x'\n" +
 	"\nconfig source 'pair'\n\toption label 'pair'\n\toption type 'links'\n\tlist link 'vless://u@a.example:443#A'\n\tlist link 'hy2://p@b.example:443#B'\n" +
 	"\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'trojan://p@own.example:443#Own'\n" +
-	"\nconfig source 'ssh'\n\toption label 'ssh'\n\toption type 'json'\n\toption outbound_json '{\"type\":\"ssh\",\"server\":\"j.example\"}'\n" +
+	"\nconfig source 'ssh'\n\toption label 'ssh'\n\toption type 'json'\n\toption outbound_json '{\"type\":\"ssh\",\"server\":\"j.example\",\"host_key\":\"ssh-ed25519 AAAA\"}'\n" +
 	"\nconfig source 'warp'\n\toption label 'warp'\n\toption type 'interface'\n\toption interface 'awg0'\n"
 
 // A row takes the servers of its protocols, by the type of the outbound, whatever the link calls it
