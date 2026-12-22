@@ -309,15 +309,21 @@ unpacked_kb() {
     [ -n "$bytes" ] || bytes=$(($(wc -c < "$1") * 27 / 10))
     echo $((bytes / 1024))
 }
-# size_kb PACKAGES...: the installed size of the installed packages, KB (for podkop-exp and
-# podkop-exp-full else the size of the binary). Nothing for a package of the firmware (/rom), whose
-# files a removal does not take off the flash.
+# size_kb PACKAGES...: the installed size of the installed packages, KB. For podkop-exp and
+# podkop-exp-full, which are little more than their program, the size of that program when the
+# package has no size, or when a full flash cut the program short. Nothing for a package of the
+# firmware (/rom), whose files a removal does not take off the flash.
 size_kb() {
     kb=0
     for x in "$@"; do
         in_firmware "$x" && continue
         bytes=$(size_of "$x")
-        case "$x" in podkop-exp | podkop-exp-full) [ -n "$bytes" ] || [ ! -f /usr/bin/podkop ] || bytes=$(wc -c </usr/bin/podkop) ;; esac
+        case "$x" in
+        podkop-exp | podkop-exp-full)
+            program=$(wc -c 2>/dev/null </usr/bin/podkop)
+            [ "${program:-0}" -ge $((${bytes:-0} / 2)) ] && [ -n "$bytes" ] || bytes=${program:-0}
+            ;;
+        esac
         kb=$((kb + ${bytes:-0} / 1024))
     done
     echo "$kb"
@@ -655,14 +661,15 @@ leaves() {
 }
 # room: the flash must hold the package (WANT). When it does not, the sing-box packages nothing
 # needs (but what this run removes) are offered for removal, as WANT has sing-box inside: BOXES
-# are those to remove. GIVE: what the removals still to come free at the least, 0 once they are
-# done and the flash is measured as it is.
+# are those to remove. GIVE: what the removals still to come free at the least; DONE: they are
+# done, and the flash is measured as it is. Before them a flash that is short even without BOXES
+# ends the run, with everything installed as it was.
 room() {
     BOXES=
     FREE=$(($(free_kb) + GIVE))
-    # on opkg the files of the installed package are replaced in place (the other one is removed
-    # before room is measured, or counted by GIVE)
-    [ "$EXT" = ipk ] && has "$WANT" && FREE=$((FREE + NEED - RESERVE_KB))
+    # on opkg the files of the installed package are replaced in place (one that is removed first,
+    # SWAP, is counted by GIVE)
+    [ "$EXT" = ipk ] && [ -z "$SWAP" ] && has "$WANT" && FREE=$((FREE + NEED - RESERVE_KB))
     if [ "$GIVE" -gt 0 ]; then
         msg "Flash: $WANT needs $((NEED / 1024)) MB, $((FREE / 1024)) MB is free with $GOING removed"
     else
@@ -676,8 +683,11 @@ room() {
     done
     BOXES=${BOXES# }
     [ -n "$BOXES" ] || die "$(short)"
-    # shellcheck disable=SC2086
-    [ $((FREE - GIVE + $(gives $GOING $BOXES))) -ge "$NEED" ] || [ "$GIVE" = 0 ] || die "$(short " even without $BOXES")"
+    if [ -z "$DONE" ]; then
+        # shellcheck disable=SC2086
+        with=$((FREE - GIVE + $(gives $GOING $BOXES)))
+        [ "$with" -ge "$NEED" ] || { FREE=$with; die "$(short " even without $BOXES")"; }
+    fi
     msg "The flash is short. $WANT has sing-box inside and does not use $BOXES; nothing else installed needs it."
     ask "Remove $BOXES to make room for $WANT?" "Удалить $BOXES, чтобы освободить место для $WANT?" || die "$(short)"
 }
@@ -1005,6 +1015,7 @@ GOING="$SWAP $FOUND"
 GOING=${GOING# }
 GOING=${GOING% }
 BACK=
+DONE=
 # shellcheck disable=SC2086
 GIVE=$(gives $GOING)
 room
@@ -1031,6 +1042,7 @@ run add kmod-nf-conntrack-netlink || die "kmod-nf-conntrack-netlink cannot be in
 # 4. the package installed in the place of the one asked for, what podkop-exp cannot work beside,
 # then 5. the flash
 GIVE=0
+DONE=1
 # shellcheck disable=SC2086
 OUT=$(size_kb $GOING $DROP)
 BEFORE=$(free_kb)
