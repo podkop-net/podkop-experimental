@@ -24,6 +24,7 @@ hints do not.
 - [Dashboard](#dashboard)
 - [Diagnostics](#diagnostics)
 - [When something does not work](#when-something-does-not-work)
+  - [The address of a server is blocked](#the-address-of-a-server-is-blocked)
 - [Upgrade](#upgrade)
 - [Command line](#command-line)
 
@@ -624,6 +625,29 @@ line that works. A rule with several servers or a fallback does not need this.
    with the global check and what you did. The log is `logread -e podkop`.
 7. BitTorrent goes the wrong way: run `podkop bittorrent_record 10 --reset`, start the download,
    and attach the file it names after 10 minutes. It holds counts only: no addresses or names.
+
+### The address of a server is blocked
+
+Since August 2026 there are reports that whole server addresses can no longer be reached from Russia.
+No setting of podkop opens such an address again. The server needs a new address, or you reach it
+through another server (the column **Through** of a rule).
+
+How the addresses are found is not known. One suspicion is that apps report the address you come from.
+If that is so, two things help:
+
+- **Different addresses for the entry and the exit.** The entry is the address your router connects to.
+  The exit is the address the sites see. When both are the same, every app and every site you open
+  through the server learns the address that has to be blocked. When they differ, it learns only the
+  exit, and your router does not connect to that one. If the server is your own, send its traffic out
+  from a second address, or through a second server. If you have a subscription, ask the provider. To
+  check: open a site that shows your address through the rule, and compare it with the address of the
+  server.
+- **Fewer apps that see the exit.** A phone in **Fully Routed IPs** sends everything through the
+  server, so every app on it can learn the exit address. With lists alone only their sites see it. The
+  lists of whole networks (Cloudflare, CloudFront and others) hold very many sites, so choose them
+  only when you need them.
+
+And put several servers into a rule: when one is gone, the rule goes on with another.
 
 ## Upgrade
 
