@@ -549,13 +549,15 @@ uci commit mwan3
   `uci set mwan3.https.sticky='0'`. Тогда сайт может увидеть устройство под двумя адресами.
 
 **Если единственный сервер правила — gRPC**, правило не работает всё время, пока нет канала.
-Помогают эти строки, выполните их перед `uci commit mwan3`:
+Помогают эти строки, выполните их после строк выше:
 
 ```sh
 uci -q delete mwan3.wan.flush_conntrack
 uci -q delete mwan3.wanb.flush_conntrack
 uci add_list mwan3.wan.flush_conntrack='disconnected'
 uci add_list mwan3.wanb.flush_conntrack='disconnected'
+uci commit mwan3
+/etc/init.d/mwan3 restart
 ```
 
 Цена высокая: при каждом обрыве прерываются почти все открытые загрузки в доме, и на работающем

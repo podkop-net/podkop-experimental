@@ -527,13 +527,15 @@ uci commit mwan3
   line with `src_iface`. A site may then see a device under two addresses.
 
 **If the only server of a rule is gRPC**, that rule is dead for as long as the line is. These lines
-help, run before `uci commit mwan3`:
+help, run after the ones above:
 
 ```sh
 uci -q delete mwan3.wan.flush_conntrack
 uci -q delete mwan3.wanb.flush_conntrack
 uci add_list mwan3.wan.flush_conntrack='disconnected'
 uci add_list mwan3.wanb.flush_conntrack='disconnected'
+uci commit mwan3
+/etc/init.d/mwan3 restart
 ```
 
 The price is high: at each failure nearly all open downloads in the house break off, also those on the
