@@ -153,6 +153,9 @@ often share one. When the installer says "GitHub refused the request":
 
 ## Back to podkop
 
+To remove podkop-exp for good, with its settings, see the
+[guide](docs/GUIDE.md#remove-podkop-exp-completely).
+
 Remove the packages (leave out `luci-i18n-podkop-exp-ru` if you did not install the translation;
 with podkop-exp-full, write `podkop-exp-full` in place of `podkop-exp`):
 

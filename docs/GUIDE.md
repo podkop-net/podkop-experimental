@@ -27,6 +27,7 @@ hints do not.
   - [The address of a server is blocked](#the-address-of-a-server-is-blocked)
   - [A line with a small MTU](#a-line-with-a-small-mtu)
 - [Upgrade](#upgrade)
+- [Remove podkop-exp completely](#remove-podkop-exp-completely)
 - [Command line](#command-line)
 
 ## First start
@@ -703,6 +704,51 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
 - When GitHub refuses ("GitHub refused the request": its API allows 60 requests an hour from one
   address), download the packages on a computer and use `--from`, as the README
   [says](../README.md#install-without-githubs-api).
+
+## Remove podkop-exp completely
+
+To go back to podkop 0.7 instead, follow the [README](../README.md#back-to-podkop).
+
+1. **Remove the packages.** Leave out `luci-i18n-podkop-exp-ru` if you did not install the Russian
+   translation. With podkop-exp-full, write `podkop-exp-full` in place of the last `podkop-exp`.
+
+   ```sh
+   opkg remove luci-i18n-podkop-exp-ru luci-app-podkop-exp podkop-exp   # OpenWrt 24.10
+   apk del luci-i18n-podkop-exp-ru luci-app-podkop-exp podkop-exp       # OpenWrt 25.12
+   ```
+
+   This stops podkop and takes away its firewall rules and routes. The router uses its own DNS again,
+   and all sites open directly. The saved lists of your subscriptions go too.
+
+2. **Delete the settings and the cache.** They stay on purpose, for a new install. The settings hold
+   the links to your servers.
+
+   ```sh
+   rm -rf /etc/config/podkop /etc/config/podkop-opkg /etc/config/podkop.* /etc/podkop /usr/share/podkop
+   ```
+
+3. **Only if you had turned on "Dont Touch My DHCP!"** and had entered `127.0.0.42` as the DNS server
+   yourself: take it out again. Otherwise no name resolves in your network any more.
+
+   ```sh
+   uci del_list dhcp.@dnsmasq[0].server='127.0.0.42'
+   uci -q delete dhcp.@dnsmasq[0].noresolv
+   uci commit dhcp
+   /etc/init.d/dnsmasq restart
+   ```
+
+4. **If you like, remove two kernel modules** the installer has added. Skip this if another proxy
+   program is on the router: it may need them.
+
+   ```sh
+   opkg remove kmod-nft-tproxy kmod-nf-conntrack-netlink   # OpenWrt 24.10
+   apk del kmod-nft-tproxy kmod-nf-conntrack-netlink       # OpenWrt 25.12
+   ```
+
+5. **Reboot the router.** That clears what is left in its memory.
+
+The router may still be on the list of devices at your subscription's provider. Delete it there if you
+need the place.
 
 ## Command line
 

@@ -152,6 +152,9 @@ API GitHub принимает 60 запросов в час с одного ад
 
 ## Вернуться на podkop
 
+Как удалить podkop-exp совсем, вместе с настройками, — в
+[руководстве](docs/GUIDE.ru.md#полностью-удалить-podkop-exp).
+
 Удалите пакеты (`luci-i18n-podkop-exp-ru` — только если ставили перевод; с podkop-exp-full пишите
 `podkop-exp-full` вместо `podkop-exp`):
 
