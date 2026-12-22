@@ -488,7 +488,15 @@ DNS-серверы через HTTPS тоже. После перезагрузк�
 `wan`. Команды — для IPv4. Сначала сохраните копию файла:
 
 ```sh
-cp /etc/config/mwan3 /root/mwan3.before
+[ -e /root/mwan3.before ] || cp /etc/config/mwan3 /root/mwan3.before
+```
+
+Два варианта ниже не отменяют друг друга. Верните копию на место, прежде чем переходить с одного на
+другой или если хотите вернуть mwan3 как было:
+
+```sh
+cp /root/mwan3.before /etc/config/mwan3
+/etc/init.d/mwan3 restart
 ```
 
 Всё это мы проверяли на виртуальной машине с OpenWrt 25.12 и mwan3 2.12.0, а не на роутере.

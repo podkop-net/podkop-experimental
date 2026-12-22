@@ -469,7 +469,15 @@ test after a reboot can mislead you.
 firewall zone of `wan`. The commands are for IPv4. Keep a copy of the file first:
 
 ```sh
-cp /etc/config/mwan3 /root/mwan3.before
+[ -e /root/mwan3.before ] || cp /etc/config/mwan3 /root/mwan3.before
+```
+
+The two setups below do not undo each other. Put the copy back before you change from one to the other,
+or when you want mwan3 as it was:
+
+```sh
+cp /root/mwan3.before /etc/config/mwan3
+/etc/init.d/mwan3 restart
 ```
 
 We tested all this on a virtual machine with OpenWrt 25.12 and mwan3 2.12.0, not on a router.
