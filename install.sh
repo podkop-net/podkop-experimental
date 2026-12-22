@@ -6,7 +6,8 @@
 # engine (--full). An upgrade keeps the one installed, and podkop-exp-full is taken without an
 # option when the settings of podkop name a server that only it can use (VMess, SSH, ...), those of
 # podkop 0.7 too: podkop-exp cannot run such a server. --full and --slim decide it by hand.
-#   0. the router is checked, and the release is asked of GitHub (or the files of --from are taken)
+#   0. the router is checked, apk's own files too, and the release is asked of GitHub (or the files
+#      of --from are taken)
 #   1. what will be done is shown, and the questions are asked before anything is changed: an
 #      older release, the packages podkop-exp cannot work beside, the Russian translation
 #   2. the packages are downloaded to /tmp and checked against the digests of the release
@@ -410,6 +411,59 @@ in_words() {
     awk 'BEGIN { split("vmess VMess shadowtls ShadowTLS anytls AnyTLS snell Snell ssh SSH tor Tor hysteria Hysteria_1 naive NaiveProxy", w, " "); for (i = 1; i in w; i += 2) t[w[i]] = w[i + 1] }
         { k = $1; sub(/^[^ ]* /, ""); n = t[k]; sub(/_/, " ", n); printf "%s%s (%s)", (NR > 1 ? ", " : ""), n, $0 }'
 }
+# world_bad: the lines of /etc/apk/world apk cannot read, "NUMBER LINE" each: a version it does not
+# take, or a sign without a version. A package installed from a file is there as
+# "name><its digest>", which is no version.
+world_bad() {
+    n=0
+    while read -r line || [ -n "$line" ]; do
+        n=$((n + 1))
+        name=${line%%[<>=~]*}
+        [ "$name" = "$line" ] && continue
+        version=${line#"$name"}
+        sign=${version%%[!<>=~]*}
+        version=${version#"$sign"}
+        if [ -n "$version" ]; then
+            [ "$sign" = "><" ] && continue
+            apk version --check "$version" >/dev/null 2>&1 && continue
+        fi
+        echo "$n $line"
+    done </etc/apk/world
+}
+# apk_reads: ends the run when apk cannot read its own files. It then refuses every command, and an
+# install.sh that went on blamed the connection to the feeds. "Unable to read database: package
+# version is invalid" never comes of an installed package: of apk's files only /etc/apk/world, the
+# list of the packages asked for, has its versions checked when it is read (apk-tools 3.0.5,
+# apk_db_read_layer), so the line of it is looked for, and the command that mends it is named.
+apk_reads() {
+    [ "$PM" = apk ] || return 0
+    apk info >/dev/null 2>"$D/apk" && return 0
+    why=$(sed -n 's/^ERROR: *//p' "$D/apk" | grep -m 1 -i database)
+    [ -n "$why" ] || return 0
+    keep_output <"$D/apk"
+    lines=$(world_bad 2>/dev/null)
+    if [ -z "$lines" ]; then
+        die "apk cannot read its own files ($why), so it installs, updates and removes nothing on this router. This is not the connection, and not podkop-exp: they are /etc/apk/world and those of /lib/apk/db, and \"apk info\" gives the same error until they are repaired"
+    fi
+    red "apk cannot read its own files ($why), so it installs, updates and removes nothing on this router. This is not the connection, and not podkop-exp. The cause is in /etc/apk/world, the list of the packages asked for:"
+    mend='' packages=''
+    while read -r number line; do
+        name=${line%%[<>=~]*}
+        red "    line $number: $line"
+        if [ -n "$name" ] && has "${name%%@*}"; then
+            mend="$mend -e '${number}s/[<>=~].*//'"
+            packages="$packages ${name%%@*}"
+        else
+            mend="$mend -e '${number}d'"
+        fi
+    done <<EOF
+$lines
+EOF
+    note "This command mends it${packages:+ (the package stays, without a version asked for:$packages)}:"
+    note "    sed -i$mend /etc/apk/world"
+    die "Then run install.sh again"
+}
+
 # Where the answers come from: the input when it is not a terminal and the script did not come by
 # it (echo y | sh install.sh; with wget -O - URL | sh the input is the rest of the script, and a
 # line read there would be lost to the shell); else the terminal, when there is one (sh <(wget
@@ -672,6 +726,7 @@ while pidof opkg apk >/dev/null && [ $n -lt 60 ]; do
     sleep 2
     n=$((n + 1))
 done
+apk_reads
 # the lists of the subscriptions a run that was stopped between the removal and the install left aside
 if [ -d "$SUBS_ASIDE" ]; then
     subs_back && msg "The lists of the subscriptions an earlier run of install.sh kept aside are back in $SUBS: podkop reads them when it starts"
