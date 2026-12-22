@@ -604,9 +604,11 @@ func factsOf(current *running) api.Facts {
 	return facts
 }
 
-// done records what a boot or a change came to and returns it.
-func (s *Supervisor) done(ok bool, replaced bool, message ...any) Result {
-	result := Result{OK: ok, Message: model.OneLine(E.New(message...).Error())}
+// done records what a boot or a change came to and returns it; replaced tells that another
+// sing-box runs now.
+func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Result {
+	ok := outcome.OK()
+	result := Result{OK: ok, Code: outcome, Message: model.OneLine(E.New(message...).Error())}
 	s.rolledBack = !ok && replaced
 	if ok && s.current != nil {
 		// whatever the cause of the apply, it took the lists of the subscriptions taken
@@ -1868,13 +1870,13 @@ func (s *Supervisor) Boot() Result {
 		s.log("error", "the settings could not be checked: ", err, "; the start is tried again")
 		s.release()
 		s.startFailed()
-		return s.done(false, false, "the settings could not be checked: ", err)
+		return s.done(api.OutcomeRetrying, false, "the settings could not be checked: ", err)
 	}
 	if err != nil {
 		s.log("error", "the settings cannot be used: ", err)
 		s.failed, s.failures = false, 0
 		s.release()
-		return s.done(false, false, "the settings cannot be used: ", err)
+		return s.done(api.OutcomeRefused, false, "the settings cannot be used: ", err)
 	}
 	instance, err := s.start(next, nil)
 	if err != nil {
@@ -1882,7 +1884,7 @@ func (s *Supervisor) Boot() Result {
 		s.keepConfig(RejectedConfig, next.result.Config)
 		s.release()
 		s.startFailed()
-		return s.done(false, false, err)
+		return s.done(s.notStarted(), false, err)
 	}
 	s.current = &running{settings: next.settings, result: next.result, instance: instance}
 	err = s.surround(nil)
@@ -1890,11 +1892,11 @@ func (s *Supervisor) Boot() Result {
 		s.log("error", err)
 		s.Stop()
 		s.startFailed()
-		return s.done(false, false, err)
+		return s.done(s.notStarted(), false, err)
 	}
 	s.log("info", "running, ", time.Since(started).Milliseconds(), " ms after the start")
 	s.kickClock()
-	return s.done(true, true, "started in ", time.Since(started).Milliseconds(), " ms")
+	return s.done(api.OutcomeStarted, true, "started in ", time.Since(started).Milliseconds(), " ms")
 }
 
 // kickDnsmasq asks the watch of dnsmasq to look after a while (Options.Dnsmasq).
@@ -1916,6 +1918,15 @@ func (s *Supervisor) kickClock() {
 	if s.options.Clock != nil {
 		s.options.Clock.Kick()
 	}
+}
+
+// notStarted is the outcome of a start that failed: it is tried again, but not by this process when
+// its sing-box does not close.
+func (s *Supervisor) notStarted() api.Outcome {
+	if s.stuck {
+		return api.OutcomeStuck
+	}
+	return api.OutcomeRetrying
 }
 
 // startFailed records a start of sing-box, or of the settings around it, that failed: the
@@ -2269,7 +2280,7 @@ func (s *Supervisor) apply(force bool) Result {
 	if err != nil {
 		if !force {
 			s.log("error", "the settings cannot be used, nothing is changed: ", err)
-			return s.done(false, false, "the settings cannot be used, nothing is changed: ", err)
+			return s.done(api.OutcomeRefused, false, "the settings cannot be used, nothing is changed: ", err)
 		}
 		s.log("error", "the settings cannot be used: ", err, "; the configuration that runs is started again for the socket it lost")
 		next = &candidate{settings: current.settings, result: current.result}
@@ -2277,7 +2288,7 @@ func (s *Supervisor) apply(force bool) Result {
 	if !force && bytes.Equal(next.result.Config, current.result.Config) {
 		s.nowRunning(current, next, current.instance)
 		s.log("info", "the settings are applied in ", time.Since(started).Milliseconds(), " ms, sing-box keeps running")
-		return s.done(true, false, "applied in ", time.Since(started).Milliseconds(), " ms, sing-box keeps running")
+		return s.done(api.OutcomeApplied, false, "applied in ", time.Since(started).Milliseconds(), " ms, sing-box keeps running")
 	}
 	if !force && next.hot != nil {
 		result, swapped := s.swap(current, next, started)
@@ -2289,7 +2300,7 @@ func (s *Supervisor) apply(force bool) Result {
 		next, err = s.prepare(true)
 		if err != nil {
 			s.log("error", "the settings cannot be used, nothing is changed: ", err)
-			return s.done(false, false, "the settings cannot be used, nothing is changed: ", err)
+			return s.done(api.OutcomeRefused, false, "the settings cannot be used, nothing is changed: ", err)
 		}
 	}
 	// another configuration. The cache file belongs to one instance at a time, so the
@@ -2298,7 +2309,7 @@ func (s *Supervisor) apply(force bool) Result {
 	carried := current.instance.CarrySelections(next.result.Config)
 	closing := time.Now()
 	if !s.close(current.instance) {
-		return s.done(false, false, "sing-box does not close: the router is given back, the process has to end")
+		return s.done(api.OutcomeStuck, false, "sing-box does not close: the router is given back, the process has to end")
 	}
 	closed := time.Since(closing)
 	instance, err := s.start(next, current.result)
@@ -2306,10 +2317,10 @@ func (s *Supervisor) apply(force bool) Result {
 		s.nowRunning(current, next, instance)
 		s.log("info", "the settings are applied in ", time.Since(started).Milliseconds(), " ms, sing-box runs the new configuration (it did not answer for ",
 			time.Since(closing).Milliseconds(), " ms, of which the previous one took ", closed.Milliseconds(), " ms to close)")
-		return s.done(true, true, "applied in ", time.Since(started).Milliseconds(), " ms, sing-box runs the new configuration")
+		return s.done(api.OutcomeApplied, true, "applied in ", time.Since(started).Milliseconds(), " ms, sing-box runs the new configuration")
 	}
 	if s.stuck {
-		return s.done(false, false, "the new configuration does not come up, and sing-box does not close: the router is given back, the process has to end")
+		return s.done(api.OutcomeStuck, false, "the new configuration does not come up, and sing-box does not close: the router is given back, the process has to end")
 	}
 	s.log("error", "the new configuration does not come up, going back to the previous one: ", err)
 	s.keepConfig(RejectedConfig, next.result.Config)
@@ -2320,12 +2331,12 @@ func (s *Supervisor) apply(force bool) Result {
 		s.current = nil
 		s.release()
 		s.startFailed()
-		return s.done(false, false, "the new configuration does not come up: ", failure, "; the previous one does not either: ", err)
+		return s.done(s.notStarted(), false, "the new configuration does not come up: ", failure, "; the previous one does not either: ", err)
 	}
 	// what the dashboard chose, carried for the new configuration, as it was
 	instance.Select(carried)
 	s.nowRunning(current, &candidate{settings: current.settings, result: current.result}, instance)
-	return s.done(false, true, "the new configuration does not come up, the previous one runs again: ", failure)
+	return s.done(api.OutcomeReturned, true, "the new configuration does not come up, the previous one runs again: ", failure)
 }
 
 // nowRunning makes next the configuration that runs, on instance, in place of current, and brings
@@ -2369,10 +2380,10 @@ func (s *Supervisor) idle(current *running) Result {
 	s.failed, s.failures = false, 0
 	s.release()
 	if current != nil && !s.close(current.instance) {
-		return s.done(false, false, "sing-box does not close: the router is given back, the process has to end")
+		return s.done(api.OutcomeStuck, false, "sing-box does not close: the router is given back, the process has to end")
 	}
 	s.log("info", errNothingToRoute, ": the router is left alone until a source is filled")
-	return s.done(true, false, errNothingToRoute, ": the router is left alone until a source is filled")
+	return s.done(api.OutcomeEmpty, false, errNothingToRoute, ": the router is left alone until a source is filled")
 }
 
 // Stop takes everything back. The DNS of the LAN first: whatever happens after, the

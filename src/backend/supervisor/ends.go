@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 )
 
 // A backend that ends without its stop (a panic, the kernel's OOM-killer, a SIGKILL) leaves
@@ -162,7 +164,7 @@ func (s *Supervisor) Begin() Result {
 	s.failed, s.failures, s.failedAt = true, count, time.Now()
 	s.log("error", told, "; ", count, " such ends in a row: the router is given back, the DNS of the LAN is its own, the next start at ",
 		time.Now().Add(pause).Format(time.TimeOnly))
-	return s.done(false, false, count, " ends without a stop in a row: the router is given back")
+	return s.done(api.OutcomeRetrying, false, count, " ends without a stop in a row: the router is given back")
 }
 
 // retryAtLeast is the shortest wait of a start that failed for the next try by the clock

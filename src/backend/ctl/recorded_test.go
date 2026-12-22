@@ -271,7 +271,7 @@ func TestRecordedAnswers(t *testing.T) {
 	fake := &backend{
 		clash: clash,
 		status: api.Status{Protocol: api.ProtocolVersion, Running: true, Since: time.Date(2026, 11, 23, 12, 3, 4, 123456789, msk),
-			Last: api.Result{OK: true, Message: "applied in 40 ms, sing-box runs the new configuration"}, LastAt: time.Date(2026, 11, 23, 12, 3, 4, 163000000, msk)},
+			Last: api.Result{OK: true, Code: api.OutcomeApplied, Message: "applied in 40 ms, sing-box runs the new configuration"}, LastAt: time.Date(2026, 11, 23, 12, 3, 4, 163000000, msk)},
 		facts: api.Facts{ClashAPI: server.Listener.Addr().String(), ClashSecret: "s3cret-key",
 			Tags: json.RawMessage(`{"rules":{"main":{"name":"Main","selector":"main-out","test":"main-urltest-out"}},` +
 				`"outbounds":{"main-out":{"rule":"main"},"main-urltest-out":{"rule":"main"},"own-1-out":{"source":"own","server":"NL 1"},"own-2-out":{"source":"own","server":"DE 2"}}}`)},
@@ -321,7 +321,7 @@ func TestRecordedAnswers(t *testing.T) {
 	// the status of the dashboard and of the apply bar
 	r.record("get_status-running", "the backend runs, sing-box runs since a time; the last change of the settings applied", running, "get_status")
 	fake.status = api.Status{Protocol: api.ProtocolVersion, Since: time.Date(2026, 11, 23, 12, 0, 0, 0, msk),
-		Last: api.Result{Message: "the settings cannot be used: rule a: mixed proxy port 2080 <taken> by rule b"}, LastAt: time.Date(2026, 11, 23, 12, 5, 0, 0, time.UTC)}
+		Last: api.Result{Code: api.OutcomeRefused, Message: "the settings cannot be used: rule a: mixed proxy port 2080 <taken> by rule b"}, LastAt: time.Date(2026, 11, 23, 12, 5, 0, 0, time.UTC)}
 	r.record("get_status-refused", "the backend runs, sing-box does not: the settings were refused at the boot", running, "get_status")
 	fake.status = api.Status{Protocol: api.ProtocolVersion, Running: true}
 	r.record("get_status-no-result", "the backend runs and has no result yet", running, "get_status")

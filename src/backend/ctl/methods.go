@@ -87,7 +87,7 @@ const (
 // and the ACL of the page is held to it.
 var Methods = []Method{
 	{Name: "get_status", Class: Read, InProcess: true, Form: Compact, Answer: (*Call).getStatus,
-		Help: "Whether the backend starts at boot; whether it runs, and then whether sing-box runs and since when, and what the last boot or change of the settings came to and when, as JSON: {enabled, status, backend, running, since, last: {ok, message}, last_at} (times in RFC 3339, UTC)"},
+		Help: "Whether the backend starts at boot; whether it runs, and then whether sing-box runs and since when, and what the last boot or change of the settings came to and when, as JSON: {enabled, status, backend, running, since, last: {ok, code, message}, last_at} (times in RFC 3339, UTC)"},
 	{Name: "get_sing_box_status", Class: Read, InProcess: true, Form: Compact, Answer: (*Call).getSingBoxStatus,
 		Help: "Whether sing-box runs and the DNS of the LAN asks it"},
 	{Name: "get_system_info", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).getSystemInfo,

@@ -348,6 +348,7 @@ func TestBootApplyStop(t *testing.T) {
 	require.True(t, status.Running)
 	require.True(t, status.Last.OK, status.Last.Message)
 	require.Regexp(t, `^started in \d+ ms$`, status.Last.Message)
+	require.Equal(t, api.OutcomeStarted, status.Last.Code)
 	require.False(t, status.LastAt.IsZero())
 	require.Equal(t, status.LastAt, status.Since, "the boot started what runs")
 	// each result is later than the one before; Since moves only when sing-box is replaced
@@ -370,6 +371,7 @@ func TestBootApplyStop(t *testing.T) {
 	status = after(status, false)
 	require.True(t, status.Last.OK)
 	require.Regexp(t, `^applied in \d+ ms, sing-box keeps running$`, status.Last.Message)
+	require.Equal(t, api.OutcomeApplied, status.Last.Code)
 
 	// a name added to a list: the configuration is the same, a file changes, and
 	// sing-box reads it again by itself
@@ -391,6 +393,7 @@ func TestBootApplyStop(t *testing.T) {
 	status = after(status, true)
 	require.True(t, status.Last.OK)
 	require.Regexp(t, `^applied in \d+ ms, sing-box runs the new configuration$`, status.Last.Message)
+	require.Equal(t, api.OutcomeApplied, status.Last.Code)
 
 	// settings that cannot be used change nothing
 	f.settings("\toption dns_rewrite_ttl '120'\n", strings.Replace(oneName, "one.lab.example", "three.lab.example", 1)+"\toption proxy_string 'vless://broken'\n")
@@ -405,6 +408,7 @@ func TestBootApplyStop(t *testing.T) {
 	require.False(t, status.Last.OK)
 	require.True(t, strings.HasPrefix(status.Last.Message, "the settings cannot be used, nothing is changed: "), status.Last.Message)
 	require.True(t, f.logged(status.Last.Message), "the refusal is the message of the log line: %v", f.lines())
+	require.Equal(t, api.OutcomeRefused, status.Last.Code)
 
 	// a configuration sing-box builds and cannot start: a port of it is taken. The
 	// previous configuration is started again.
@@ -426,6 +430,7 @@ func TestBootApplyStop(t *testing.T) {
 	require.True(t, status.Running)
 	require.False(t, status.Last.OK)
 	require.True(t, strings.HasPrefix(status.Last.Message, "the new configuration does not come up, the previous one runs again: "), status.Last.Message)
+	require.Equal(t, api.OutcomeReturned, status.Last.Code)
 	f.system.take()
 	// what is shown is what runs: the previous configuration; the refused one, with the
 	// mixed proxy at the port that is taken, is beside it
@@ -867,7 +872,7 @@ func TestBootWithUnusableSettings(t *testing.T) {
 	f := newFixture(t)
 	s := f.supervisor
 	f.settings("", oneName+"\toption proxy_string 'vless://broken'\n")
-	s.Boot()
+	require.Equal(t, api.OutcomeRefused, s.Boot().Code)
 	require.False(t, s.Running())
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, f.system.take())
 	require.True(t, f.logged("[error]"))
@@ -899,6 +904,7 @@ func TestNothingToRoute(t *testing.T) {
 	write("")
 	result := s.Boot()
 	require.True(t, result.OK, result.Message)
+	require.Equal(t, api.OutcomeEmpty, result.Code)
 	require.False(t, s.Running())
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, f.system.take())
 	require.Equal(t, "released", f.state())

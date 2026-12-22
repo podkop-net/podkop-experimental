@@ -48,8 +48,39 @@ const (
 type Result struct {
 	// OK tells whether the router is now in the state the settings ask for.
 	OK bool `json:"ok"`
+	// Code is the same as a word for a program: a page has its text by it, in its language.
+	Code Outcome `json:"code,omitempty"`
 	// Message says what was done, or why it was not.
 	Message string `json:"message"`
+}
+
+// Outcome is what a boot or a change of the settings came to, as a word that stays the same
+// while the messages may change.
+type Outcome string
+
+const (
+	// OutcomeStarted: sing-box was started from the settings.
+	OutcomeStarted Outcome = "started"
+	// OutcomeApplied: what runs is what the settings ask for.
+	OutcomeApplied Outcome = "applied"
+	// OutcomeEmpty: no rule that is on has a server, direct or block; the router is left alone
+	// until one has. Nothing failed.
+	OutcomeEmpty Outcome = "empty"
+	// OutcomeRefused: the settings cannot be used. What ran before them keeps running
+	// (Status.Running); nothing is tried again until they change.
+	OutcomeRefused Outcome = "refused"
+	// OutcomeReturned: the new configuration did not come up, and the one before it runs again.
+	OutcomeReturned Outcome = "returned"
+	// OutcomeRetrying: nothing runs, the router was given back, and the start is tried again by
+	// itself.
+	OutcomeRetrying Outcome = "retrying"
+	// OutcomeStuck: sing-box does not close; nothing runs, and the process has to end.
+	OutcomeStuck Outcome = "stuck"
+)
+
+// OK tells whether the router is in the state the settings ask for.
+func (o Outcome) OK() bool {
+	return o == OutcomeStarted || o == OutcomeApplied || o == OutcomeEmpty
 }
 
 // Status is the state of the backend.

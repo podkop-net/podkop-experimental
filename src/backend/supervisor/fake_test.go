@@ -14,6 +14,7 @@ import (
 	"time"
 
 	podkop "github.com/podkop-net/podkop-experimental/src/backend"
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/firewall"
@@ -406,6 +407,7 @@ func TestFakeBootSilent(t *testing.T) {
 	fake.silent = []string{`"rewrite_ttl": 60`}
 	result := s.Boot()
 	require.False(t, result.OK)
+	require.Equal(t, api.OutcomeRetrying, result.Code)
 	require.False(t, s.Running())
 	require.Len(t, fake.built, 1)
 	require.True(t, fake.built[0].closed)
@@ -467,6 +469,7 @@ func TestFakeStuck(t *testing.T) {
 	settings("one.lab.example", "61")
 	result := s.Apply()
 	require.False(t, result.OK)
+	require.Equal(t, api.OutcomeStuck, result.Code)
 	require.False(t, s.Running())
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, system.take())
 	require.ErrorIs(t, s.stuckError(), engine.ErrStuck)
@@ -567,7 +570,7 @@ func TestFakeStartStuck(t *testing.T) {
 	settings("one.lab.example", "60")
 	fake.failing = []string{`"rewrite_ttl": 60`}
 	fake.stuck = []string{`"rewrite_ttl": 60`}
-	require.False(t, s.Boot().OK)
+	require.Equal(t, api.OutcomeStuck, s.Boot().Code)
 	require.False(t, s.Running())
 	require.ErrorIs(t, s.stuckError(), engine.ErrStuck)
 	require.Contains(t, system.take(), "no dns")
