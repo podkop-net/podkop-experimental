@@ -131,9 +131,7 @@ func (b *builder) buildExit(section *model.Section) error {
 		b.refused[section.Name] = true
 	case len(members) == 1 && len(tiers) == 0 && !changing && len(b.ownCheck(section)) == 0:
 		// one server for good: nothing to choose, no URL test. A rule with check URLs of its own
-		// keeps one: its URL test is what checks the server with them, and a test by hand of the
-		// server goes with an http:// one of them only because a URL test of the server names it
-		// (podkop-engine r34, the Clash API)
+		// keeps one: its URL test is what checks the server with them
 		choices = members
 	default:
 		test := b.claim(ruleTag(tags.Name, "urltest"), "rule\x00"+section.Name+"\x00urltest")
