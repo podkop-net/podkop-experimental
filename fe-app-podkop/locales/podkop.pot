@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:28+0000\n"
-"PO-Revision-Date: 2026-12-23 06:28+0000\n"
+"POT-Creation-Date: 2026-12-23 06:29+0000\n"
+"PO-Revision-Date: 2026-12-23 06:29+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -28,7 +28,7 @@ msgstr ""
 msgid "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names"
 msgstr ""
 
-#: src/podkop/applyBar.ts:239
+#: src/podkop/applyBar.ts:252
 msgid "(and %d on other pages: the buttons take them too)"
 msgstr ""
 
@@ -120,7 +120,7 @@ msgstr ""
 msgid "%s (off)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:456
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:462
 msgid "%s (since %s)"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "AES (as a desktop browser)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:512
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:518
 msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)"
 msgstr ""
 
@@ -499,8 +499,12 @@ msgstr ""
 msgid "Applicable for SOCKS and Shadowsocks proxy"
 msgstr ""
 
-#: src/podkop/applyBar.ts:262
+#: src/podkop/applyBar.ts:275
 msgid "Applied %s: %s"
+msgstr ""
+
+#: src/podkop/applyBar.ts:284
+msgid "Applied in part %s: %s"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/initController.ts:425
@@ -511,7 +515,7 @@ msgstr ""
 msgid "Apply the treatment"
 msgstr ""
 
-#: src/podkop/applyBar.ts:230
+#: src/podkop/applyBar.ts:243
 msgid "Applying the settings…"
 msgstr ""
 
@@ -728,7 +732,7 @@ msgstr ""
 msgid "Changed when the settings of the earlier version were converted: {1}."
 msgstr ""
 
-#: src/podkop/applyBar.ts:233
+#: src/podkop/applyBar.ts:246
 msgid "Changes saved but not applied: %d"
 msgstr ""
 
@@ -1673,7 +1677,7 @@ msgstr ""
 msgid "Left out of the request: %s"
 msgstr ""
 
-#: src/podkop/applyBar.ts:249
+#: src/podkop/applyBar.ts:262
 msgid "Left out of the settings in use, or changed: %d"
 msgstr ""
 
@@ -1681,7 +1685,7 @@ msgstr ""
 msgid "Left out or changed"
 msgstr ""
 
-#: src/podkop/applyBar.ts:220
+#: src/podkop/applyBar.ts:233
 msgid "Left out or changed: %d"
 msgstr ""
 
@@ -2116,7 +2120,7 @@ msgstr ""
 msgid "Not an address or a subnet, left out: {names} (in all: {count})."
 msgstr ""
 
-#: src/podkop/applyBar.ts:271
+#: src/podkop/applyBar.ts:296
 msgid "Not applied %s: %s"
 msgstr ""
 
@@ -2132,7 +2136,7 @@ msgstr ""
 msgid "not checked lately: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:451
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:457
 msgid "Not checked lately: %s"
 msgstr ""
 
@@ -2446,7 +2450,7 @@ msgstr ""
 msgid "Podkop did not answer. See in the row of the rule which server it uses."
 msgstr ""
 
-#: src/podkop/applyBar.ts:290
+#: src/podkop/applyBar.ts:315
 msgid "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs"
 msgstr ""
 
@@ -2512,7 +2516,7 @@ msgstr ""
 msgid "Podkop listens for the DNS of the LAN and the transparent proxy"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:432
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:436
 msgid "podkop runs with the previous settings: the last changes were refused. %s"
 msgstr ""
 
@@ -2524,7 +2528,7 @@ msgstr ""
 msgid "Podkop Settings"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:475
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:481
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr ""
 
@@ -2716,7 +2720,7 @@ msgstr ""
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
-#: src/podkop/applyBar.ts:282
+#: src/podkop/applyBar.ts:307
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
@@ -2875,8 +2879,8 @@ msgstr ""
 msgid "Share links: vless, ss, trojan, socks, http(s), hysteria2, tuic, and vmess, anytls, hysteria, naive where the engine has them"
 msgstr ""
 
-#: src/podkop/applyBar.ts:459
-#: src/podkop/applyBar.ts:471
+#: src/podkop/applyBar.ts:485
+#: src/podkop/applyBar.ts:497
 #: src/podkop/linkCheck.ts:129
 msgid "Show"
 msgstr ""
@@ -3103,7 +3107,7 @@ msgstr ""
 msgid "The bits 0x3F00 are the mask of mwan3"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:500
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:506
 msgid "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
 msgstr ""
 
@@ -3506,7 +3510,7 @@ msgstr ""
 msgid "The router did not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:527
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:533
 msgid "The router did not answer: this page shows nothing current"
 msgstr ""
 
@@ -3578,7 +3582,7 @@ msgstr ""
 msgid "The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:440
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:446
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
@@ -3778,8 +3782,12 @@ msgstr ""
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:509
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:515
 msgid "The settings put the cache file in RAM: it is lost at every reboot"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:433
+msgid "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:746
@@ -3892,7 +3900,7 @@ msgstr ""
 msgid "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:491
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:497
 msgid "There is no cache file: the lists, FakeIP addresses and choices are lost at every start"
 msgstr ""
 
@@ -4317,7 +4325,7 @@ msgstr ""
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:529
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:535
 msgid "What is below is of %s"
 msgstr ""
 

@@ -141,6 +141,29 @@ describe('judge', () => {
     expect(judge(record, refused, T0 + 7000)?.kind).toBe('refused');
   });
 
+  // the firewall could not be set up around the new settings: they run (backend, api.OutcomeIncomplete)
+  it('does not call settings refused that run in part', () => {
+    const message =
+      'sing-box runs the settings, but podkop could not set up the firewall: x; it is tried again by itself';
+    const result = judge(
+      record,
+      status({
+        ...running,
+        last: { ok: false, code: 'incomplete', message },
+        last_at: AFTER,
+      }),
+      T0 + 7000,
+    );
+    expect(result).toEqual({ kind: 'incomplete', at: AFTER, message });
+    const view = barView({
+      changes: { podkop: 0, other: 0 },
+      waiting: false,
+      result,
+    });
+    expect(view.text).toMatch(/^Applied in part \d\d:\d\d: sing-box runs/);
+    expect(barClass(view)).toBe('warning');
+  });
+
   it('takes what was left out from the result, and its English words from the message', () => {
     const item = {
       code: 'server_refused',

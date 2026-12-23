@@ -126,6 +126,21 @@ describe('statusLine, of the answers recorded from the backend', () => {
     expect(view?.notes[0].text).not.toContain('cannot be used');
   });
 
+  it('does not say that the previous settings run when the new ones do in part', () => {
+    const report = recorded('changes refused');
+    report.status.last = {
+      ok: false,
+      code: 'incomplete',
+      message:
+        'sing-box runs the settings, but podkop could not set up the firewall: x; it is tried again by itself',
+    };
+    const view = line(report);
+    expect(view?.tone).toBe('warning');
+    expect(view?.notes[0].text).toBe(
+      'The settings run in part: some traffic may go as before the change. podkop tries again by itself. podkop could not set up the firewall: x',
+    );
+  });
+
   it('names a rule nothing goes through as not checked, and stays green', () => {
     const view = line(recorded('old'));
     expect(view?.kind).toBe('fine');

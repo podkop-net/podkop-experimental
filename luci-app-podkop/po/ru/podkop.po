@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:28+0000\n"
-"PO-Revision-Date: 2026-12-23 06:28+0000\n"
+"POT-Creation-Date: 2026-12-23 06:29+0000\n"
+"PO-Revision-Date: 2026-12-23 06:29+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -373,6 +373,9 @@ msgstr "Применимо для SOCKS и Shadowsocks прокси"
 
 msgid "Applied %s: %s"
 msgstr "Применено %s: %s"
+
+msgid "Applied in part %s: %s"
+msgstr "Применено не полностью %s: %s"
 
 msgid "Apply"
 msgstr "Применить"
@@ -2710,6 +2713,9 @@ msgstr "Настройки не сохранены. Эти строки подк
 
 msgid "The settings put the cache file in RAM: it is lost at every reboot"
 msgstr "По настройкам файл кэша лежит в оперативной памяти и теряется при каждой перезагрузке"
+
+msgid "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
+msgstr "Настройки действуют не полностью: часть трафика может идти как до изменения. podkop повторит попытку сам. %s"
 
 msgid "The source %s is deleted: choose another one"
 msgstr "Источник %s удалён: выберите другой"

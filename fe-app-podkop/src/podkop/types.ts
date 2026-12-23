@@ -768,6 +768,9 @@ export namespace Podkop {
     | 'started'
     | 'applied'
     | 'empty'
+    // not ok, and yet the new settings run: something around sing-box (the firewall, the routing,
+    // the DNS of the LAN) could not be set up. It is tried again by itself, and is applied then
+    | 'incomplete'
     // the settings were refused: nothing runs, or what ran before goes on; returned: the new
     // configuration did not come up, the one before runs again
     | 'refused'

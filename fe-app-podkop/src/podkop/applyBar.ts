@@ -62,7 +62,12 @@ const BEFORE_MS = 3000;
 
 const RECORD_KEY = 'podkop-apply';
 
-export type ResultKind = 'applied' | 'refused' | 'unknown' | 'stopped';
+export type ResultKind =
+  | 'applied'
+  | 'incomplete'
+  | 'refused'
+  | 'unknown'
+  | 'stopped';
 
 export interface ApplyResult {
   kind: ResultKind;
@@ -131,6 +136,10 @@ export function newRecord(
 // the end of the message of a result with something left out: the bar has it in the language of the page
 const LEFT_TAIL = /; left out or changed: \d+, see the log$/;
 
+// taken: the settings of the result are in use, all of them or not (api.Outcome.Taken)
+const taken = (last: Podkop.LastResult): boolean =>
+  last.ok || last.code === 'incomplete';
+
 // judge tells what an apply came to from a status of the backend (null: none was read), or
 // undefined while it is still to come.
 export function judge(
@@ -146,7 +155,11 @@ export function judge(
   ) {
     const left = leftOut(status.last);
     return {
-      kind: status.last.ok ? 'applied' : 'refused',
+      kind: status.last.ok
+        ? 'applied'
+        : taken(status.last)
+          ? 'incomplete'
+          : 'refused',
       at: status.last_at,
       message: status.last.message.replace(LEFT_TAIL, ''),
       ...(left ? { left } : {}),
@@ -264,6 +277,18 @@ export function barView(state: BarState): BarView {
         },
         result.left,
       );
+    case 'incomplete':
+      return withLeft(
+        {
+          kind: 'incomplete',
+          text: _('Applied in part %s: %s').format(
+            clockOf(result.at),
+            result.message,
+          ),
+          buttons: ['dismiss'],
+        },
+        result.left,
+      );
     case 'refused':
       return withLeft(
         {
@@ -302,6 +327,7 @@ const BAR_CLASSES: Record<BarKind, string> = {
   pending: 'warning',
   waiting: 'notice spinning',
   applied: 'success',
+  incomplete: 'warning',
   refused: 'danger error',
   unknown: 'warning',
   stopped: 'warning',
@@ -553,13 +579,14 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
 
   // take reads what the router left out of the settings it was given last; an answer of two that were
   // asked for at once may be the older one
-  let taken = 0;
+  let takenAt = 0;
   const take = (status: Podkop.GetStatus) => {
     const at = Date.parse(status.last_at ?? '') || 0;
-    if (at < taken) return;
-    taken = at;
+    if (at < takenAt) return;
+    takenAt = at;
     tellNotices(status.last);
-    const left = status.last?.ok ? leftOut(status.last) : undefined;
+    const left =
+      status.last && taken(status.last) ? leftOut(status.last) : undefined;
     state.standing = left && !isDismissed(left) ? left : undefined;
   };
 

@@ -5342,10 +5342,7 @@ function downloading(answer) {
   );
 }
 function reason(message) {
-  return message.replace(
-    /^the settings cannot be used(, nothing is changed)?: /,
-    ""
-  );
+  return message.replace(/^the settings cannot be used(, nothing is changed)?: /, "").replace(/^sing-box runs the settings, but /, "").replace(/; it is tried again by itself$/, "");
 }
 function notRunning(input, report) {
   const last = report.status.last;
@@ -5590,10 +5587,13 @@ function notesOf(input, report) {
   const notes = [];
   const { status } = report;
   if (status.running && status.last && !status.last.ok) {
+    const text = status.last.code === "incomplete" ? _(
+      "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
+    ) : _(
+      "podkop runs with the previous settings: the last changes were refused. %s"
+    );
     notes.push({
-      text: _(
-        "podkop runs with the previous settings: the last changes were refused. %s"
-      ).format(reason(status.last.message)),
+      text: text.format(reason(status.last.message)),
       warning: true
     });
   }
@@ -7655,11 +7655,12 @@ function newRecord(fresh, known, now) {
   };
 }
 var LEFT_TAIL = /; left out or changed: \d+, see the log$/;
+var taken = (last) => last.ok || last.code === "incomplete";
 function judge(record, status, now) {
   if (status?.backend && status.last && status.last_at && status.last_at !== record.base) {
     const left = leftOut(status.last);
     return {
-      kind: status.last.ok ? "applied" : "refused",
+      kind: status.last.ok ? "applied" : taken(status.last) ? "incomplete" : "refused",
       at: status.last_at,
       message: status.last.message.replace(LEFT_TAIL, ""),
       ...left ? { left } : {}
@@ -7736,6 +7737,18 @@ function barView(state) {
         },
         result.left
       );
+    case "incomplete":
+      return withLeft(
+        {
+          kind: "incomplete",
+          text: _("Applied in part %s: %s").format(
+            clockOf(result.at),
+            result.message
+          ),
+          buttons: ["dismiss"]
+        },
+        result.left
+      );
     case "refused":
       return withLeft(
         {
@@ -7771,6 +7784,7 @@ var BAR_CLASSES = {
   pending: "warning",
   waiting: "notice spinning",
   applied: "success",
+  incomplete: "warning",
   refused: "danger error",
   unknown: "warning",
   stopped: "warning",
@@ -7956,13 +7970,13 @@ function createApplyBar(options) {
       following = false;
     }
   };
-  let taken = 0;
+  let takenAt = 0;
   const take = (status) => {
     const at = Date.parse(status.last_at ?? "") || 0;
-    if (at < taken) return;
-    taken = at;
+    if (at < takenAt) return;
+    takenAt = at;
     tellNotices(status.last);
-    const left = status.last?.ok ? leftOut(status.last) : void 0;
+    const left = status.last && taken(status.last) ? leftOut(status.last) : void 0;
     state.standing = left && !isDismissed(left) ? left : void 0;
   };
   const before = async () => {

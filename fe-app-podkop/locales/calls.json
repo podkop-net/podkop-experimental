@@ -24,7 +24,7 @@
     "call": "(and %d on other pages: the buttons take them too)",
     "key": "(and %d on other pages: the buttons take them too)",
     "places": [
-      "src/podkop/applyBar.ts:239"
+      "src/podkop/applyBar.ts:252"
     ]
   },
   {
@@ -182,7 +182,7 @@
     "call": "%s (since %s)",
     "key": "%s (since %s)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:456"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:462"
     ]
   },
   {
@@ -703,7 +703,7 @@
     "call": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)",
     "key": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:512"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:518"
     ]
   },
   {
@@ -840,7 +840,14 @@
     "call": "Applied %s: %s",
     "key": "Applied %s: %s",
     "places": [
-      "src/podkop/applyBar.ts:262"
+      "src/podkop/applyBar.ts:275"
+    ]
+  },
+  {
+    "call": "Applied in part %s: %s",
+    "key": "Applied in part %s: %s",
+    "places": [
+      "src/podkop/applyBar.ts:284"
     ]
   },
   {
@@ -861,7 +868,7 @@
     "call": "Applying the settings…",
     "key": "Applying the settings…",
     "places": [
-      "src/podkop/applyBar.ts:230"
+      "src/podkop/applyBar.ts:243"
     ]
   },
   {
@@ -1225,7 +1232,7 @@
     "call": "Changes saved but not applied: %d",
     "key": "Changes saved but not applied: %d",
     "places": [
-      "src/podkop/applyBar.ts:233"
+      "src/podkop/applyBar.ts:246"
     ]
   },
   {
@@ -2830,7 +2837,7 @@
     "call": "Left out of the settings in use, or changed: %d",
     "key": "Left out of the settings in use, or changed: %d",
     "places": [
-      "src/podkop/applyBar.ts:249"
+      "src/podkop/applyBar.ts:262"
     ]
   },
   {
@@ -2844,7 +2851,7 @@
     "call": "Left out or changed: %d",
     "key": "Left out or changed: %d",
     "places": [
-      "src/podkop/applyBar.ts:220"
+      "src/podkop/applyBar.ts:233"
     ]
   },
   {
@@ -3594,7 +3601,7 @@
     "call": "Not applied %s: %s",
     "key": "Not applied %s: %s",
     "places": [
-      "src/podkop/applyBar.ts:271"
+      "src/podkop/applyBar.ts:296"
     ]
   },
   {
@@ -3622,7 +3629,7 @@
     "call": "Not checked lately: %s",
     "key": "Not checked lately: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:451"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:457"
     ]
   },
   {
@@ -4152,7 +4159,7 @@
     "call": "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs",
     "key": "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs",
     "places": [
-      "src/podkop/applyBar.ts:290"
+      "src/podkop/applyBar.ts:315"
     ]
   },
   {
@@ -4266,7 +4273,7 @@
     "call": "podkop runs with the previous settings: the last changes were refused. %s",
     "key": "podkop runs with the previous settings: the last changes were refused. %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:432"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:436"
     ]
   },
   {
@@ -4287,7 +4294,7 @@
     "call": "podkop will not start after a reboot (autostart is off)",
     "key": "podkop will not start after a reboot (autostart is off)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:475"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:481"
     ]
   },
   {
@@ -4620,7 +4627,7 @@
     "call": "Saved. podkop does not run: the settings take effect when it starts",
     "key": "Saved. podkop does not run: the settings take effect when it starts",
     "places": [
-      "src/podkop/applyBar.ts:282"
+      "src/podkop/applyBar.ts:307"
     ]
   },
   {
@@ -4890,8 +4897,8 @@
     "call": "Show",
     "key": "Show",
     "places": [
-      "src/podkop/applyBar.ts:459",
-      "src/podkop/applyBar.ts:471",
+      "src/podkop/applyBar.ts:485",
+      "src/podkop/applyBar.ts:497",
       "src/podkop/linkCheck.ts:129"
     ]
   },
@@ -5280,7 +5287,7 @@
     "call": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "key": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:500"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:506"
     ]
   },
   {
@@ -5980,7 +5987,7 @@
     "call": "The router did not answer: this page shows nothing current",
     "key": "The router did not answer: this page shows nothing current",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:527"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:533"
     ]
   },
   {
@@ -6106,7 +6113,7 @@
     "call": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "key": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:440"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:446"
     ]
   },
   {
@@ -6456,7 +6463,14 @@
     "call": "The settings put the cache file in RAM: it is lost at every reboot",
     "key": "The settings put the cache file in RAM: it is lost at every reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:509"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:515"
+    ]
+  },
+  {
+    "call": "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s",
+    "key": "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:433"
     ]
   },
   {
@@ -6654,7 +6668,7 @@
     "call": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "key": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:491"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:497"
     ]
   },
   {
@@ -7373,7 +7387,7 @@
     "call": "What is below is of %s",
     "key": "What is below is of %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:529"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:535"
     ]
   },
   {

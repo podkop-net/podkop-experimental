@@ -111,13 +111,13 @@ export function downloading(answer: RulesAnswer): boolean {
   );
 }
 
-// reason is what the backend says of settings it refused, without its first words: the line has said
-// them, in the language of the page
+// reason is what the backend says of settings it refused or could apply only in part, without the
+// words the line has said in the language of the page
 function reason(message: string): string {
-  return message.replace(
-    /^the settings cannot be used(, nothing is changed)?: /,
-    '',
-  );
+  return message
+    .replace(/^the settings cannot be used(, nothing is changed)?: /, '')
+    .replace(/^sing-box runs the settings, but /, '')
+    .replace(/; it is tried again by itself$/, '');
 }
 
 function notRunning(input: StatusInput, report: Podkop.RulesReport): State {
@@ -428,10 +428,16 @@ function notesOf(input: StatusInput, report: Podkop.RulesReport): StatusNote[] {
   const notes: StatusNote[] = [];
   const { status } = report;
   if (status.running && status.last && !status.last.ok) {
+    const text =
+      status.last.code === 'incomplete'
+        ? _(
+            'The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s',
+          )
+        : _(
+            'podkop runs with the previous settings: the last changes were refused. %s',
+          );
     notes.push({
-      text: _(
-        'podkop runs with the previous settings: the last changes were refused. %s',
-      ).format(reason(status.last.message)),
+      text: text.format(reason(status.last.message)),
       warning: true,
     });
   }
