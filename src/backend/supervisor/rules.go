@@ -45,12 +45,19 @@ type ruleSet struct {
 	udpThrough  map[string]string
 	quicRefused bool
 	notices     []api.Notice
+	// sources are the source interfaces as the settings name them, sourceDevices the devices behind them
+	sources, sourceDevices []string
 }
 
 // ruleSetOf is the ruleSet of a state that runs.
 func ruleSetOf(current *running) *ruleSet {
 	rules := &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), links: checkLinks(current.settings), rules: current.result.Rules, tags: current.result.Tags,
-		udpThrough: current.result.UDPThrough, quicRefused: current.settings.Settings.DisableQUIC}
+		udpThrough: current.result.UDPThrough, quicRefused: current.settings.Settings.DisableQUIC,
+		sources: current.settings.Settings.SourceNetworkInterfaces, sourceDevices: current.result.Dataplane.Interfaces}
+	if len(rules.sources) == 0 {
+		// the default
+		rules.sources = rules.sourceDevices
+	}
 	for _, source := range current.result.AnyHostKey {
 		rules.notices = append(rules.notices, api.Notice{Code: api.NoticeSSHHostKey, Source: source})
 	}
@@ -97,6 +104,7 @@ func (s *Supervisor) Rules(context.Context) api.RulesState {
 		// it was closed meanwhile: another one runs in a moment, or none does
 		return state
 	}
+	state.SourcesWithoutAddress = s.options.System.SourcesWithoutAddress(rules.sources, rules.sourceDevices)
 	state.Interval, state.FreshFor = int(rules.interval/time.Second), int(rules.fresh()/time.Second)
 	state.Rules = rules.states(look, time.Now(), live.StartedAt())
 	state.Tags = rules.named(state.Rules)

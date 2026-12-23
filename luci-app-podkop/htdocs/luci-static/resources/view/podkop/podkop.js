@@ -430,6 +430,7 @@ const EntryPoint = {
     if (main.DashboardTab.setPageActions) {
       main.DashboardTab.setPageActions({
         openTab,
+        openSetting: (option) => noticePlace("settings", option).show(),
         addServer: () => {
           openTab("source");
           return sourcesSection.handleAdd();

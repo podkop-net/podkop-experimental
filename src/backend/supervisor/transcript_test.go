@@ -404,6 +404,8 @@ func (r *tapeSystem) PortTaken(netip.AddrPort) (string, bool) { return "", false
 
 func (r *tapeSystem) PortFree(netip.AddrPort) bool { return true }
 
+func (r *tapeSystem) SourcesWithoutAddress([]string, []string) []string { return nil }
+
 func (r *tapeSystem) DNSStamp() string {
 	r.tape.add("system DNSStamp -> stamp")
 	return "stamp"

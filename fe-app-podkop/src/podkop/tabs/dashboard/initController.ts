@@ -659,7 +659,9 @@ async function pressStatus(
       case 'log':
         return showLog('dashboard');
       case 'settings':
-        return pageActions().openTab('settings');
+        return view.setting && pageActions().openSetting
+          ? pageActions().openSetting!(view.setting)
+          : pageActions().openTab('settings');
       case 'servers':
         return pageActions().addServer();
       case 'rules':

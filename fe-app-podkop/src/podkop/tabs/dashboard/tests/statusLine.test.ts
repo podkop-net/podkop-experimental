@@ -277,6 +277,41 @@ describe('no internet connection', () => {
   });
 });
 
+describe('the LAN is behind none of the source interfaces', () => {
+  const moved = (name: string, ...sources: string[]) => ({
+    ...recorded(name),
+    sources_without_address: sources,
+  });
+
+  it('is told in place of "podkop works", with the way to the setting', () => {
+    expect(line(moved('fine', 'br-lan'))).toMatchObject({
+      kind: 'no-lan',
+      tone: 'error',
+      title:
+        'podkop gets no traffic of the LAN: the interface br-lan has no address',
+      buttons: ['settings'],
+      setting: 'source_network_interfaces',
+    });
+    expect(line(moved('fine', 'lan1', 'br-guest'))?.title).toBe(
+      'podkop gets no traffic of the LAN: the interfaces lan1, br-guest have no address',
+    );
+  });
+
+  it('comes before what is wrong with the servers, and after a line that is down', () => {
+    expect(line(moved('all silent', 'br-lan'))?.kind).toBe('no-lan');
+    expect(line(moved('fallback', 'br-lan'))?.kind).toBe('no-lan');
+    expect(line(moved('untested', 'br-lan'))?.kind).toBe('no-lan');
+    expect(line(moved('no internet', 'br-lan'))?.kind).toBe('no-internet');
+  });
+
+  it('is not told by a backend that does not say so, nor of one that does not run', () => {
+    expect(line(recorded('fine'))?.kind).toBe('fine');
+    expect(line(moved('fine'))?.kind).toBe('fine');
+    expect(line(moved('stopped', 'br-lan'))?.kind).toBe('stopped');
+    expect(line(moved('starting', 'br-lan'))?.kind).toBe('starting');
+  });
+});
+
 describe('a rule that takes nothing', () => {
   it('does not count among the rules whose servers are silent', () => {
     const report = recorded('some silent');

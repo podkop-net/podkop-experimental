@@ -91,6 +91,8 @@ type recorder struct {
 	uplinks []string
 	// noUplink: no interface has a default route; netifdSilent: netifd does not answer
 	noUplink, netifdSilent bool
+	// lanMoved: none of the source interfaces has an address
+	lanMoved bool
 	// endCause is what EndCause tells of any process
 	endCause string
 }
@@ -146,6 +148,13 @@ func (r *recorder) RouteUplinks() ([]string, error) {
 
 func (r *recorder) DefaultRoute() (bool, bool) {
 	return !r.noUplink && !r.netifdSilent, !r.netifdSilent
+}
+
+func (r *recorder) SourcesWithoutAddress(names []string, now []string) []string {
+	if !r.lanMoved || len(now) == 0 {
+		return nil
+	}
+	return names
 }
 
 func (r *recorder) NTPServerNames() []string { return r.ntpNames }

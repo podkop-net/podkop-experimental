@@ -21,6 +21,7 @@ export type StatusKind =
   | 'starting'
   | 'empty'
   | 'no-internet'
+  | 'no-lan'
   | 'all-silent'
   | 'pinned-silent'
   | 'some-silent'
@@ -59,6 +60,8 @@ export interface StatusView {
   // the sentence under it: the reason, or what may be the cause
   text?: string;
   buttons: StatusButton[];
+  // the option of the settings the button Open the settings leads to
+  setting?: string;
   // what is true besides, each a line of its own
   notes: StatusNote[];
   // the rule of the button Back to automatic choice
@@ -367,6 +370,27 @@ function running(input: StatusInput, report: Podkop.RulesReport): State {
       tone: 'error',
       title: _('The router has no internet connection (no default route)'),
       buttons: ['network'],
+    };
+  }
+  // the servers answer, and nothing of the LAN goes through them
+  const sources = report.sources_without_address ?? [];
+  if (sources.length) {
+    return {
+      kind: 'no-lan',
+      tone: 'error',
+      title: (sources.length > 1
+        ? _(
+            'podkop gets no traffic of the LAN: the interfaces %s have no address',
+          )
+        : _(
+            'podkop gets no traffic of the LAN: the interface %s has no address',
+          )
+      ).format(sources.join(', ')),
+      text: _(
+        'The sites of the rules open directly. Choose the interface the LAN is on now: Settings → Network → Source Network Interface',
+      ),
+      buttons: ['settings'],
+      setting: 'source_network_interfaces',
     };
   }
   if (rules.length && silent.length === rules.length) {

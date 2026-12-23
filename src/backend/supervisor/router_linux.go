@@ -63,6 +63,10 @@ func (Router) RouteUplinks() ([]string, error) { return netcfg.RouteUplinks() }
 
 func (Router) DefaultRoute() (bool, bool) { return netcfg.DefaultRoute() }
 
+func (Router) SourcesWithoutAddress(names []string, now []string) []string {
+	return netcfg.SourcesWithoutAddress(names, now)
+}
+
 func (Router) FirewallCount() (firewall.Fingerprint, error) { return firewall.Count() }
 
 func (Router) SetClashSecret(key string) error {

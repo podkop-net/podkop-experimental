@@ -107,6 +107,10 @@ type System interface {
 	// DefaultRoute tells whether an interface of the router is up with a default route; known is
 	// false when netifd does not answer (netcfg.DefaultRoute). From any goroutine.
 	DefaultRoute() (routed bool, known bool)
+	// SourcesWithoutAddress are the source interfaces of the settings (names) when the LAN is behind
+	// none of them: podkop gets no traffic of it. None when one has an address, and when that is not
+	// certain; now are the devices the names stood for (netcfg.SourcesWithoutAddress). From any goroutine.
+	SourcesWithoutAddress(names []string, now []string) []string
 	// UpdateFirewall brings the firewall table from the previous plan to the next; with
 	// no previous plan the table is made anew.
 	UpdateFirewall(previous *firewall.Plan, next *firewall.Plan) error

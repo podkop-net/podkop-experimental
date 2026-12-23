@@ -9,7 +9,7 @@ import (
 // RulesState is what the dashboard tells of the rules without testing anything: of each rule that
 // is on where its traffic goes now and how many of its servers answered the last check. The
 // configuration that runs and the memory of the engine have all of it; only netifd is asked, for
-// Uplink. Times are ages, in seconds: the clock of a router jumps at its first
+// Uplink and SourcesWithoutAddress. Times are ages, in seconds: the clock of a router jumps at its first
 // synchronisation, and that of the browser is another one.
 type RulesState struct {
 	// Interval is how often the servers of a rule in use are checked, in seconds. A result nobody
@@ -31,6 +31,12 @@ type RulesState struct {
 	// did not answer. A router whose way out netifd does not know has none here: a server that
 	// answered lately says more.
 	Uplink *bool `json:"uplink,omitempty"`
+	// SourcesWithoutAddress are the source interfaces, as the settings name them, when none of them has
+	// an address and no interface of netifd uses one: podkop gets no traffic of the LAN, and every rule
+	// goes out directly. So it is after VLAN filtering moved the LAN from br-lan to br-lan.1. Absent
+	// while one has an address, while an interface is down or starting, for a tunnel, and when it cannot
+	// be told.
+	SourcesWithoutAddress []string `json:"sources_without_address,omitempty"`
 	// Rules are the rules that are on, in the order of the settings; none while nothing runs.
 	Rules []RuleState `json:"rules"`
 	// Notices are what a user has to know of the servers in use; none when there is nothing.

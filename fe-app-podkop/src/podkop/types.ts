@@ -803,6 +803,9 @@ export namespace Podkop {
     retry_in_s?: number;
     // an interface is up with a default route; absent when netifd did not answer
     uplink?: boolean;
+    // the source interfaces, as the settings name them, when the LAN is behind none of them: podkop gets
+    // no traffic of it. Absent when it is, when that is not certain, and before 0.8.29
+    sources_without_address?: string[];
     rules?: RuleState[];
     notices?: RuleNotice[];
     // nothing gets out: neither 1.1.1.1 and 8.8.8.8 nor a server takes a connection. Absent when it is

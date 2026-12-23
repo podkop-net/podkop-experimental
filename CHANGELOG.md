@@ -89,6 +89,10 @@ The details are in
 - **UDP that goes past the servers is told:** when no server of a rule carries UDP (SSH, Tor, HTTP) and its
   fallback is **Directly**, calls and games leave from your own address. The dashboard and the global check
   have a line for it. The dashboard also says so when no server answers at all and the connections go directly.
+- **A LAN that podkop does not hear is told:** after the LAN has moved to another interface (VLAN filtering makes
+  `br-lan` into `br-lan.1`) podkop gets none of its connections, and every site opens directly. The first line of
+  the dashboard says so when no source interface has an address any more, and leads to **Source Network
+  Interface**; before it said that podkop works.
 - **The page open twice**, on a phone and a computer: a new rule or source no longer takes the name of one that
   the other page has applied since: the two could become one. The dashboard shows the rules the other page has
   applied. The report of the global check waits until the window you have opened meanwhile is closed; it used to

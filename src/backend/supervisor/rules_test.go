@@ -224,6 +224,34 @@ func TestRulesStates(t *testing.T) {
 	}
 }
 
+// The dashboard is told that podkop gets no traffic of the LAN, with the names of the settings, and
+// nothing while one of the source interfaces has an address or while nothing runs.
+func TestRulesTellOfALANThatMoved(t *testing.T) {
+	for name, test := range map[string]struct {
+		more string
+		want []string
+	}{
+		"the default":     {want: []string{"br-lan"}},
+		"of the settings": {more: "\tlist source_network_interfaces 'lan'\n\tlist source_network_interfaces 'br-guest'\n", want: []string{"lan", "br-guest"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, _, system, _ := fakeFixture(t)
+			require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(ruleSettings(t.TempDir(), "direct", test.more)), 0o600))
+			system.lanMoved = true
+			require.Nil(t, s.Rules(context.Background()).SourcesWithoutAddress, "nothing runs")
+			require.True(t, s.Boot().OK)
+			defer s.Stop()
+			told := s.Rules(context.Background())
+			require.Equal(t, test.want, told.SourcesWithoutAddress)
+			require.Len(t, told.Rules, 1)
+			system.lanMoved = false
+			encoded, err := json.Marshal(s.Rules(context.Background()))
+			require.NoError(t, err)
+			require.NotContains(t, string(encoded), "sources_without_address")
+		})
+	}
+}
+
 // testedRule is a supervisor that runs the rule of ruleSettings, its URL test on goes and its selector on
 // chosen ("": the URL test).
 func testedRule(t *testing.T, goes string, chosen string) (*Supervisor, *fakeEngine) {
