@@ -1822,7 +1822,7 @@ function ruleTiles(proxies, rule, sources, members, used, tags) {
     );
     if (pick && pick !== active) pick.pick = true;
   });
-  if (!active) return { outbounds, tiers, auto: autoTag };
+  if (!active) return { outbounds, tiers };
   active.active = true;
   const { code, displayName, latency, tier = 0 } = active;
   const route = {
@@ -1838,71 +1838,13 @@ function ruleTiles(proxies, rule, sources, members, used, tags) {
   if (mode === "auto" && balances.get(tier)?.size) {
     route.balance = outbounds.filter((item) => item.balanced && item.tier === tier).map((item) => item.displayName);
   }
-  return { outbounds, tiers, auto: autoTag, route };
+  return { outbounds, tiers, route };
 }
 function routeLabel(route) {
   if (route.mode === "single") return "";
   if (route.mode === "manual") return _("Manual");
   const first = modeName(route.choice);
   return route.tier ? `${first} \u2192 ${_("Fallback %s").format(route.tier)}` : first;
-}
-
-// src/podkop/devices.ts
-function deviceItems(value) {
-  const values = Array.isArray(value) ? value : value == null ? [] : [value];
-  return values.flatMap((item) => String(item).split(/[\s,]+/)).filter((item) => item !== "");
-}
-function ruleDevices(rule) {
-  const items = deviceItems(rule?.only_devices);
-  return {
-    limited: items.length > 0,
-    devices: items.filter((item) => validateDevice(item).valid)
-  };
-}
-function routedOutside(devices, fullyRouted) {
-  if (!devices.length) return [];
-  return deviceItems(fullyRouted).filter(
-    (ip) => !devices.some((device) => subnetContains(device, ip))
-  );
-}
-function routedWhole(rule) {
-  const { limited, devices } = ruleDevices(rule);
-  return deviceItems(rule?.fully_routed_ips).filter(
-    (ip) => !limited || devices.some((device) => subnetContains(device, ip))
-  );
-}
-function narrower(first, second) {
-  if (subnetContains(first, second)) return second;
-  return subnetContains(second, first) ? first : null;
-}
-function devicesShadowed(upper, lower) {
-  if (!upper.limited) return "all";
-  if (!upper.devices.length) return "none";
-  if (!lower.limited) return "some";
-  if (!lower.devices.length) return "none";
-  const within = (device) => upper.devices.some((above) => subnetContains(above, device));
-  if (lower.devices.every(within)) return "all";
-  const overlaps = (device) => upper.devices.some((above) => narrower(above, device) !== null);
-  return lower.devices.some(overlaps) ? "some" : "none";
-}
-function hostChoices(hints, routerMacs) {
-  const hosts = hints?.hosts ?? {};
-  const own = new Set(
-    (routerMacs ?? []).map((mac) => String(mac ?? "").toUpperCase())
-  );
-  const seen = /* @__PURE__ */ new Set();
-  const choices = [];
-  Object.keys(hosts).forEach((mac) => {
-    if (own.has(mac.toUpperCase())) return;
-    const host = hosts[mac] ?? {};
-    deviceItems(host.ipaddrs ?? host.ipv4).forEach((address) => {
-      if (!validateIPV4(address).valid || seen.has(address)) return;
-      seen.add(address);
-      choices.push([address, `${address} (${host.name || mac})`]);
-    });
-  });
-  const key = (address) => address.split(".").reduce((sum, octet) => sum * 256 + Number(octet), 0);
-  return choices.sort((a, b) => key(a[0]) - key(b[0]));
 }
 
 // src/podkop/methods/custom/getDashboardSections.ts
@@ -1945,15 +1887,13 @@ async function getDashboardSections() {
     const code = ruleOutbounds(name, tags).selector;
     const selector = proxies[code];
     const displayName = String(rule.label ?? "").trim() || name;
-    const devices = deviceItems(rule.only_devices);
     if (!selector) {
       return {
         withTagSelect: false,
         rule: name,
         code,
         displayName,
-        outbounds: [],
-        ...devices.length ? { devices } : {}
+        outbounds: []
       };
     }
     return {
@@ -1961,8 +1901,7 @@ async function getDashboardSections() {
       rule: name,
       code,
       displayName,
-      ...ruleTiles(proxies, name, sources, members, used, tags),
-      ...devices.length ? { devices } : {}
+      ...ruleTiles(proxies, name, sources, members, used, tags)
     };
   });
   return {
@@ -2746,6 +2685,7 @@ var initialStore = {
     all: []
   },
   rulesWidget: { failed: false, at: 0 },
+  openRules: [],
   ratesWidget: {},
   servicesInfoWidget: {
     loading: true,
@@ -3543,15 +3483,13 @@ function renderFailedState() {
   return E(
     "div",
     {
-      class: "pdk_dashboard-page__outbound-section centered",
-      style: "height: 127px"
+      class: "pdk_dashboard-page__outbound-section centered"
     },
-    E("span", {}, [E("span", {}, _("Dashboard currently unavailable"))])
+    [E("span", {}, [_("The servers could not be read")])]
   );
 }
 function renderLoadingState() {
   return E("div", {
-    id: "dashboard-sections-grid-skeleton",
     class: "pdk_dashboard-page__outbound-section skeleton",
     style: "height: 127px"
   });
@@ -3781,45 +3719,6 @@ function renderDefaultState({
       ])
     ];
   }
-  function renderDevices() {
-    const devices = section.devices ?? [];
-    if (!devices.length) return [];
-    return [
-      E("div", { class: "pdk_dashboard-page__outbound-section__devices" }, [
-        _("Only for: %s").format(devices.join(", "))
-      ])
-    ];
-  }
-  function renderRoute() {
-    const route = section.route;
-    if (!route || route.mode === "single") return [];
-    const latency = route.latency ? `${route.latency}ms` : "N/A";
-    const auto = section.auto;
-    let tone = "";
-    if (route.code === "block") tone = "error";
-    else if (route.mode === "manual" || route.tier) tone = "warning";
-    return [
-      E(
-        "div",
-        {
-          class: `pdk_dashboard-page__outbound-section__route${tone ? ` pdk_dashboard-page__outbound-section__route--${tone}` : ""}`
-        },
-        [
-          route.balance?.length ? `${routeLabel(route)}: ${route.balance.join(", ")}` : `${routeLabel(route)}: ${route.displayName} \xB7 ${latency}`
-        ]
-      ),
-      ...route.mode === "manual" && auto ? [
-        E(
-          "button",
-          {
-            class: "btn dashboard-sections-grid-item-auto",
-            click: () => onChooseOutbound(section.code, auto)
-          },
-          _("Back to automatic choice")
-        )
-      ] : []
-    ];
-  }
   function renderGrid() {
     const tiers = section.tiers ?? [];
     if (tiers.length < 2) {
@@ -3856,42 +3755,20 @@ function renderDefaultState({
       "data-section": section.code
     },
     [
-      // Title with test latency
-      E(
-        "div",
-        { class: "pdk_dashboard-page__outbound-section__title-section" },
-        [
-          E(
-            "div",
-            {
-              class: "pdk_dashboard-page__outbound-section__title-section__title"
-            },
-            [section.displayName]
-          ),
-          ...renderRoute(),
-          E(
-            "div",
-            {
-              class: "pdk_dashboard-page__outbound-section__title-section__actions"
-            },
-            [
-              ...renderChecks(),
-              latencyFetching ? E("div", {
-                class: "skeleton",
-                style: "width: 99px; height: 28px"
-              }) : E(
-                "button",
-                {
-                  class: "btn dashboard-sections-grid-item-test-latency",
-                  click: () => testLatency()
-                },
-                _("Test latency")
-              )
-            ]
-          )
-        ]
-      ),
-      ...renderDevices(),
+      E("div", { class: "pdk_dashboard-page__outbound-section__actions" }, [
+        ...renderChecks(),
+        latencyFetching ? E("div", {
+          class: "skeleton",
+          style: "width: 99px; height: 28px"
+        }) : E(
+          "button",
+          {
+            class: "btn dashboard-sections-grid-item-test-latency",
+            click: () => testLatency()
+          },
+          _("Test latency")
+        )
+      ]),
       E(
         "div",
         {
@@ -3911,6 +3788,88 @@ function renderSections(props) {
     return renderLoadingState();
   }
   return renderDefaultState(props);
+}
+
+// src/podkop/tabs/dashboard/partials/renderRule.ts
+function renderRule({
+  block,
+  open,
+  servers,
+  onFold,
+  onAutomatic
+}) {
+  const id = `podkop-rule-${block.rule}`;
+  return E(
+    "div",
+    { class: "pdk_dashboard-page__rule", "data-section": block.rule },
+    [
+      E("div", { class: "pdk_dashboard-page__rule__head" }, [
+        E("div", { class: "pdk_dashboard-page__rule__name" }, [
+          E("b", {}, [block.name]),
+          ...block.devices.length ? [
+            E("span", { class: "pdk_dashboard-page__rule__devices" }, [
+              _("Only for: %s").format(block.devices.join(", "))
+            ])
+          ] : []
+        ]),
+        E("div", { class: "pdk_dashboard-page__rule__side" }, [
+          E("span", { class: "pdk_dashboard-page__rule__count" }, [
+            block.count
+          ]),
+          ...block.servers ? [
+            E(
+              "button",
+              {
+                class: "cbi-button pdk_dashboard-page__rule__fold",
+                type: "button",
+                "aria-expanded": open ? "true" : "false",
+                "aria-controls": id,
+                click: () => onFold(block.rule)
+              },
+              [`${_("Servers")} ${open ? "\u25B4" : "\u25BE"}`]
+            )
+          ] : []
+        ])
+      ]),
+      E("div", { class: "pdk_dashboard-page__rule__way" }, [
+        E(
+          "span",
+          {
+            class: block.tone ? `pdk_dashboard-page__rule__way--${block.tone}` : ""
+          },
+          [block.way.join(" \xB7 ")]
+        ),
+        ...block.pinned ? [
+          E(
+            "button",
+            {
+              class: "cbi-button pdk_dashboard-page__rule__automatic",
+              type: "button",
+              click: (event) => onAutomatic(
+                block.rule,
+                event.currentTarget
+              )
+            },
+            [_("Back to automatic choice")]
+          )
+        ] : []
+      ]),
+      ...block.notes.map(
+        (note) => E(
+          "div",
+          {
+            class: `pdk_dashboard-page__rule__note pdk_dashboard-page__rule__note--${note.tone}`
+          },
+          [...note.title ? [E("b", {}, [`${note.title}. `])] : [], note.text]
+        )
+      ),
+      ...open && servers ? [
+        E("div", { id, class: "pdk_dashboard-page__rule__servers" }, [
+          servers
+        ])
+      ] : []
+    ]
+  );
 }
 
 // src/icons/renderCircleAlertIcon24.ts
@@ -4351,26 +4310,15 @@ function render() {
       ]),
       // BitTorrent, while it does not go as the other traffic
       E("div", { id: "dashboard-bittorrent" }, renderBitTorrent(void 0)),
-      // All outbounds
-      E(
-        "div",
-        { id: "dashboard-sections-grid" },
-        renderSections({
-          loading: true,
-          failed: false,
-          section: {
-            code: "",
-            displayName: "",
-            outbounds: [],
-            withTagSelect: false
-          },
-          onTestLatency: () => {
-          },
-          onChooseOutbound: () => {
-          },
-          latencyFetching: false
+      // the rules, each a block: folded, two lines; the servers inside
+      E("div", { id: "dashboard-rules" }, [
+        E("div", {
+          class: "pdk_dashboard-page__rule skeleton",
+          style: "height: 60px"
         })
-      )
+      ]),
+      // the treatments stored for servers that are not in use now
+      E("div", { id: "dashboard-stale-cures" })
     ]
   );
 }
@@ -5691,9 +5639,34 @@ async function showLog() {
   }
 }
 
+// src/podkop/tabs/dashboard/helpers/drawKeyed.ts
+function createKeyedDrawing() {
+  let drawn = [];
+  return (container, parts) => {
+    const here = drawn.every(({ node }) => node.parentNode === container);
+    const last = new Map(here ? drawn.map((part) => [part.id, part]) : []);
+    const next = parts.map(({ id, key, draw }) => {
+      const old = last.get(id);
+      return old?.key === key ? old : { id, key, node: draw() };
+    });
+    const sameList = here && next.length === drawn.length && container.childNodes.length === drawn.length && next.every((part, i) => part.id === drawn[i].id);
+    if (sameList) {
+      next.forEach((part, i) => {
+        if (part.node !== drawn[i].node)
+          container.replaceChild(part.node, drawn[i].node);
+      });
+    } else {
+      container.replaceChildren(...next.map(({ node }) => node));
+    }
+    drawn = next;
+  };
+}
+
 // src/podkop/tabs/dashboard/helpers/keepFocus.ts
 var CONTROLS = [
   "pdk_dashboard-page__status__button",
+  "pdk_dashboard-page__rule__fold",
+  "pdk_dashboard-page__rule__automatic",
   "pdk_dashboard-page__outbound-grid__item__block",
   "pdk_dashboard-page__outbound-grid__item__check-button",
   "dashboard-sections-grid-item-check-problems",
@@ -5717,6 +5690,302 @@ function keepFocus(container, rebuild) {
     (element) => placeOf(element) === place
   );
   if (same && !same.disabled) same.focus({ preventScroll: true });
+}
+
+// src/podkop/tabs/dashboard/helpers/openRules.ts
+var KEY = "podkop-dashboard-open";
+function readOpenRules() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(kept) ? kept.filter((rule) => typeof rule === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function keepOpenRules(rules) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(rules));
+  } catch {
+  }
+}
+
+// src/podkop/devices.ts
+function deviceItems(value) {
+  const values = Array.isArray(value) ? value : value == null ? [] : [value];
+  return values.flatMap((item) => String(item).split(/[\s,]+/)).filter((item) => item !== "");
+}
+function ruleDevices(rule) {
+  const items = deviceItems(rule?.only_devices);
+  return {
+    limited: items.length > 0,
+    devices: items.filter((item) => validateDevice(item).valid)
+  };
+}
+function routedOutside(devices, fullyRouted) {
+  if (!devices.length) return [];
+  return deviceItems(fullyRouted).filter(
+    (ip) => !devices.some((device) => subnetContains(device, ip))
+  );
+}
+function routedWhole(rule) {
+  const { limited, devices } = ruleDevices(rule);
+  return deviceItems(rule?.fully_routed_ips).filter(
+    (ip) => !limited || devices.some((device) => subnetContains(device, ip))
+  );
+}
+function narrower(first, second) {
+  if (subnetContains(first, second)) return second;
+  return subnetContains(second, first) ? first : null;
+}
+function devicesShadowed(upper, lower) {
+  if (!upper.limited) return "all";
+  if (!upper.devices.length) return "none";
+  if (!lower.limited) return "some";
+  if (!lower.devices.length) return "none";
+  const within = (device) => upper.devices.some((above) => subnetContains(above, device));
+  if (lower.devices.every(within)) return "all";
+  const overlaps = (device) => upper.devices.some((above) => narrower(above, device) !== null);
+  return lower.devices.some(overlaps) ? "some" : "none";
+}
+function hostChoices(hints, routerMacs) {
+  const hosts = hints?.hosts ?? {};
+  const own = new Set(
+    (routerMacs ?? []).map((mac) => String(mac ?? "").toUpperCase())
+  );
+  const seen = /* @__PURE__ */ new Set();
+  const choices = [];
+  Object.keys(hosts).forEach((mac) => {
+    if (own.has(mac.toUpperCase())) return;
+    const host = hosts[mac] ?? {};
+    deviceItems(host.ipaddrs ?? host.ipv4).forEach((address) => {
+      if (!validateIPV4(address).valid || seen.has(address)) return;
+      seen.add(address);
+      choices.push([address, `${address} (${host.name || mac})`]);
+    });
+  });
+  const key = (address) => address.split(".").reduce((sum, octet) => sum * 256 + Number(octet), 0);
+  return choices.sort((a, b) => key(a[0]) - key(b[0]));
+}
+
+// src/podkop/tabs/dashboard/helpers/ruleBlock.ts
+function countText(servers) {
+  if (!servers?.all) return "";
+  const { all, answer, silent, old, untested } = servers;
+  if (!answer && !silent) {
+    return (old ? _("servers: %d, not checked lately") : _("servers: %d, not checked yet")).format(all);
+  }
+  const known = _("%d of %d answer").format(answer, all);
+  return old + untested ? `${known}, ${_("not checked lately: %d").format(old + untested)}` : known;
+}
+function wayOf(rule, input) {
+  switch (rule.exit) {
+    case "direct":
+      return { way: [_("directly")], tone: "" };
+    case "block":
+      return { way: [_("blocked")], tone: "" };
+    case "none":
+      return {
+        way: [_("does nothing yet: no row of it names a source with servers")],
+        tone: ""
+      };
+  }
+  const now = rule.now;
+  const name = serverName(now?.tag ?? "", input.model, input.report);
+  const how = [];
+  if (rule.pinned) how.push(_("chosen by hand"));
+  else if (now?.tier) how.push(_("fallback %d").format(now.tier));
+  if (!rule.pinned && rule.balance && rule.balance.length > 1)
+    how.push(_("balance, servers: %d").format(rule.balance.length));
+  const checked = (when) => when === void 0 ? _("not checked yet") : _("not checked since %s").format(
+    clockAt(input.at - when * 1e3, input.now)
+  );
+  switch (rule.state) {
+    case "no_servers":
+      return {
+        way: [_("no servers now: its connections are refused")],
+        tone: "error"
+      };
+    case "pinned_silent":
+      return {
+        way: [_("%s does not answer").format(name), ...how],
+        tone: "error"
+      };
+    case "silent":
+      return {
+        // (without a choice by hand the server named is only where the failures ended)
+        way: rule.pinned ? [_("%s does not answer").format(name), ...how] : [_("no server answers")],
+        tone: "error"
+      };
+  }
+  const goes = now?.kind === "direct" ? _("directly") : now?.kind === "block" ? _("blocked") : name;
+  if (rule.state === "answers" || rule.state === "fallback") {
+    if (now?.kind === "server" && now.result === "silent") {
+      return {
+        way: [_("%s does not answer").format(name), ...how],
+        tone: "warning"
+      };
+    }
+    return {
+      way: [now?.delay ? _("%s, %d ms").format(goes, now.delay) : goes, ...how],
+      tone: rule.state === "fallback" ? "warning" : ""
+    };
+  }
+  return {
+    way: [
+      ...now ? [goes] : [],
+      ...how,
+      checked(rule.state === "old" ? now?.age_s : void 0)
+    ],
+    tone: ""
+  };
+}
+function causeText(cause) {
+  switch (cause) {
+    case "answering_tcp_only":
+      return _("The servers of this rule that answer now carry only TCP.");
+    case "failed":
+      return _("UDP does not get through the servers of this rule.");
+  }
+  return _("The servers of this rule carry only TCP.");
+}
+function udpNote(rule, input) {
+  const { udp } = rule;
+  if (!udp) return void 0;
+  const tone = udp.warning ? "warning" : "note";
+  const name = (tag) => serverName(tag ?? "", input.model, input.report);
+  switch (udp.code) {
+    case "direct":
+      return {
+        title: _("UDP goes directly, past the proxy"),
+        text: [
+          causeText(udp.cause),
+          ...udp.quic_refused ? [
+            _(
+              "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
+            )
+          ] : [
+            _(
+              "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
+            ),
+            _(
+              "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
+            )
+          ]
+        ].join(" "),
+        tone
+      };
+    case "fallback":
+      return {
+        text: `${_("UDP goes through the fallback %s.").format(name(udp.server))} ${causeText(udp.cause)}`,
+        tone
+      };
+    case "refused":
+      return {
+        text: udp.server ? _("UDP is refused: the chosen server %s carries only TCP").format(
+          name(udp.server)
+        ) : `${_("UDP is refused.")} ${causeText(udp.cause)}`,
+        tone
+      };
+    case "lost":
+      return {
+        text: _(
+          "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
+        ).format(name(udp.lost?.server), name(udp.lost?.through)),
+        tone
+      };
+    case "failed":
+      return {
+        text: _("UDP does not get through %s").format(name(udp.server)),
+        tone
+      };
+  }
+}
+function notesOf2(rule, input) {
+  const notes = [];
+  if (rule.takes_nothing) {
+    notes.push({
+      text: rule.takes_nothing === "no_device" ? _(
+        "takes nothing: \u201COnly for devices\u201D has no address or subnet podkop can read"
+      ) : _("takes nothing: it has no list"),
+      tone: "note"
+    });
+  }
+  const config = input.model.rules.find((item) => item[".name"] === rule.rule);
+  if (!config || config.enabled === "0") {
+    notes.push({
+      text: _(
+        "not applied yet: the settings switch this rule off or delete it"
+      ),
+      tone: "note"
+    });
+  }
+  const udp = rule.takes_nothing ? void 0 : udpNote(rule, input);
+  if (udp) notes.push(udp);
+  const sources = new Set(
+    input.model.members.filter((row) => row.section === rule.rule).flatMap((row) => [row.source, row.via])
+  );
+  for (const notice of input.report.notices ?? []) {
+    if (notice.code !== "ssh_no_host_key" || !sources.has(notice.source))
+      continue;
+    const name = serverName(notice.source, input.model, {
+      ...input.report,
+      tags: { [notice.source]: { source: notice.source } }
+    });
+    notes.push({
+      title: name,
+      text: _(
+        "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
+      ),
+      tone: "warning"
+    });
+  }
+  return notes;
+}
+function shownNumbers(report, rules) {
+  return JSON.stringify(
+    [
+      report?.status.running,
+      (report?.rules ?? []).filter((rule) => rules.includes(rule.rule))
+    ],
+    (name, value) => name === "age_s" ? void 0 : value
+  );
+}
+function ruleBlocks(input) {
+  const { report, model } = input;
+  if (!report.status.running) return [];
+  const running2 = report.rules ?? [];
+  const ruleOf = (name) => model.rules.find((rule) => rule[".name"] === name);
+  const devicesOf = (name) => deviceItems(ruleOf(name)?.only_devices);
+  const unfolds = (name) => {
+    const rule = ruleOf(name);
+    return !!rule && rule.enabled !== "0" && ruleExit(rule, model.sources, model.members) === "servers";
+  };
+  const blocks = running2.map((rule) => ({
+    rule: rule.rule,
+    name: rule.name,
+    devices: devicesOf(rule.rule),
+    count: countText(rule.servers),
+    ...wayOf(rule, input),
+    notes: notesOf2(rule, input),
+    servers: rule.exit === "servers" && unfolds(rule.rule),
+    pinned: rule.exit === "servers" && !!rule.pinned
+  }));
+  const waiting = model.rules.filter(
+    (rule) => rule.enabled !== "0" && !running2.some((item) => item.rule === rule[".name"])
+  ).map(
+    (rule) => ({
+      rule: rule[".name"],
+      name: String(rule.label ?? "").trim() || rule[".name"],
+      devices: devicesOf(rule[".name"]),
+      count: "",
+      way: [_("not applied yet")],
+      tone: "",
+      notes: [],
+      servers: false,
+      pinned: false
+    })
+  );
+  return [...blocks, ...waiting];
 }
 
 // src/helpers/luciText.ts
@@ -6048,12 +6317,15 @@ function createApplyBar(options) {
 }
 
 // src/podkop/tabs/dashboard/initController.ts
+var sectionsFailed = false;
 async function fetchDashboardSections() {
+  if (!store.get().openRules.length) return;
   const { data, success } = await CustomPodkopMethods.getDashboardSections();
   if (!success) {
     logger.error("[DASHBOARD]", "fetchDashboardSections: failed to fetch");
   }
   if (!mounted) return;
+  sectionsFailed = !success;
   const last = store.get().sectionsWidget;
   store.set({
     sectionsWidget: {
@@ -6668,6 +6940,23 @@ async function handleAutomatic(rule) {
   }
   await handleChooseOutbound(rule.selector, test);
 }
+async function handleAutomaticButton(name, button) {
+  const rule = store.get().rulesWidget.answer?.report.rules?.find((item) => item.rule === name);
+  if (!rule) return;
+  button.disabled = true;
+  try {
+    await handleAutomatic(rule);
+  } finally {
+    button.disabled = false;
+  }
+}
+function handleFold(rule) {
+  const open = store.get().openRules;
+  const openRules = open.includes(rule) ? open.filter((item) => item !== rule) : [...open, rule];
+  keepOpenRules(openRules);
+  store.set({ openRules });
+  if (openRules.includes(rule)) fetchDashboardSections();
+}
 async function handleStart() {
   startAsked = Date.now();
   await PodkopShellMethods.start();
@@ -6785,68 +7074,94 @@ async function handleTestProxyLatency(tag) {
     }
   });
 }
-async function renderSectionsWidget() {
-  logger.debug("[DASHBOARD]", "renderSectionsWidget");
-  const sectionsWidget = store.get().sectionsWidget;
-  const container = document.getElementById("dashboard-sections-grid");
-  if (sectionsWidget.loading || sectionsWidget.failed) {
-    const renderedWidget = renderSections({
+function drawServers(rule) {
+  const { sectionsWidget, detectWidget, latencyNow } = store.get();
+  const section = sectionsWidget.data.find((item) => item.rule === rule);
+  const { latencyFetching } = sectionsWidget;
+  if (!section) {
+    return renderSections({
       loading: sectionsWidget.loading,
-      failed: sectionsWidget.failed,
+      failed: !sectionsWidget.loading,
       section: {
+        withTagSelect: false,
         code: "",
         displayName: "",
-        outbounds: [],
-        withTagSelect: false
+        outbounds: []
       },
       onTestLatency: () => {
       },
       onChooseOutbound: () => {
       },
-      latencyFetching: sectionsWidget.latencyFetching
-    });
-    return preserveScrollForPage(() => {
-      container.replaceChildren(renderedWidget);
+      latencyFetching
     });
   }
-  const servers = store.get().detectWidget.servers ?? {};
-  const withCures = (section) => ({
-    ...section,
-    outbounds: section.outbounds.map((o) => ({ ...o, ...servers[o.code] }))
-  });
-  const renderedWidgets = sectionsWidget.data.map(
-    (section) => renderSections({
-      loading: sectionsWidget.loading,
-      failed: sectionsWidget.failed,
-      section: withCures(section),
-      latencyFetching: sectionsWidget.latencyFetching,
-      checks: {
-        detect: store.get().detectWidget,
-        onShowVerdict: handleShowVerdict,
-        onCheckServer: handleCheckServer,
-        onCheckProblems: handleCheckProblems,
-        onCancelChecks: handleCancelChecks
-      },
-      latencyNow: store.get().latencyNow,
-      onTestLatency: (tag) => {
-        if (section.withTagSelect) {
-          return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
-        }
-        return handleTestProxyLatency(tag);
-      },
-      onChooseOutbound: (selector, tag) => {
-        handleChooseOutbound(selector, tag);
+  const servers = detectWidget.servers ?? {};
+  return renderSections({
+    loading: false,
+    failed: false,
+    section: {
+      ...section,
+      outbounds: section.outbounds.map((o) => ({ ...o, ...servers[o.code] }))
+    },
+    latencyFetching,
+    checks: {
+      detect: detectWidget,
+      onShowVerdict: handleShowVerdict,
+      onCheckServer: handleCheckServer,
+      onCheckProblems: handleCheckProblems,
+      onCancelChecks: handleCancelChecks
+    },
+    latencyNow,
+    onTestLatency: (tag) => {
+      if (section.withTagSelect) {
+        return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
       }
-    })
-  );
-  const stale = store.get().detectWidget.staleCures;
-  const staleNotice = stale > 0 ? [renderStaleCures(stale)] : [];
-  return preserveScrollForPage(() => {
-    keepFocus(
-      container,
-      () => container.replaceChildren(...staleNotice, ...renderedWidgets)
-    );
+      return handleTestProxyLatency(tag);
+    },
+    onChooseOutbound: (selector, tag) => {
+      handleChooseOutbound(selector, tag);
+    }
   });
+}
+var drawRules = createKeyedDrawing();
+function renderRulesWidget() {
+  const container = document.getElementById("dashboard-rules");
+  const { rulesWidget, openRules, sectionsWidget, detectWidget, latencyNow } = store.get();
+  if (!container || !rulesWidget.answer && !rulesWidget.failed) return;
+  const blocks = rulesWidget.answer ? ruleBlocks({
+    report: rulesWidget.answer.report,
+    at: rulesWidget.at,
+    now: Date.now(),
+    model: pageModel
+  }) : [];
+  const parts = blocks.map((block) => {
+    const open = block.servers && openRules.includes(block.rule);
+    const shown = open ? [
+      sectionsWidget.data.find((item) => item.rule === block.rule),
+      sectionsWidget.loading,
+      sectionsWidget.latencyFetching,
+      detectWidget,
+      latencyNow
+    ] : [];
+    return {
+      id: block.rule,
+      key: JSON.stringify([block, open, ...shown]),
+      draw: () => renderRule({
+        block,
+        open,
+        servers: open ? drawServers(block.rule) : void 0,
+        onFold: handleFold,
+        onAutomatic: handleAutomaticButton
+      })
+    };
+  });
+  preserveScrollForPage(
+    () => keepFocus(container, () => drawRules(container, parts))
+  );
+}
+function renderStaleCuresWidget() {
+  const count = store.get().detectWidget.staleCures;
+  document.getElementById("dashboard-stale-cures")?.replaceChildren(...count > 0 ? [renderStaleCures(count)] : []);
 }
 var drawnStatus = "";
 function readStatusView() {
@@ -6887,13 +7202,16 @@ function renderRatesWidget() {
 }
 var pageModel = { rules: [], sources: [], members: [] };
 async function onStoreUpdate(next, prev, diff) {
-  if (diff.sectionsWidget || diff.latencyNow || diff.detectWidget && !next.sectionsWidget.loading && !next.sectionsWidget.failed) {
-    renderSectionsWidget();
+  if (diff.rulesWidget || diff.openRules || diff.sectionsWidget || diff.latencyNow || diff.detectWidget) {
+    renderRulesWidget();
+  }
+  if (diff.detectWidget) {
+    renderStaleCuresWidget();
   }
   if (diff.rulesWidget) {
     renderStatusWidget();
-    const runs = (state) => !!state.rulesWidget.answer?.report.status.running;
-    if (prev.rulesWidget.answer && runs(next) && !runs(prev))
+    const numbers = (state) => shownNumbers(state.rulesWidget.answer?.report, next.openRules);
+    if (prev.rulesWidget.answer && next.rulesWidget.answer && !next.rulesWidget.failed && (sectionsFailed || numbers(next) !== numbers(prev)))
       fetchDashboardSections();
   }
   if (diff.ratesWidget) {
@@ -6914,6 +7232,9 @@ async function onPageMount() {
   pageModel = await getConfigModel();
   if (!mounted) return;
   drawnStatus = "";
+  drawRules = createKeyedDrawing();
+  sectionsFailed = false;
+  store.set({ openRules: readOpenRules() });
   rulesWatch.start();
   startStats();
   await fetchDashboardSections();
@@ -6923,6 +7244,7 @@ function onPageUnmount() {
   store.unsubscribe(onStoreUpdate);
   store.reset([
     "rulesWidget",
+    "openRules",
     "ratesWidget",
     "sectionsWidget",
     "latencyNow",
@@ -7238,57 +7560,97 @@ var styles3 = `
     overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__outbound-section {
+/* The block of a rule: its name and how many of its servers answer, where its connections go, and the
+   notes. The servers are inside it, unfolded by the button. */
+.pdk_dashboard-page__rule {
     margin-top: 10px;
+    padding: 8px 10px;
     border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
     border-radius: 4px;
-    padding: 10px;
     min-width: 0;
+    color: var(--text-color-high, inherit);
 }
 
-.pdk_dashboard-page__outbound-section__title-section {
+/* (Argon sets the lines of a form's row far apart; the servers stay as they are) */
+.pdk_dashboard-page__rule > :not(.pdk_dashboard-page__rule__servers) {
+    line-height: 1.4;
+}
+
+.pdk_dashboard-page__rule__head,
+.pdk_dashboard-page__rule__way {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
+    gap: 2px 10px;
 }
 
-.pdk_dashboard-page__outbound-section__title-section__actions {
+.pdk_dashboard-page__rule__name {
+    flex: 1 1 10em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pdk_dashboard-page__rule__devices {
+    margin-left: 8px;
+    font-size: 0.85em;
+}
+
+.pdk_dashboard-page__rule__side {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    justify-content: flex-end;
+    gap: 2px 10px;
     margin-left: auto;
 }
 
-/* how the rule chose where its connections go, beside its name */
-.pdk_dashboard-page__outbound-section__route {
-    color: var(--text-color-high, inherit);
-    font-size: 13px;
+/* (tabular figures: the counts of the blocks stand under each other) */
+.pdk_dashboard-page__rule__count {
+    font-variant-numeric: tabular-nums;
+}
+
+.pdk_dashboard-page__rule .btn,
+.pdk_dashboard-page__rule .cbi-button {
+    margin: 0;
+}
+
+.pdk_dashboard-page__rule__way {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-/* A pinned server, or a fallback in use: the servers of the rule do not decide. The text keeps
-   its colour and the tint under it tells: the warn colour of the light theme is too pale for text. */
-.pdk_dashboard-page__outbound-section__route--warning,
-.pdk_dashboard-page__outbound-section__route--error {
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: rgba(240, 160, 0, 0.22);
+/* The state of a rule that is not the ordinary one: the text keeps the colour of the page's text, the
+   colour is on the border (the warning colours of the themes are too pale to read). */
+.pdk_dashboard-page__rule__way--warning,
+.pdk_dashboard-page__rule__way--error,
+.pdk_dashboard-page__rule__note--warning {
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-color-medium, orange);
 }
 
-/* a block fallback in use: the connections of the rule are refused */
-.pdk_dashboard-page__outbound-section__route--error {
-    background: rgba(220, 40, 30, 0.22);
+.pdk_dashboard-page__rule__way--error {
+    border-left-color: var(--error-color-medium, red);
 }
 
-.pdk_dashboard-page__outbound-section__title-section__title {
-    color: var(--text-color-high);
-    font-weight: 700;
-    min-width: 0;
+.pdk_dashboard-page__rule__note {
+    margin-top: 4px;
+    font-size: 0.9em;
     overflow-wrap: anywhere;
+}
+
+.pdk_dashboard-page__outbound-section {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
+    min-width: 0;
+}
+
+.pdk_dashboard-page__outbound-section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 10px;
 }
 
 .pdk_dashboard-page__outbound-grid {
@@ -7471,14 +7833,6 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
   overflow-wrap: anywhere;
 }
 
-/* the devices of a rule only for some devices, under its name */
-.pdk_dashboard-page__outbound-section__devices {
-  font-size: 0.85em;
-  opacity: 0.75;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-
 .pdk_dashboard-page__outbound-grid__item__latency--empty {
     color: var(--primary-color-low, rgba(128, 128, 128, 0.6));
 }
@@ -7561,13 +7915,13 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
     min-width: 8em;
 }
 
-/* the line above the sections about treatments stored for servers not in use */
+/* the line at the end of the page about treatments stored for servers not in use */
 .pdk-cure-stale {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin: 0 0 10px;
+    margin: 10px 0 0;
     padding: 6px 10px;
     border: 1px solid var(--border-color-medium, rgba(128, 128, 128, 0.3));
     border-radius: 4px;

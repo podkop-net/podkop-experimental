@@ -165,6 +165,8 @@ export interface StoreType {
   // the state of the rules, as the last answer of the backend told it (helpers/rulesWatch.ts of the
   // dashboard); no answer before the first
   rulesWidget: RulesShown;
+  // the rules whose servers are unfolded, by their sections
+  openRules: string[];
   // the traffic now, bytes a second; none before the second answer or while podkop does not run
   ratesWidget: { rates?: { up: number; down: number } };
   servicesInfoWidget: {
@@ -223,6 +225,7 @@ const initialStore: StoreType = {
     all: [],
   },
   rulesWidget: { failed: false, at: 0 },
+  openRules: [],
   ratesWidget: {},
   servicesInfoWidget: {
     loading: true,

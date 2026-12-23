@@ -266,57 +266,97 @@ export const styles = `
     overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__outbound-section {
+/* The block of a rule: its name and how many of its servers answer, where its connections go, and the
+   notes. The servers are inside it, unfolded by the button. */
+.pdk_dashboard-page__rule {
     margin-top: 10px;
+    padding: 8px 10px;
     border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
     border-radius: 4px;
-    padding: 10px;
     min-width: 0;
+    color: var(--text-color-high, inherit);
 }
 
-.pdk_dashboard-page__outbound-section__title-section {
+/* (Argon sets the lines of a form's row far apart; the servers stay as they are) */
+.pdk_dashboard-page__rule > :not(.pdk_dashboard-page__rule__servers) {
+    line-height: 1.4;
+}
+
+.pdk_dashboard-page__rule__head,
+.pdk_dashboard-page__rule__way {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
+    gap: 2px 10px;
 }
 
-.pdk_dashboard-page__outbound-section__title-section__actions {
+.pdk_dashboard-page__rule__name {
+    flex: 1 1 10em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pdk_dashboard-page__rule__devices {
+    margin-left: 8px;
+    font-size: 0.85em;
+}
+
+.pdk_dashboard-page__rule__side {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    justify-content: flex-end;
+    gap: 2px 10px;
     margin-left: auto;
 }
 
-/* how the rule chose where its connections go, beside its name */
-.pdk_dashboard-page__outbound-section__route {
-    color: var(--text-color-high, inherit);
-    font-size: 13px;
+/* (tabular figures: the counts of the blocks stand under each other) */
+.pdk_dashboard-page__rule__count {
+    font-variant-numeric: tabular-nums;
+}
+
+.pdk_dashboard-page__rule .btn,
+.pdk_dashboard-page__rule .cbi-button {
+    margin: 0;
+}
+
+.pdk_dashboard-page__rule__way {
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-/* A pinned server, or a fallback in use: the servers of the rule do not decide. The text keeps
-   its colour and the tint under it tells: the warn colour of the light theme is too pale for text. */
-.pdk_dashboard-page__outbound-section__route--warning,
-.pdk_dashboard-page__outbound-section__route--error {
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: rgba(240, 160, 0, 0.22);
+/* The state of a rule that is not the ordinary one: the text keeps the colour of the page's text, the
+   colour is on the border (the warning colours of the themes are too pale to read). */
+.pdk_dashboard-page__rule__way--warning,
+.pdk_dashboard-page__rule__way--error,
+.pdk_dashboard-page__rule__note--warning {
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-color-medium, orange);
 }
 
-/* a block fallback in use: the connections of the rule are refused */
-.pdk_dashboard-page__outbound-section__route--error {
-    background: rgba(220, 40, 30, 0.22);
+.pdk_dashboard-page__rule__way--error {
+    border-left-color: var(--error-color-medium, red);
 }
 
-.pdk_dashboard-page__outbound-section__title-section__title {
-    color: var(--text-color-high);
-    font-weight: 700;
-    min-width: 0;
+.pdk_dashboard-page__rule__note {
+    margin-top: 4px;
+    font-size: 0.9em;
     overflow-wrap: anywhere;
+}
+
+.pdk_dashboard-page__outbound-section {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
+    min-width: 0;
+}
+
+.pdk_dashboard-page__outbound-section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 10px;
 }
 
 .pdk_dashboard-page__outbound-grid {
@@ -499,14 +539,6 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
   overflow-wrap: anywhere;
 }
 
-/* the devices of a rule only for some devices, under its name */
-.pdk_dashboard-page__outbound-section__devices {
-  font-size: 0.85em;
-  opacity: 0.75;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-
 .pdk_dashboard-page__outbound-grid__item__latency--empty {
     color: var(--primary-color-low, rgba(128, 128, 128, 0.6));
 }
@@ -589,13 +621,13 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
     min-width: 8em;
 }
 
-/* the line above the sections about treatments stored for servers not in use */
+/* the line at the end of the page about treatments stored for servers not in use */
 .pdk-cure-stale {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin: 0 0 10px;
+    margin: 10px 0 0;
     padding: 6px 10px;
     border: 1px solid var(--border-color-medium, rgba(128, 128, 128, 0.3));
     border-radius: 4px;

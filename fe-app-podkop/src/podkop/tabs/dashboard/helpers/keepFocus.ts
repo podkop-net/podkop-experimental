@@ -1,6 +1,8 @@
 // the controls of the dashboard: each rebuild replaces them, and the focus falls to the body with them
 const CONTROLS = [
   'pdk_dashboard-page__status__button',
+  'pdk_dashboard-page__rule__fold',
+  'pdk_dashboard-page__rule__automatic',
   'pdk_dashboard-page__outbound-grid__item__block',
   'pdk_dashboard-page__outbound-grid__item__check-button',
   'dashboard-sections-grid-item-check-problems',
@@ -9,7 +11,7 @@ const CONTROLS = [
 ];
 
 // one tag can be in two sections, so the place of a control is told by both; the buttons of the
-// line of the state by what they do
+// line of the state by what they do, those of a block by its rule
 function placeOf(element: Element): string {
   return JSON.stringify([
     element.closest('[data-button]')?.getAttribute('data-button') ?? null,

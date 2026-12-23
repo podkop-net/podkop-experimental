@@ -1,5 +1,4 @@
 import { Podkop } from '../../../types';
-import { routeLabel } from '../../../methods/custom/ruleTiles';
 import type { IDetectWidget } from '../../../services';
 import {
   CHECK_QUEUE_LIMIT,
@@ -59,15 +58,13 @@ function renderFailedState() {
     'div',
     {
       class: 'pdk_dashboard-page__outbound-section centered',
-      style: 'height: 127px',
     },
-    E('span', {}, [E('span', {}, _('Dashboard currently unavailable'))]),
+    [E('span', {}, [_('The servers could not be read')])],
   );
 }
 
 function renderLoadingState() {
   return E('div', {
-    id: 'dashboard-sections-grid-skeleton',
     class: 'pdk_dashboard-page__outbound-section skeleton',
     style: 'height: 127px',
   });
@@ -350,55 +347,6 @@ export function renderDefaultState({
     ];
   }
 
-  // The devices of a rule only for some devices: the others are not taken by it
-  function renderDevices() {
-    const devices = section.devices ?? [];
-    if (!devices.length) return [];
-    return [
-      E('div', { class: 'pdk_dashboard-page__outbound-section__devices' }, [
-        _('Only for: %s').format(devices.join(', ')),
-      ]),
-    ];
-  }
-
-  // How the rule chose where its connections go, and the way back from a pinned server to the
-  // URL test of the rule
-  function renderRoute() {
-    const route = section.route;
-    if (!route || route.mode === 'single') return [];
-    const latency = route.latency ? `${route.latency}ms` : 'N/A';
-    const auto = section.auto;
-    // as the outbounds check tells it: a block in use refuses, a pin or a fallback is a warning
-    let tone = '';
-    if (route.code === 'block') tone = 'error';
-    else if (route.mode === 'manual' || route.tier) tone = 'warning';
-    return [
-      E(
-        'div',
-        {
-          class: `pdk_dashboard-page__outbound-section__route${tone ? ` pdk_dashboard-page__outbound-section__route--${tone}` : ''}`,
-        },
-        [
-          route.balance?.length
-            ? `${routeLabel(route)}: ${route.balance.join(', ')}`
-            : `${routeLabel(route)}: ${route.displayName} · ${latency}`,
-        ],
-      ),
-      ...(route.mode === 'manual' && auto
-        ? [
-            E(
-              'button',
-              {
-                class: 'btn dashboard-sections-grid-item-auto',
-                click: () => onChooseOutbound(section.code, auto),
-              },
-              _('Back to automatic choice'),
-            ),
-          ]
-        : []),
-    ];
-  }
-
   // The tiles in the order the rule takes them. With fallbacks each tier is set apart by the tint
   // under its tiles, two in turn, and its name over its first tile; the grid stays as it is.
   function renderGrid() {
@@ -440,46 +388,22 @@ export function renderDefaultState({
       'data-section': section.code,
     },
     [
-      // Title with test latency
-      E(
-        'div',
-        { class: 'pdk_dashboard-page__outbound-section__title-section' },
-        [
-          E(
-            'div',
-            {
-              class:
-                'pdk_dashboard-page__outbound-section__title-section__title',
-            },
-            [section.displayName],
-          ),
-          ...renderRoute(),
-          E(
-            'div',
-            {
-              class:
-                'pdk_dashboard-page__outbound-section__title-section__actions',
-            },
-            [
-              ...renderChecks(),
-              latencyFetching
-                ? E('div', {
-                    class: 'skeleton',
-                    style: 'width: 99px; height: 28px',
-                  })
-                : E(
-                    'button',
-                    {
-                      class: 'btn dashboard-sections-grid-item-test-latency',
-                      click: () => testLatency(),
-                    },
-                    _('Test latency'),
-                  ),
-            ],
-          ),
-        ],
-      ),
-      ...renderDevices(),
+      E('div', { class: 'pdk_dashboard-page__outbound-section__actions' }, [
+        ...renderChecks(),
+        latencyFetching
+          ? E('div', {
+              class: 'skeleton',
+              style: 'width: 99px; height: 28px',
+            })
+          : E(
+              'button',
+              {
+                class: 'btn dashboard-sections-grid-item-test-latency',
+                click: () => testLatency(),
+              },
+              _('Test latency'),
+            ),
+      ]),
       E(
         'div',
         {

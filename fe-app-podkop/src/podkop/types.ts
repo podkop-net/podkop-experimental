@@ -370,11 +370,7 @@ export namespace Podkop {
     outbounds: Outbound[];
     // the names of the tiers, in the order the rule takes them; none without fallbacks
     tiers?: string[];
-    // the URL test of the rule, which the selector takes unless a server is pinned
-    auto?: string;
     route?: OutboundRoute;
-    // the devices the rule is only for ("only_devices"); none: every device
-    devices?: string[];
   }
 
   // a "config section" block of format 2: a rule (tab Rules)

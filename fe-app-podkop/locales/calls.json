@@ -3,7 +3,7 @@
     "call": "“%s” is not a host name, such as packagist.org.",
     "key": "“%s” is not a host name, such as packagist.org.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:750"
+      "src/podkop/tabs/dashboard/initController.ts:758"
     ]
   },
   {
@@ -31,7 +31,7 @@
     "call": "%: the loss its checks counted",
     "key": "%: the loss its checks counted",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:343"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:340"
     ]
   },
   {
@@ -53,14 +53,21 @@
     "key": "%d of %d",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:414",
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:294"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:291"
+    ]
+  },
+  {
+    "call": "%d of %d answer",
+    "key": "%d of %d answer",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:54"
     ]
   },
   {
     "call": "%d of %d, first %d of %d",
     "key": "%d of %d, first %d of %d",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:288"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:285"
     ]
   },
   {
@@ -162,6 +169,15 @@
     "key": "%s belongs to the connection: podkop sets it itself",
     "places": [
       "src/validators/validateRequestHeader.ts:226"
+    ]
+  },
+  {
+    "call": "%s does not answer",
+    "key": "%s does not answer",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:98",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:105",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120"
     ]
   },
   {
@@ -320,6 +336,13 @@
     ]
   },
   {
+    "call": "%s, %d ms",
+    "key": "%s, %d ms",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:125"
+    ]
+  },
+  {
     "call": "%s, no limit",
     "key": "%s, no limit",
     "places": [
@@ -337,14 +360,14 @@
     "call": "⇄N: devices in the balance on the server",
     "key": "⇄N: devices in the balance on the server",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:345"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:342"
     ]
   },
   {
     "call": "~: too few checks yet",
     "key": "~: too few checks yet",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:344"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:341"
     ]
   },
   {
@@ -658,7 +681,7 @@
     "call": "Another section is being checked.",
     "key": "Another section is being checked.",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:326"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:323"
     ]
   },
   {
@@ -693,8 +716,8 @@
     "call": "Apply",
     "key": "Apply",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:476",
-      "src/podkop/tabs/dashboard/initController.ts:804"
+      "src/podkop/tabs/dashboard/initController.ts:484",
+      "src/podkop/tabs/dashboard/initController.ts:812"
     ]
   },
   {
@@ -831,7 +854,7 @@
     "call": "Back to automatic choice",
     "key": "Back to automatic choice",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:395",
+      "src/podkop/tabs/dashboard/partials/renderRule.ts:83",
       "src/podkop/tabs/dashboard/partials/renderStatus.ts:44"
     ]
   },
@@ -848,6 +871,13 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1288",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1460"
+    ]
+  },
+  {
+    "call": "balance, servers: %d",
+    "key": "balance, servers: %d",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:82"
     ]
   },
   {
@@ -888,6 +918,14 @@
       "src/podkop/methods/custom/ruleTiles.ts:170",
       "src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:85",
       "src/podkop/tabs/dashboard/helpers/statusLine.ts:282"
+    ]
+  },
+  {
+    "call": "blocked",
+    "key": "blocked",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:69",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114"
     ]
   },
   {
@@ -961,12 +999,26 @@
     ]
   },
   {
+    "call": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
+    "key": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:168"
+    ]
+  },
+  {
+    "call": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
+    "key": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:173"
+    ]
+  },
+  {
     "call": "Cancel",
     "key": "Cancel",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1035",
-      "src/podkop/tabs/dashboard/initController.ts:365",
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:314"
+      "src/podkop/tabs/dashboard/initController.ts:373",
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:311"
     ]
   },
   {
@@ -1018,16 +1070,16 @@
     "call": "Check problem servers",
     "key": "Check problem servers",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:329"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:326"
     ]
   },
   {
     "call": "Check server",
     "key": "Check server",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:377",
-      "src/podkop/tabs/dashboard/initController.ts:820",
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:159"
+      "src/podkop/tabs/dashboard/initController.ts:385",
+      "src/podkop/tabs/dashboard/initController.ts:828",
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:156"
     ]
   },
   {
@@ -1056,7 +1108,7 @@
     "key": "Checking now…",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:615",
-      "src/podkop/tabs/dashboard/initController.ts:770"
+      "src/podkop/tabs/dashboard/initController.ts:778"
     ]
   },
   {
@@ -1106,10 +1158,17 @@
     ]
   },
   {
+    "call": "chosen by hand",
+    "key": "chosen by hand",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:79"
+    ]
+  },
+  {
     "call": "Chosen inside the fallback",
     "key": "Chosen inside the fallback",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:221"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:218"
     ]
   },
   {
@@ -1139,7 +1198,7 @@
     "places": [
       "src/podkop/linkCheck.ts:195",
       "src/partials/modal/renderModal.ts:30",
-      "src/podkop/tabs/dashboard/initController.ts:793"
+      "src/podkop/tabs/dashboard/initController.ts:801"
     ]
   },
   {
@@ -1209,7 +1268,7 @@
     "call": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "key": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:423"
+      "src/podkop/tabs/dashboard/initController.ts:431"
     ]
   },
   {
@@ -1274,13 +1333,6 @@
     "key": "Dashboard",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:313"
-    ]
-  },
-  {
-    "call": "Dashboard currently unavailable",
-    "key": "Dashboard currently unavailable",
-    "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:64"
     ]
   },
   {
@@ -1360,7 +1412,9 @@
     "key": "directly",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:651",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:67",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:112"
     ]
   },
   {
@@ -1508,6 +1562,13 @@
     ]
   },
   {
+    "call": "does nothing yet: no row of it names a source with servers",
+    "key": "does nothing yet: no row of it names a source with servers",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:72"
+    ]
+  },
+  {
     "call": "Domain Resolver",
     "key": "Domain Resolver",
     "places": [
@@ -1646,7 +1707,7 @@
     "call": "Enter a whitelisted name, or press “Find a mask”.",
     "key": "Enter a whitelisted name, or press “Find a mask”.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:742"
+      "src/podkop/tabs/dashboard/initController.ts:750"
     ]
   },
   {
@@ -1821,12 +1882,12 @@
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:456",
-      "src/podkop/tabs/dashboard/initController.ts:489",
-      "src/podkop/tabs/dashboard/initController.ts:524",
-      "src/podkop/tabs/dashboard/initController.ts:539",
-      "src/podkop/tabs/dashboard/initController.ts:843",
-      "src/podkop/tabs/dashboard/initController.ts:862",
+      "src/podkop/tabs/dashboard/initController.ts:464",
+      "src/podkop/tabs/dashboard/initController.ts:497",
+      "src/podkop/tabs/dashboard/initController.ts:532",
+      "src/podkop/tabs/dashboard/initController.ts:547",
+      "src/podkop/tabs/dashboard/initController.ts:851",
+      "src/podkop/tabs/dashboard/initController.ts:894",
       "src/podkop/tabs/diagnostic/initController.ts:307",
       "src/podkop/tabs/diagnostic/initController.ts:344",
       "src/podkop/tabs/diagnostic/initController.ts:348",
@@ -1842,6 +1903,13 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:389",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:793"
+    ]
+  },
+  {
+    "call": "fallback %d",
+    "key": "fallback %d",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:80"
     ]
   },
   {
@@ -1919,7 +1987,7 @@
     "call": "Find a mask",
     "key": "Find a mask",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:712"
+      "src/podkop/tabs/dashboard/initController.ts:720"
     ]
   },
   {
@@ -1958,10 +2026,17 @@
     ]
   },
   {
+    "call": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
+    "key": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176"
+    ]
+  },
+  {
     "call": "Found a mask: %s",
     "key": "Found a mask: %s",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:521"
+      "src/podkop/tabs/dashboard/initController.ts:529"
     ]
   },
   {
@@ -2130,7 +2205,7 @@
     "call": "In the balance: %d devices",
     "key": "In the balance: %d devices",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:223"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:220"
     ]
   },
   {
@@ -2713,7 +2788,7 @@
     "call": "New connections through this server may hang for a couple of minutes after the check starts.",
     "key": "New connections through this server may hang for a couple of minutes after the check starts.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:412"
+      "src/podkop/tabs/dashboard/initController.ts:420"
     ]
   },
   {
@@ -2909,6 +2984,13 @@
     ]
   },
   {
+    "call": "no server answers",
+    "key": "no server answers",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:106"
+    ]
+  },
+  {
     "call": "No server answers in %d of %d rules: %s",
     "key": "No server answers in %d of %d rules: %s",
     "places": [
@@ -2952,6 +3034,13 @@
     ]
   },
   {
+    "call": "no servers now: its connections are refused",
+    "key": "no servers now: its connections are refused",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:93"
+    ]
+  },
+  {
     "call": "No servers: the rule does nothing",
     "key": "No servers: the rule does nothing",
     "places": [
@@ -2970,7 +3059,7 @@
     "call": "No treatment",
     "key": "No treatment",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:683"
+      "src/podkop/tabs/dashboard/initController.ts:691"
     ]
   },
   {
@@ -2988,10 +3077,45 @@
     ]
   },
   {
+    "call": "not applied yet",
+    "key": "not applied yet",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:316"
+    ]
+  },
+  {
+    "call": "not applied yet: the settings switch this rule off or delete it",
+    "key": "not applied yet: the settings switch this rule off or delete it",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:228"
+    ]
+  },
+  {
+    "call": "not checked lately: %d",
+    "key": "not checked lately: %d",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:57"
+    ]
+  },
+  {
     "call": "Not checked lately: %s",
     "key": "Not checked lately: %s",
     "places": [
       "src/podkop/tabs/dashboard/helpers/statusLine.ts:423"
+    ]
+  },
+  {
+    "call": "not checked since %s",
+    "key": "not checked since %s",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:86"
+    ]
+  },
+  {
+    "call": "not checked yet",
+    "key": "not checked yet",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:85"
     ]
   },
   {
@@ -3036,7 +3160,7 @@
     "call": "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone.",
     "key": "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:337"
+      "src/podkop/tabs/dashboard/initController.ts:345"
     ]
   },
   {
@@ -3094,14 +3218,14 @@
     "call": "now %d ms",
     "key": "now %d ms",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:52"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:51"
     ]
   },
   {
     "call": "now: no answer",
     "key": "now: no answer",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:52"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:51"
     ]
   },
   {
@@ -3159,7 +3283,7 @@
     "call": "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts.",
     "key": "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:579"
+      "src/podkop/tabs/dashboard/initController.ts:587"
     ]
   },
   {
@@ -3216,7 +3340,7 @@
     "call": "Only for: %s",
     "key": "Only for: %s",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:359"
+      "src/podkop/tabs/dashboard/partials/renderRule.ts:34"
     ]
   },
   {
@@ -3593,7 +3717,7 @@
     "call": "Queued: %d",
     "key": "Queued: %d",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:296"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:293"
     ]
   },
   {
@@ -3657,14 +3781,14 @@
     "call": "Remove them",
     "key": "Remove them",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:554"
+      "src/podkop/tabs/dashboard/initController.ts:562"
     ]
   },
   {
     "call": "Remove treatment",
     "key": "Remove treatment",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:638"
+      "src/podkop/tabs/dashboard/initController.ts:646"
     ]
   },
   {
@@ -3806,7 +3930,7 @@
     "call": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "key": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:548"
+      "src/podkop/tabs/dashboard/initController.ts:556"
     ]
   },
   {
@@ -3820,7 +3944,7 @@
     "call": "Searching…",
     "key": "Searching…",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:509"
+      "src/podkop/tabs/dashboard/initController.ts:517"
     ]
   },
   {
@@ -3926,7 +4050,7 @@
     "call": "Server check",
     "key": "Server check",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:355"
+      "src/podkop/tabs/dashboard/initController.ts:363"
     ]
   },
   {
@@ -4009,7 +4133,8 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:791",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:820",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1280",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1689"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1689",
+      "src/podkop/tabs/dashboard/partials/renderRule.ts:54"
     ]
   },
   {
@@ -4046,6 +4171,20 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1122",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1152"
+    ]
+  },
+  {
+    "call": "servers: %d, not checked lately",
+    "key": "servers: %d, not checked lately",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:50"
+    ]
+  },
+  {
+    "call": "servers: %d, not checked yet",
+    "key": "servers: %d, not checked yet",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:51"
     ]
   },
   {
@@ -4316,6 +4455,20 @@
     ]
   },
   {
+    "call": "takes nothing: “Only for devices” has no address or subnet podkop can read",
+    "key": "takes nothing: “Only for devices” has no address or subnet podkop can read",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:218"
+    ]
+  },
+  {
+    "call": "takes nothing: it has no list",
+    "key": "takes nothing: it has no list",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:221"
+    ]
+  },
+  {
     "call": "TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover.",
     "key": "TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover.",
     "places": [
@@ -4375,7 +4528,7 @@
     "call": "Test latency",
     "key": "Test latency",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:476"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:404"
     ]
   },
   {
@@ -5269,6 +5422,20 @@
     ]
   },
   {
+    "call": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
+    "key": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:251"
+    ]
+  },
+  {
+    "call": "The servers could not be read",
+    "key": "The servers could not be read",
+    "places": [
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:62"
+    ]
+  },
+  {
     "call": "The servers may refuse connections until the subscription is renewed",
     "key": "The servers may refuse connections until the subscription is renewed",
     "places": [
@@ -5280,6 +5447,20 @@
     "key": "The servers of the provider's configuration would take much more than the configuration itself: it is not read",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:339"
+    ]
+  },
+  {
+    "call": "The servers of this rule carry only TCP.",
+    "key": "The servers of this rule carry only TCP.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148"
+    ]
+  },
+  {
+    "call": "The servers of this rule that answer now carry only TCP.",
+    "key": "The servers of this rule that answer now carry only TCP.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:144"
     ]
   },
   {
@@ -5357,7 +5538,7 @@
     "call": "The subscriptions are being updated",
     "key": "The subscriptions are being updated",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:864"
+      "src/podkop/tabs/dashboard/initController.ts:896"
     ]
   },
   {
@@ -5393,6 +5574,13 @@
     "key": "The treatment does not fit this server.",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:663"
+    ]
+  },
+  {
+    "call": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
+    "key": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:199"
     ]
   },
   {
@@ -5526,7 +5714,7 @@
     "call": "This server will be masked as a whitelisted site on the wire.",
     "key": "This server will be masked as a whitelisted site on the wire.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:427"
+      "src/podkop/tabs/dashboard/initController.ts:435"
     ]
   },
   {
@@ -5540,14 +5728,14 @@
     "call": "This server's TLS hello will be cut into small records, sent in two pieces.",
     "key": "This server's TLS hello will be cut into small records, sent in two pieces.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:431"
+      "src/podkop/tabs/dashboard/initController.ts:439"
     ]
   },
   {
     "call": "This server's TLS hello will be split into two records.",
     "key": "This server's TLS hello will be split into two records.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:429"
+      "src/podkop/tabs/dashboard/initController.ts:437"
     ]
   },
   {
@@ -5681,30 +5869,30 @@
     "call": "Treatment applied.",
     "key": "Treatment applied.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:452"
+      "src/podkop/tabs/dashboard/initController.ts:460"
     ]
   },
   {
     "call": "Treatment for this server",
     "key": "Treatment for this server",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:628",
-      "src/podkop/tabs/dashboard/initController.ts:720",
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:181"
+      "src/podkop/tabs/dashboard/initController.ts:636",
+      "src/podkop/tabs/dashboard/initController.ts:728",
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:178"
     ]
   },
   {
     "call": "Treatment removed.",
     "key": "Treatment removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:486"
+      "src/podkop/tabs/dashboard/initController.ts:494"
     ]
   },
   {
     "call": "Treatments removed.",
     "key": "Treatments removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:536"
+      "src/podkop/tabs/dashboard/initController.ts:544"
     ]
   },
   {
@@ -5746,7 +5934,7 @@
     "call": "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one.",
     "key": "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:564"
+      "src/podkop/tabs/dashboard/initController.ts:572"
     ]
   },
   {
@@ -5780,6 +5968,48 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:139",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:229",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1860"
+    ]
+  },
+  {
+    "call": "UDP does not get through %s",
+    "key": "UDP does not get through %s",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206"
+    ]
+  },
+  {
+    "call": "UDP does not get through the servers of this rule.",
+    "key": "UDP does not get through the servers of this rule.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:146"
+    ]
+  },
+  {
+    "call": "UDP goes directly, past the proxy",
+    "key": "UDP goes directly, past the proxy",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:163"
+    ]
+  },
+  {
+    "call": "UDP goes through the fallback %s.",
+    "key": "UDP goes through the fallback %s.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:185"
+    ]
+  },
+  {
+    "call": "UDP is refused: the chosen server %s carries only TCP",
+    "key": "UDP is refused: the chosen server %s carries only TCP",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:191"
+    ]
+  },
+  {
+    "call": "UDP is refused.",
+    "key": "UDP is refused.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:194"
     ]
   },
   {
@@ -6037,7 +6267,7 @@
     "call": "Waiting for its turn.",
     "key": "Waiting for its turn.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:772"
+      "src/podkop/tabs/dashboard/initController.ts:780"
     ]
   },
   {
@@ -6205,7 +6435,7 @@
     "call": "Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered.",
     "key": "Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered.",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:48"
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:47"
     ]
   }
 ]

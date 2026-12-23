@@ -152,7 +152,7 @@ export function ruleTiles(
   used: Set<string>,
   tags?: Podkop.Tags,
 ): Required<Pick<Podkop.OutboundGroup, 'outbounds' | 'tiers'>> &
-  Pick<Podkop.OutboundGroup, 'auto' | 'route'> {
+  Pick<Podkop.OutboundGroup, 'route'> {
   const ruleTags = ruleOutbounds(rule, tags);
   const selector = proxies[ruleTags.selector];
   const offered = selector?.all ?? [];
@@ -266,7 +266,7 @@ export function ruleTiles(
     );
     if (pick && pick !== active) pick.pick = true;
   });
-  if (!active) return { outbounds, tiers, auto: autoTag };
+  if (!active) return { outbounds, tiers };
   active.active = true;
   const { code, displayName, latency, tier = 0 } = active;
   const route: Podkop.OutboundRoute = {
@@ -284,7 +284,7 @@ export function ruleTiles(
       .filter((item) => item.balanced && item.tier === tier)
       .map((item) => item.displayName);
   }
-  return { outbounds, tiers, auto: autoTag, route };
+  return { outbounds, tiers, route };
 }
 
 // routeLabel names how a rule chose where its connections go: "Fastest", "Fastest → Fallback 2",

@@ -5,6 +5,7 @@ import { logger, store, StoreType } from '../../services';
 import {
   renderBitTorrent,
   renderRates,
+  renderRule,
   renderSections,
   renderStatus,
 } from './partials';
@@ -31,7 +32,10 @@ import {
   problemTiles,
   widgetOfReport,
 } from './helpers/detectWidget';
+import { createKeyedDrawing } from './helpers/drawKeyed';
 import { keepFocus } from './helpers/keepFocus';
+import { keepOpenRules, readOpenRules } from './helpers/openRules';
+import { ruleBlocks, shownNumbers } from './helpers/ruleBlock';
 import {
   checkedAgo,
   cureBadge,
@@ -54,15 +58,19 @@ import type { Podkop } from '../../types';
 
 // Fetchers
 
-// The servers of the rules, from the Clash API: a read that fails leaves the last ones on the page (the
-// line above says that the router did not answer).
+// The servers of the rules, from the Clash API, read while the servers of a rule are unfolded: a read
+// that fails leaves the last ones on the page, and the next answer of the rules asks again.
+let sectionsFailed = false;
+
 async function fetchDashboardSections() {
+  if (!store.get().openRules.length) return;
   const { data, success } = await CustomPodkopMethods.getDashboardSections();
 
   if (!success) {
     logger.error('[DASHBOARD]', 'fetchDashboardSections: failed to fetch');
   }
   if (!mounted) return;
+  sectionsFailed = !success;
 
   const last = store.get().sectionsWidget;
   store.set({
@@ -540,7 +548,7 @@ async function handleDropStaleCures() {
   }
 }
 
-// renderStaleCures is the line above the sections when treatments are stored for servers that are
+// renderStaleCures is the line at the end of the page when treatments are stored for servers that are
 // not in use now: they apply again if the server comes back, so they are removed only on request
 function renderStaleCures(count: number) {
   return E('div', { class: 'pdk-cure-stale' }, [
@@ -846,6 +854,30 @@ async function handleAutomatic(rule: Podkop.RuleState) {
   await handleChooseOutbound(rule.selector, test);
 }
 
+async function handleAutomaticButton(name: string, button: HTMLButtonElement) {
+  const rule = store
+    .get()
+    .rulesWidget.answer?.report.rules?.find((item) => item.rule === name);
+  if (!rule) return;
+  button.disabled = true;
+  try {
+    await handleAutomatic(rule);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// handleFold unfolds the servers of a rule, or folds them again
+function handleFold(rule: string) {
+  const open = store.get().openRules;
+  const openRules = open.includes(rule)
+    ? open.filter((item) => item !== rule)
+    : [...open, rule];
+  keepOpenRules(openRules);
+  store.set({ openRules });
+  if (openRules.includes(rule)) fetchDashboardSections();
+}
+
 async function handleStart() {
   startAsked = Date.now();
   await PodkopShellMethods.start();
@@ -998,73 +1030,111 @@ async function handleTestProxyLatency(tag: string) {
 
 // Renderer
 
-async function renderSectionsWidget() {
-  logger.debug('[DASHBOARD]', 'renderSectionsWidget');
-  const sectionsWidget = store.get().sectionsWidget;
-  const container = document.getElementById('dashboard-sections-grid');
-
-  if (sectionsWidget.loading || sectionsWidget.failed) {
-    const renderedWidget = renderSections({
+// drawServers draws the servers of an unfolded rule: the tiles, the test of their latency and the check
+// of those with a problem
+function drawServers(rule: string): Node {
+  const { sectionsWidget, detectWidget, latencyNow } = store.get();
+  const section = sectionsWidget.data.find((item) => item.rule === rule);
+  const { latencyFetching } = sectionsWidget;
+  if (!section) {
+    return renderSections({
       loading: sectionsWidget.loading,
-      failed: sectionsWidget.failed,
+      failed: !sectionsWidget.loading,
       section: {
+        withTagSelect: false,
         code: '',
         displayName: '',
         outbounds: [],
-        withTagSelect: false,
       },
       onTestLatency: () => {},
       onChooseOutbound: () => {},
-      latencyFetching: sectionsWidget.latencyFetching,
-    });
-
-    return preserveScrollForPage(() => {
-      container!.replaceChildren(renderedWidget);
+      latencyFetching,
     });
   }
-
   // the cures (and the via/hash) come from the detect report; merge them onto each tile so the
   // badge renders and the click-captured outbound carries its identity. A shallow spread keeps the
   // tile's own identity for keepFocus.
-  const servers = store.get().detectWidget.servers ?? {};
-  const withCures = (section: Podkop.OutboundGroup): Podkop.OutboundGroup => ({
-    ...section,
-    outbounds: section.outbounds.map((o) => ({ ...o, ...servers[o.code] })),
-  });
-  const renderedWidgets = sectionsWidget.data.map((section) =>
-    renderSections({
-      loading: sectionsWidget.loading,
-      failed: sectionsWidget.failed,
-      section: withCures(section),
-      latencyFetching: sectionsWidget.latencyFetching,
-      checks: {
-        detect: store.get().detectWidget,
-        onShowVerdict: handleShowVerdict,
-        onCheckServer: handleCheckServer,
-        onCheckProblems: handleCheckProblems,
-        onCancelChecks: handleCancelChecks,
-      },
-      latencyNow: store.get().latencyNow,
-      onTestLatency: (tag) => {
-        if (section.withTagSelect) {
-          return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
-        }
+  const servers = detectWidget.servers ?? {};
+  return renderSections({
+    loading: false,
+    failed: false,
+    section: {
+      ...section,
+      outbounds: section.outbounds.map((o) => ({ ...o, ...servers[o.code] })),
+    },
+    latencyFetching,
+    checks: {
+      detect: detectWidget,
+      onShowVerdict: handleShowVerdict,
+      onCheckServer: handleCheckServer,
+      onCheckProblems: handleCheckProblems,
+      onCancelChecks: handleCancelChecks,
+    },
+    latencyNow,
+    onTestLatency: (tag) => {
+      if (section.withTagSelect) {
+        return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
+      }
 
-        return handleTestProxyLatency(tag);
-      },
-      onChooseOutbound: (selector, tag) => {
-        handleChooseOutbound(selector, tag);
-      },
-    }),
+      return handleTestProxyLatency(tag);
+    },
+    onChooseOutbound: (selector, tag) => {
+      handleChooseOutbound(selector, tag);
+    },
+  });
+}
+
+// The blocks of the rules, each drawn again only when what it shows changed; what the servers of an
+// unfolded one are drawn from is in its key. The answer of a router that is silent now stays.
+let drawRules = createKeyedDrawing();
+
+function renderRulesWidget() {
+  const container = document.getElementById('dashboard-rules');
+  const { rulesWidget, openRules, sectionsWidget, detectWidget, latencyNow } =
+    store.get();
+  if (!container || (!rulesWidget.answer && !rulesWidget.failed)) return;
+  const blocks = rulesWidget.answer
+    ? ruleBlocks({
+        report: rulesWidget.answer.report,
+        at: rulesWidget.at,
+        now: Date.now(),
+        model: pageModel,
+      })
+    : [];
+  const parts = blocks.map((block) => {
+    const open = block.servers && openRules.includes(block.rule);
+    const shown = open
+      ? [
+          sectionsWidget.data.find((item) => item.rule === block.rule),
+          sectionsWidget.loading,
+          sectionsWidget.latencyFetching,
+          detectWidget,
+          latencyNow,
+        ]
+      : [];
+    return {
+      id: block.rule,
+      key: JSON.stringify([block, open, ...shown]),
+      draw: () =>
+        renderRule({
+          block,
+          open,
+          servers: open ? drawServers(block.rule) : undefined,
+          onFold: handleFold,
+          onAutomatic: handleAutomaticButton,
+        }),
+    };
+  });
+  preserveScrollForPage(() =>
+    keepFocus(container, () => drawRules(container, parts)),
   );
+}
 
-  const stale = store.get().detectWidget.staleCures;
-  const staleNotice = stale > 0 ? [renderStaleCures(stale)] : [];
-  return preserveScrollForPage(() => {
-    keepFocus(container!, () =>
-      container!.replaceChildren(...staleNotice, ...renderedWidgets),
-    );
-  });
+function renderStaleCuresWidget() {
+  const count = store.get().detectWidget.staleCures;
+  document
+    .getElementById('dashboard-stale-cures')
+    ?.replaceChildren(...(count > 0 ? [renderStaleCures(count)] : []));
 }
 
 // The line of the state. It is drawn again only when it says something else: the ages of the
@@ -1122,23 +1192,31 @@ async function onStoreUpdate(
   prev: StoreType,
   diff: Partial<StoreType>,
 ) {
-  // the skeleton of the grid has nothing of the detector to show
   if (
+    diff.rulesWidget ||
+    diff.openRules ||
     diff.sectionsWidget ||
     diff.latencyNow ||
-    (diff.detectWidget &&
-      !next.sectionsWidget.loading &&
-      !next.sectionsWidget.failed)
+    diff.detectWidget
   ) {
-    renderSectionsWidget();
+    renderRulesWidget();
+  }
+
+  if (diff.detectWidget) {
+    renderStaleCuresWidget();
   }
 
   if (diff.rulesWidget) {
     renderStatusWidget();
-    const runs = (state: StoreType) =>
-      !!state.rulesWidget.answer?.report.status.running;
-    // podkop came up while the page was open: its servers with it
-    if (prev.rulesWidget.answer && runs(next) && !runs(prev))
+    // the servers of the unfolded rules are read again when the numbers of one of them changed
+    const numbers = (state: StoreType) =>
+      shownNumbers(state.rulesWidget.answer?.report, next.openRules);
+    if (
+      prev.rulesWidget.answer &&
+      next.rulesWidget.answer &&
+      !next.rulesWidget.failed &&
+      (sectionsFailed || numbers(next) !== numbers(prev))
+    )
       fetchDashboardSections();
   }
 
@@ -1175,6 +1253,9 @@ async function onPageMount() {
   // the tab may have been left while the answers came
   if (!mounted) return;
   drawnStatus = '';
+  drawRules = createKeyedDrawing();
+  sectionsFailed = false;
+  store.set({ openRules: readOpenRules() });
   rulesWatch.start();
   startStats();
   await fetchDashboardSections();
@@ -1187,6 +1268,7 @@ function onPageUnmount() {
   // Clear store
   store.reset([
     'rulesWidget',
+    'openRules',
     'ratesWidget',
     'sectionsWidget',
     'latencyNow',

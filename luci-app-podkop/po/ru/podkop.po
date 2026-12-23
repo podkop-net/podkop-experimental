@@ -41,6 +41,9 @@ msgstr "%d мин"
 msgid "%d of %d"
 msgstr "%d из %d"
 
+msgid "%d of %d answer"
+msgstr "отвечают %d из %d"
+
 msgid "%d of %d, first %d of %d"
 msgstr "%d из %d, первые %d из %d"
 
@@ -85,6 +88,9 @@ msgstr "%s в %s"
 
 msgid "%s belongs to the connection: podkop sets it itself"
 msgstr "%s относится к самому соединению: podkop задаёт его сам"
+
+msgid "%s does not answer"
+msgstr "%s не отвечает"
 
 msgid "%s goes directly, as its fallback says: it has no servers now"
 msgstr "%s: трафик идёт напрямую, так задано в запасных, потому что серверов сейчас нет"
@@ -151,6 +157,9 @@ msgstr "за %s после сброса"
 
 msgid "%s via %s"
 msgstr "%s через %s"
+
+msgid "%s, %d ms"
+msgstr "%s, %d мс"
 
 msgid "%s, no limit"
 msgstr "%s, без ограничений"
@@ -374,6 +383,9 @@ msgstr "Балансировка"
 msgid "Balance between the best"
 msgstr "Балансировка между лучшими"
 
+msgid "balance, servers: %d"
+msgstr "балансировка, серверов: %d"
+
 msgid "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is"
 msgstr "Перед подключением с отпечатком uTLS из ссылки сначала пробуется этот отпечаток без ключа X25519MLKEM768, затем firefox; первый, который принимают сервер и сеть, запоминается и перепроверяется раз в сутки. Отключено: отпечаток из ссылки отправляется как есть"
 
@@ -388,6 +400,9 @@ msgstr "BitTorrent"
 
 msgid "Block"
 msgstr "Блокировать"
+
+msgid "blocked"
+msgstr "блокируется"
 
 msgid "Blocked"
 msgstr "Заблокировано"
@@ -418,6 +433,12 @@ msgstr "Путь к файлу кэша"
 
 msgid "Cache file path cannot be empty"
 msgstr "Путь к файлу кэша не может быть пустым"
+
+msgid "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
+msgstr "Звонки и игры уходят с вашего адреса. HTTP/3 уже отклоняется («Отключить QUIC»)."
+
+msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
+msgstr "Звонки, игры и HTTP/3 уходят с вашего адреса. Уберите «Напрямую» из запасных или добавьте сервер, который передаёт UDP."
 
 msgid "Cancel"
 msgstr "Отменить"
@@ -475,6 +496,9 @@ msgstr "Проверки не выполнены"
 
 msgid "Checks passed"
 msgstr "Проверки пройдены"
+
+msgid "chosen by hand"
+msgstr "выбран вручную"
 
 msgid "Chosen inside the fallback"
 msgstr "Выбран внутри запасного"
@@ -547,9 +571,6 @@ msgstr "Нарезать TLS-приветствие его серверов"
 
 msgid "Dashboard"
 msgstr "Дашборд"
-
-msgid "Dashboard currently unavailable"
-msgstr "Дашборд сейчас недоступен"
 
 msgid "Default"
 msgstr "По умолчанию"
@@ -640,6 +661,9 @@ msgstr "Не паникуйте, всё можно исправить, прос�
 
 msgid "Do not use for downloading lists and subscriptions"
 msgstr "Не использовать для загрузки списков и подписок"
+
+msgid "does nothing yet: no row of it names a source with servers"
+msgstr "пока ничего не делает: в его строках нет источника с серверами"
 
 msgid "Domain Resolver"
 msgstr "Резолвер доменов"
@@ -779,6 +803,9 @@ msgstr "Не удалось выполнить!"
 msgid "Fallback"
 msgstr "Запасные"
 
+msgid "fallback %d"
+msgstr "запасной %d"
+
 msgid "Fallback %s"
 msgstr "Запасной %s"
 
@@ -823,6 +850,9 @@ msgstr "Отпечаток %s не проходит или зависает пр
 
 msgid "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept"
 msgstr "Для сети, которая отбрасывает TLS-приветствие этих серверов целиком («нет TLS», нет ответа): приветствие уходит мелкими записями, двумя TCP-кусками, как его режет finalmask в Xray. Только серверы с TLS поверх TCP, к которым подключаются напрямую; собственный finalmask сервера и лечение, выбранное для сервера на панели, сохраняются"
+
+msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
+msgstr "Только для HTTP/3: «Отключить QUIC» в настройках (для всех правил)."
 
 msgid "Found a mask: %s"
 msgstr "Найдена маска: %s"
@@ -1220,6 +1250,9 @@ msgstr "Правил пока нет: нажмите «Добавить»"
 msgid "no secure connection in %d s"
 msgstr "нет защищённого соединения за %d с"
 
+msgid "no server answers"
+msgstr "ни один сервер не отвечает"
+
 msgid "No server answers in %d of %d rules: %s"
 msgstr "Серверы не отвечают в правилах (%d из %d): %s"
 
@@ -1238,6 +1271,9 @@ msgstr "Серверов пока нет. Вставьте адрес подпи
 msgid "No servers now: %s"
 msgstr "Сейчас нет серверов: %s"
 
+msgid "no servers now: its connections are refused"
+msgstr "серверов сейчас нет: соединения правила отклоняются"
+
 msgid "No servers: the rule does nothing"
 msgstr "Нет серверов: правило не действует"
 
@@ -1253,8 +1289,23 @@ msgstr "Ни одно имя из белого списка не сняло ли
 msgid "Not applied %s: %s"
 msgstr "Не применено %s: %s"
 
+msgid "not applied yet"
+msgstr "ещё не применено"
+
+msgid "not applied yet: the settings switch this rule off or delete it"
+msgstr "ещё не применено: в настройках это правило выключено или удалено"
+
+msgid "not checked lately: %d"
+msgstr "давно не проверялись: %d"
+
 msgid "Not checked lately: %s"
 msgstr "Давно не проверялись: %s"
+
+msgid "not checked since %s"
+msgstr "не проверялся с %s"
+
+msgid "not checked yet"
+msgstr "ещё не проверялся"
 
 msgid "Not copied: show the links and copy them by hand"
 msgstr "Не скопировано: покажите ссылки и скопируйте их вручную"
@@ -1691,6 +1742,12 @@ msgstr "Серверы взяты из конфигураций Xray прова�
 msgid "Servers: %d"
 msgstr "Серверов: %d"
 
+msgid "servers: %d, not checked lately"
+msgstr "серверов: %d, давно не проверялись"
+
+msgid "servers: %d, not checked yet"
+msgstr "серверов: %d, ещё не проверялись"
+
 msgid "Servers: %d, usable: %d"
 msgstr "Серверов: %d, годных: %d"
 
@@ -1801,6 +1858,12 @@ msgstr "Системная информация"
 
 msgid "Table exist"
 msgstr "Таблица существует"
+
+msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
+msgstr "не берёт ничего: в поле «Только для устройств» нет адреса или подсети, которые podkop может прочитать"
+
+msgid "takes nothing: it has no list"
+msgstr "не берёт ничего: в нём нет списков"
 
 msgid "TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover."
 msgstr "TCP отсюда подключается, но и через другой сервер ответа нет. Похоже на неисправность сервера или его маскировки."
@@ -2207,11 +2270,23 @@ msgstr "Сервер достижим через запасной отпечат
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr "Сервер работает через запасной отпечаток %s. Иногда это след блокировки; проверка покажет точно."
 
+msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
+msgstr "Ключ сервера не проверяется: кто угодно на пути может выдать себя за этот сервер. Добавьте в JSON host_key."
+
+msgid "The servers could not be read"
+msgstr "Не удалось прочитать список серверов"
+
 msgid "The servers may refuse connections until the subscription is renewed"
 msgstr "Пока подписку не продлят, серверы могут не пускать"
 
 msgid "The servers of the provider's configuration would take much more than the configuration itself: it is not read"
 msgstr "Серверы конфигурации провайдера заняли бы намного больше места, чем сама конфигурация: она не читается"
+
+msgid "The servers of this rule carry only TCP."
+msgstr "Серверы этого правила передают только TCP."
+
+msgid "The servers of this rule that answer now carry only TCP."
+msgstr "Серверы этого правила, которые сейчас отвечают, передают только TCP."
 
 msgid "The sets of the BitTorrent detector are full, it tells less: %d packets and peers found no room"
 msgstr "Наборы детектора BitTorrent заполнены, он распознаёт меньше: для %d пакетов и пиров не нашлось места"
@@ -2260,6 +2335,9 @@ msgstr "Обход не подходит этому серверу: маска �
 
 msgid "The treatment does not fit this server."
 msgstr "Обход не подходит этому серверу."
+
+msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
+msgstr "UDP сервера %s теряется: он идёт через %s, а тот передаёт только TCP. Включите «UDP через TCP» в источнике, если сервер это поддерживает."
 
 msgid "The URL must serve at least 64 KiB or announce a shorter length"
 msgstr "Ссылка должна отдавать не меньше 64 КиБ или сообщать меньшую длину"
@@ -2422,6 +2500,24 @@ msgstr "Впишите User-Agent или выберите podkop в «Запра
 
 msgid "UDP (Unprotected DNS)"
 msgstr "UDP (Незащищённый DNS)"
+
+msgid "UDP does not get through %s"
+msgstr "UDP через %s не проходит"
+
+msgid "UDP does not get through the servers of this rule."
+msgstr "UDP не проходит через серверы этого правила."
+
+msgid "UDP goes directly, past the proxy"
+msgstr "UDP идёт напрямую, мимо прокси"
+
+msgid "UDP goes through the fallback %s."
+msgstr "UDP идёт через запасной %s."
+
+msgid "UDP is refused: the chosen server %s carries only TCP"
+msgstr "UDP отклоняется: выбранный сервер %s передаёт только TCP"
+
+msgid "UDP is refused."
+msgstr "UDP отклоняется."
 
 msgid "UDP over TCP"
 msgstr "UDP через TCP"

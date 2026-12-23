@@ -81,7 +81,6 @@ describe('getDashboardSections', () => {
       ['src2', false, true, true],
       ['src4', false, false, false],
     ]);
-    expect(data[0].auto).toBe('main-urltest-out');
     expect(data[0].tiers).toEqual([]);
     expect(data[0].route).toEqual({
       mode: 'auto',
@@ -162,7 +161,6 @@ describe('getDashboardSections', () => {
     expect(data[0].rule).toBe('rule1');
     expect(data[0].code).toBe('Cats-out');
     expect(data[0].displayName).toBe('Cats');
-    expect(data[0].auto).toBe('Cats-urltest-out');
     expect(data[0].tiers).toEqual(['Fastest', 'Fallback 1 · sub.example.org']);
     expect(data[0].outbounds.map(({ displayName }) => displayName)).toEqual([
       'mouse via dog',
@@ -584,36 +582,6 @@ describe('getDashboardSections', () => {
         outbound.selected,
       ]),
     ).toEqual([['block', 'Refused: the rule has no server now', true]]);
-  });
-
-  it('passes the devices a rule is only for, whether the running configuration has the rule or not', async () => {
-    mockModel({
-      rules: [
-        { '.name': 'tv', only_devices: ['192.168.1.50', '2001:db8:1::50'] },
-        { '.name': 'pc', only_devices: '192.168.1.60 192.168.1.61' },
-        { '.name': 'main' },
-      ],
-      sources: [SUB],
-      members: [
-        { section: 'tv', role: 'server', source: 'src1' },
-        { section: 'pc', role: 'server', source: 'src1' },
-        { section: 'main', role: 'server', source: 'src1' },
-      ],
-    });
-    mockProxies({
-      'tv-out': proxy('tv-out', {
-        type: 'Selector',
-        now: 'tv-urltest-out',
-        all: ['tv-urltest-out'],
-      }),
-    });
-    const result = await getDashboardSections();
-    expect(result.data.map((rule) => rule.devices)).toEqual([
-      ['192.168.1.50', '2001:db8:1::50'],
-      ['192.168.1.60', '192.168.1.61'],
-      undefined,
-    ]);
-    expect(result.data[1].withTagSelect).toBe(false);
   });
 
   it('fails when the Clash API does not answer', async () => {

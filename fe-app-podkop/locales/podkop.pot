@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/podkop/tabs/dashboard/initController.ts:750
+#: src/podkop/tabs/dashboard/initController.ts:758
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr ""
 
@@ -32,7 +32,7 @@ msgstr ""
 msgid "(data as of %s)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:343
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:340
 msgid "%: the loss its checks counted"
 msgstr ""
 
@@ -45,11 +45,15 @@ msgid "%d min"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:414
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:294
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:291
 msgid "%d of %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:288
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:54
+msgid "%d of %d answer"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:285
 msgid "%d of %d, first %d of %d"
 msgstr ""
 
@@ -110,6 +114,12 @@ msgstr ""
 
 #: src/validators/validateRequestHeader.ts:226
 msgid "%s belongs to the connection: podkop sets it itself"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:98
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:105
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120
+msgid "%s does not answer"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:312
@@ -201,6 +211,10 @@ msgstr ""
 msgid "%s via %s"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:125
+msgid "%s, %d ms"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1135
 msgid "%s, no limit"
 msgstr ""
@@ -209,11 +223,11 @@ msgstr ""
 msgid "%s: %d packets (%s) dropped"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:345
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:342
 msgid "⇄N: devices in the balance on the server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:344
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:341
 msgid "~: too few checks yet"
 msgstr ""
 
@@ -395,7 +409,7 @@ msgstr ""
 msgid "An outbound of sing-box is expected: {\"type\": \"vless\", …}"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:326
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:323
 msgid "Another section is being checked."
 msgstr ""
 
@@ -415,8 +429,8 @@ msgstr ""
 msgid "Applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:476
-#: src/podkop/tabs/dashboard/initController.ts:804
+#: src/podkop/tabs/dashboard/initController.ts:484
+#: src/podkop/tabs/dashboard/initController.ts:812
 msgid "Apply"
 msgstr ""
 
@@ -496,7 +510,7 @@ msgstr ""
 msgid "Available actions"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:395
+#: src/podkop/tabs/dashboard/partials/renderRule.ts:83
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:44
 msgid "Back to automatic choice"
 msgstr ""
@@ -508,6 +522,10 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1288
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1460
 msgid "Balance between the best"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:82
+msgid "balance, servers: %d"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:425
@@ -533,6 +551,11 @@ msgstr ""
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:85
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:282
 msgid "Block"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:69
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114
+msgid "blocked"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:72
@@ -575,9 +598,17 @@ msgstr ""
 msgid "Cache file path cannot be empty"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:168
+msgid "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:173
+msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1035
-#: src/podkop/tabs/dashboard/initController.ts:365
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:314
+#: src/podkop/tabs/dashboard/initController.ts:373
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:311
 msgid "Cancel"
 msgstr ""
 
@@ -608,13 +639,13 @@ msgstr ""
 msgid "Changes saved but not applied: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:329
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:326
 msgid "Check problem servers"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:377
-#: src/podkop/tabs/dashboard/initController.ts:820
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:159
+#: src/podkop/tabs/dashboard/initController.ts:385
+#: src/podkop/tabs/dashboard/initController.ts:828
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:156
 msgid "Check server"
 msgstr ""
 
@@ -631,7 +662,7 @@ msgid "Checked just now"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:615
-#: src/podkop/tabs/dashboard/initController.ts:770
+#: src/podkop/tabs/dashboard/initController.ts:778
 msgid "Checking now…"
 msgstr ""
 
@@ -663,7 +694,11 @@ msgstr ""
 msgid "Checks passed"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:221
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:79
+msgid "chosen by hand"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:218
 msgid "Chosen inside the fallback"
 msgstr ""
 
@@ -681,7 +716,7 @@ msgstr ""
 
 #: src/podkop/linkCheck.ts:195
 #: src/partials/modal/renderModal.ts:30
-#: src/podkop/tabs/dashboard/initController.ts:793
+#: src/podkop/tabs/dashboard/initController.ts:801
 msgid "Close"
 msgstr ""
 
@@ -721,7 +756,7 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:423
+#: src/podkop/tabs/dashboard/initController.ts:431
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr ""
 
@@ -760,10 +795,6 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:313
 msgid "Dashboard"
-msgstr ""
-
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:64
-msgid "Dashboard currently unavailable"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:756
@@ -810,6 +841,8 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:651
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:67
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:112
 msgid "directly"
 msgstr ""
 
@@ -900,6 +933,10 @@ msgstr ""
 msgid "Do not use for downloading lists and subscriptions"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:72
+msgid "does nothing yet: no row of it names a source with servers"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1844
 msgid "Domain Resolver"
 msgstr ""
@@ -978,7 +1015,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:742
+#: src/podkop/tabs/dashboard/initController.ts:750
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr ""
 
@@ -1078,12 +1115,12 @@ msgstr ""
 msgid "Failed to copy!"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:456
-#: src/podkop/tabs/dashboard/initController.ts:489
-#: src/podkop/tabs/dashboard/initController.ts:524
-#: src/podkop/tabs/dashboard/initController.ts:539
-#: src/podkop/tabs/dashboard/initController.ts:843
-#: src/podkop/tabs/dashboard/initController.ts:862
+#: src/podkop/tabs/dashboard/initController.ts:464
+#: src/podkop/tabs/dashboard/initController.ts:497
+#: src/podkop/tabs/dashboard/initController.ts:532
+#: src/podkop/tabs/dashboard/initController.ts:547
+#: src/podkop/tabs/dashboard/initController.ts:851
+#: src/podkop/tabs/dashboard/initController.ts:894
 #: src/podkop/tabs/diagnostic/initController.ts:307
 #: src/podkop/tabs/diagnostic/initController.ts:344
 #: src/podkop/tabs/diagnostic/initController.ts:348
@@ -1097,6 +1134,10 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:389
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:793
 msgid "Fallback"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:80
+msgid "fallback %d"
 msgstr ""
 
 #: src/podkop/methods/custom/ruleTiles.ts:42
@@ -1143,7 +1184,7 @@ msgstr ""
 msgid "Fastest: by the delay of the server check. Avoid loss: the delay is weighed by the loss that downloads of 256 KB through the servers count, and a faster server is checked with 1 MB before the switch. Balance: the devices are spread over the best servers by their address, a device keeps its server, servers with loss are left out. Loss checks download about 50 MB a day per rule at the interval of 30 minutes"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:712
+#: src/podkop/tabs/dashboard/initController.ts:720
 msgid "Find a mask"
 msgstr ""
 
@@ -1167,7 +1208,11 @@ msgstr ""
 msgid "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:521
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176
+msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/initController.ts:529
 msgid "Found a mask: %s"
 msgstr ""
 
@@ -1264,7 +1309,7 @@ msgstr ""
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:223
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:220
 msgid "In the balance: %d devices"
 msgstr ""
 
@@ -1607,7 +1652,7 @@ msgstr ""
 msgid "Network interfaces"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:412
+#: src/podkop/tabs/dashboard/initController.ts:420
 msgid "New connections through this server may hang for a couple of minutes after the check starts."
 msgstr ""
 
@@ -1722,6 +1767,10 @@ msgstr ""
 msgid "no secure connection in %d s"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:106
+msgid "no server answers"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:379
 msgid "No server answers in %d of %d rules: %s"
 msgstr ""
@@ -1747,6 +1796,10 @@ msgstr ""
 msgid "No servers now: %s"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:93
+msgid "no servers now: its connections are refused"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:833
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1256
 msgid "No servers: the rule does nothing"
@@ -1756,7 +1809,7 @@ msgstr ""
 msgid "no TLS"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:683
+#: src/podkop/tabs/dashboard/initController.ts:691
 msgid "No treatment"
 msgstr ""
 
@@ -1768,8 +1821,28 @@ msgstr ""
 msgid "Not applied %s: %s"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:316
+msgid "not applied yet"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:228
+msgid "not applied yet: the settings switch this rule off or delete it"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:57
+msgid "not checked lately: %d"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:423
 msgid "Not checked lately: %s"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:86
+msgid "not checked since %s"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:85
+msgid "not checked yet"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:880
@@ -1795,7 +1868,7 @@ msgstr ""
 msgid "Not implement yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:337
+#: src/podkop/tabs/dashboard/initController.ts:345
 msgid "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone."
 msgstr ""
 
@@ -1832,11 +1905,11 @@ msgstr ""
 msgid "Nothing yet: press Add and paste a subscription or a link"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:52
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:51
 msgid "now %d ms"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:52
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:51
 msgid "now: no answer"
 msgstr ""
 
@@ -1870,7 +1943,7 @@ msgstr ""
 msgid "One link per field"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:579
+#: src/podkop/tabs/dashboard/initController.ts:587
 msgid "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts."
 msgstr ""
 
@@ -1903,7 +1976,7 @@ msgstr ""
 msgid "only for devices: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:359
+#: src/podkop/tabs/dashboard/partials/renderRule.ts:34
 msgid "Only for: %s"
 msgstr ""
 
@@ -2124,7 +2197,7 @@ msgstr ""
 msgid "queued"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:296
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:293
 msgid "Queued: %d"
 msgstr ""
 
@@ -2161,11 +2234,11 @@ msgstr ""
 msgid "Reload without the cache"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:554
+#: src/podkop/tabs/dashboard/initController.ts:562
 msgid "Remove them"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:638
+#: src/podkop/tabs/dashboard/initController.ts:646
 msgid "Remove treatment"
 msgstr ""
 
@@ -2247,7 +2320,7 @@ msgstr ""
 msgid "Save & Apply first: the router downloads the address it runs with"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:548
+#: src/podkop/tabs/dashboard/initController.ts:556
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
@@ -2255,7 +2328,7 @@ msgstr ""
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:509
+#: src/podkop/tabs/dashboard/initController.ts:517
 msgid "Searching…"
 msgstr ""
 
@@ -2316,7 +2389,7 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:355
+#: src/podkop/tabs/dashboard/initController.ts:363
 msgid "Server check"
 msgstr ""
 
@@ -2367,6 +2440,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:820
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1280
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1689
+#: src/podkop/tabs/dashboard/partials/renderRule.ts:54
 msgid "Servers"
 msgstr ""
 
@@ -2389,6 +2463,14 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1122
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1152
 msgid "Servers: %d"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:50
+msgid "servers: %d, not checked lately"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:51
+msgid "servers: %d, not checked yet"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:611
@@ -2547,6 +2629,14 @@ msgstr ""
 msgid "Table exist"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:218
+msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:221
+msgid "takes nothing: it has no list"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:169
 msgid "TCP connects from here, but the server does not answer through another server either. It looks like a fault of the server or its cover."
 msgstr ""
@@ -2579,7 +2669,7 @@ msgstr ""
 msgid "test failed"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:476
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:404
 msgid "Test latency"
 msgstr ""
 
@@ -3095,12 +3185,28 @@ msgstr ""
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:251
+msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:62
+msgid "The servers could not be read"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:758
 msgid "The servers may refuse connections until the subscription is renewed"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:339
 msgid "The servers of the provider's configuration would take much more than the configuration itself: it is not read"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148
+msgid "The servers of this rule carry only TCP."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:144
+msgid "The servers of this rule that answer now carry only TCP."
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts:197
@@ -3144,7 +3250,7 @@ msgstr ""
 msgid "The subscription server does not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:864
+#: src/podkop/tabs/dashboard/initController.ts:896
 msgid "The subscriptions are being updated"
 msgstr ""
 
@@ -3166,6 +3272,10 @@ msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:663
 msgid "The treatment does not fit this server."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:199
+msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:765
@@ -3241,7 +3351,7 @@ msgstr ""
 msgid "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:427
+#: src/podkop/tabs/dashboard/initController.ts:435
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr ""
 
@@ -3249,11 +3359,11 @@ msgstr ""
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:431
+#: src/podkop/tabs/dashboard/initController.ts:439
 msgid "This server's TLS hello will be cut into small records, sent in two pieces."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:429
+#: src/podkop/tabs/dashboard/initController.ts:437
 msgid "This server's TLS hello will be split into two records."
 msgstr ""
 
@@ -3330,21 +3440,21 @@ msgstr ""
 msgid "Traffic: %s, no limit"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:452
+#: src/podkop/tabs/dashboard/initController.ts:460
 msgid "Treatment applied."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:628
-#: src/podkop/tabs/dashboard/initController.ts:720
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:181
+#: src/podkop/tabs/dashboard/initController.ts:636
+#: src/podkop/tabs/dashboard/initController.ts:728
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:178
 msgid "Treatment for this server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:486
+#: src/podkop/tabs/dashboard/initController.ts:494
 msgid "Treatment removed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:536
+#: src/podkop/tabs/dashboard/initController.ts:544
 msgid "Treatments removed."
 msgstr ""
 
@@ -3368,7 +3478,7 @@ msgstr ""
 msgid "Turn on the uTLS fallback (switch the fingerprint)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:564
+#: src/podkop/tabs/dashboard/initController.ts:572
 msgid "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one."
 msgstr ""
 
@@ -3391,6 +3501,30 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:229
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1860
 msgid "UDP (Unprotected DNS)"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206
+msgid "UDP does not get through %s"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:146
+msgid "UDP does not get through the servers of this rule."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:163
+msgid "UDP goes directly, past the proxy"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:185
+msgid "UDP goes through the fallback %s."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:191
+msgid "UDP is refused: the chosen server %s carries only TCP"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:194
+msgid "UDP is refused."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1781
@@ -3548,7 +3682,7 @@ msgstr ""
 msgid "Waiting for a link"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:772
+#: src/podkop/tabs/dashboard/initController.ts:780
 msgid "Waiting for its turn."
 msgstr ""
 
@@ -3644,6 +3778,6 @@ msgstr ""
 msgid "Your account may view this page but may not start a search."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:48
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:47
 msgid "Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered."
 msgstr ""

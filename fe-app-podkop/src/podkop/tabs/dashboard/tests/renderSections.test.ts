@@ -242,7 +242,7 @@ describe('the tile of a server', () => {
   });
 });
 
-describe('the header of a section', () => {
+describe('the buttons over the servers', () => {
   const PROBLEMS = 'dashboard-sections-grid-item-check-problems';
   const PROGRESS = 'dashboard-sections-grid-item-check-progress';
   const CANCEL = 'dashboard-sections-grid-item-check-cancel';
@@ -314,8 +314,6 @@ describe('the header of a section', () => {
 describe('the tiers of a rule', () => {
   const CELL = 'pdk_dashboard-page__outbound-grid__cell';
   const TIER = 'pdk_dashboard-page__outbound-grid__tier';
-  const ROUTE = 'pdk_dashboard-page__outbound-section__route';
-  const AUTO = 'dashboard-sections-grid-item-auto';
   const tiered = [
     outbound('a', { tier: 0 }),
     outbound('b', { tier: 0 }),
@@ -357,77 +355,6 @@ describe('the tiers of a rule', () => {
     expect(String(tiles[4].attr.class)).not.toContain('--selectable');
     click(tiles[3]);
     expect(onChooseOutbound).toHaveBeenCalledWith('main-out', 'd');
-  });
-
-  it('tells where the URL test went, beside the name of the rule', () => {
-    const route: Podkop.OutboundRoute = {
-      mode: 'auto',
-      tier: 1,
-      code: 'c',
-      displayName: 'C',
-      latency: 140,
-    };
-    const { root } = render(
-      tiered,
-      {},
-      { tiers, route, auto: 'main-urltest-out' },
-    );
-    const [line] = byClass(root, ROUTE);
-    expect(line.children).toEqual(['Fastest → Fallback 1: C · 140ms']);
-    expect(String(line.attr.class)).toContain('--warning');
-    expect(byClass(root, AUTO)).toHaveLength(0);
-  });
-
-  it('tells a pinned server and gives the way back to the URL test', () => {
-    const route: Podkop.OutboundRoute = {
-      mode: 'manual',
-      tier: 1,
-      code: 'c',
-      displayName: 'C',
-      latency: 0,
-    };
-    const { root, onChooseOutbound } = render(
-      tiered,
-      {},
-      { tiers, route, auto: 'main-urltest-out' },
-    );
-    expect(byClass(root, ROUTE)[0].children).toEqual(['Manual: C · N/A']);
-    const [back] = byClass(root, AUTO);
-    click(back);
-    expect(onChooseOutbound).toHaveBeenCalledWith(
-      'main-out',
-      'main-urltest-out',
-    );
-  });
-
-  it('tells a block fallback in use as refusing', () => {
-    const route: Podkop.OutboundRoute = {
-      mode: 'auto',
-      tier: 2,
-      code: 'block',
-      displayName: 'Block',
-      latency: 0,
-    };
-    const { root } = render(
-      tiered,
-      {},
-      { tiers, route, auto: 'main-urltest-out' },
-    );
-    const [line] = byClass(root, ROUTE);
-    expect(String(line.attr.class)).toContain('--error');
-    expect(String(line.attr.class)).not.toContain('--warning');
-  });
-
-  it('says nothing of the route of a rule of one server', () => {
-    const route: Podkop.OutboundRoute = {
-      mode: 'single',
-      tier: 0,
-      code: 'a',
-      displayName: 'A',
-      latency: 90,
-    };
-    const { root } = render([outbound('a', { active: true })], {}, { route });
-    expect(byClass(root, ROUTE)).toHaveLength(0);
   });
 });
 
@@ -486,28 +413,5 @@ describe('the cure badge of a tile', () => {
     expect(byClass(root, CURE)).toHaveLength(0);
     expect(byClass(root, CHIP)).toHaveLength(1);
     expect(byClass(root, BUTTON)).toHaveLength(1);
-  });
-});
-
-describe('the devices of a rule', () => {
-  const DEVICES = 'pdk_dashboard-page__outbound-section__devices';
-
-  it('names the devices of a rule only for some devices under its name', () => {
-    const { root } = render(
-      [outbound('a')],
-      {},
-      {
-        devices: ['192.168.1.50', '2001:db8:1::50'],
-      },
-    );
-    const [line] = byClass(root, DEVICES);
-    expect(line.children).toEqual(['Only for: 192.168.1.50, 2001:db8:1::50']);
-  });
-
-  it('says nothing for a rule of every device', () => {
-    expect(byClass(render([outbound('a')]).root, DEVICES)).toHaveLength(0);
-    expect(
-      byClass(render([outbound('a')], {}, { devices: [] }).root, DEVICES),
-    ).toHaveLength(0);
   });
 });
