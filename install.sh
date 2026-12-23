@@ -818,8 +818,8 @@ if [ -n "$NEEDS" ]; then
         msg "podkop-exp-full is taken, because your settings have a server that podkop-exp cannot use: $NEEDS. (--slim installs podkop-exp all the same.)"
         msg "Ставим podkop-exp-full: в ваших настройках есть сервер, с которым podkop-exp не работает: $NEEDS."
     else
-        note "podkop-exp cannot use a server of your settings: $NEEDS. With --slim the rules that go through it stop working, and podkop may refuse the settings as a whole. Without --slim podkop-exp-full is installed, which has it."
-        note "podkop-exp не работает с сервером из ваших настроек: $NEEDS. С --slim правила, которые идут через него, перестанут работать, и podkop может не принять настройки целиком. Без --slim ставится podkop-exp-full, где он есть."
+        note "podkop-exp cannot use a server of your settings: $NEEDS. With --slim its rules go through their other servers or their fallback, and are refused where they have none (a release before 0.8.29 may refuse the settings as a whole). Without --slim podkop-exp-full is installed, which has it."
+        note "podkop-exp не работает с сервером из ваших настроек: $NEEDS. С --slim его правила пойдут через другие свои серверы или через запасные, а если ни тех ни других нет, соединения отклоняются (выпуски до 0.8.29 могут не принять настройки целиком). Без --slim ставится podkop-exp-full, где он есть."
     fi
 fi
 if [ "$WANT" = podkop-exp-full ]; then OTHER=podkop-exp OTHEROPT=--slim; else OTHER=podkop-exp-full OTHEROPT=--full; fi
@@ -941,6 +941,11 @@ if [ "$CMP" = 1 ]; then
         asked_as_app() { echo "$SET" | grep -E "^podkop\.[^.=]+\.user_agent_preset=" | grep -vqE "^[^=]+='(podkop|custom)'\$"; }
         { set_has 'user_agent|header' || asked_as_app; } && note "A subscription is asked as an app (Happ, INCY, sing-box or another User-Agent) or with extra headers: $TAG asks it as podkop, without the headers, and does not read the servers of Xray JSON or sing-box JSON; its global check and show_config print the headers unmasked."
         set_has only_devices && note "A rule has Only for devices: $TAG ignores it, and the rule takes every device."
+    fi
+    # 0.8.29 leaves out what it cannot use of the settings, a release before it refuses them as a whole
+    if [ "$(vcmp "${TAG#v}" 0.8.29)" = -1 ]; then
+        LOST=$(jsonfilter -s "$(/usr/bin/podkop get_status 2>/dev/null)" -e '@.last.left_out' 2>/dev/null)
+        [ "${LOST:-0}" = 0 ] || note "podkop v$INST runs, but left out or changed some of your settings ($LOST; Services → Podkop names them). $TAG may refuse such settings as a whole, and then podkop does not run: mend or delete them first."
     fi
     ask "Install the older release $TAG?" || die "$TAG is not installed: $INSTPKG v$INST stays."
 fi
