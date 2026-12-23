@@ -286,7 +286,12 @@ type Settings struct {
 	// value of 0.8.25 to 0.8.28; it means the default ("tls_cipher_order"; the page writes
 	// nothing for the default)
 	TLSCipherOrder string
-	DisableQUIC    bool
+	// TorUnrestricted permits the Tor outbound of an outbound JSON to start other programs than tor
+	// and to give tor arguments, as the user podkop runs as, root ("tor_unrestricted" '1'); off by
+	// default, and then such a source has no server (podkop-engine r35, experimental.
+	// tor_unrestricted). It does nothing for a subscription: a list brings no Tor server.
+	TorUnrestricted bool
+	DisableQUIC     bool
 	// BitTorrent is what becomes of the traffic of BitTorrent clients that the backend takes
 	// (devices routed whole, the addresses of the lists), told by the firewall: BitTorrentOff,
 	// BitTorrentBypass (past podkop: forwarded, and the router may offload it),
@@ -460,6 +465,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		YACDSecretKey:           settings.Get("yacd_secret_key"),
 		UTLSFallbackDisabled:    !settings.Bool("utls_fallback", true),
 		TLSCipherOrder:          get(settings, "tls_cipher_order", TLSCipherOrderAuto),
+		TorUnrestricted:         settings.Bool("tor_unrestricted", false),
 		DisableQUIC:             settings.Bool("disable_quic", false),
 		BitTorrent:              get(settings, "bittorrent", BitTorrentOff),
 		BitTorrentBlockLAN:      settings.Get("bittorrent_block_scope") == "lan",

@@ -1201,6 +1201,12 @@ func (b *builder) jsonServers(source *model.Source) ([]sourceServer, error) {
 	}
 	name := b.names.Source(source.Name)
 	outbound.set("tag", name)
+	if why := b.torRefused(outbound); why != "" {
+		b.torRestricted = append(b.torRestricted, source.Name)
+		b.warnOnce("the source ", b.names.SourceText(source.Name), ": its Tor outbound may start another program than tor or open tor to others (", why,
+			"): the source has no server. The setting tor_unrestricted '1' permits it: only for an outbound you trust, podkop runs as root")
+		return nil, nil
+	}
 	if why := b.torMissing(outbound); why != "" {
 		b.warnOnce("the source ", b.names.SourceText(source.Name), ": ", why, ": the source has no server until the settings are applied with it")
 		return nil, nil
@@ -1226,6 +1232,21 @@ func hostKeyMissing(outbound *object) bool {
 	default:
 		return false
 	}
+}
+
+// torRefused tells what of the Tor outbound of an outbound JSON sing-box does not permit
+// (Options.TorRestricted), "" for another outbound, for one it takes and with the setting
+// tor_unrestricted. sing-box refuses the whole configuration for it, every rule with it: the source
+// has no server instead, the rules that have another one go by that, and one that has none has its
+// connections refused.
+func (b *builder) torRefused(outbound *object) string {
+	if b.options.TorRestricted == nil || b.config.Settings.TorUnrestricted {
+		return ""
+	}
+	if kind, _ := outbound.get("type"); kind != "tor" {
+		return ""
+	}
+	return b.options.TorRestricted(alone(outbound))
 }
 
 // torMissing tells why the Tor outbound of an outbound JSON cannot start on this router: the

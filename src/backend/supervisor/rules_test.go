@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	podkop "github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 
@@ -252,6 +253,55 @@ func TestRulesOfOtherExits(t *testing.T) {
 	require.Empty(t, told.Rules)
 	require.InDelta(t, 60, *told.RetryIn, 2)
 	require.Equal(t, api.OutcomeRetrying, s.Status().Last.Code)
+}
+
+// A Tor outbound the engine does not permit, beside a rule of its own server: that rule runs, the
+// one of the Tor source is closed, and the page is told why. The setting tor_unrestricted brings the
+// server with a new sing-box: the engine reads the permission at its start.
+func TestTorRestrictedLeavesTheRules(t *testing.T) {
+	if podkop.Build == "slim" {
+		t.Skip("this build has no Tor")
+	}
+	// the program is looked for on the PATH and not started: sing-box is not there (fakeEngine)
+	programs := t.TempDir()
+	require.NoError(t, os.WriteFile(programs+"/tor", nil, 0o755))
+	t.Setenv("PATH", programs)
+	s, fake, _, _ := fakeFixture(t)
+	directory := t.TempDir()
+	write := func(option string) {
+		rule := func(name string, source string) string {
+			return "\nconfig section '" + name + "'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains '" + name + ".lab.example'\n" +
+				"\nconfig member\n\toption section '" + name + "'\n\toption role 'server'\n\toption source '" + source + "'\n"
+		}
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n"+
+			"\toption cache_path '"+directory+"/cache.db'\n\toption yacd_secret_key 'k'\n"+option+
+			"\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.1:1#n1'\n"+
+			"\nconfig source 'quiet'\n\toption label 'quiet'\n\toption type 'json'\n\toption outbound_json '{\"type\":\"tor\",\"extra_args\":[\"--quiet\"]}'\n"+
+			rule("one", "own")+rule("dark", "quiet")), 0o600))
+	}
+	stateOf := func(name string) string {
+		for _, rule := range s.Rules(context.Background()).Rules {
+			if rule.Rule == name {
+				return rule.State
+			}
+		}
+		return ""
+	}
+	write("")
+	require.True(t, s.Boot().OK, s.Status().Last.Message)
+	defer s.Stop()
+	fake.states = map[string]engine.OutboundState{"one-out": groupOf("own"), "own": passed(time.Second, 20), "dark-out": groupOf("block")}
+	require.Equal(t, []api.Notice{{Code: api.NoticeTorRestricted, Source: "quiet"}}, s.Rules(context.Background()).Notices)
+	require.Equal(t, api.StateAnswers, stateOf("one"))
+	require.Equal(t, "no_servers", stateOf("dark"))
+	require.NotContains(t, string(fake.built[0].config), "extra_args")
+
+	write("\toption tor_unrestricted '1'\n")
+	require.True(t, s.Apply().OK, s.Status().Last.Message)
+	require.Len(t, fake.built, 2, "a new sing-box, not a swap of the outbound")
+	require.Empty(t, fake.swaps)
+	require.Contains(t, string(fake.built[1].config), "extra_args")
+	require.Empty(t, s.Rules(context.Background()).Notices)
 }
 
 // The UDP of a rule whose TCP goes through a server: where the engine sends it, and why not through

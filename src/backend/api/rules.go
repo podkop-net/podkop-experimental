@@ -37,6 +37,10 @@ type RulesState struct {
 // none.
 const NoticeSSHHostKey = "ssh_no_host_key"
 
+// NoticeTorRestricted: the source has no server: its Tor outbound may start another program than
+// tor, and the setting tor_unrestricted does not permit it.
+const NoticeTorRestricted = "tor_restricted"
+
 // Notice is something to know of a source, by its section.
 type Notice struct {
 	Code   string `json:"code"`

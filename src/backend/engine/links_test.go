@@ -153,3 +153,40 @@ func TestCheckWordsTheWholeConfiguration(t *testing.T) {
 	}
 	require.EqualError(t, err, "initialize outbound[1]: ssh outbound is not included in this build: podkop-exp-full has it")
 }
+
+// The Tor outbound of an outbound JSON: what sing-box does not permit is told as that, and permitted
+// with the setting; nothing is started, the outbound is built only. (podkop-engine r35: r34 takes
+// every one.)
+func TestTorRestrictedOutbound(t *testing.T) {
+	if podkop.Build == "slim" {
+		require.Empty(t, TorRestricted([]byte(`{"type":"tor","extra_args":["--quiet"]}`)), "the build has no Tor: that is another refusal")
+		return
+	}
+	quiet := []byte(`{"type":"tor","tag":"t","extra_args":["--quiet"]}`)
+	require.Equal(t, "extra_args: arguments for tor", TorRestricted(quiet))
+	_, err := CheckOutbound(quiet, false)
+	require.ErrorContains(t, err, "extra_args")
+	_, err = CheckOutbound(quiet, true)
+	require.NoError(t, err)
+	require.Empty(t, TorRestricted([]byte(`{"type":"tor","tag":"t"}`)))
+	require.Empty(t, TorRestricted([]byte(`{"type":"tor","tag":"t","no_such_option":1}`)), "refused for another reason")
+	require.Empty(t, TorRestricted([]byte(`{"type":"socks","server":"192.0.2.1","server_port":1080}`)))
+}
+
+// No link brings a Tor outbound, so no subscription does: neither by its scheme nor by the path of
+// an option (a list of links; subscription.TestSingBoxTypes for a sing-box JSON).
+func TestNoTorOfALink(t *testing.T) {
+	for _, link := range []string{
+		"tor://192.0.2.1:9050#t",
+		"socks5://192.0.2.1:9050?sb.type=tor#t",
+		"socks5://192.0.2.1:9050?sb.type=tor&sb.extra_args=--quiet#t",
+	} {
+		content, _, err := DecodeLink(link)
+		if err == nil {
+			require.NotContains(t, string(content), `"tor"`, link)
+			require.NotContains(t, string(content), "extra_args", link)
+			continue
+		}
+		require.Error(t, CheckLink(link))
+	}
+}

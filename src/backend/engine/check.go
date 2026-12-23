@@ -94,16 +94,39 @@ func Check(configuration []byte) ([]string, error) {
 
 // CheckOutbound builds one outbound, as the only one of a configuration: an outbound that
 // passes is one this very sing-box takes, with the protocols and the options it was built
-// with. One the build leaves out is told as Check tells it.
-func CheckOutbound(outbound []byte) ([]string, error) {
-	notes, err := checkOutbound(outbound)
+// with. One the build leaves out is told as Check tells it. With torUnrestricted it is built as the
+// setting tor_unrestricted has it: a Tor outbound may start other programs than tor.
+func CheckOutbound(outbound []byte, torUnrestricted bool) ([]string, error) {
+	notes, err := checkOutbound(outbound, torUnrestricted)
 	return notes, worded(err)
 }
 
+// torPermitted ends the refusal of a Tor outbound that names a program to start, arguments for tor
+// or an option that opens it to others (podkop-engine r35, protocol/tor/restrict.go).
+const torPermitted = "; experimental.tor_unrestricted permits it"
+
+// TorRestricted tells what of a Tor outbound sing-box does not permit while the setting
+// tor_unrestricted is off, without the engine's advice; "" when it is not refused for that.
+func TorRestricted(outbound []byte) string {
+	_, err := checkOutbound(outbound, false)
+	if err == nil {
+		return ""
+	}
+	why, restricted := strings.CutSuffix(err.Error(), torPermitted)
+	if !restricted {
+		return ""
+	}
+	return why
+}
+
 // checkOutbound is CheckOutbound with the words of sing-box as they are.
-func checkOutbound(outbound []byte) ([]string, error) {
+func checkOutbound(outbound []byte, torUnrestricted bool) ([]string, error) {
 	return guarded(func() ([]string, error) {
-		configuration := append(append([]byte(`{"log":{"disabled":true},"outbounds":[`), outbound...), "]}"...)
+		head := `{"log":{"disabled":true},"outbounds":[`
+		if torUnrestricted {
+			head = `{"log":{"disabled":true},"experimental":{"tor_unrestricted":true},"outbounds":[`
+		}
+		configuration := append(append([]byte(head), outbound...), "]}"...)
 		list, err := build(configuration, false)
 		if err != nil {
 			message := err.Error()

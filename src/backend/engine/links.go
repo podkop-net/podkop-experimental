@@ -41,7 +41,8 @@ func CheckLink(text string) error {
 	if err != nil {
 		return err
 	}
-	_, err = checkOutbound(content)
+	// never with the setting tor_unrestricted: a link, that of a subscription too, comes from others
+	_, err = checkOutbound(content, false)
 	if err != nil {
 		// the advice is podkop's own words and holds nothing of the link: it is added after the
 		// secrets are masked, so that a secret that is also one of its words (a password "full")

@@ -49,6 +49,9 @@ func ruleSetOf(current *running) *ruleSet {
 	for _, source := range current.result.AnyHostKey {
 		rules.notices = append(rules.notices, api.Notice{Code: api.NoticeSSHHostKey, Source: source})
 	}
+	for _, source := range current.result.TorRestricted {
+		rules.notices = append(rules.notices, api.Notice{Code: api.NoticeTorRestricted, Source: source})
+	}
 	return rules
 }
 

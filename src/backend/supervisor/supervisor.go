@@ -1590,9 +1590,10 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 		options := plan.Options{RuleSetDir: ruleSetDir, DecodeLink: engine.DecodeLink, CheckList: s.checkList(used), DownloadURL: s.options.DownloadURL,
 			ExternalUI: s.options.YACDServedDir, NoExternalUI: noExternalUI, Servers: servers, CommunityLists: s.community.names(), GoneCommunityLists: s.community.gone(),
 			CheckOutbound: func(outbound []byte) error {
-				_, err := engine.CheckOutbound(outbound)
+				_, err := engine.CheckOutbound(outbound, settings.Settings.TorUnrestricted)
 				return err
 			},
+			TorRestricted: engine.TorRestricted,
 			// sing-box runs in this process: a program it starts is found on this PATH
 			LookPath: exec.LookPath}
 		if s.options.Watcher != nil {

@@ -164,7 +164,10 @@ func refusedJSON(config []byte, uses []plan.Link, refused error) (plan.Link, err
 		return plan.Link{}, nil
 	}
 	var document struct {
-		Outbounds []json.RawMessage `json:"outbounds"`
+		Outbounds    []json.RawMessage `json:"outbounds"`
+		Experimental struct {
+			TorUnrestricted bool `json:"tor_unrestricted"`
+		} `json:"experimental"`
 	}
 	if json.Unmarshal(config, &document) != nil {
 		return plan.Link{}, nil
@@ -183,7 +186,7 @@ func refusedJSON(config []byte, uses []plan.Link, refused error) (plan.Link, err
 		if use.Text != "" || !found {
 			continue
 		}
-		_, err := engine.CheckOutbound(outbound)
+		_, err := engine.CheckOutbound(outbound, document.Experimental.TorUnrestricted)
 		if err != nil && strings.HasSuffix(refused.Error(), err.Error()) {
 			return use, err
 		}

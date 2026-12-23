@@ -168,6 +168,10 @@ type Options struct {
 	// JSON of Tor whose program the router does not have is left out (torMissing). None: no
 	// program is looked for.
 	LookPath func(file string) (string, error)
+	// TorRestricted tells what of a Tor outbound sing-box does not permit while the settings do not
+	// (tor_unrestricted), "" when it takes it (engine.TorRestricted): the server of an outbound JSON
+	// refused for that is left out, in place of the whole configuration. None: it is not asked.
+	TorRestricted func(outbound []byte) string
 }
 
 // CheckNames is a domain of names made up for checks: none of them exists, every one is
@@ -219,6 +223,9 @@ type Result struct {
 	UDPThrough map[string]string
 	// AnyHostKey are the sources in use whose SSH server is taken with any host key (hostKeyMissing).
 	AnyHostKey []string
+	// TorRestricted are the sources in use that have no server because their Tor outbound may start
+	// another program than tor (Options.TorRestricted).
+	TorRestricted []string
 	// Legacy maps the tags the outbounds had while tags were made of the sections (v0.8.10
 	// and before: "main-out", "src3: NL 1") to their tags of now: the cache file keeps the
 	// choices of the dashboard by those (Adoptions).
@@ -603,6 +610,7 @@ type builder struct {
 	decoded          map[string]*object
 	sourceCache      map[string][]sourceServer
 	anyHostKey       []string
+	torRestricted    []string
 	servers          map[string]bool
 	groups           map[string]bool
 	swappable        map[string]bool
@@ -733,7 +741,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
 	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
-		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, Legacy: b.legacyTags()}
+		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, TorRestricted: b.torRestricted, Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
 		tag, _ := fields.get("tag")
@@ -1318,6 +1326,9 @@ func (b *builder) buildExperimental() {
 	// the search for a hello the server answers is always on, and told: the environment of the
 	// engine (SING_BOX_UTLS_FALLBACK) is not read then
 	b.experimental.set("utls_fallback", newObject("enabled", true))
+	if settings.TorUnrestricted {
+		b.experimental.set("tor_unrestricted", true)
+	}
 	if settings.UTLSFallbackDisabled {
 		b.warnOnce("the setting utls_fallback 'disabled' is not used any more: when a server does not answer the TLS hello of its link, another one is always tried")
 	}

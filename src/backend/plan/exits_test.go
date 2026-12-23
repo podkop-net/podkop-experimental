@@ -221,6 +221,69 @@ func TestTorWithoutItsProgram(t *testing.T) {
 	require.Contains(t, checked, `{"type":"tor","tag":"Onion"}`, "the outbound is checked alone")
 }
 
+// A Tor outbound sing-box does not permit (it may start another program than tor) refuses the whole
+// configuration: the source has no server instead, told once with the setting that permits it, a
+// rule goes by its other servers or by its fallback, and one that has none is closed. With the
+// setting the outbound is there and the configuration says so; without it the configuration says
+// nothing (an engine before r35 does not know the option).
+func TestTorRestricted(t *testing.T) {
+	t.Parallel()
+	settings := "\nconfig source 'own'\n\toption type 'links'\n\tlist link 'vless://u@own.example:443#Own'\n" +
+		"\nconfig source 'quiet'\n\toption type 'json'\n\toption label 'Quiet'\n\toption outbound_json '{\"type\": \"tor\", \"extra_args\": [\"--quiet\"]}'\n" +
+		"\nconfig source 'onion'\n\toption type 'json'\n\toption label 'Onion'\n\toption outbound_json '{\"type\": \"tor\"}'\n" +
+		ruleText("both", row("server", "own"), row("server", "quiet")) + ruleText("dark", row("server", "quiet")) +
+		ruleText("back", row("server", "quiet"), row("fallback", "own")) + ruleText("tor", row("server", "onion")) + ruleText("plain", row("server", "own"))
+	var asked []string
+	restricted := func(outbound []byte) string {
+		asked = append(asked, string(outbound))
+		if strings.Contains(string(outbound), "extra_args") {
+			return "extra_args: arguments for tor"
+		}
+		return ""
+	}
+	build := func(option string) *Result {
+		parsed, err := uci.Parse([]byte(exitHead + option + settings))
+		require.NoError(t, err)
+		config, err := model.Load(parsed)
+		require.NoError(t, err)
+		result, err := Build(config, Facts{}, Options{DecodeLink: decodeTestLink, TorRestricted: restricted})
+		require.NoError(t, err)
+		return result
+	}
+	const told = "the source Quiet (quiet): its Tor outbound may start another program than tor or open tor to others (extra_args: arguments for tor): the source has no server. " +
+		"The setting tor_unrestricted '1' permits it: only for an outbound you trust, podkop runs as root"
+
+	result := build("")
+	_, outbounds := outboundsOf(t, result)
+	require.NotContains(t, outbounds, "Quiet")
+	require.Contains(t, outbounds, "Onion")
+	require.Equal(t, []string{"quiet"}, result.TorRestricted)
+	require.Equal(t, 1, strings.Count(strings.Join(result.Warnings, "\n"), told))
+	require.Contains(t, result.Warnings, "rule dark: its sources name no server now: its connections are refused")
+	require.Equal(t, []string{"Own"}, outbounds["both-out"].Outbounds)
+	require.Equal(t, []string{"block"}, outbounds["dark-out"].Outbounds, "the rule is closed, its traffic does not go directly")
+	require.Equal(t, []string{"Own"}, outbounds["plain-out"].Outbounds)
+	require.Contains(t, string(result.Config), `"Own"`)
+	require.NotContains(t, string(result.Config), "tor_unrestricted")
+	require.ElementsMatch(t, []string{`{"type":"tor","extra_args":["--quiet"],"tag":"Quiet"}`, `{"type":"tor","tag":"Onion"}`}, asked, "each outbound alone, once, and no other type")
+
+	asked = nil
+	result = build("\toption tor_unrestricted '1'\n")
+	_, outbounds = outboundsOf(t, result)
+	require.Contains(t, outbounds, "Quiet")
+	require.Empty(t, result.TorRestricted)
+	require.Empty(t, asked)
+	require.NotContains(t, strings.Join(result.Warnings, "\n"), "tor_unrestricted")
+	var document struct {
+		Experimental struct {
+			TorUnrestricted bool `json:"tor_unrestricted"`
+		} `json:"experimental"`
+	}
+	require.NoError(t, json.Unmarshal(result.Config, &document))
+	require.True(t, document.Experimental.TorUnrestricted)
+	require.NotContains(t, string(build("\toption tor_unrestricted '0'\n").Config), "tor_unrestricted")
+}
+
 // finalMaskOf is the finalmask of the outbound a tag names, as JSON ("" when it has none).
 func finalMaskOf(t *testing.T, result *Result, tag string) string {
 	t.Helper()
