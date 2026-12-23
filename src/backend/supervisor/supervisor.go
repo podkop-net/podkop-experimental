@@ -377,6 +377,9 @@ type Supervisor struct {
 	// current is nil when nothing runs: before the boot, after a boot or a change that
 	// could not bring anything up, after the stop.
 	current *running
+	// settingsRead are the settings read last, taken or refused: those that run, when the last change
+	// was accepted
+	settingsRead *model.Config
 	// refusals are the servers sing-box refused, left out of the configuration (leftout.go); warned
 	// the lines the log has of this apply; notices what the last settings read ask for and do not get
 	refusals refusals
@@ -638,6 +641,11 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 	if ok && s.current != nil {
 		// whatever the cause of the apply, it took the lists of the subscriptions taken
 		s.subscriptions.applied()
+	}
+	if outcome == api.OutcomeEmpty || s.current != nil && s.current.settings == s.settingsRead {
+		// the settings read last are those in force: not when they were refused, nor when the
+		// configuration of those before was started again
+		s.subscriptions.accepted()
 	}
 	var servers []detect.Server
 	var stable map[string]detect.Identity
@@ -1585,6 +1593,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	// a configuration checked after a swap sing-box refused is built again: its warnings were told
 	s.clashKey(settings, !checked)
 	s.syncSubscriptions(settings, !checked)
+	s.settingsRead = settings
 	if !settings.Routes() {
 		return nil, errNothingToRoute
 	}

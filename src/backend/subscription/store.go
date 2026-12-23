@@ -117,6 +117,11 @@ func SameServers(left []Server, right []Server) bool {
 // Store keeps the lists of the subscriptions in a directory, a file a subscription, which
 // only root reads: the links are secrets. It is on flash, so that a start without the
 // network has the servers, and a file is written only when its list changed.
+//
+// The lists of settings that were not accepted yet do not take the place of those before: a list of
+// another address puts the one there was aside ("<name>.old.json", a name no section has), and both,
+// and the lists of subscriptions the settings no longer have, stay until Accept. Whoever takes a
+// refused change back has the servers he had, and so has a router that restarts in between.
 type Store struct {
 	Dir string
 }
@@ -125,21 +130,49 @@ func (s Store) path(name string) string {
 	return filepath.Join(s.Dir, name+".json")
 }
 
-// Load returns the list kept for a subscription of the name and the address; none when
-// there is none, or it came from another address.
-func (s Store) Load(name string, address string) (*Saved, bool) {
-	content, err := os.ReadFile(s.path(name))
-	if err != nil {
-		return nil, false
-	}
-	saved := new(Saved)
-	if json.Unmarshal(content, saved) != nil || saved.Address != AddressKey(address) {
-		return nil, false
-	}
-	return saved, true
+func (s Store) asidePath(name string) string {
+	return s.path(name + aside)
 }
 
-// Save keeps the list of a subscription in place of the one there was.
+// aside ends the name of a list put aside. A podkop before it removes such a file as the list of a
+// subscription that is gone.
+const aside = ".old"
+
+// Load returns the list kept for a subscription of the name and the address, the one put aside
+// included; none when there is none, or it came from another address.
+func (s Store) Load(name string, address string) (*Saved, bool) {
+	for _, path := range []string{s.path(name), s.asidePath(name)} {
+		content, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		saved := new(Saved)
+		if json.Unmarshal(content, saved) == nil && saved.Address == AddressKey(address) {
+			return saved, true
+		}
+	}
+	return nil, false
+}
+
+// addressOf is the key of the address a file of the store has a list of; "" for a file that is not
+// there or has none.
+func addressOf(path string) string {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var saved struct {
+		Address string `json:"address"`
+	}
+	if json.Unmarshal(content, &saved) != nil {
+		return ""
+	}
+	return saved.Address
+}
+
+// Save keeps the list of a subscription in place of the one there was, or beside it when that is of
+// another address (Store). One put aside already is the last that was accepted: it stays, and what
+// came between goes.
 func (s Store) Save(name string, saved *Saved) error {
 	err := os.MkdirAll(s.Dir, 0o700)
 	if err != nil {
@@ -162,6 +195,11 @@ func (s Store) Save(name string, saved *Saved) error {
 		err = closeErr
 	}
 	if err == nil {
+		if before := addressOf(s.path(name)); before != "" && before != saved.Address {
+			if _, statErr := os.Lstat(s.asidePath(name)); os.IsNotExist(statErr) {
+				_ = os.Rename(s.path(name), s.asidePath(name))
+			}
+		}
 		err = os.Rename(file.Name(), s.path(name))
 	}
 	if err != nil {
@@ -170,17 +208,27 @@ func (s Store) Save(name string, saved *Saved) error {
 	return nil
 }
 
-// Keep removes the lists of the subscriptions that are not named: those the settings no
-// longer have.
-func (s Store) Keep(names []string) {
+// Accept forgets what settings that were accepted have no use for: the lists of the subscriptions
+// they do not have, and those put aside. addresses are the subscriptions they have, by name.
+func (s Store) Accept(addresses map[string]string) {
 	entries, err := os.ReadDir(s.Dir)
 	if err != nil {
 		return
 	}
 	for _, entry := range entries {
 		name, isList := strings.CutSuffix(entry.Name(), ".json")
-		if isList && !strings.HasPrefix(name, ".") && !slices.Contains(names, name) {
-			_ = os.Remove(filepath.Join(s.Dir, entry.Name()))
+		if !isList || strings.HasPrefix(name, ".") {
+			continue
 		}
+		if addresses[name] != "" {
+			continue
+		}
+		if of, isAside := strings.CutSuffix(name, aside); isAside && addresses[of] != "" && addressOf(s.asidePath(of)) == AddressKey(addresses[of]) &&
+			addressOf(s.path(of)) != AddressKey(addresses[of]) {
+			// the change that put it aside was taken back: it is the list of the subscription again
+			_ = os.Rename(s.asidePath(of), s.path(of))
+			continue
+		}
+		_ = os.Remove(filepath.Join(s.Dir, entry.Name()))
 	}
 }

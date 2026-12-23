@@ -192,7 +192,8 @@ func (t *subscriptionRuntime) store() subscription.Store {
 
 // syncSubscriptions takes the subscriptions of settings that were read: the list of each is
 // the one kept for its address, a new one is downloaded soon after, and what the settings
-// no longer have is forgotten, its file included. Another User-Agent or other headers of the
+// no longer have is forgotten, but for its file, which stays until they are accepted (accepted):
+// settings that are refused change nothing of what is kept for those before. Another User-Agent or other headers of the
 // same address keep the list in use (it is of the same account) and download it again soon. tell
 // logs what the settings add to a request and cannot be sent: once an apply, not again for a
 // configuration built again after a swap.
@@ -297,9 +298,17 @@ func (t *subscriptionRuntime) syncSubscriptions(settings *model.Config, tell boo
 			delete(t.customs, name)
 		}
 	}
-	if t.options.SubscriptionDir != "" {
-		t.store().Keep(names)
+}
+
+// accepted forgets the lists kept on flash that the settings read last have no use for: those of
+// the subscriptions they do not have and of the addresses they had before (subscription.Store).
+func (t *subscriptionRuntime) accepted() {
+	if t.options.SubscriptionDir == "" {
+		return
 	}
+	t.access.Lock()
+	defer t.access.Unlock()
+	t.store().Accept(t.addresses)
 }
 
 // checkAgain checks the servers of a list kept by another sing-box (an upgrade of podkop or of

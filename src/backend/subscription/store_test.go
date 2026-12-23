@@ -31,11 +31,77 @@ func TestStore(t *testing.T) {
 	_, found = store.Load("prov1", "https://a.example/sub/2")
 	require.False(t, found)
 	require.NoError(t, store.Save("prov2", saved))
-	store.Keep([]string{"prov2"})
+	store.Accept(map[string]string{"prov2": "https://a.example/sub/1"})
 	_, found = store.Load("prov1", "https://a.example/sub/1")
 	require.False(t, found)
 	_, found = store.Load("prov2", "https://a.example/sub/1")
 	require.True(t, found)
+}
+
+// The lists of the settings before stay until the new settings are accepted: a list of another address
+// puts the one there was aside, however many come after it, and is found by either address. Taken back,
+// the list put aside is the list again; accepted, it goes.
+func TestStoreAside(t *testing.T) {
+	t.Parallel()
+	const first, second, third = "https://a.example/sub/1", "https://b.example/sub/2", "https://c.example/sub/3"
+	list := func(address string, name string) *Saved {
+		return &Saved{Address: AddressKey(address), Servers: []Server{{Name: name, Link: "vless://u@a.example:443"}}}
+	}
+	files := func(store Store) []string {
+		entries, err := os.ReadDir(store.Dir)
+		require.NoError(t, err)
+		names := []string{}
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		return names
+	}
+	kept := func(store Store, address string) string {
+		saved, found := store.Load("prov1", address)
+		if !found {
+			return ""
+		}
+		return saved.Servers[0].Name
+	}
+	made := func() Store {
+		store := Store{Dir: filepath.Join(t.TempDir(), "subscriptions")}
+		require.NoError(t, store.Save("prov1", list(first, "A")))
+		require.NoError(t, store.Save("prov1", list(second, "B")))
+		require.NoError(t, store.Save("prov1", list(third, "C")))
+		require.Equal(t, []string{"prov1.json", "prov1.old.json"}, files(store))
+		require.Equal(t, "A", kept(store, first), "the last one accepted")
+		require.Empty(t, kept(store, second), "one never accepted")
+		require.Equal(t, "C", kept(store, third))
+		return store
+	}
+
+	store := made()
+	store.Accept(map[string]string{"prov1": third})
+	require.Equal(t, []string{"prov1.json"}, files(store))
+	require.Equal(t, "C", kept(store, third))
+
+	store = made()
+	store.Accept(map[string]string{"prov1": first})
+	require.Equal(t, []string{"prov1.json"}, files(store))
+	require.Equal(t, "A", kept(store, first))
+
+	// taken back, and downloaded anew before that was accepted
+	store = made()
+	require.NoError(t, store.Save("prov1", list(first, "A2")))
+	require.Equal(t, "A2", kept(store, first))
+	store.Accept(map[string]string{"prov1": first})
+	require.Equal(t, []string{"prov1.json"}, files(store))
+	require.Equal(t, "A2", kept(store, first))
+
+	store = made()
+	store.Accept(map[string]string{"prov2": first})
+	require.Empty(t, files(store))
+
+	// the same address: in place of the one there was
+	store = Store{Dir: filepath.Join(t.TempDir(), "subscriptions")}
+	require.NoError(t, store.Save("prov1", list(first, "A")))
+	require.NoError(t, store.Save("prov1", list(first, "A2")))
+	require.Equal(t, []string{"prov1.json"}, files(store))
 }
 
 func TestCheck(t *testing.T) {
