@@ -77,6 +77,8 @@ type recorder struct {
 	noLAN bool
 	// listening are the sockets that listen; nil: not known
 	listening []sockets.Listener
+	// dnsAtRouter are the addresses dnsmasq answers at (System.DNSAtRouter)
+	dnsAtRouter []netip.Prefix
 	// ntpNames are the names of the NTP servers of the router
 	ntpNames []string
 	// routingError is what setting up the routing fails with
@@ -96,6 +98,7 @@ func (r *recorder) EndCause(int) string { return r.endCause }
 func (r *recorder) Devices(names []string) map[string]string { return r.devices }
 func (r *recorder) Forwarding() ([]string, bool)             { return r.forwarding, true }
 func (r *recorder) Listening() []sockets.Listener            { return r.listening }
+func (r *recorder) DNSAtRouter() []netip.Prefix              { return r.dnsAtRouter }
 
 func (r *recorder) AllowBridgedTraffic() []string {
 	if !r.bridged {

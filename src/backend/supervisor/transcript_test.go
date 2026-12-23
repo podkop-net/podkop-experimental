@@ -398,6 +398,8 @@ func (r *tapeSystem) FirewallCount() (firewall.Fingerprint, error) {
 
 func (r *tapeSystem) DefaultRoute() (bool, bool) { return true, true }
 
+func (r *tapeSystem) DNSAtRouter() []netip.Prefix { return nil }
+
 func (r *tapeSystem) DNSStamp() string {
 	r.tape.add("system DNSStamp -> stamp")
 	return "stamp"

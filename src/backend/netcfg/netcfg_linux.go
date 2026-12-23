@@ -289,6 +289,27 @@ func IPv6Now() IPv6State {
 	return state
 }
 
+// OwnAddresses are the addresses at which a question comes back to podkop while dnsmasq asks it: those
+// the interfaces have now, of both families, 127.0.0.1 among them, that of podkop's own DNS inbound, and
+// the address of none (a connection to 0.0.0.0 or :: ends at the loopback). Not the rest of 127.0.0.0/8:
+// dnsmasq answers at the addresses of the interfaces (nonwildcard, the default of OpenWrt), and another
+// resolver of the router may be there (dnscrypt-proxy2 of OpenWrt: 127.0.0.53:53).
+func OwnAddresses() []netip.Prefix {
+	own := []netip.Prefix{
+		netip.MustParsePrefix("127.0.0.1/32"), netip.MustParsePrefix(dataplane.DNSAddress + "/32"), netip.MustParsePrefix("::1/128"),
+		netip.MustParsePrefix("0.0.0.0/32"), netip.MustParsePrefix("::/128"),
+	}
+	// what was read before an error counts
+	addresses, _ := netlink.AddrList(nil, netlink.FAMILY_ALL)
+	for _, address := range addresses {
+		if parsed, ok := netip.AddrFromSlice(address.IP); ok {
+			parsed = parsed.Unmap()
+			own = append(own, netip.PrefixFrom(parsed, parsed.BitLen()))
+		}
+	}
+	return own
+}
+
 func maskBits(network *net.IPNet) int {
 	ones, _ := network.Mask.Size()
 	return ones

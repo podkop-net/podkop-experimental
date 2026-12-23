@@ -2,10 +2,12 @@ package plan
 
 import (
 	"encoding/json"
+	"net/netip"
 	"strings"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,6 +59,68 @@ func TestDNSOfOneServer(t *testing.T) {
 	servers, tags = dnsServersOf(t, dnsRow("provider", ""))
 	require.Equal(t, []string{"dns-server", "fakeip-server"}, tags)
 	require.Equal(t, map[string]any{"type": "provider", "tag": "dns-server"}, servers["dns-server"])
+}
+
+// The router itself as a DNS server of the list, in every form its address has, is left out while
+// podkop sets up dnsmasq, which asks podkop: a question would go round without end. The rest of the
+// list is asked, and the servers of the provider when nothing is left. Another port, another program
+// at port 53, and a dnsmasq podkop leaves alone are no loop.
+func TestDNSServerIsTheRouter(t *testing.T) {
+	t.Parallel()
+	atRouter := []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32"), netip.MustParsePrefix("127.0.0.42/32"), netip.MustParsePrefix("::1/128"), netip.MustParsePrefix("0.0.0.0/32"),
+		netip.MustParsePrefix("192.168.1.1/32"), netip.MustParsePrefix("fd12:3456::1/128"), netip.MustParsePrefix("fe80::1/128")}
+	build := func(settings string, atRouter []netip.Prefix) (map[string]string, *Result) {
+		result := buildText(t, exitHead+settings, Facts{DNSAtRouter: atRouter})
+		config, _ := outboundsOf(t, result)
+		servers := make(map[string]string)
+		for _, server := range config.DNS.Servers {
+			address, _ := server["server"].(string)
+			servers[server["tag"].(string)] = strings.TrimSpace(server["type"].(string) + " " + address)
+		}
+		return servers, result
+	}
+	left := func(rows ...int) (notices []notice.Notice) {
+		for _, row := range rows {
+			notices = append(notices, notice.Notice{Code: notice.DNSRowOwn, Section: "settings", Field: "dns_server", Row: row})
+		}
+		return notices
+	}
+	none := notice.Notice{Code: notice.DNSNoRowLeft, Section: "settings", Field: "dns_server"}
+	for _, own := range []string{"192.168.1.1", "192.168.1.1:53", "127.0.0.1", "127.0.0.42:53", "0.0.0.0", "::1", "[::1]:53", "fd12:3456::1", "[fd12:3456::1]", "[::ffff:127.0.0.1]:53", "[fe80::1%br-lan]:53"} {
+		servers, result := build(dnsRow("udp", own), atRouter)
+		require.Equal(t, map[string]string{"dns-server": "provider", "fakeip-server": "fakeip"}, servers, own)
+		require.Equal(t, append(left(1), none), result.Notices, own)
+		require.Len(t, result.Warnings, 2, own)
+		require.Contains(t, result.Warnings[0], "DNS server 1 of the list (udp "+own+") is this router itself", own)
+	}
+
+	// the rest of the list is asked: one row is the server itself, more are the group
+	servers, result := build(dnsRow("udp", "192.168.1.1")+dnsRow("doh", "1.1.1.1"), atRouter)
+	require.Equal(t, map[string]string{"dns-server": "https 1.1.1.1", "fakeip-server": "fakeip"}, servers)
+	require.Equal(t, left(1), result.Notices)
+	servers, result = build(dnsRow("udp", "9.9.9.9")+dnsRow("udp", "::1")+dnsRow("dot", "dns.example")+dnsRow("udp", "127.0.0.1"), atRouter)
+	require.Equal(t, map[string]string{"dns-server-1": "udp 9.9.9.9", "dns-server-2": "tls dns.example", "dns-server": "group", "fakeip-server": "fakeip",
+		"bootstrap-provider": "provider", "bootstrap-last": "udp 77.88.8.8", "bootstrap-dns-server": "group"}, servers)
+	require.Equal(t, left(2, 4), result.Notices)
+
+	// no loop
+	for name, test := range map[string]struct {
+		settings string
+		server   string
+		atRouter []netip.Prefix
+	}{
+		"another port of the router":                  {dnsRow("udp", "192.168.1.1:5353"), "udp 192.168.1.1", atRouter},
+		"another port of the loopback, IPv6":          {dnsRow("udp", "[::1]:5353"), "udp ::1", atRouter},
+		"another resolver of the loopback, port 53":   {dnsRow("udp", "127.0.0.53"), "udp 127.0.0.53", atRouter},
+		"another device of the LAN":                   {dnsRow("udp", "192.168.1.10"), "udp 192.168.1.10", atRouter},
+		"DoH of the router":                           {dnsRow("doh", "192.168.1.1/dns-query"), "https 192.168.1.1", atRouter},
+		"dnsmasq is left alone":                       {"\toption dont_touch_dhcp '1'\n" + dnsRow("udp", "192.168.1.1"), "udp 192.168.1.1", atRouter},
+		"port 53 is another program's (AdGuard Home)": {dnsRow("udp", "192.168.1.1"), "udp 192.168.1.1", nil},
+	} {
+		servers, result := build(test.settings, test.atRouter)
+		require.Equal(t, map[string]string{"dns-server": test.server, "fakeip-server": "fakeip"}, servers, name)
+		require.Empty(t, result.Notices, name)
+	}
 }
 
 // The servers that resolve the names of the DNS servers given by name: podkop-engine's group

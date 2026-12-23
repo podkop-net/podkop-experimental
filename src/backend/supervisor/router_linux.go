@@ -3,6 +3,7 @@ package supervisor
 import (
 	"bufio"
 	"bytes"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -36,6 +37,13 @@ func (Router) Forwarding() ([]string, bool) { return netcfg.ForwardingDevices() 
 func (Router) NTPServerNames() []string { return clock.ServerNames() }
 
 func (Router) Listening() []sockets.Listener { return sockets.Bound("/") }
+
+func (Router) DNSAtRouter() []netip.Prefix {
+	if !dnsmasq.HasDNSPort(dnsmasq.Router{}) {
+		return nil
+	}
+	return netcfg.OwnAddresses()
+}
 
 func (Router) ApplyRouting(ipv6 bool) error { return netcfg.Apply(ipv6) }
 

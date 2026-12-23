@@ -122,6 +122,12 @@ const codeTexts = (): Record<string, string> => ({
   ),
   dns_row_empty: _('Empty rows of the DNS servers left out: {count}.'),
   dns_row_twice: _('A DNS server is in the list twice: it is asked once.'),
+  dns_row_own: _(
+    'Left out of the DNS servers: row {names}. It is this router itself, which asks podkop: a question would go round without end.',
+  ),
+  dns_no_row_left: _(
+    'None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider.',
+  ),
   rule_dns_server_unusable: _(
     'The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer.',
   ),

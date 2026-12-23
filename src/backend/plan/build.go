@@ -119,6 +119,10 @@ type Facts struct {
 	// uplink (netcfg.ForwardingDevices): the FakeIP traffic of those that are no source goes
 	// out directly (dataplane.Intent.Others, F26).
 	Forwarding []string
+	// DNSAtRouter are the addresses the dnsmasq of the router answers at, port 53: a DNS server of
+	// the list that is one of them asks podkop again (OwnDNSRows). None when that port is not
+	// dnsmasq's.
+	DNSAtRouter []netip.Prefix
 	// NoAES tells that the CPU has no AES instructions (engine.AESHardware): the servers whose
 	// fingerprint asks for AES first there too connect with that of Chrome (builder.standIn).
 	NoAES bool
@@ -1049,19 +1053,31 @@ func upstreamServer(upstream model.DNSUpstream, tag string) (*object, error) {
 
 // buildDNSServers puts in the DNS servers of the list under the tag every rule goes to: the one
 // server itself, or podkop-engine's group of the servers "dns-server-N", asked in their order
-// or the fastest first. A row given twice is used once.
+// or the fastest first. A row given twice is used once, and one that is the router itself is left
+// out (OwnDNSRows); with none left the servers of the internet provider are asked, as they are when
+// every server of the list is silent.
 func (b *builder) buildDNSServers() error {
 	settings := &b.config.Settings
 	if settings.EmptyDNSRows > 0 {
 		b.tell(notice.Notice{Code: notice.DNSRowEmpty, Section: notice.SectionSettings, Field: "dns_server", Count: settings.EmptyDNSRows}, settings.EmptyDNSRows, " row(s) of the DNS server list have neither a type nor an address (added on the page and never filled in): left out")
 	}
 	var upstreams []model.DNSUpstream
-	for _, upstream := range settings.DNSUpstreams {
+	own := OwnDNSRows(settings, b.facts.DNSAtRouter)
+	for index, upstream := range settings.DNSUpstreams {
+		if slices.Contains(own, index+1) {
+			b.tell(notice.Notice{Code: notice.DNSRowOwn, Section: notice.SectionSettings, Field: "dns_server", Row: index + 1},
+				"DNS server ", index+1, " of the list (", upstream.Type, " ", upstream.Server, ") is this router itself, whose dnsmasq asks podkop: left out, or a question would go round without end")
+			continue
+		}
 		if slices.Contains(upstreams, upstream) {
 			b.tell(notice.Notice{Code: notice.DNSRowTwice, Section: notice.SectionSettings, Field: "dns_server"}, "the DNS server ", upstream.Type, " ", upstream.Server, " is in the list twice: it is asked once")
 			continue
 		}
 		upstreams = append(upstreams, upstream)
+	}
+	if len(upstreams) == 0 {
+		b.tell(notice.Notice{Code: notice.DNSNoRowLeft, Section: notice.SectionSettings, Field: "dns_server"}, "no DNS server of the list can be used: the DNS servers of the internet provider are asked")
+		upstreams = []model.DNSUpstream{{Type: model.DNSTypeProvider}}
 	}
 	if len(upstreams) == 1 {
 		server, err := upstreamServer(upstreams[0], tagDNSServer)

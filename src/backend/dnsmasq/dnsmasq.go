@@ -247,6 +247,26 @@ func parse(content func() ([]byte, error)) (*state, error) {
 	}, nil
 }
 
+// HasDNSPort tells whether the first dnsmasq answers at port 53, its default. With another one in its
+// settings (0: it answers no DNS at all) port 53 is that of some other program, AdGuard Home say. True
+// when the settings cannot be read.
+func HasDNSPort(system System) bool {
+	text, err := system.ReadSettings()
+	if err != nil {
+		return true
+	}
+	parsed, err := uci.Parse(text)
+	if err != nil {
+		return true
+	}
+	first := firstDnsmasq(parsed)
+	if first == nil {
+		return true
+	}
+	port := first.Get("port")
+	return port == "" || port == "53"
+}
+
 func firstDnsmasq(parsed *uci.Package) *uci.Section {
 	sections := parsed.SectionsOfType("dnsmasq")
 	if len(sections) == 0 {

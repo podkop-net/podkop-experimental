@@ -1,14 +1,18 @@
 package netcfg
 
 import (
+	"net"
 	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
+
+	"github.com/stretchr/testify/require"
 )
 
 // The tests change the routing of their network namespace and compare with the ip
@@ -289,6 +293,31 @@ func TestIPv6Loopback(t *testing.T) {
 		}
 		if got := IPv6Loopback(); got != want {
 			t.Errorf("%q: %v", content, got)
+		}
+	}
+}
+
+// The addresses of the router are those of its interfaces, each alone and without its network, and
+// podkop's own: another resolver at an address of the loopback (dnscrypt-proxy2) is not the router.
+func TestOwnAddresses(t *testing.T) {
+	own := OwnAddresses()
+	holds := func(text string) bool {
+		address := netip.MustParseAddr(text)
+		return slices.ContainsFunc(own, func(prefix netip.Prefix) bool { return prefix.Contains(address) })
+	}
+	for _, address := range []string{"127.0.0.1", "127.0.0.42", "0.0.0.0", "::1", "::"} {
+		require.True(t, holds(address), address)
+	}
+	require.False(t, holds("8.8.8.8"))
+	require.False(t, holds("127.0.0.53"))
+	addresses, err := net.InterfaceAddrs()
+	require.NoError(t, err)
+	for _, address := range addresses {
+		prefix, err := netip.ParsePrefix(address.String())
+		require.NoError(t, err)
+		require.True(t, holds(prefix.Addr().Unmap().String()), address)
+		if next := prefix.Addr().Next(); !prefix.Addr().IsLoopback() && prefix.Bits() < prefix.Addr().BitLen() {
+			require.False(t, holds(next.String()), "%s: only the address, not its network", address)
 		}
 	}
 }

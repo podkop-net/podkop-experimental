@@ -60,6 +60,10 @@ The details are in
   not go out directly unless its fallback is **Directly**. As before, a rule without fallbacks whose sources are
   all deleted or empty does nothing, and its sites open directly. 0.8.28 still refuses everything: before you go
   back to it, repair or remove such a link or outbound JSON.
+- **The router's own address as a DNS server is left out.** Such a row (UDP, port 53: `192.168.1.1`, `127.0.0.1`)
+  sent every question round between dnsmasq and podkop: no new name was resolved in the whole network, and the
+  dashboard stayed green. The other servers of the list are asked, or those of the provider when it has no other.
+  AdGuard Home on another port of the router works as before, and so does **Dont Touch My DHCP!**.
 - **The dashboard begins with one line** that says whether podkop works, or what is wrong and what to press.
   Each rule is a closed block with the way its traffic goes; **Servers ▾** opens its servers.
 - **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of

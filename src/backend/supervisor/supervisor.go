@@ -73,6 +73,9 @@ type System interface {
 	// Listening are the sockets of the system that listen (sockets.Bound); nil when they
 	// cannot be read, and then they are not looked at.
 	Listening() []sockets.Listener
+	// DNSAtRouter are the addresses the dnsmasq of the router answers at, port 53
+	// (netcfg.OwnAddresses); none when dnsmasq has another port (dnsmasq.HasDNSPort).
+	DNSAtRouter() []netip.Prefix
 	// ApplyRouting makes the rules and the route that hand marked packets to the proxy, of
 	// IPv6 as well with ipv6 (and without it removes those of IPv6); RemoveRouting removes
 	// those of both.
@@ -1298,6 +1301,10 @@ func (s *Supervisor) drift(current *running) (changes []string, lost bool) {
 	if address := s.options.System.LANAddress(); address != "" && address != built.LANAddress {
 		changes = append(changes, "the address of the LAN: "+address+" (was "+cmp.Or(built.LANAddress, "none")+")")
 	}
+	// a DNS server of the list that is an address of the router now: one that came up after podkop
+	if current.settings != nil && len(newOwnDNSRows(&current.settings.Settings, built.DNSAtRouter, s.options.System.DNSAtRouter())) > 0 {
+		changes = append(changes, "a DNS server of the list is an address of this router")
+	}
 	// IPv6 of the router (::1) that came or went since, while the settings send IPv6 through podkop
 	if current.settings != nil && current.settings.Settings.IPv6Routing == model.IPv6Podkop && s.options.System.IPv6() != built.IPv6 {
 		changes = append(changes, "the IPv6 of the router (::1): "+map[bool]string{true: "there", false: "gone"}[s.options.System.IPv6()])
@@ -1319,6 +1326,14 @@ func (s *Supervisor) drift(current *running) (changes []string, lost bool) {
 		}
 	}
 	return changes, lost
+}
+
+// newOwnDNSRows are the rows of the DNS server list that are the router itself now and were not when
+// the configuration was built. One that is no longer is no change: an address that went away with
+// its interface comes back with it.
+func newOwnDNSRows(settings *model.Settings, built []netip.Prefix, now []netip.Prefix) []int {
+	before := plan.OwnDNSRows(settings, built)
+	return slices.DeleteFunc(plan.OwnDNSRows(settings, now), func(row int) bool { return slices.Contains(before, row) })
 }
 
 // forwardingChange tells the networks fw4 forwards to an uplink (System.Forwarding) when they are
@@ -1734,7 +1749,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	servers := s.servers()
 	facts := plan.Facts{LANAddress: s.options.System.LANAddress(), Devices: s.options.System.Devices(plan.InterfaceNames(settings)), NTPServerNames: s.options.System.NTPServerNames(),
 		UserIDs: userIDs(settings.Settings.BitTorrentRouterUsers), IPv6: settings.Settings.IPv6Routing == model.IPv6Podkop && s.options.System.IPv6(),
-		NoAES: !engine.AESHardware()}
+		DNSAtRouter: s.options.System.DNSAtRouter(), NoAES: !engine.AESHardware()}
 	if facts.Devices == nil && s.current != nil {
 		// netifd did not answer: the devices the names stood for so far, not the names
 		facts.Devices = s.current.result.Facts.Devices

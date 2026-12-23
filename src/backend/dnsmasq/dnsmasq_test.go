@@ -409,6 +409,22 @@ func TestRestoreOursWithNothingKept(t *testing.T) {
 	require.Equal(t, "150", restored.cacheSize)
 }
 
+// Port 53 is dnsmasq's unless its settings give it another one.
+func TestHasDNSPort(t *testing.T) {
+	t.Parallel()
+	for file, has := range map[string]bool{
+		"config dnsmasq\n\toption cachesize '1000'\n":                                true,
+		"config dnsmasq\n\toption port '53'\n":                                       true,
+		"config dnsmasq\n\toption port '5353'\n":                                     false,
+		"config dnsmasq\n\toption port '0'\n":                                        false,
+		"config dnsmasq\n\noption\n":                                                 true,
+		"config dhcp 'lan'\n\toption interface 'lan'\n":                              true,
+		"config dnsmasq\n\toption port '54'\n\nconfig dnsmasq\n\toption port '53'\n": false,
+	} {
+		require.Equal(t, has, HasDNSPort(&router{File: file}), file)
+	}
+}
+
 func TestQuote(t *testing.T) {
 	t.Parallel()
 	require.Equal(t, `'/it'\''s/1.2.3.4'`, Quote("/it's/1.2.3.4"))

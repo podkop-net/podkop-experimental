@@ -66,6 +66,8 @@ const (
 	IPv6Failed            Code = "ipv6_failed"
 	DNSRowEmpty           Code = "dns_row_empty"
 	DNSRowTwice           Code = "dns_row_twice"
+	DNSRowOwn             Code = "dns_row_own"
+	DNSNoRowLeft          Code = "dns_no_row_left"
 	RuleDNSServerUnusable Code = "rule_dns_server_unusable"
 	BitTorrentRuleGone    Code = "bittorrent_rule_gone"
 	BitTorrentUserLeftOut Code = "bittorrent_user_left_out"
@@ -236,6 +238,8 @@ var kinds = map[Code]kind{
 	IPv6Failed:            {text: "IPv6 could not be set up on this router: IPv6 goes past podkop."},
 	DNSRowEmpty:           {text: "Empty rows of the DNS servers left out: {count}.", note: true},
 	DNSRowTwice:           {text: "A DNS server is in the list twice: it is asked once.", note: true},
+	DNSRowOwn:             {text: "Left out of the DNS servers: row {names}. It is this router itself, which asks podkop: a question would go round without end."},
+	DNSNoRowLeft:          {text: "None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider."},
 	RuleDNSServerUnusable: {text: "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."},
 	BitTorrentRuleGone:    {text: "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."},
 	BitTorrentUserLeftOut: {text: "The user {names} is left out: {1}.", word: 1},
