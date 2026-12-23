@@ -233,6 +233,17 @@ func detoursThere(t *testing.T, result *Result) {
 	}
 }
 
+// A password with a "#" in it: what stands after it is no name to write into the log.
+func TestLeftOutLogName(t *testing.T) {
+	t.Parallel()
+	const link = "trojan://pa#ssword@host.example:443#NL"
+	result := buildLeft(t, linksSource("own", link, "socks5://f.example:1080")+ruleText("main", row("server", "own")), nil, map[string]Refusal{link: {Reason: "missing server port"}})
+	require.Len(t, result.Notices, 1)
+	require.Len(t, result.Warnings, 1)
+	require.Contains(t, result.Warnings[0], "the source own: the proxy link 1 … is left out")
+	require.NotContains(t, result.Warnings[0], "ssword")
+}
+
 // What people paste where a link belongs, and what is not told as a broken link then: a WireGuard
 // file (each word of it a row, or the whole one), a key of AmneziaVPN.
 func TestLeftOutPasted(t *testing.T) {

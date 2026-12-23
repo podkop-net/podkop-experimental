@@ -109,7 +109,8 @@ func (b *builder) leaveOut(source *model.Source, field string, name string, row 
 		what = "the proxy link " + E.New(row).Error()
 	}
 	if name != "" && name != b.names.Source(source.Name) {
-		what += " " + name
+		// as on the page: with a "#" in its password, what stands after it in a link is no name
+		what += " " + notice.Name(name)
 	}
 	b.tell(about, "the source ", b.names.SourceText(source.Name), ": ", what, " is left out: ", refusal.Reason)
 }
