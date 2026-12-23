@@ -5,6 +5,7 @@ import * as validators from '../../validators';
 import * as devices from '../devices';
 import * as sources from '../sources';
 import * as communityLists from '../communityLists';
+import { cleanDomain, cleanDomainText } from '../../helpers/cleanDomain';
 import { parseValueList } from '../../helpers/parseValueList';
 
 // A hand-written view of the page (luci-app-podkop/.../view/podkop/*.js) run as LuCI runs it:
@@ -78,8 +79,8 @@ export class FakeNode {
     (this.listeners[name] ??= []).push(listener);
   }
 
-  emit(name: string) {
-    this.listeners[name]?.forEach((listener) => listener());
+  emit(name: string, event?: unknown) {
+    this.listeners[name]?.forEach((listener) => listener(event));
   }
 
   replaceChildren(...children: unknown[]) {
@@ -209,6 +210,15 @@ export class FakeUci {
     const id = name ?? `new${Object.keys(this.values).length}`;
     this.values[id] = { '.type': type };
     return id;
+  }
+
+  // before another section, as uci.move does without "after"
+  move(_config: string, section: string, before: string) {
+    const names = Object.keys(this.values).filter((name) => name !== section);
+    names.splice(names.indexOf(before), 0, section);
+    this.values = Object.fromEntries(
+      names.map((name) => [name, this.values[name]]),
+    );
   }
 
   // the records of rpcd's uci changes for the config podkop
@@ -443,6 +453,8 @@ export function loadView(
       ...devices,
       ...sources,
       ...communityLists,
+      cleanDomain,
+      cleanDomainText,
       parseValueList,
       ...main,
     },

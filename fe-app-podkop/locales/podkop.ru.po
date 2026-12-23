@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:25+0000\n"
-"PO-Revision-Date: 2026-12-23 06:25+0000\n"
+"POT-Creation-Date: 2026-12-23 06:26+0000\n"
+"PO-Revision-Date: 2026-12-23 06:26+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -292,6 +292,9 @@ msgstr "AES (как у настольного браузера)"
 
 msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)"
 msgstr "после перезагрузки имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор серверов теряются. Путь во флеш-памяти их сохраняет (Настройки → Прочее → Путь к файлу кэша)"
+
+msgid "After Save this rule is above “%s”"
+msgstr "После сохранения это правило будет выше «%s»"
 
 msgid "all"
 msgstr "все"
@@ -1672,6 +1675,9 @@ msgstr "Протоколы"
 
 msgid "Public lists of masks"
 msgstr "Открытые списки масок"
+
+msgid "Put this rule above “%s”"
+msgstr "Поставить это правило выше «%s»"
 
 msgid "queued"
 msgstr "в очереди"

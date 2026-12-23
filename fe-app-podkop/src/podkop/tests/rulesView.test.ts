@@ -214,6 +214,178 @@ describe('the tabs of the window', () => {
   });
 });
 
+// The lists of the user: two forms of each, a list and a text
+describe("the user's own lists", () => {
+  const window = (rule: Row = {}) => {
+    const view = loadView('rules.js', {
+      rule1: { '.type': 'section', ...rule },
+    });
+    view.exports.createRulesContent(view.section, [], null, []);
+    return view;
+  };
+
+  it('keep the form that is not chosen, and may be emptied', () => {
+    const { section } = window();
+    for (const name of [
+      'user_domains',
+      'user_domains_text',
+      'user_subnets',
+      'user_subnets_text',
+    ]) {
+      expect(section.lookup(name).retain).toBe(true);
+      expect(section.lookup(name).rmempty).toBe(true);
+    }
+  });
+
+  it('take a domain as it is typed or pasted, and show what podkop makes of it', () => {
+    const { form, section, map, uci } = window();
+    const domains = section.lookup('user_domains');
+    expect(domains.call('validate', 'rule1', 'https://YouTube.com/x')).toBe(
+      true,
+    );
+    expect(domains.call('validate', 'rule1', 'https://1.2.3.4/x')).toBe(
+      'Invalid domain address',
+    );
+    // the items as LuCI draws them; one of them was just added
+    const item = (text: string) => {
+      const input: FakeNode & { value?: string } = new FakeNode('input');
+      input.value = text;
+      return new FakeNode('div', { class: 'item' }, [
+        new FakeNode('span', {}, [text]),
+        input,
+      ]);
+    };
+    const field = new FakeNode('div', { class: 'cbi-value-field' }, [
+      item('a.example'),
+      item('https://YouTube.com/x'),
+      item('A.example'),
+    ]);
+    map.elements['cbi-podkop-rule1-user_domains'] = new FakeNode('div', {}, [
+      field,
+    ]);
+    domains.call('onchange', null, 'rule1');
+    expect(
+      field
+        .querySelectorAll('.item')
+        .map((one) => [
+          one.textContent,
+          (one.querySelector('input') as FakeNode & { value?: string }).value,
+        ]),
+    ).toEqual([
+      ['a.example', 'a.example'],
+      ['youtube.com', 'youtube.com'],
+    ]);
+    // left without "+", the text is an item at the Save
+    domains.call('write', 'rule1', ['a.example', 'B.example/x', 'a.example']);
+    expect(uci.get('podkop', 'rule1', 'user_domains')).toEqual([
+      'a.example',
+      'b.example',
+    ]);
+    // the text being typed, and the text list, when the field is left
+    const node = new FakeNode('div');
+    (form.DynamicList.prototype as Row).renderWidget = () => node;
+    domains.call('renderWidget', 'rule1', 0, []);
+    const target = { value: 'https://YouTube.com/x' };
+    node.emit('change', { target });
+    expect(target.value).toBe('youtube.com');
+    const text = section.lookup('user_domains_text');
+    expect(text.call('validate', 'rule1', 'https://A.example/ // mine')).toBe(
+      true,
+    );
+    const area = new FakeNode('div');
+    (form.TextValue.prototype as Row).renderWidget = () => area;
+    text.call('renderWidget', 'rule1', 0, '');
+    target.value = 'https://A.example/, b.example // Mine';
+    area.emit('change', { target });
+    expect(target.value).toBe('a.example, b.example // Mine');
+  });
+});
+
+// A new rule is the last one: one for YouTube below "Russia inside" never gets anything
+describe('a list a rule above takes first', () => {
+  async function window(rules: Record<string, Row>) {
+    const view = loadView(
+      'rules.js',
+      Object.fromEntries(
+        Object.entries(rules).map(([name, rule]) => [
+          name,
+          { '.type': 'section', ...rule },
+        ]),
+      ),
+    );
+    view.exports.createRulesContent(view.section, [], null, []);
+    await view.section.loadOptions('new');
+    const lists = view.section.lookup('community_lists');
+    view.section.children.forEach((option) => {
+      option.window.new = option.cfgvalue('new');
+    });
+    const field = new FakeNode('div', { class: 'cbi-value-field' });
+    const frame = new FakeNode('div', {}, [field]);
+    view.map.elements['cbi-podkop-new-community_lists'] = frame;
+    const root = new FakeNode('div');
+    view.map.root = root;
+    view.form.DynamicList.prototype.render = () => Promise.resolve(frame);
+    await lists.call('render', 0, 'new', false);
+    return {
+      ...view,
+      field,
+      choose: (...keys: string[]) => {
+        lists.window.new = keys;
+        root.emit('widget-change');
+      },
+      text: () => field.querySelector('.pdk-above-note')?.textContent ?? '',
+      button: () => field.querySelector('button'),
+      order: () =>
+        view.uci.sections('podkop', 'section').map((rule) => rule['.name']),
+    };
+  }
+
+  const ABOVE = {
+    first: { label: 'First', community_lists: ['meta'] },
+    ru: { label: 'Blocked', community_lists: ['russia_inside'] },
+    more: { label: 'More', community_lists: ['youtube'] },
+  };
+
+  it('is told under the field, with a button that puts the rule above', async () => {
+    const win = await window({ ...ABOVE, new: {} });
+    expect(win.text()).toBe('');
+    win.choose('youtube');
+    expect(win.text()).toContain(
+      'Youtube is in Russia inside of the rule Blocked above',
+    );
+    expect(win.text()).toContain('Youtube is in the rule More above already');
+    const button = win.button();
+    // above the topmost one that has it, not above them all
+    expect(button?.textContent).toBe('Put this rule above “Blocked”');
+    (button?.attrs.click as (ev: unknown) => void)({ preventDefault() {} });
+    expect(win.order()).toEqual(['first', 'new', 'ru', 'more']);
+    expect(win.text()).toBe('After Save this rule is above “Blocked”');
+    expect(win.button()).toBeNull();
+    // another list that a rule above it still has
+    win.choose('youtube', 'meta');
+    expect(win.button()?.textContent).toBe('Put this rule above “First”');
+  });
+
+  it('is not offered past a rule for some devices only', async () => {
+    const win = await window({
+      tv: { community_lists: ['youtube'], only_devices: ['192.168.1.9'] },
+      new: { community_lists: ['youtube'] },
+    });
+    expect(win.text()).toBe(
+      'Youtube is in the rule tv above, for its devices only',
+    );
+    expect(win.button()).toBeNull();
+  });
+
+  it('is nothing of a rule that is off', async () => {
+    const win = await window({
+      ru: { ...ABOVE.ru, enabled: '0' },
+      new: { community_lists: ['youtube'] },
+    });
+    expect(win.text()).toBe('');
+  });
+});
+
 describe('the devices offered to Only for devices and Fully Routed IPs', () => {
   it("are the devices the router knows, not the router's own addresses", () => {
     const view = loadView('rules.js', { rule1: { '.type': 'section' } });

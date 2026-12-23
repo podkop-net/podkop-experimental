@@ -134,8 +134,8 @@ function stage(map, render) {
 
 // A list of sources or of rules, each edited in a window of LuCI. The form is staged before a
 // window opens: a window that saves draws the form again from the staged settings, so what
-// was changed on the other tabs stays. A window that staged its own changes (the rows of a
-// rule are added and removed that way) and is dismissed draws the form again too.
+// was changed on the other tabs stays. What the page alone holds while a window is open is the
+// window's, then: rows added and deleted, or a Save the router did not take.
 function gridSection(grid, prefix, hooks) {
   const map = grid.map;
   grid.handleAdd = function () {
@@ -193,7 +193,6 @@ function gridSection(grid, prefix, hooks) {
   grid.handleModalCancel = function (modalMap, ev, isSaving) {
     const stacked = !!this.getPreviousModalMap();
     const added = !isSaving && !stacked ? map.addedSection : null;
-    const staged = !isSaving && !stacked && modalMap && modalMap.pdkStaged;
     return Promise.resolve(
       form.GridSection.prototype.handleModalCancel.call(
         this,
@@ -205,8 +204,10 @@ function gridSection(grid, prefix, hooks) {
       if (added != null && hooks.removed) {
         hooks.removed(added);
       }
-      if (staged) {
-        return stage(map, true);
+      // a Dismiss dismisses: nothing of the window goes with the next save of the page
+      if (!isSaving && !stacked && main.dropUnsaved && main.hasUnsaved(uci)) {
+        main.dropUnsaved(uci);
+        return map.load();
       }
     });
   };
@@ -230,6 +231,9 @@ function ruleTitle(name) {
 const EntryPoint = {
   async render() {
     main.injectGlobalStyles();
+    if (main.keepOrder) {
+      main.keepOrder(uci);
+    }
 
     // Options of features the installed sing-box does not have are not created. The devices the
     // router knows are offered in "Only for devices" of a rule, none when it does not tell them,

@@ -84,6 +84,23 @@ ${PartialStyles}
     box-shadow: inset 0 -3px 0 #d9534f;
 }
 
+/* material puts a second description beside the first, half transparent */
+#modal_overlay .pdk-above-note,
+#modal_overlay .pdk-devices-note {
+    display: block;
+    opacity: 1;
+}
+
+/* the name of a rule in it may be longer than the window of a phone is wide */
+#modal_overlay .pdk-above-note .btn {
+    margin: .4em 0 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
 /* Centered class helper */
 .centered {
     display: flex;

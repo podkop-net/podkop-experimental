@@ -12,6 +12,9 @@ interface WindowOption {
   isActive(section_id: string): boolean;
   isValid(section_id: string): boolean;
   getValidationError(section_id: string): string;
+  formvalue(section_id: string): unknown;
+  write(section_id: string, value: unknown): unknown;
+  remove(section_id: string): unknown;
   stripTags(text: string): string;
 }
 
@@ -20,6 +23,9 @@ export interface WindowMap {
   root: HTMLElement;
   checkDepends(): unknown;
   save(...args: unknown[]): Promise<unknown>;
+  parse(): unknown;
+  load(): unknown;
+  renderContents(): unknown;
   // tells again what is wrong, when a message is there (set by followWindow)
   pdkRetell?: () => void;
 }
@@ -50,9 +56,15 @@ const RETELL_MS = 50;
 const paneName = (pane: HTMLElement | null) =>
   pane?.getAttribute('data-tab-title') ?? '';
 
-// windowProblems lists the fields shown now that do not pass their check, on every tab.
-export function windowProblems(map: WindowMap): WindowProblem[] {
-  const problems: WindowProblem[] = [];
+// a field of the window that is shown now, on whatever tab
+interface ShownField {
+  frame: HTMLElement;
+  option: WindowOption;
+  section: string;
+}
+
+function shownFields(map: WindowMap): ShownField[] {
+  const fields: ShownField[] = [];
   map.root.querySelectorAll<HTMLElement>('[data-field]').forEach((frame) => {
     const option = L.dom.findClassInstance<WindowOption>(frame);
     // cbid.<config>.<section>.<option>
@@ -60,24 +72,36 @@ export function windowProblems(map: WindowMap): WindowProblem[] {
       frame.getAttribute('data-field') ?? '',
     ).split('.');
     if (
-      !option ||
-      typeof option.isActive !== 'function' ||
-      option.option !== name ||
-      !option.isActive(section)
+      option &&
+      typeof option.isActive === 'function' &&
+      option.option === name &&
+      option.isActive(section)
     ) {
-      return;
+      fields.push({ frame, option, section });
     }
+  });
+  return fields;
+}
+
+// refusedText is the input with a text typed into a list field and refused by it, which LuCI throws
+// away at a Save.
+function refusedText(frame: HTMLElement): HTMLInputElement | undefined {
+  return Array.from(
+    frame.querySelectorAll<HTMLInputElement>('input.cbi-input-invalid'),
+  ).find(
+    (input) => input.value.trim() && input.closest('[data-field]') === frame,
+  );
+}
+
+// windowProblems lists the fields shown now that do not pass their check, on every tab.
+export function windowProblems(map: WindowMap): WindowProblem[] {
+  const problems: WindowProblem[] = [];
+  shownFields(map).forEach(({ frame, option, section }) => {
     let error: string;
     if (!option.isValid(section)) {
       error = option.getValidationError(section);
     } else {
-      // a text typed into a list and refused by it: LuCI throws it away at Save
-      const typed = Array.from(
-        frame.querySelectorAll<HTMLInputElement>('input.cbi-input-invalid'),
-      ).find(
-        (input) =>
-          input.value.trim() && input.closest('[data-field]') === frame,
-      );
+      const typed = refusedText(frame);
       if (!typed) return;
       error = _('“%s” is not added: %s').format(
         typed.value.trim(),
@@ -86,7 +110,8 @@ export function windowProblems(map: WindowMap): WindowProblem[] {
     }
     problems.push({
       pane: frame.closest<HTMLElement>('[data-tab-title]'),
-      title: option.stripTags(String(option.title ?? '')).trim() || name,
+      title:
+        option.stripTags(String(option.title ?? '')).trim() || option.option,
       error,
     });
   });
@@ -207,4 +232,47 @@ export async function saveWindow(
     map.save = own;
   }
   if (failure) tellWindow(map, true, failure);
+}
+
+// redrawWindow draws the window again after a change of its settings (a row of a table added or
+// deleted), as LuCI does with a save. Here nothing goes to the router: the fields are put into the
+// settings the page holds (uci.js), those that do not pass their check too, so that a wrong choice is
+// still there to be mended, and only the Save of the window sends them. A Dismiss drops them
+// (dropUnsaved).
+export async function redrawWindow(
+  map: WindowMap,
+  change: () => unknown,
+): Promise<void> {
+  map.checkDepends();
+  const fields = shownFields(map);
+  try {
+    await map.parse();
+  } catch {
+    // a refused field stops the parse, not the others: it is held below
+  }
+  fields.forEach(({ option, section }) => {
+    if (option.isValid(section)) return;
+    const value = option.formvalue(section);
+    if (value == null || String(value) === '') option.remove(section);
+    else option.write(section, value);
+  });
+  const typed = fields.flatMap(({ frame }) => {
+    const text = refusedText(frame)?.value;
+    return text ? [{ field: frame.getAttribute('data-field'), text }] : [];
+  });
+
+  change();
+  await map.load();
+  await map.renderContents();
+
+  typed.forEach(({ field, text }) => {
+    const input = map.root.querySelector<HTMLInputElement>(
+      `[data-field="${field}"] .add-item input[type="text"]`,
+    );
+    if (!input) return;
+    input.value = text;
+    // LuCI checks a text as it is typed
+    input.dispatchEvent(new Event('keyup', { bubbles: true }));
+  });
+  map.pdkRetell?.();
 }

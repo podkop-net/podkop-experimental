@@ -1,4 +1,5 @@
 export * from './parseValueList';
+export * from './cleanDomain';
 export * from './injectGlobalStyles';
 export * from './withTimeout';
 export * from './executeShellCommand';

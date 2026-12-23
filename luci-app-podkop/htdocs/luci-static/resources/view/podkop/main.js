@@ -905,8 +905,41 @@ function loadArguments(address, request) {
 }
 
 // src/helpers/parseValueList.ts
+function commentStart(line) {
+  for (let from = 0; ; ) {
+    const at = line.indexOf("//", from);
+    if (at < 0) return line.length;
+    if (at === 0 || line[at - 1] !== ":") return at;
+    from = at + 2;
+  }
+}
 function parseValueList(value) {
-  return value.split(/\n/).map((line) => line.split("//")[0]).join(" ").split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+  return value.split(/\n/).map((line) => line.slice(0, commentStart(line))).join(" ").split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+// src/helpers/cleanDomain.ts
+var SCHEMES = ["http", "https", "ws", "wss", "ftp"];
+function cleanDomain(text) {
+  let host = text.toLowerCase();
+  const scheme = host.indexOf("://");
+  if (scheme >= 0) {
+    if (!SCHEMES.includes(host.slice(0, scheme))) return text;
+    host = host.slice(scheme + 3).split(/[/?#]/)[0];
+    host = host.slice(host.lastIndexOf("@") + 1);
+  } else {
+    host = host.split(/[/?#]/)[0];
+  }
+  host = host.replace(/^([^:]*):\d+$/, "$1").replace(/^\*\./, "").replace(/\.$/, "");
+  if (!host || host !== text && (validateIPV4(host).valid || validateIPV6(host).valid)) {
+    return text;
+  }
+  return host;
+}
+function cleanDomainText(text) {
+  return text.split("\n").map((line) => {
+    const comment = commentStart(line);
+    return line.slice(0, comment).replace(/[^\S\r ]/g, " ").replace(/[^,\s]+/g, cleanDomain) + line.slice(comment);
+  }).join("\n");
 }
 
 // src/podkop/methods/custom/getConfigSections.ts
@@ -10507,25 +10540,34 @@ var FIELD_EVENTS = [
 ];
 var RETELL_MS = 50;
 var paneName = (pane) => pane?.getAttribute("data-tab-title") ?? "";
-function windowProblems(map) {
-  const problems = [];
+function shownFields(map) {
+  const fields = [];
   map.root.querySelectorAll("[data-field]").forEach((frame) => {
     const option = L.dom.findClassInstance(frame);
     const [, , section, name] = String(
       frame.getAttribute("data-field") ?? ""
     ).split(".");
-    if (!option || typeof option.isActive !== "function" || option.option !== name || !option.isActive(section)) {
-      return;
+    if (option && typeof option.isActive === "function" && option.option === name && option.isActive(section)) {
+      fields.push({ frame, option, section });
     }
+  });
+  return fields;
+}
+function refusedText(frame) {
+  return Array.from(
+    frame.querySelectorAll("input.cbi-input-invalid")
+  ).find(
+    (input) => input.value.trim() && input.closest("[data-field]") === frame
+  );
+}
+function windowProblems(map) {
+  const problems = [];
+  shownFields(map).forEach(({ frame, option, section }) => {
     let error;
     if (!option.isValid(section)) {
       error = option.getValidationError(section);
     } else {
-      const typed = Array.from(
-        frame.querySelectorAll("input.cbi-input-invalid")
-      ).find(
-        (input) => input.value.trim() && input.closest("[data-field]") === frame
-      );
+      const typed = refusedText(frame);
       if (!typed) return;
       error = _("\u201C%s\u201D is not added: %s").format(
         typed.value.trim(),
@@ -10534,7 +10576,7 @@ function windowProblems(map) {
     }
     problems.push({
       pane: frame.closest("[data-tab-title]"),
-      title: option.stripTags(String(option.title ?? "")).trim() || name,
+      title: option.stripTags(String(option.title ?? "")).trim() || option.option,
       error
     });
   });
@@ -10621,6 +10663,67 @@ async function saveWindow(map, save) {
   }
   if (failure) tellWindow(map, true, failure);
 }
+async function redrawWindow(map, change) {
+  map.checkDepends();
+  const fields = shownFields(map);
+  try {
+    await map.parse();
+  } catch {
+  }
+  fields.forEach(({ option, section }) => {
+    if (option.isValid(section)) return;
+    const value = option.formvalue(section);
+    if (value == null || String(value) === "") option.remove(section);
+    else option.write(section, value);
+  });
+  const typed = fields.flatMap(({ frame }) => {
+    const text = refusedText(frame)?.value;
+    return text ? [{ field: frame.getAttribute("data-field"), text }] : [];
+  });
+  change();
+  await map.load();
+  await map.renderContents();
+  typed.forEach(({ field, text }) => {
+    const input = map.root.querySelector(
+      `[data-field="${field}"] .add-item input[type="text"]`
+    );
+    if (!input) return;
+    input.value = text;
+    input.dispatchEvent(new Event("keyup", { bubbles: true }));
+  });
+  map.pdkRetell?.();
+}
+
+// src/podkop/unsaved.ts
+var CONFIG = "podkop";
+function hasUnsaved(uci2) {
+  const { creates, changes, deletes, reorder } = uci2.state;
+  return !!reorder[CONFIG] || [creates, changes, deletes].some(
+    (part) => Object.keys(part[CONFIG] ?? {}).length > 0
+  );
+}
+function dropUnsaved(uci2) {
+  uci2.unload(CONFIG);
+  delete uci2.state.reorder[CONFIG];
+}
+function keepOrder(uci2) {
+  if (uci2.pdkOrder) return;
+  uci2.pdkOrder = true;
+  const save = uci2.save;
+  uci2.save = async function() {
+    const { reorder, deletes, creates } = uci2.state;
+    if (!reorder[CONFIG] || !deletes[CONFIG]) return save.call(uci2);
+    const made = creates[CONFIG] ?? {};
+    const order = uci2.sections(CONFIG).map((section) => made[section[".name"]] ?? section);
+    await save.call(uci2);
+    order.forEach((section, index) => {
+      const saved = uci2.get(CONFIG, section[".name"]);
+      if (saved) saved[".index"] = index;
+    });
+    uci2.state.reorder[CONFIG] = true;
+    return save.call(uci2);
+  };
+}
 
 // src/styles.ts
 var GlobalStyles = `
@@ -10703,6 +10806,23 @@ ${PartialStyles}
 
 #modal_overlay .cbi-tabmenu > li[data-errors] > a {
     box-shadow: inset 0 -3px 0 #d9534f;
+}
+
+/* material puts a second description beside the first, half transparent */
+#modal_overlay .pdk-above-note,
+#modal_overlay .pdk-devices-note {
+    display: block;
+    opacity: 1;
+}
+
+/* the name of a rule in it may be longer than the window of a phone is wide */
+#modal_overlay .pdk-above-note .btn {
+    margin: .4em 0 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
 }
 
 /* Centered class helper */
@@ -11053,7 +11173,10 @@ return baseclass.extend({
   bulkValidate,
   checkLinksBeforeSave,
   choosesProtocols,
+  cleanDomain,
+  cleanDomainText,
   clockOf,
+  commentStart,
   communityListLabel,
   communityListOptions,
   coreService,
@@ -11065,11 +11188,13 @@ return baseclass.extend({
   detectPasted,
   deviceItems,
   devicesShadowed,
+  dropUnsaved,
   executeShellCommand,
   filterWords,
   generateProxyPassword,
   getProxyUrlName,
   getYacdLinks,
+  hasUnsaved,
   headerLines,
   hostChoices,
   injectGlobalStyles,
@@ -11080,6 +11205,7 @@ return baseclass.extend({
   isUniqueLocal,
   isUnspecifiedIPv6,
   judge,
+  keepOrder,
   knownProtocol,
   linkBatches,
   linkHost,
@@ -11104,6 +11230,7 @@ return baseclass.extend({
   protocolLabel,
   protocolName,
   protocolNames,
+  redrawWindow,
   reloadWithoutCache,
   requestProblem,
   requestProblemLine,

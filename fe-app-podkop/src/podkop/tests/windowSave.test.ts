@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  redrawWindow,
   saveWindow,
   tellWindow,
   windowProblems,
@@ -286,6 +287,73 @@ describe('a Save of a window the router does not take', () => {
     expect(
       tellWindow({ root } as unknown as WindowMap, true, new Error('x')),
     ).toBe(false);
+  });
+});
+
+// A row added or deleted draws the window again: what is in its fields is put where it is drawn from,
+// a wrong choice too, and nothing is saved
+describe('a window drawn again', () => {
+  it('holds every field, right or wrong, and a text typed and not taken', async () => {
+    const win = drawWindow(
+      [
+        { name: 'label', title: 'Name', tab: 'main' },
+        { name: 'via', title: 'Through', tab: 'servers', error: 'own source' },
+        { name: 'port', title: 'Port', tab: 'extra', error: 'empty' },
+        {
+          name: 'check_url',
+          title: 'URLs',
+          tab: 'servers',
+          typed: { text: 'example', reason: 'Invalid URL format' },
+        },
+      ],
+      TABS,
+    );
+    const steps: string[] = [];
+    const held = (name: string, value: unknown) => {
+      const option = instances.get(win.frames[name]) as Instance;
+      option.formvalue = () => value;
+      option.write = (section: string, text: string) =>
+        steps.push(`write ${section}.${name}=${text}`);
+      option.remove = (section: string) =>
+        steps.push(`remove ${section}.${name}`);
+    };
+    held('via', 'src1');
+    held('port', '');
+    Object.assign(win.map, {
+      // the parse of LuCI writes the right ones and stops at the first wrong one
+      parse: () => {
+        steps.push('parse');
+        return Promise.reject(new TypeError('own source'));
+      },
+      load: () => steps.push('load'),
+      renderContents: () => {
+        steps.push('draw');
+        // the fields are new ones: the list has an empty input
+        const input: FakeNode & { value?: string; dispatchEvent?: Fn } =
+          new FakeNode('input', { type: 'text' });
+        input.value = '';
+        input.dispatchEvent = (event) =>
+          steps.push('typed ' + (event as Event).type);
+        win.inputs.check_url = input;
+        win.frames.check_url.replaceChildren(
+          new FakeNode('div', { class: 'add-item' }, [input]),
+        );
+      },
+      pdkRetell: () => steps.push('tell'),
+    });
+    await redrawWindow(win.map, () => steps.push('change'));
+    expect(steps).toEqual([
+      'parse',
+      'write rule1.via=src1',
+      'remove rule1.port',
+      'change',
+      'load',
+      'draw',
+      'typed keyup',
+      'tell',
+    ]);
+    expect(win.inputs.check_url.value).toBe('example');
+    expect(win.map.save).not.toHaveBeenCalled();
   });
 });
 

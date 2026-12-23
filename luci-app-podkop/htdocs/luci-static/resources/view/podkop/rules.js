@@ -129,6 +129,49 @@ function isLeading(order, section_id) {
   return false;
 }
 
+// The community lists of a rule that a rule above it takes first, wholly (whole) or for its own devices
+// only: the upper one of two rules works, and Russia inside holds other lists
+function takenAbove(order, section_id, lists, own) {
+  const taken = [];
+  for (const above of order.slice(0, order.indexOf(section_id))) {
+    const upper = uci.get("podkop", above) || {};
+    if (upper.enabled === "0") {
+      continue;
+    }
+    const shadowed = main.devicesShadowed(main.ruleDevices(upper), own);
+    if (shadowed === "none") {
+      continue;
+    }
+    const whole = shadowed === "all";
+    const upperLists = L.toArray(upper.community_lists);
+    lists.forEach((key) => {
+      let text = null;
+      if (upperLists.includes(key)) {
+        text = whole
+          ? _("%s is in the rule %s above already")
+          : _("%s is in the rule %s above, for its devices only");
+      } else if (
+        upperLists.includes("russia_inside") &&
+        IN_RUSSIA_INSIDE.includes(key)
+      ) {
+        text = whole
+          ? _("%s is in Russia inside of the rule %s above")
+          : _(
+              "%s is in Russia inside of the rule %s above, for its devices only",
+            );
+      }
+      if (text) {
+        taken.push({
+          above,
+          whole,
+          text: text.format(listLabel(key), ruleLabel(above)),
+        });
+      }
+    });
+  }
+  return taken;
+}
+
 // The lists of a rule, short, and the lists a rule above takes first; for a rule only for some
 // devices, what keeps it from taking them
 function listsLines(grid, section_id) {
@@ -236,39 +279,9 @@ function listsLines(grid, section_id) {
       });
     }
   }
-  for (const above of order.slice(0, order.indexOf(section_id))) {
-    const upper = uci.get("podkop", above) || {};
-    if (upper.enabled === "0") {
-      continue;
-    }
-    const shadowed = main.devicesShadowed(main.ruleDevices(upper), own);
-    if (shadowed === "none") {
-      continue;
-    }
-    const upperLists = L.toArray(upper.community_lists);
-    lists.forEach((key) => {
-      if (upperLists.includes(key)) {
-        lines.push(
-          (shadowed === "all"
-            ? _("%s is in the rule %s above already")
-            : _("%s is in the rule %s above, for its devices only")
-          ).format(listLabel(key), ruleLabel(above)),
-        );
-      } else if (
-        upperLists.includes("russia_inside") &&
-        IN_RUSSIA_INSIDE.includes(key)
-      ) {
-        lines.push(
-          (shadowed === "all"
-            ? _("%s is in Russia inside of the rule %s above")
-            : _(
-                "%s is in Russia inside of the rule %s above, for its devices only",
-              )
-          ).format(listLabel(key), ruleLabel(above)),
-        );
-      }
-    });
-  }
+  takenAbove(order, section_id, lists, own).forEach(({ text }) =>
+    lines.push(text),
+  );
   return lines;
 }
 
@@ -327,19 +340,63 @@ function nothingTaken(section, section_id, stored) {
   );
 }
 
+// The field of an option of the window, as LuCI draws it: its frame, and the part the input is in
+function fieldOf(option, section_id) {
+  const frame = option.map.findElement(
+    "id",
+    "cbi-podkop-" + section_id + "-" + option.option,
+  );
+  return frame ? frame.querySelector(".cbi-value-field") : null;
+}
+
+// Something drawn beside a field that hangs on the fields of other tabs too: drawn after every change
+// of the window, once for a window (LuCI draws the fields again, not the root they are in)
+function followFields(option, draw) {
+  const map = option.map;
+  map.pdkFollowed = map.pdkFollowed || {};
+  if (map.root && !map.pdkFollowed[option.option]) {
+    map.pdkFollowed[option.option] = true;
+    map.root.addEventListener("widget-change", draw);
+  }
+}
+
+// The notes of a field drawn as the window opens and after every change of it: draw(option, section_id,
+// field, stored)
+function renderWithNotes(option, draw) {
+  option.render = function (option_index, section_id, in_table) {
+    return Promise.resolve(
+      form.DynamicList.prototype.render.call(
+        this,
+        option_index,
+        section_id,
+        in_table,
+      ),
+    ).then((frame) => {
+      draw(
+        this,
+        section_id,
+        frame && frame.querySelector
+          ? frame.querySelector(".cbi-value-field")
+          : null,
+        true,
+      );
+      followFields(this, () =>
+        draw(this, section_id, fieldOf(this, section_id)),
+      );
+      return frame;
+    });
+  };
+}
+
 // The notes under the field "Only for devices", as the window is now (stored: as it opens)
-function drawDevicesNotes(section, section_id, frame, stored) {
-  const field =
-    frame && frame.querySelector
-      ? frame.querySelector(".cbi-value-field")
-      : null;
+function drawDevicesNotes(option, section_id, field, stored) {
   if (!field) {
     return;
   }
   field.querySelectorAll(".pdk-devices-note").forEach((node) => node.remove());
   [
-    devicesProblem(section, section_id, stored),
-    nothingTaken(section, section_id, stored),
+    devicesProblem(option.section, section_id, stored),
+    nothingTaken(option.section, section_id, stored),
   ]
     .filter(Boolean)
     .forEach((note) =>
@@ -349,6 +406,75 @@ function drawDevicesNotes(section, section_id, frame, stored) {
         ]),
       ),
     );
+}
+
+// Under Community Lists: what a rule above takes first, and the offer to put this rule above it. A new
+// rule is the last one, so one for YouTube below a rule with Russia inside never got anything. The new
+// place is of the window: Save keeps it, Dismiss does not.
+function drawTakenAbove(option, section_id, field, stored) {
+  if (!field) {
+    return;
+  }
+  field.querySelectorAll(".pdk-above-note").forEach((node) => node.remove());
+  const value = windowValue(option.section, section_id, stored);
+  const taken = takenAbove(
+    uci.sections("podkop", "section").map((rule) => rule[".name"]),
+    section_id,
+    L.toArray(value("community_lists")),
+    main.ruleDevices({ only_devices: value("only_devices") }),
+  );
+  const moved = (option.map.pdkMovedAbove || {})[section_id];
+  const lines = taken.map(({ text }) => E("div", {}, [text]));
+  // the topmost rule that leaves nothing for this one: above it, nothing is above any more
+  const topmost = taken.find(({ whole }) => whole);
+  if (topmost) {
+    lines.push(
+      E(
+        "button",
+        {
+          class: "btn cbi-button cbi-button-action",
+          type: "button",
+          click: (ev) => {
+            ev.preventDefault();
+            uci.move("podkop", section_id, topmost.above, false);
+            option.map.pdkMovedAbove = { [section_id]: topmost.above };
+            drawTakenAbove(option, section_id, field);
+          },
+        },
+        [_("Put this rule above “%s”").format(ruleLabel(topmost.above))],
+      ),
+    );
+  } else if (moved) {
+    lines.push(
+      E("div", {}, [
+        _("After Save this rule is above “%s”").format(ruleLabel(moved)),
+      ]),
+    );
+  }
+  if (lines.length) {
+    field.appendChild(
+      E("div", { class: "pdk-above-note cbi-value-description" }, lines),
+    );
+  }
+}
+
+// The domains of a list as podkop takes them (main.cleanDomain), put right where the user sees them: an
+// item that was just added, and the text being typed when the field is left
+function cleanItems(widget) {
+  const seen = [];
+  widget.querySelectorAll(".item").forEach((item) => {
+    const input = item.querySelector("input");
+    const domain = main.cleanDomain(input.value);
+    if (seen.includes(domain)) {
+      item.remove();
+      return;
+    }
+    seen.push(domain);
+    if (domain !== input.value) {
+      input.value = domain;
+      item.querySelector("span").textContent = domain;
+    }
+  });
 }
 
 // A rule added on the page gets a row of the servers: the first source that is filled, else the
@@ -371,20 +497,6 @@ function ruleRemoved(name) {
     .sections("podkop", "member")
     .filter((row) => row.section === name)
     .forEach((row) => uci.remove("podkop", row[".name"]));
-}
-
-// The rows of a window are added and removed as LuCI does it for a table in a window (the
-// window's form is staged and drawn again), but a field that does not pass its check does not
-// stop it. The window is marked, so that its dismissal draws the page again.
-function stageWindow(map) {
-  map.pdkStaged = true;
-  map.checkDepends();
-  return Promise.resolve(map.parse())
-    .catch(() => {})
-    .then(() => map.data.save())
-    .then(() => map.load())
-    .then(() => map.renderContents())
-    .then(() => (map.pdkRetell ? map.pdkRetell() : null));
 }
 
 // The value an option of a row has in the window now: what is being edited, else what is
@@ -587,16 +699,21 @@ function rowsTable(section, tab, option, role, description, placeholder) {
     return E("em", {}, [placeholder]);
   };
   table.handleAdd = function () {
-    const first = uci.sections("podkop", "source")[0];
-    const row = uci.add("podkop", "member");
-    uci.set("podkop", row, "section", this.rule);
-    uci.set("podkop", row, "role", this.role);
-    uci.set("podkop", row, "source", first ? first[".name"] : main.ROW_DIRECT);
-    return stageWindow(this.map);
+    return main.redrawWindow(this.map, () => {
+      const first = uci.sections("podkop", "source")[0];
+      const row = uci.add("podkop", "member");
+      uci.set("podkop", row, "section", this.rule);
+      uci.set("podkop", row, "role", this.role);
+      uci.set(
+        "podkop",
+        row,
+        "source",
+        first ? first[".name"] : main.ROW_DIRECT,
+      );
+    });
   };
   table.handleRemove = function (section_id) {
-    uci.remove("podkop", section_id);
-    return stageWindow(this.map);
+    return main.redrawWindow(this.map, () => uci.remove("podkop", section_id));
   };
 
   let column = table.option(form.ListValue, "source", _("Source"));
@@ -1011,11 +1128,7 @@ function createRulesContent(
       }
 
       // the window covers the page: what was taken off is told in the window, under the field
-      const frame = this.map.findElement(
-        "id",
-        "cbi-podkop-" + section_id + "-community_lists",
-      );
-      const field = frame ? frame.querySelector(".cbi-value-field") : null;
+      const field = fieldOf(this, section_id);
       if (field) {
         field
           .querySelectorAll(".pdk-lists-note")
@@ -1035,6 +1148,7 @@ function createRulesContent(
       isProcessing = false;
     }
   };
+  renderWithNotes(o, drawTakenAbove);
 
   o = section.taboption(
     "main",
@@ -1049,6 +1163,9 @@ function createRulesContent(
   o.default = "disabled";
   o.rmempty = false;
 
+  // The two forms of a list, here and of the subnets below: the one that is not chosen keeps what it
+  // has (retain), so that another type does not delete it. An empty list may be saved for that: there
+  // is no other way to be rid of one.
   o = section.taboption(
     "main",
     form.DynamicList,
@@ -1061,13 +1178,41 @@ function createRulesContent(
   o.modalonly = true;
   o.placeholder = _("Domains list");
   o.depends("user_domain_list_type", "dynamic");
-  o.rmempty = false;
+  o.rmempty = true;
+  o.retain = true;
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
     }
-    const validation = main.validateDomain(value, true);
+    const validation = main.validateDomain(main.cleanDomain(value), true);
     return validation.valid ? true : validation.message;
+  };
+  o.renderWidget = function (section_id, option_index, cfgvalue) {
+    const node = form.DynamicList.prototype.renderWidget.call(
+      this,
+      section_id,
+      option_index,
+      cfgvalue,
+    );
+    node.addEventListener("change", (ev) => {
+      ev.target.value = main.cleanDomain(ev.target.value);
+    });
+    return node;
+  };
+  o.onchange = function (ev, section_id) {
+    const field = fieldOf(this, section_id);
+    if (field) {
+      cleanItems(field);
+    }
+  };
+  // a text typed and saved without "+" is an item too
+  o.write = function (section_id, value) {
+    return uci.set(
+      "podkop",
+      section_id,
+      "user_domains",
+      Array.from(new Set(L.toArray(value).map(main.cleanDomain))),
+    );
   };
 
   o = section.taboption(
@@ -1082,7 +1227,8 @@ function createRulesContent(
     "example.com, sub.example.com\n// Social networks\ndomain.com test.com // personal domains";
   o.depends("user_domain_list_type", "text");
   o.rows = 8;
-  o.rmempty = false;
+  o.rmempty = true;
+  o.retain = true;
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
@@ -1094,7 +1240,7 @@ function createRulesContent(
       );
     }
     const { valid, results } = main.bulkValidate(domains, (row) =>
-      main.validateDomain(row, true),
+      main.validateDomain(main.cleanDomain(row), true),
     );
     if (!valid) {
       const errors = results
@@ -1103,6 +1249,19 @@ function createRulesContent(
       return [_("Validation errors:"), ...errors].join("\n");
     }
     return true;
+  };
+
+  o.renderWidget = function (section_id, option_index, cfgvalue) {
+    const node = form.TextValue.prototype.renderWidget.call(
+      this,
+      section_id,
+      option_index,
+      cfgvalue,
+    );
+    node.addEventListener("change", (ev) => {
+      ev.target.value = main.cleanDomainText(ev.target.value);
+    });
+    return node;
   };
 
   linksField(
@@ -1139,7 +1298,8 @@ function createRulesContent(
   o.modalonly = true;
   o.placeholder = _("IP or subnet");
   o.depends("user_subnet_list_type", "dynamic");
-  o.rmempty = false;
+  o.rmempty = true;
+  o.retain = true;
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
@@ -1162,7 +1322,8 @@ function createRulesContent(
     "103.21.244.0/22\n// Google DNS\n8.8.8.8\n1.1.1.1/32, 9.9.9.9 // Cloudflare and Quad9";
   o.depends("user_subnet_list_type", "text");
   o.rows = 10;
-  o.rmempty = false;
+  o.rmempty = true;
+  o.retain = true;
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
@@ -1387,31 +1548,8 @@ function createRulesContent(
     );
   };
   // the notes are there when the window opens too: the lists may disagree already (a hand edit), and
-  // the window is not saved then. They follow the fields of every tab.
-  o.render = function (option_index, section_id, in_table) {
-    return Promise.resolve(
-      form.DynamicList.prototype.render.call(
-        this,
-        option_index,
-        section_id,
-        in_table,
-      ),
-    ).then((frame) => {
-      drawDevicesNotes(this.section, section_id, frame, true);
-      const map = this.map;
-      if (map.root && !map.pdkDevicesNotes) {
-        map.pdkDevicesNotes = true;
-        map.root.addEventListener("widget-change", () =>
-          drawDevicesNotes(
-            this.section,
-            section_id,
-            map.findElement("id", "cbi-podkop-" + section_id + "-only_devices"),
-          ),
-        );
-      }
-      return frame;
-    });
-  };
+  // the window is not saved then
+  renderWithNotes(o, drawDevicesNotes);
 
   o = section.taboption(
     "devices",
