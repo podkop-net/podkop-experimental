@@ -117,8 +117,8 @@ packages have it.
 **ShadowTLS never works alone.** It is only a cover for another protocol, usually Shadowsocks. Make
 two sources: the ShadowTLS server as an outbound JSON, and the Shadowsocks server as a link with the
 address and the port of the ShadowTLS server. In the rule, add the Shadowsocks source and choose the
-ShadowTLS source in its column **Through**. A rule that has the ShadowTLS source itself as a server
-gets no connection through it.
+ShadowTLS source in its column **Through**. A row with the ShadowTLS source itself takes no server, and
+the page says so.
 
 **What carries no UDP:** SSH, Tor, NaiveProxy and ShadowTLS, and an HTTP proxy in both packages.
 
@@ -130,9 +130,29 @@ gets no connection through it.
   only.
 - Shadowsocks through ShadowTLS carries UDP when **UDP over TCP** is on in the Shadowsocks source and
   the server supports it (sing-box does). Without it, UDP is lost while the rule uses this server,
-  even if the rule has other servers. NaiveProxy needs `"udp_over_tcp": true` in an outbound JSON, and
-  a server that supports it.
-- The global check has a line for each rule whose UDP does not go through its servers.
+  even if the rule has other servers. NaiveProxy needs `uot=1` in the link or `"udp_over_tcp": true` in
+  an outbound JSON, and a server that supports it.
+- The dashboard has a line at each rule whose UDP does not go through its servers, and so has the global
+  check.
+
+**Tor needs the program `tor`** on the router (`opkg install tor` or `apk add tor`, then restart podkop);
+podkop starts it. A bridge (obfs4) is one more program, and it would run as root. podkop starts none until
+you turn on Settings → Advanced → **Let a Tor server start other programs**. The same goes for `extra_args`, an
+`executable_path` to a program of another name, and a `torrc` with a control port or a log file. Without the
+switch such a source has no server, the page says why, and everything else works. Turn it on only when you
+trust every outbound JSON with Tor you have. Servers of a subscription never get this permission.
+
+**NaiveProxy and memory.** All downloads through one server share one connection, and each brings some data
+before anybody reads it. podkop limits that by the free memory: 8 to 64 MB with less than 512 MB free. When
+paused downloads (a video on pause) fill it, the one that has waited longest is closed so that the others go
+on; a player asks for the rest again. `insecure-concurrency` is 4 at most.
+
+**SSH: put the key of the server into the JSON** as `host_key`. Without it podkop takes any server that
+answers, and whoever stands on the way gets the password. The page marks such a source, and the log has the
+line to add.
+
+**AnyTLS** gives up a connection that gets no answer within three seconds. On a line with a long delay and
+much loss some connections fail for that.
 
 Snell can encrypt with AES only. It is a poor choice for a router whose processor has no AES
 instructions (MT7621 and other MIPS).
