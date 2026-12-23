@@ -240,6 +240,10 @@ export class FakeUci {
     return id;
   }
 
+  remove(_config: string, section: string) {
+    delete this.values[section];
+  }
+
   // before another section, as uci.move does without "after"
   move(_config: string, section: string, before: string) {
     const names = Object.keys(this.values).filter((name) => name !== section);

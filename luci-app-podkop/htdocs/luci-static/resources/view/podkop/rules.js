@@ -657,6 +657,16 @@ function refreshVia(table, section_id) {
   list.value = chosen;
 }
 
+// Changes the rows and draws the window again. (The bundle of an older version the browser may still
+// hold cannot: then as LuCI does it, which wants every field of the window to pass its check.)
+function redrawWith(map, change) {
+  if (main.redrawWindow) {
+    return main.redrawWindow(map, change);
+  }
+  change();
+  return map.save(null, true);
+}
+
 // The table of the rows of one role in the window of a rule: the rows whose section is the
 // rule. The table is told the rule by the option that holds it (load, parse, render).
 function rowsTable(section, tab, option, role, description, placeholder) {
@@ -699,7 +709,7 @@ function rowsTable(section, tab, option, role, description, placeholder) {
     return E("em", {}, [placeholder]);
   };
   table.handleAdd = function () {
-    return main.redrawWindow(this.map, () => {
+    return redrawWith(this.map, () => {
       const first = uci.sections("podkop", "source")[0];
       const row = uci.add("podkop", "member");
       uci.set("podkop", row, "section", this.rule);
@@ -713,7 +723,7 @@ function rowsTable(section, tab, option, role, description, placeholder) {
     });
   };
   table.handleRemove = function (section_id) {
-    return main.redrawWindow(this.map, () => uci.remove("podkop", section_id));
+    return redrawWith(this.map, () => uci.remove("podkop", section_id));
   };
 
   let column = table.option(form.ListValue, "source", _("Source"));

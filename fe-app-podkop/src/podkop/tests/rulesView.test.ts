@@ -492,6 +492,36 @@ function line(view: ReturnType<typeof rowsOfRule>): string {
     .textContent;
 }
 
+describe('a row added or removed in the window', () => {
+  type Handler = (id?: string) => unknown;
+  const press = async (main: Row) => {
+    const view = rowsOfRule({}, links(VLESS), main);
+    const save = vi.fn(() => Promise.resolve());
+    Object.assign(view.map, { save });
+    view.servers.rule = 'rule1';
+    await (view.servers.handleAdd as Handler).call(view.servers);
+    const rows = view.uci.sections('podkop', 'member').length;
+    await (view.servers.handleRemove as Handler).call(view.servers, 'row1');
+    return { save, rows };
+  };
+  it('is drawn by the bundle', async () => {
+    const redrawWindow = vi.fn((_map: unknown, change: () => void) => change());
+    const { save, rows } = await press({ redrawWindow });
+    expect(redrawWindow).toHaveBeenCalledTimes(2);
+    expect([rows, save.mock.calls.length]).toEqual([2, 0]);
+  });
+
+  // right after an upgrade the browser may still hold the main.js of 0.8.28
+  it('is drawn by LuCI where the bundle is older than the page', async () => {
+    const { save, rows } = await press({ redrawWindow: undefined });
+    expect(rows).toBe(2);
+    expect(save.mock.calls).toEqual([
+      [null, true],
+      [null, true],
+    ]);
+  });
+});
+
 describe('the protocols of a row', () => {
   it('is a field of the servers and of the fallbacks, all by default', () => {
     const view = rowsOfRule({}, links(VLESS, HY2));

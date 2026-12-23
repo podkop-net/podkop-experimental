@@ -108,11 +108,11 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:75
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:108
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:628
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:735
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:745
 msgid "%s (deleted)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:810
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:820
 msgid "%s (not in this build)"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "%s (the rule is deleted)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:812
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:822
 msgid "%s (unknown protocol)"
 msgstr ""
 
@@ -204,7 +204,7 @@ msgstr ""
 msgid "%s is in the rule %s above, for its devices only"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1583
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1593
 msgid "%s is not among the devices of “Only for devices”: the rule would never take it"
 msgstr ""
 
@@ -273,11 +273,11 @@ msgstr ""
 msgid "0 of %d, check the words and the protocols"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1565
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1575
 msgid "192.168.1.2 or 192.168.1.0/24"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1526
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1536
 msgid "192.168.1.50 or 192.168.1.0/24"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgstr ""
 msgid "A header name has Latin letters, digits and dashes only"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:908
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:918
 msgid "A link https:// is downloaded, a path /… is read from a file on the router"
 msgstr ""
 
@@ -329,7 +329,7 @@ msgstr ""
 msgid "A probe of this server ran recently; try again in %d s."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:866
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:876
 msgid "A row cannot connect through its own source"
 msgstr ""
 
@@ -345,7 +345,7 @@ msgstr ""
 msgid "A search for another server is running; try again when it ends."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1410
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1420
 msgid "A server losing more than this, beyond the loss every server shows, gets no devices"
 msgstr ""
 
@@ -431,12 +431,12 @@ msgstr ""
 msgid "After Save this rule is above “%s”"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:782
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:786
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:792
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:796
 msgid "all"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1560
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1570
 msgid "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide"
 msgstr ""
 
@@ -557,11 +557,11 @@ msgstr ""
 msgid "At least 8 characters"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1239
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1249
 msgid "At least one valid domain must be specified. Comments-only content is not allowed."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1334
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1344
 msgid "At least one valid subnet or IP must be specified. Comments-only content is not allowed."
 msgstr ""
 
@@ -577,7 +577,7 @@ msgstr ""
 msgid "At most 255 characters"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1049
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1059
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1943
 msgid "At most 64 characters"
 msgstr ""
@@ -608,8 +608,8 @@ msgstr ""
 msgid "Balance"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1382
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1497
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1392
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1507
 msgid "Balance between the best"
 msgstr ""
 
@@ -643,7 +643,7 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:28
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:70
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:732
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:742
 #: src/podkop/methods/custom/ruleTiles.ts:157
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:85
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:287
@@ -816,7 +816,7 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1056
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1066
 msgid "Community Lists"
 msgstr ""
 
@@ -918,7 +918,7 @@ msgstr ""
 msgid "Detect: the type follows the pasted text"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:976
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:986
 msgid "Devices"
 msgstr ""
 
@@ -951,7 +951,7 @@ msgid "directly"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:67
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:731
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:741
 #: src/podkop/sources.ts:712
 #: src/podkop/methods/custom/ruleTiles.ts:156
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:286
@@ -970,8 +970,8 @@ msgstr ""
 msgid "Disable the QUIC protocol to improve compatibility or fix issues with video streaming"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1161
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1284
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1171
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1294
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:550
 msgid "Disabled"
 msgstr ""
@@ -1048,7 +1048,7 @@ msgstr ""
 msgid "does nothing yet: no row of it names a source with servers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1224
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1234
 msgid "Domain names separated by commas, spaces or new lines"
 msgstr ""
 
@@ -1056,11 +1056,11 @@ msgstr ""
 msgid "Domain Resolver"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1271
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1281
 msgid "Domains by link"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1180
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1190
 msgid "Domains list"
 msgstr ""
 
@@ -1101,8 +1101,8 @@ msgstr ""
 msgid "Downloaded after Save & Apply"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1162
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1285
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1172
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1295
 msgid "Dynamic List"
 msgstr ""
 
@@ -1114,7 +1114,7 @@ msgstr ""
 msgid "Empty rows of the DNS servers left out: {count}."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1036
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1046
 msgid "Empty: the name in the settings"
 msgstr ""
 
@@ -1122,7 +1122,7 @@ msgstr ""
 msgid "Empty: the name is made from the address, the link or the interface"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1429
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1439
 msgid "Empty: the pages of the settings. For a rule whose sites a server may fail to reach while it answers the common check: its servers are then checked with these pages, apart from the other rules. Best is a page of one of the rule's sites that answers quickly"
 msgstr ""
 
@@ -1130,7 +1130,7 @@ msgstr ""
 msgid "Enable autostart"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1594
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1604
 msgid "Enable Mixed Proxy"
 msgstr ""
 
@@ -1150,11 +1150,11 @@ msgstr ""
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1175
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1185
 msgid "Enter domain names without protocols, e.g. example.com or sub.example.com"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1295
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1305
 msgid "Enter subnets in CIDR notation (e.g. 103.21.244.0/22 or 2001:67c:4e8::/48) or single IP addresses"
 msgstr ""
 
@@ -1230,7 +1230,7 @@ msgstr ""
 msgid "Expired on %s (%s)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:977
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:987
 msgid "Extra"
 msgstr ""
 
@@ -1262,7 +1262,7 @@ msgid "FakeIP checks"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:528
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:974
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:984
 msgid "Fallback"
 msgstr ""
 
@@ -1276,41 +1276,41 @@ msgstr ""
 msgid "Fallback %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1485
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1495
 msgid "Fallback choice"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1009
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1019
 msgid "Fallback, avoiding loss: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1010
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1020
 msgid "Fallback, balance: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1008
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1018
 msgid "Fallback, the fastest: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1022
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1032
 msgid "Fallback: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1380
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1494
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1390
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1504
 #: src/podkop/methods/custom/ruleTiles.ts:39
 #: src/podkop/methods/custom/ruleTiles.ts:53
 #: src/podkop/methods/custom/ruleTiles.ts:229
 msgid "Fastest"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1381
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1496
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1391
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1506
 #: src/podkop/methods/custom/ruleTiles.ts:51
 msgid "Fastest, avoiding loss"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1375
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1385
 msgid "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap"
 msgstr ""
 
@@ -1374,7 +1374,7 @@ msgstr ""
 msgid "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1559
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1569
 msgid "Fully Routed IPs"
 msgstr ""
 
@@ -1386,7 +1386,7 @@ msgstr ""
 msgid "fully routed IPs: %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1684
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1694
 msgid "Generate"
 msgstr ""
 
@@ -1419,7 +1419,7 @@ msgstr ""
 msgid "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1391
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1401
 msgid "How often the servers the rule may use are checked for loss: four or five servers, 256 KB each. More often means more traffic: 300–380 MB a day at 5 minutes"
 msgstr ""
 
@@ -1431,7 +1431,7 @@ msgstr ""
 msgid "HTTP %s came by one way only (%s); the other ways did not reach the provider (%s)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1595
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1605
 msgid "HTTP and SOCKS on this port of the router go through the servers of this rule"
 msgstr ""
 
@@ -1447,16 +1447,16 @@ msgstr ""
 msgid "In all"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1493
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1503
 msgid "In order"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1486
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1496
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:147
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:135
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:147
 msgid "In the balance: %d devices"
 msgstr ""
 
@@ -1545,7 +1545,7 @@ msgstr ""
 msgid "invalid server port"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1455
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1465
 #: src/validators/validateUrl.ts:8
 #: src/validators/validateUrl.ts:31
 msgid "Invalid URL format"
@@ -1565,7 +1565,7 @@ msgstr ""
 msgid "IP address 0.0.0.0 is not allowed"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1300
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1310
 msgid "IP or subnet"
 msgstr ""
 
@@ -1677,7 +1677,7 @@ msgstr ""
 msgid "Latin letters, digits and signs only, without spaces"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1409
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1419
 msgid "Leave out servers with loss above, %"
 msgstr ""
 
@@ -1742,7 +1742,7 @@ msgstr ""
 msgid "List Update Frequency"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:992
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1002
 msgid "Lists"
 msgstr ""
 
@@ -1758,11 +1758,11 @@ msgstr ""
 msgid "Loss"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1390
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1400
 msgid "Loss check interval, minutes"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:971
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:981
 msgid "Main"
 msgstr ""
 
@@ -1775,7 +1775,7 @@ msgstr ""
 msgid "Main route"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1608
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1618
 msgid "Make sure the port is not used by another service"
 msgstr ""
 
@@ -1799,7 +1799,7 @@ msgstr ""
 msgid "mask: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:880
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:890
 msgid "Matched"
 msgstr ""
 
@@ -1831,15 +1831,15 @@ msgstr ""
 msgid "missing UUID"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1655
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1665
 msgid "Mixed Proxy Password"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1607
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1617
 msgid "Mixed Proxy Port"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1627
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1637
 msgid "Mixed Proxy User Name"
 msgstr ""
 
@@ -1867,8 +1867,8 @@ msgstr ""
 msgid "My servers (%d)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:986
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1035
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:996
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1045
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1302
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1928
 msgid "Name"
@@ -1878,11 +1878,11 @@ msgstr ""
 msgid "Name at the provider: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:782
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:792
 msgid "Name contains"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:783
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:793
 msgid "Name does not contain"
 msgstr ""
 
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "No end date"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1476
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1486
 msgid "No fallbacks"
 msgstr ""
 
@@ -2045,7 +2045,7 @@ msgstr ""
 msgid "No rule is on"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:968
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:978
 msgid "No rule yet: press Add"
 msgstr ""
 
@@ -2102,8 +2102,8 @@ msgstr ""
 msgid "no servers now: its connections are refused"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1015
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1366
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1025
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1376
 msgid "No servers: the rule does nothing"
 msgstr ""
 
@@ -2179,7 +2179,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:79
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:534
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:627
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:728
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:738
 msgid "not filled"
 msgstr ""
 
@@ -2260,7 +2260,7 @@ msgstr ""
 msgid "ok"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:980
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:990
 msgid "On"
 msgstr ""
 
@@ -2315,7 +2315,7 @@ msgstr ""
 msgid "only for a server reached directly"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1519
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1529
 msgid "Only for devices"
 msgstr ""
 
@@ -2576,7 +2576,7 @@ msgstr ""
 msgid "Protocol"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:785
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:795
 msgid "Protocols"
 msgstr ""
 
@@ -2620,7 +2620,7 @@ msgstr ""
 msgid "Refused: the rule has no server now"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1094
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1104
 msgid "Regional options cannot be used together"
 msgstr ""
 
@@ -2641,7 +2641,7 @@ msgstr ""
 msgid "replies %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1727
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1737
 msgid "Resolve real IP for routing"
 msgstr ""
 
@@ -2687,7 +2687,7 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:326
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:467
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:963
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:973
 msgid "Rules"
 msgstr ""
 
@@ -2723,7 +2723,7 @@ msgstr ""
 msgid "Run Diagnostic"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1111
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1121
 msgid "Russia inside restrictions"
 msgstr ""
 
@@ -2755,7 +2755,7 @@ msgstr ""
 msgid "secure connection…"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1057
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1067
 msgid "Select a predefined list for routing"
 msgstr ""
 
@@ -2771,7 +2771,7 @@ msgstr ""
 msgid "Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named above."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1656
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1666
 msgid "Sent unencrypted: never the router's password. Generate fills in 16 random letters and digits"
 msgstr ""
 
@@ -2796,11 +2796,11 @@ msgstr ""
 msgid "Server check URLs"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1428
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1438
 msgid "Server check URLs of this rule"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1374
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1384
 msgid "Server choice"
 msgstr ""
 
@@ -2828,8 +2828,8 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:306
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:466
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:528
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:972
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1002
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:982
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1012
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1286
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1699
 #: src/podkop/tabs/dashboard/partials/renderRule.ts:54
@@ -2869,7 +2869,7 @@ msgstr ""
 msgid "Servers: %d, usable: %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1061
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1071
 msgid "Service list"
 msgstr ""
 
@@ -2950,7 +2950,7 @@ msgstr ""
 msgid "Some rows of the rules cannot be used"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:719
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:729
 msgid "Source"
 msgstr ""
 
@@ -2989,11 +2989,11 @@ msgstr ""
 msgid "Stop podkop"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1351
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1361
 msgid "Subnets by link"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1317
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1327
 msgid "Subnets in CIDR notation or single IP addresses, separated by commas, spaces or new lines"
 msgstr ""
 
@@ -3084,8 +3084,8 @@ msgstr ""
 msgid "Test latency"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1163
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1286
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1173
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1296
 msgid "Text List"
 msgstr ""
 
@@ -3589,7 +3589,7 @@ msgstr ""
 msgid "The router knows no DNS server of the provider now."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1728
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1738
 msgid "The router looks up the address of a site of the lists itself (at the DNS servers of the settings), and the server connects to that address. Without it, the server looks the name up. Lists of subnets are matched the same either way"
 msgstr ""
 
@@ -3665,7 +3665,7 @@ msgstr ""
 msgid "The rule is not running now."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1520
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1530
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr ""
 
@@ -3673,7 +3673,7 @@ msgstr ""
 msgid "the rule used a group that was not there: it has no servers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1363
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1373
 msgid "The rule uses the servers of these rows; how one is chosen is set below. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL below"
 msgstr ""
 
@@ -3841,12 +3841,12 @@ msgstr ""
 msgid "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:746
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:870
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:756
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:880
 msgid "The source %s is deleted: choose another one"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:873
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:883
 msgid "The source %s is not filled yet"
 msgstr ""
 
@@ -4047,7 +4047,7 @@ msgstr ""
 msgid "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:836
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:846
 msgid "Through"
 msgstr ""
 
@@ -4258,31 +4258,31 @@ msgstr ""
 msgid "Use only this server"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1473
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1483
 msgid "Used while no server of the rule answers, as the choice below says. Directly here: blocked sites do not open, and the provider sees the addresses."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1158
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1168
 msgid "User Domain List Type"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1174
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1184
 msgid "User Domains"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1223
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1233
 msgid "User Domains List"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1281
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1291
 msgid "User Subnet List Type"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1294
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1304
 msgid "User Subnets"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1316
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1326
 msgid "User Subnets List"
 msgstr ""
 
@@ -4330,8 +4330,8 @@ msgstr ""
 msgid "Valid until %s (%s)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1250
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1343
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1260
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1353
 msgid "Validation errors:"
 msgstr ""
 
@@ -4356,11 +4356,11 @@ msgstr ""
 msgid "waiting for the provider: %s s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1096
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1106
 msgid "Warning: %s cannot be used together with %s. Previous selections have been removed."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1113
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1123
 msgid "Warning: Russia inside can only be used with %s. %s already in Russia inside and have been removed from selection."
 msgstr ""
 
@@ -4408,7 +4408,7 @@ msgstr ""
 msgid "With %s the provider would send a part of the list or none: podkop needs the whole list"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1628
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1638
 msgid "With a user name and a password, apps sign in to the proxy (SOCKS5 or HTTP; SOCKS4 no longer works). Both empty: any device that reaches the port can use it"
 msgstr ""
 
@@ -4420,7 +4420,7 @@ msgstr ""
 msgid "Without it, podkop's own connections go where the routing of the router sends them (mwan3 included)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1460
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1470
 msgid "Write the name in its ASCII form: %s"
 msgstr ""
 
