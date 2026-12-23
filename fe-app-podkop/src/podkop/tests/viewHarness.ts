@@ -186,6 +186,13 @@ export class FakeUci {
     delete this.values[section]?.[option];
   }
 
+  // a new section without a name, under the one LuCI would make up for it
+  add(_config: string, type: string, name?: string) {
+    const id = name ?? `new${Object.keys(this.values).length}`;
+    this.values[id] = { '.type': type };
+    return id;
+  }
+
   // the records of rpcd's uci changes for the config podkop
   changes() {
     return Promise.resolve({ podkop: this.records });
@@ -235,6 +242,14 @@ export class FakeOption {
 
   formvalue(section_id: string) {
     return section_id in this.window ? this.window[section_id] : null;
+  }
+
+  write(section_id: string, value: unknown) {
+    this.map.data.set(this.map.config, section_id, this.option, value);
+  }
+
+  remove(section_id: string) {
+    this.map.data.unset(this.map.config, section_id, this.option);
   }
 
   isValid() {
@@ -419,7 +434,7 @@ export function loadView(
     widgets: { DeviceSelect: form.DeviceSelect },
     main: bundle,
     devices: { forRole: () => undefined },
-    network: {},
+    network: { getWANNetworks: () => Promise.resolve([]) },
     E: (tag: string, attrs?: Record<string, unknown>, children?: unknown) =>
       new FakeNode(tag, attrs, children),
     _: (text: string) => text,

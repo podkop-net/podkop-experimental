@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { loadView, type Settings, type View } from './viewHarness';
+import { describe, expect, it, vi } from 'vitest';
+import { FakeSection, loadView, type Settings, type View } from './viewHarness';
 
 // The tab Settings (view/podkop/settings.js): four inner tabs, and what a save leaves in the file.
 
@@ -115,5 +115,93 @@ describe('the inner tabs of Settings', () => {
     // the backend sends podkop's connections out through this one with the switch off as well
     // (model.Load), and links are no setting
     expect(kept(false)).toEqual(['output_network_interface', '_yacd_links']);
+  });
+});
+
+describe('the table of the DNS servers', () => {
+  // its rows are the sections of their type, as in LuCI; loaded as LuCI loads it before it is drawn
+  async function table(settings: Settings) {
+    const view = open(settings, FEATURES, ({ form, uci }) =>
+      Object.assign(form.TableSection.prototype, {
+        cfgsections: () =>
+          uci.sections('podkop', 'dns_server').map((row) => row['.name']),
+        handleRemove: () => 'removed',
+      }),
+    );
+    const rows = view.section.lookup('_dns_servers').subsection as FakeSection;
+    rows.sectiontype = 'dns_server';
+    view.map.save = vi.fn();
+    Object.assign(view.ui, { addTimeLimitedNotification: vi.fn() });
+    // a method of the view, else that of LuCI
+    const base = view.form.TableSection.prototype as Record<string, unknown>;
+    const method = (name: string, ...args: unknown[]) =>
+      ((rows[name] ?? base[name]) as (...args: unknown[]) => unknown).apply(
+        rows,
+        args,
+      );
+    await method('load');
+    const servers = () =>
+      view.uci
+        .sections('podkop', 'dns_server')
+        .map(({ type, server }) => ({ type, server }));
+    return { ...view, rows, method, servers };
+  }
+
+  const LISTED: Settings = {
+    ...FRESH,
+    one: { '.type': 'dns_server', type: 'dot', server: '9.9.9.9' },
+  };
+
+  it('shows the server the program asks where the settings have no list, and writes nothing', async () => {
+    const { rows, method, servers } = await table(FRESH);
+    const [row, ...others] = method('cfgsections') as string[];
+    expect(others).toEqual([]);
+    expect(rows.lookup('type').load(row)).toBe('udp');
+    expect(rows.lookup('server').load(row)).toBe('77.88.8.8');
+    expect(servers()).toEqual([]);
+
+    const bare = await table({ settings: { '.type': 'settings' } });
+    const [only] = bare.method('cfgsections') as string[];
+    expect(bare.rows.lookup('type').load(only)).toBe('doh');
+    expect(bare.rows.lookup('server').load(only)).toBe('1.1.1.1');
+  });
+
+  it('makes a row of the settings of it when the user changes it', async () => {
+    const { rows, method, servers } = await table(FRESH);
+    const [row] = method('cfgsections') as string[];
+    rows.lookup('server').write(row, '8.8.8.8');
+    expect(servers()).toEqual([{ type: 'udp', server: '8.8.8.8' }]);
+    // it stays the row on the screen until the table is loaded again: what is typed next is not lost
+    expect(method('cfgsections')).toEqual([row]);
+    rows.lookup('type').write(row, 'provider');
+    rows.lookup('server').remove(row);
+    expect(servers()).toEqual([{ type: 'provider', server: undefined }]);
+    await method('load');
+    expect(method('cfgsections')).not.toEqual([row]);
+    expect(method('cfgsections')).toHaveLength(1);
+  });
+
+  it('keeps it beside a server the user adds, and never as the only one removed', async () => {
+    const { method, servers, map } = await table(FRESH);
+    await method('handleRemove', method('cfgsections'));
+    expect(servers()).toEqual([]);
+    method('handleAdd');
+    expect(servers()).toEqual([
+      { type: 'udp', server: '77.88.8.8' },
+      { type: 'doh', server: '1.1.1.1' },
+    ]);
+    expect(map.save).toHaveBeenCalledOnce();
+  });
+
+  it('shows the rows of the settings where there are some', async () => {
+    const { rows, method, servers } = await table(LISTED);
+    expect(method('cfgsections')).toEqual(['one']);
+    expect(rows.lookup('server').load('one')).toBe('9.9.9.9');
+    rows.lookup('server').write('one', '8.8.4.4');
+    method('handleAdd');
+    expect(servers()).toEqual([
+      { type: 'dot', server: '8.8.4.4' },
+      { type: 'doh', server: '1.1.1.1' },
+    ]);
   });
 });

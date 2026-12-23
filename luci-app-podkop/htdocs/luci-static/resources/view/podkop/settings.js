@@ -45,9 +45,21 @@ function keepUndrawn(column) {
   };
 }
 
+// The row of settings without the list of DNS servers (a fresh install, settings of podkop 0.7):
+// the one server the backend asks then (model.Load). It is drawn and nothing more: a section of
+// the settings is made of it when the user changes it or adds another, so neither a visit nor the
+// save of something else has it among the changes.
+const PROGRAM_ROW = "podkop_dns_default";
+
+function programServer() {
+  return {
+    type: uci.get("podkop", "settings", "dns_type") || "doh",
+    server: uci.get("podkop", "settings", "dns_server") || "1.1.1.1",
+  };
+}
+
 // The DNS servers in their order, a row each, dragged by the handle to another place, as the
-// rows of a rule are. A file without the list has the one server of its options as the first row:
-// it is made in the page and written with the next save, so opening the page changes nothing.
+// rows of a rule are.
 function dnsServersTable(section) {
   const o = section.taboption(
     "dns",
@@ -65,22 +77,51 @@ function dnsServersTable(section) {
   table.addremove = true;
   table.sortable = true;
   table.nodescriptions = true;
-  table.load = function () {
-    if (!uci.sections("podkop", "dns_server").length) {
-      const row = uci.add("podkop", "dns_server");
-      uci.set(
-        "podkop",
-        row,
-        "type",
-        uci.get("podkop", "settings", "dns_type") || "doh",
-      );
-      uci.set(
-        "podkop",
-        row,
-        "server",
-        uci.get("podkop", "settings", "dns_server") || "1.1.1.1",
-      );
+  // what the table was loaded with: the row of the program stays the one on the screen until the
+  // next load, though a change of it has made a section by then (the only one there is)
+  let ofProgram = false;
+  table.cfgsections = function () {
+    return ofProgram
+      ? [PROGRAM_ROW]
+      : form.TableSection.prototype.cfgsections.apply(this, arguments);
+  };
+  const madeRow = () =>
+    uci.sections("podkop", "dns_server").map((row) => row[".name"])[0];
+  const makeRow = () => {
+    let row = madeRow();
+    if (!row) {
+      row = uci.add("podkop", "dns_server");
+      const server = programServer();
+      Object.keys(server).forEach((option) => {
+        uci.set("podkop", row, option, server[option]);
+      });
     }
+    return row;
+  };
+  // the methods of a column of the table for the row of the program
+  const rowOfProgram = (column) => {
+    const { load, write, remove } = column;
+    column.load = function (section_id) {
+      return section_id === PROGRAM_ROW
+        ? programServer()[this.option]
+        : load.apply(this, arguments);
+    };
+    column.write = function (section_id, value) {
+      return write.call(
+        this,
+        section_id === PROGRAM_ROW ? makeRow() : section_id,
+        value,
+      );
+    };
+    // (the address goes when the type is changed to the provider's DNS)
+    column.remove = function (section_id) {
+      return section_id === PROGRAM_ROW
+        ? madeRow() && uci.unset("podkop", madeRow(), this.option)
+        : remove.apply(this, arguments);
+    };
+  };
+  table.load = function () {
+    ofProgram = !madeRow();
     return Promise.all([
       form.TableSection.prototype.load.apply(this, arguments),
       providerDNS().then((servers) => {
@@ -103,6 +144,7 @@ function dnsServersTable(section) {
   // form, where the row is not drawn yet: its fields keep what Add gave them (keepUndrawn).
   table.handleAdd = function (ev, name) {
     const config = this.uciconfig || this.map.config;
+    if (ofProgram) makeRow();
     const row = this.map.data.add(config, this.sectiontype, name);
     this.map.data.set(config, row, "type", "doh");
     this.map.data.set(
@@ -142,6 +184,7 @@ function dnsServersTable(section) {
   column.default = "doh";
   column.rmempty = false;
   keepUndrawn(column);
+  rowOfProgram(column);
 
   column = table.option(form.Value, "server", _("Address"));
   Object.entries(main.DNS_SERVER_OPTIONS).forEach(([key, label]) => {
@@ -151,6 +194,7 @@ function dnsServersTable(section) {
   ["doh", "dot", "udp"].forEach((type) => column.depends("type", type));
   column.rmempty = false;
   keepUndrawn(column);
+  rowOfProgram(column);
   column.validate = function (section_id, value) {
     const validation = main.validateDNS(value);
 
