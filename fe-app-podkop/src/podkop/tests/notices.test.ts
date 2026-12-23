@@ -6,11 +6,15 @@ type Fn = (...args: unknown[]) => unknown;
 // the router, standing in for check_links
 const asked: string[][] = [];
 let refuse: (link: string) => object = () => ({ ok: true });
+// what its answer waits for
+let slow: Promise<void> | undefined;
 vi.mock('../methods', () => ({
   PodkopShellMethods: {
     checkLinks: async (links: string[]) => {
       asked.push(links);
-      return { success: true, data: links.map(refuse) };
+      const data = links.map(refuse);
+      await slow;
+      return { success: true, data };
     },
   },
 }));
@@ -32,6 +36,7 @@ let local: Record<string, unknown> = {};
 beforeEach(() => {
   asked.length = 0;
   refuse = () => ({ ok: true });
+  slow = undefined;
   instances.clear();
   settings = {
     src1: { '.type': 'source' },
@@ -351,6 +356,31 @@ describe('the notices of a window', () => {
     map.root.emit('widget-change', { target: frame });
     await settle();
     expect(asked).toHaveLength(3);
+    expect(texts(map.root)).toEqual([]);
+  });
+
+  it('do not take an answer that comes after that of a later question', async () => {
+    let value = 'vmess://old';
+    const frame = field('src1', 'link');
+    instances.get(frame)!.formvalue = () => value;
+    const map = mapOf(() => [frame]);
+    refuse = () => ({
+      ok: false,
+      code: 'server_not_in_build',
+      args: ['vmess', 'full'],
+    });
+    let answer: () => void = () => {};
+    slow = new Promise((resolve) => (answer = resolve));
+    followNotices(map, true);
+    await map.renderContents();
+    slow = undefined;
+    value = 'vless://new';
+    refuse = () => ({ ok: true });
+    map.root.emit('widget-change', { target: frame });
+    await settle();
+    answer();
+    await settle();
+    expect(asked).toEqual([['vmess://old'], ['vless://new']]);
     expect(texts(map.root)).toEqual([]);
   });
 
