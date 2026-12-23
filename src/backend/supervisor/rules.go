@@ -14,7 +14,7 @@ import (
 )
 
 // The state of the rules for the dashboard (api.RulesState): what the planner made of each rule,
-// joined with what the engine chose and what its URL tests found. Nothing is tested for it, and a
+// joined with what the engine chose and what its URL tests found. No server is tested for it, and a
 // result is told with its age: the engine checks the servers of a rule once an interval while
 // something goes through its URL test, and stops when nothing has for 30 minutes, so that a delay it
 // keeps may be hours old. What goes through a server chosen by hand passes the URL test by.
@@ -101,6 +101,7 @@ func (s *Supervisor) Rules(context.Context) api.RulesState {
 	state.Rules = rules.states(look, time.Now(), live.StartedAt())
 	state.Tags = rules.named(state.Rules)
 	state.Notices = rules.notices
+	state.LineOut = s.line.wasOut() && s.line.told(live, rules.lastPassed(look), s.survive)
 	return state
 }
 

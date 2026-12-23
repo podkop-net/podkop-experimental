@@ -42,6 +42,8 @@ type OutboundState struct {
 	// whose UDP has seen no test, or that failed its URL test since, there is none.
 	UDPTested time.Time
 	UDPPassed bool
+	// of is the outbound the results are of (GiveBack)
+	of adapter.Outbound
 }
 
 // BalanceMember is a member a URL test balances over and the devices with open connections on it.
@@ -77,7 +79,7 @@ func (i *Instance) OutboundStates(tags []string) (map[string]OutboundState, erro
 }
 
 func stateOf(outbound adapter.Outbound) OutboundState {
-	state := OutboundState{Type: outbound.Type(), UDP: slices.Contains(outbound.Network(), N.NetworkUDP)}
+	state := OutboundState{of: outbound, Type: outbound.Type(), UDP: slices.Contains(outbound.Network(), N.NetworkUDP)}
 	if members, isGroup := outbound.(adapter.OutboundGroup); isGroup {
 		state.Group = true
 		if chosen := members.Selected(N.NetworkTCP); chosen != nil {

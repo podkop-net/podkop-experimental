@@ -805,6 +805,9 @@ export namespace Podkop {
     uplink?: boolean;
     rules?: RuleState[];
     notices?: RuleNotice[];
+    // nothing gets out: neither 1.1.1.1 and 8.8.8.8 nor a server takes a connection. Absent when it is
+    // not so, and before 0.8.29
+    line_out?: boolean;
     // what the tags named in the answer are (Tags.outbounds)
     tags?: Record<string, TagOf>;
   }

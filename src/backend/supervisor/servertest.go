@@ -23,8 +23,8 @@ import (
 // stays there whatever a round finds, and has that one round until the user asks for another. After a
 // server of the rule itself answered there is none: the rule goes through it.
 //
-// With the line of the provider out (lineRuntime) no server of a rule at rest is tested, or what the test
-// found is taken back, and the rule keeps what it knew.
+// With the line of the provider out (lineRuntime) no server of a rule at rest is tested, nor one no rounds
+// test, or what the test found is taken back, and the rule keeps what it knew.
 func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest, bool) {
 	live, rules := s.liveRuleSet()
 	if live == nil {
@@ -44,14 +44,17 @@ func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest,
 		running bool
 	}
 	ended := make(chan answer, 1)
-	rest, before := atRest(through, look), look(server)
+	rest, before, passed := atRest(through, server, look), look(server), rules.lastPassed(look)
 	go func() {
 		var got answer
 		defer func() { ended <- got }()
 		defer s.survive("the test of a server", nil)
 		notTested := answer{api.ServerTest{Result: api.TestNotTested, Tag: server}, true}
-		// a server that is silent already has no result to give back, and the group would leave it
-		if rest && (s.line.wasOut() || !before.Failed.IsZero()) && s.line.isOut(live, s.detectSnapshot().servers) {
+		s.line.works(passed)
+		out := func(since time.Time) bool {
+			return rest && s.line.isOut(live, func() []detect.Server { return s.lineServers(live, server) }, since)
+		}
+		if out(time.Now().Add(-lineMemory)) {
 			got = notTested
 			return
 		}
@@ -66,8 +69,10 @@ func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest,
 		}
 		switch {
 		case tested.End == engine.TestPassed:
-			s.line.learn(live, s.survive)
-		case tested.End == engine.TestFailed && rest && s.line.isOut(live, s.detectSnapshot().servers):
+			now := time.Now()
+			s.line.works(now)
+			s.line.learn(live, now, s.survive)
+		case tested.End == engine.TestFailed && out(time.Now()):
 			live.GiveBack(server, before)
 			got = notTested
 			return

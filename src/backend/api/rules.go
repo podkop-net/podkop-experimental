@@ -21,6 +21,12 @@ type RulesState struct {
 	// RetryIn is in how many seconds a start that failed is tried again by the clock (0: any moment
 	// now), with the last result "retrying"; a change of the network tries it sooner.
 	RetryIn *int `json:"retry_in_s,omitempty"`
+	// LineOut tells that nothing gets out though the router may have its default route: the backend found
+	// at its last look that neither 1.1.1.1 and 8.8.8.8 nor a server takes a connection, and no server has
+	// passed a test since. It looks for the tests of rules at rest (TestDue): with rules in use alone, and
+	// while no page is open, there is none. Such a rule keeps its results from before. While it is told,
+	// the two addresses are asked again at a read.
+	LineOut bool `json:"line_out,omitempty"`
 	// Uplink tells whether an interface of the router is up with a default route; absent when netifd
 	// did not answer. A router whose way out netifd does not know has none here: a server that
 	// answered lately says more.

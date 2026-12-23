@@ -341,6 +341,21 @@ function running(input: StatusInput, report: Podkop.RulesReport): State {
   const none = of('no_servers');
   const fallback = of('fallback');
 
+  // the backend looked: the default route may be there and nothing gets out. The rules nobody uses keep
+  // their old results then, which are no news, and the line would say "podkop works"
+  if (report.line_out && report.uplink !== false) {
+    return {
+      kind: 'no-internet',
+      tone: 'error',
+      title: _(
+        "The provider's line is out: the router has no internet connection",
+      ),
+      text: _(
+        '1.1.1.1, 8.8.8.8 and the servers podkop asked take no connection',
+      ),
+      buttons: ['network'],
+    };
+  }
   // both halves are needed: where the routes live in another table there is no default route
   // although everything works, and without a route old good results stay
   if (
@@ -441,7 +456,7 @@ function notesOf(input: StatusInput, report: Podkop.RulesReport): StatusNote[] {
       rule.now?.kind === 'direct' &&
       !rule.takes_nothing,
   );
-  if (direct.length && report.uplink !== false) {
+  if (direct.length && report.uplink !== false && !report.line_out) {
     notes.push({
       text: _(
         'Connections go directly, as the fallback says, though the check without a proxy fails too: %s',

@@ -5603,6 +5603,19 @@ function running(input, report) {
   const pinned = of("pinned_silent");
   const none = of("no_servers");
   const fallback = of("fallback");
+  if (report.line_out && report.uplink !== false) {
+    return {
+      kind: "no-internet",
+      tone: "error",
+      title: _(
+        "The provider's line is out: the router has no internet connection"
+      ),
+      text: _(
+        "1.1.1.1, 8.8.8.8 and the servers podkop asked take no connection"
+      ),
+      buttons: ["network"]
+    };
+  }
   if (report.uplink === false && !rules.some((rule) => rule.now?.result === "answer")) {
     return {
       kind: "no-internet",
@@ -5675,7 +5688,7 @@ function notesOf(input, report) {
   const direct = (report.rules ?? []).filter(
     (rule) => rule.state === "silent" && rule.now?.kind === "direct" && !rule.takes_nothing
   );
-  if (direct.length && report.uplink !== false) {
+  if (direct.length && report.uplink !== false && !report.line_out) {
     notes.push({
       text: _(
         "Connections go directly, as the fallback says, though the check without a proxy fails too: %s"

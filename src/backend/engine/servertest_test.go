@@ -414,6 +414,28 @@ func TestGiveBack(t *testing.T) {
 	require.False(t, fixture.instance.GiveBack("tested one", before))
 }
 
+// A hot swap gave the tag to another server since: its failure is its own, and the old result is not for it.
+func TestGiveBackAfterASwap(t *testing.T) {
+	fixture := newTested(t, "1h")
+	_, err := fixture.instance.TestServer("tested alone", []string{fixture.site + "/a"}, time.Time{})
+	require.NoError(t, err)
+	before := outboundState(t, fixture.instance, "tested alone")
+	require.NotZero(t, before.Delay)
+	after := fixture.configuration(9, "1h", true)
+	var configuration struct {
+		Outbounds []json.RawMessage `json:"outbounds"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(after), &configuration))
+	_, err = fixture.instance.Swap([]byte(after), Swap{Put: []json.RawMessage{configuration.Outbounds[4], configuration.Outbounds[7]}}, 0)
+	require.NoError(t, err)
+	fixture.tell("/a")
+	tested, err := fixture.instance.TestServer("tested alone", []string{fixture.site + "/a"}, time.Time{})
+	require.NoError(t, err)
+	require.Equal(t, TestFailed, tested.End)
+	require.False(t, fixture.instance.GiveBack("tested alone", before))
+	require.Zero(t, outboundState(t, fixture.instance, "tested alone").Delay)
+}
+
 // Without a network a round of a rule tests nothing and takes no delay: "Test latency" with the line down
 // made "no answer" of every server. A member that passed since the report of no network proves it wrong
 // (the routes are in another table), and the round is made; so it is when there is no result to lose.

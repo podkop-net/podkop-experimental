@@ -241,6 +241,35 @@ describe('no internet connection', () => {
     expect(line(old)?.kind).toBe('no-internet');
   });
 
+  // the default route is there, and nothing gets out: the rules nobody uses keep their old results
+  it('is told when the backend found the line of the provider out', () => {
+    const report = recorded('old');
+    expect(line(report)?.kind).toBe('fine');
+    report.line_out = true;
+    const out = {
+      kind: 'no-internet',
+      tone: 'error',
+      title:
+        "The provider's line is out: the router has no internet connection",
+      text: '1.1.1.1, 8.8.8.8 and the servers podkop asked take no connection',
+      buttons: ['network'],
+    };
+    expect(line(report)).toMatchObject(out);
+    expect(line(report, { checking: true })).toMatchObject(out);
+    // a rule in use tests its servers in the outage, and Directly fails like them
+    const direct = recorded('directly');
+    const rule = direct.rules!.find((item) => item.rule === 'a')!;
+    rule.state = 'silent';
+    rule.now!.result = 'silent';
+    direct.line_out = true;
+    expect(line(direct)).toMatchObject({ ...out, notes: [] });
+    // no default route says more
+    report.uplink = false;
+    expect(line(report)?.title).toBe(
+      'The router has no internet connection (no default route)',
+    );
+  });
+
   it('is not told when netifd did not answer', () => {
     const report = recorded('no internet');
     delete report.uplink;

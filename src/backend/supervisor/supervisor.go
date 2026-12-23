@@ -500,7 +500,7 @@ type Supervisor struct {
 
 	// detector is the block detector and the treatments of the servers, with locks of their own
 	detector *detectorRuntime
-	// line is what the tests of the rules at rest found of the line of the provider, with a lock of its own
+	// line is what is known of the line of the provider, with a lock of its own
 	line lineRuntime
 	// subscriptions are the lists of the subscriptions and their downloads, with a lock of their own
 	subscriptions *subscriptionRuntime
@@ -1518,6 +1518,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			return s.stuckError()
 		case <-check.C:
 			if s.current != nil {
+				s.learnLine()
 				s.allowBridged()
 				s.bitTorrent.tick(s.current)
 				s.keepDataplane()

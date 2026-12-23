@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:12+0000\n"
-"PO-Revision-Date: 2026-12-23 10:12+0000\n"
+"POT-Creation-Date: 2026-12-23 23:01+0000\n"
+"PO-Revision-Date: 2026-12-23 23:01+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -205,6 +205,9 @@ msgstr "0 из %d, проверьте слова"
 
 msgid "0 of %d, check the words and the protocols"
 msgstr "0 из %d, проверьте слова и протоколы"
+
+msgid "1.1.1.1, 8.8.8.8 and the servers podkop asked take no connection"
+msgstr "1.1.1.1, 8.8.8.8 и серверы, к которым обратился podkop, не принимают соединений"
 
 msgid "192.168.1.2 or 192.168.1.0/24"
 msgstr "192.168.1.2 или 192.168.1.0/24"
@@ -2530,6 +2533,9 @@ msgstr "DNS провайдера: роутер сейчас не знает ни
 
 msgid "The provider's limit of devices is reached: delete an old device in the provider's bot or account, then check again"
 msgstr "У провайдера исчерпан лимит устройств: удалите старое устройство в боте или личном кабинете провайдера и проверьте снова"
+
+msgid "The provider's line is out: the router has no internet connection"
+msgstr "Связи у провайдера нет: роутер не подключён к интернету"
 
 msgid "The provider's server failed (HTTP %s): the router tries again later"
 msgstr "Сбой на сервере провайдера (HTTP %s): роутер повторит позже"

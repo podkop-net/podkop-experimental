@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:12+0000\n"
-"PO-Revision-Date: 2026-12-23 10:12+0000\n"
+"POT-Creation-Date: 2026-12-23 23:01+0000\n"
+"PO-Revision-Date: 2026-12-23 23:01+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -120,7 +120,7 @@ msgstr ""
 msgid "%s (off)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:470
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:485
 msgid "%s (since %s)"
 msgstr ""
 
@@ -273,6 +273,10 @@ msgstr ""
 msgid "0 of %d, check the words and the protocols"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:353
+msgid "1.1.1.1, 8.8.8.8 and the servers podkop asked take no connection"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1575
 msgid "192.168.1.2 or 192.168.1.0/24"
 msgstr ""
@@ -423,7 +427,7 @@ msgstr ""
 msgid "AES (as a desktop browser)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:526
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:541
 msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)"
 msgstr ""
 
@@ -770,7 +774,7 @@ msgstr ""
 msgid "Checking now…"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:406
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:421
 msgid "Checking the servers"
 msgstr ""
 
@@ -852,7 +856,7 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:446
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:461
 msgid "Connections go directly, as the fallback says, though the check without a proxy fails too: %s"
 msgstr ""
 
@@ -1455,8 +1459,8 @@ msgstr ""
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 #: src/podkop/tabs/dashboard/helpers/serverView.ts:147
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 msgid "In the balance: %d devices"
 msgstr ""
 
@@ -2069,11 +2073,11 @@ msgstr ""
 msgid "no server answers"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:387
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:402
 msgid "No server answers in %d of %d rules: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:366
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:381
 msgid "No server answers in any of the %d rules"
 msgstr ""
 
@@ -2085,8 +2089,8 @@ msgstr ""
 msgid "No server is of the protocol {names}: the row takes none by it."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:367
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:392
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:382
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:407
 msgid "No server of the rule %s answers"
 msgstr ""
 
@@ -2152,7 +2156,7 @@ msgstr ""
 msgid "not checked lately: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:465
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:480
 msgid "Not checked lately: %s"
 msgstr ""
 
@@ -2527,7 +2531,7 @@ msgstr ""
 msgid "podkop is stopped: the sites of the lists open directly"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:368
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:383
 msgid "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date"
 msgstr ""
 
@@ -2539,7 +2543,7 @@ msgstr ""
 msgid "Podkop listens for the DNS of the LAN and the transparent proxy"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:428
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:443
 msgid "podkop runs with the previous settings: the last changes were refused. %s"
 msgstr ""
 
@@ -2551,7 +2555,7 @@ msgstr ""
 msgid "Podkop Settings"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:489
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:504
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr ""
 
@@ -2559,7 +2563,7 @@ msgstr ""
 msgid "podkop works without this part of the settings:"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:413
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:428
 msgid "podkop works, no rule reports a failure"
 msgstr ""
 
@@ -3130,7 +3134,7 @@ msgstr ""
 msgid "The bits 0x3F00 are the mask of mwan3"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:514
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:529
 msgid "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
 msgstr ""
 
@@ -3534,6 +3538,10 @@ msgstr ""
 msgid "The provider's limit of devices is reached: delete an old device in the provider's bot or account, then check again"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:350
+msgid "The provider's line is out: the router has no internet connection"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:298
 msgid "The provider's server failed (HTTP %s): the router tries again later"
 msgstr ""
@@ -3557,7 +3565,7 @@ msgstr ""
 msgid "The router did not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:541
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:556
 msgid "The router did not answer: this page shows nothing current"
 msgstr ""
 
@@ -3577,7 +3585,7 @@ msgstr ""
 msgid "The router downloads the list… %s s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:353
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:368
 msgid "The router has no internet connection (no default route)"
 msgstr ""
 
@@ -3633,7 +3641,7 @@ msgstr ""
 msgid "The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:454
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:469
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
@@ -3833,11 +3841,11 @@ msgstr ""
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:523
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:538
 msgid "The settings put the cache file in RAM: it is lost at every reboot"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:425
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:440
 msgid "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
 msgstr ""
 
@@ -3951,7 +3959,7 @@ msgstr ""
 msgid "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:505
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:520
 msgid "There is no cache file: the lists, FakeIP addresses and choices are lost at every start"
 msgstr ""
 
@@ -4380,7 +4388,7 @@ msgstr ""
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:543
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:558
 msgid "What is below is of %s"
 msgstr ""
 

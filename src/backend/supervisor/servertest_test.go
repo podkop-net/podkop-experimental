@@ -94,10 +94,27 @@ func (p *uplinkProber) Reachable(context.Context, string) bool {
 	return !p.down.Load()
 }
 
-// In an outage of the line the test of a server fails and says nothing of it: a rule at rest keeps the
-// result, no round of it is made, and while the line is out nothing is tested. The open page asks for such
-// a test once an interval, and a rule with Block lost every server to the round after it: the first
-// connection after the return was refused.
+// lineKnown waits until the addresses of the uplink check were asked.
+func lineKnown(t *testing.T, s *Supervisor) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		s.line.access.Lock()
+		defer s.line.access.Unlock()
+		return !s.line.asking && !s.line.asked.IsZero()
+	}, 5*time.Second, time.Millisecond)
+}
+
+// lineForgotten makes what is known of the line an hour old.
+func lineForgotten(s *Supervisor) {
+	s.line.access.Lock()
+	defer s.line.access.Unlock()
+	s.line.at, s.line.asked = s.line.at.Add(-time.Hour), s.line.asked.Add(-time.Hour)
+}
+
+// In an outage of the line the test of a server fails and says nothing of it: no server of a rule at rest is
+// tested, and one that was, as the line went in the middle of it, keeps the result it had; no round is made.
+// The open page asks for such a test once an interval, and a rule with Block lost every server to the round
+// after it: the first connection after the return was refused.
 func TestTestServerWithTheLineOut(t *testing.T) {
 	const n1, n2, selector, test = "own: n1", "own: n2", "Video-out", "Video-urltest-out"
 	failure, pass := map[string]engine.ServerTest{selector: {Tag: n1, End: engine.TestFailed}}, map[string]engine.ServerTest{selector: {Tag: n1, End: engine.TestPassed, Delay: 54}}
@@ -107,48 +124,70 @@ func TestTestServerWithTheLineOut(t *testing.T) {
 		prober := new(uplinkProber)
 		prober.down.Store(!seen)
 		fake.states[n1], fake.states[n2] = passed(2*time.Minute, 54), passed(time.Hour, 80)
-		fake.prober, fake.tests = prober, pass
-		got, _ := s.TestServer(selector, time.Minute)
-		require.Equal(t, api.ServerTest{Result: "passed", Tag: n1, Delay: 54}, got)
-		require.Eventually(t, func() bool {
-			s.line.access.Lock()
-			defer s.line.access.Unlock()
-			return !s.line.looking && prober.looks.Load() > 0
-		}, 5*time.Second, time.Millisecond, "the line is known to work once a server answered")
+		fake.prober = prober
+		s.learnLine()
+		lineKnown(t, s)
+		require.Equal(t, seen, s.line.seen)
+		lineForgotten(s)
 		fake.tested, fake.rounds, fake.roundTests = nil, nil, []string{test}
 		return s, fake, prober
 	}
 	for name, chosen := range map[string]string{"by itself": "", "by hand": n1} {
 		t.Run(name, func(t *testing.T) {
 			s, fake, prober := fixture(t, chosen, true)
-			prober.down.Store(true)
-			fake.tests = failure
+			fake.tests = pass
+			looked := prober.looks.Load()
 			got, running := s.TestServer(selector, time.Minute)
 			require.True(t, running)
-			require.Equal(t, notTested, got)
-			require.Equal(t, []string{n1}, fake.givenBack)
+			require.Equal(t, api.ServerTest{Result: "passed", Tag: n1, Delay: 54}, got)
+			_, _ = s.TestServer(selector, time.Minute)
+			require.LessOrEqual(t, prober.looks.Load()-looked, int64(2), "a look, and a server that passed, tell of the next seconds too")
+			require.Len(t, fake.tested, 2)
+
+			prober.down.Store(true)
+			lineForgotten(s)
+			fake.tests, fake.tested = failure, nil
+			for range 2 {
+				got, _ = s.TestServer(selector, time.Minute)
+				require.Equal(t, notTested, got)
+			}
+			require.Empty(t, fake.tested, "a test of it would have the group leave it")
 			require.Empty(t, fake.rounds)
-			got, _ = s.TestServer(selector, time.Minute)
-			require.Equal(t, notTested, got)
-			require.Len(t, fake.tested, 1, "one test an outage")
 
 			// the line is back, and the server is really dead
 			prober.down.Store(false)
+			lineForgotten(s)
 			got, _ = s.TestServer(selector, time.Minute)
 			require.Equal(t, api.ServerTest{Result: "failed", Tag: n1, Round: true}, got)
-			require.Len(t, fake.tested, 2)
-			require.Len(t, fake.givenBack, 1)
+			require.Len(t, fake.tested, 1)
+			require.Empty(t, fake.givenBack)
 			require.Len(t, fake.rounds, 1)
 		})
 	}
+	t.Run("the line goes in the middle of the test", func(t *testing.T) {
+		s, fake, prober := fixture(t, "", true)
+		fake.tests = failure
+		fake.hold = func(string) { prober.down.Store(true) }
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, notTested, got)
+		require.Equal(t, []string{n1}, fake.givenBack)
+		require.Empty(t, fake.rounds)
+	})
 	t.Run("a server silent already", func(t *testing.T) {
 		s, fake, prober := fixture(t, "", true)
 		prober.down.Store(true)
 		fake.states[n1] = failed(time.Minute)
 		got, _ := s.TestServer(selector, time.Minute)
 		require.Equal(t, notTested, got)
-		require.Empty(t, fake.tested, "a test of it would have the rule leave it, for a fallback at last")
+		require.Empty(t, fake.tested)
 		require.Empty(t, fake.rounds)
+	})
+	t.Run("a server no rule goes through", func(t *testing.T) {
+		s, fake, prober := fixture(t, "", true)
+		prober.down.Store(true)
+		got, _ := s.TestServer(n2, time.Minute)
+		require.Equal(t, api.ServerTest{Result: api.TestNotTested, Tag: n2}, got)
+		require.Empty(t, fake.tested)
 	})
 	t.Run("the addresses never answered", func(t *testing.T) {
 		s, fake, _ := fixture(t, "", false)
@@ -167,6 +206,111 @@ func TestTestServerWithTheLineOut(t *testing.T) {
 		require.Empty(t, fake.givenBack)
 		require.Equal(t, looked, prober.looks.Load())
 	})
+}
+
+// A look asks the server that is to be tested first, then those whose last test passed: it takes no more than
+// the first ones.
+func TestLineServers(t *testing.T) {
+	s, fake := testedRule(t, "own: n1", "")
+	fake.states["own: n1"], fake.states["spare: s2"], fake.states["one"] = failed(time.Minute), passed(time.Hour, 80), passed(time.Minute, 54)
+	var tags []string
+	for _, server := range s.lineServers(s.live, "own: n2") {
+		tags = append(tags, server.Tag)
+	}
+	require.Len(t, tags, 5)
+	require.Equal(t, "own: n2", tags[0])
+	require.ElementsMatch(t, []string{"spare: s2", "one"}, tags[1:3])
+}
+
+// The state of the rules tells that the line is out, and has it looked at again, until something gets
+// through: the results of a rule nobody uses are from before the outage, and tell nothing of it.
+func TestRulesTellThatTheLineIsOut(t *testing.T) {
+	const n1, n2, selector = "own: n1", "own: n2", "Video-out"
+	s, fake := testedRule(t, n1, "")
+	prober := new(uplinkProber)
+	fake.states[n1], fake.states[n2], fake.prober = passed(2*time.Minute, 54), passed(time.Hour, 80), prober
+	told := func() bool { return s.Rules(t.Context()).LineOut }
+	out := func() {
+		prober.down.Store(true)
+		lineForgotten(s)
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, api.TestNotTested, got.Result)
+	}
+	s.learnLine()
+	lineKnown(t, s)
+	looked := prober.looks.Load()
+	require.False(t, told())
+	require.Equal(t, looked, prober.looks.Load(), "nothing is asked while the line works")
+
+	out()
+	looked = prober.looks.Load()
+	require.True(t, told())
+	require.Equal(t, looked, prober.looks.Load(), "it was looked at just now")
+	s.line.access.Lock()
+	s.line.at = s.line.at.Add(-lineMemory)
+	s.line.access.Unlock()
+	require.True(t, told())
+	require.Eventually(t, func() bool { return prober.looks.Load() == looked+2 }, 5*time.Second, time.Millisecond, "the two addresses are asked again")
+	lineKnown(t, s)
+	require.True(t, told())
+
+	// the line is back: the read after it asks, the next one tells
+	prober.down.Store(false)
+	s.line.access.Lock()
+	s.line.at, s.line.asked = s.line.at.Add(-lineMemory), s.line.asked.Add(-lineMemory)
+	s.line.access.Unlock()
+	require.True(t, told())
+	require.Eventually(t, func() bool { return !told() }, 5*time.Second, time.Millisecond)
+
+	// a server that passed a test tells the same
+	out()
+	require.True(t, told())
+	fake.access.Lock()
+	fake.states[n2] = passed(0, 80)
+	fake.access.Unlock()
+	require.False(t, told())
+
+	// an outage of a page closed long ago is no news
+	fake.states[n2] = passed(time.Hour, 80)
+	out()
+	lineForgotten(s)
+	require.False(t, told())
+}
+
+// Whether the addresses of the uplink check answer at all is learned without the page, once a server passed
+// a test, and where neither does it is asked for ever more seldom.
+func TestLearnLine(t *testing.T) {
+	const n1 = "own: n1"
+	s, fake := testedRule(t, n1, "")
+	prober := new(uplinkProber)
+	prober.down.Store(true)
+	fake.prober = prober
+	s.learnLine()
+	require.True(t, s.line.unknown())
+	require.Zero(t, prober.looks.Load(), "no server passed a test: the line may be out")
+	for index, pause := range []time.Duration{checkInterval, 2 * checkInterval, 4 * checkInterval} {
+		fake.states[n1] = passed(0, 54)
+		s.learnLine()
+		require.Eventually(t, func() bool { return prober.looks.Load() == int64(2*index+2) }, 5*time.Second, time.Millisecond)
+		lineKnown(t, s)
+		require.False(t, s.line.unknown())
+		require.Equal(t, pause, s.line.pause)
+		s.learnLine()
+		s.line.access.Lock()
+		s.line.asked = s.line.asked.Add(-pause)
+		s.line.access.Unlock()
+		require.True(t, s.line.unknown())
+		fake.states[n1] = passed(2*pause, 54)
+		s.learnLine()
+		require.True(t, s.line.unknown(), "no server passed a test since")
+	}
+	require.EqualValues(t, 6, prober.looks.Load())
+	prober.down.Store(false)
+	fake.states[n1] = passed(0, 54)
+	s.learnLine()
+	lineKnown(t, s)
+	require.True(t, s.line.seen)
+	require.False(t, s.line.unknown())
 }
 
 // A rule of one server with check URLs of its own has a URL test and nothing a round of it could find that
