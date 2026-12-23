@@ -70,21 +70,6 @@ func (a activeVerdict) holds(passive detect.Verdict, now time.Time) bool {
 	return a.verdict.Block == detect.BlockWrongParams || !slices.Contains(passive.Notes, detect.NoteHandshakeFailed)
 }
 
-// freezeNotes are the notes of a freeze as the fallback is now: the proof of the freeze stays, the
-// advice follows the settings. A copy: a verdict shares its notes with those read before.
-func freezeNotes(notes []string, fallback bool) []string {
-	rebuilt := slices.DeleteFunc(slices.Clone(notes), func(note string) bool {
-		return note == detect.NoteCured || note == detect.NoteFallbackOff
-	})
-	switch {
-	case fallback:
-		rebuilt = append(rebuilt, detect.NoteCured)
-	case !slices.Contains(rebuilt, detect.NoteStandIn):
-		rebuilt = append(rebuilt, detect.NoteFallbackOff)
-	}
-	return rebuilt
-}
-
 // diagnosis is the state of the probes, under its own lock: a read of the status does not wait
 // for it, nor it for a read of the status (the two are never held together).
 type diagnosis struct {
@@ -150,7 +135,6 @@ func newDetectorRuntime(options *Options, host detectorHost) *detectorRuntime {
 type detectSnapshot struct {
 	instance Instance
 	servers  []detect.Server
-	fallback bool
 	epoch    uint64
 	// stable is the identity, way and cure of each server by tag, for the report
 	stable map[string]detect.Identity
@@ -162,11 +146,11 @@ type detectSnapshot struct {
 	maskLists []string
 }
 
-// serversOf are the proxies of the configuration that runs, whether its uTLS fallback is on, and
-// the stable identity, the way and the cure of each by its tag, from the plan's tags and the cure
-// store; the identity is set on the servers too, so a probe carries it.
-func serversOf(current *running) ([]detect.Server, bool, map[string]detect.Identity) {
-	servers, fallback := engine.ServersOf(current.result.Config)
+// serversOf are the proxies of the configuration that runs, and the stable identity, the way and
+// the cure of each by its tag, from the plan's tags and the cure store; the identity is set on the
+// servers too, so a probe carries it.
+func serversOf(current *running) ([]detect.Server, map[string]detect.Identity) {
+	servers := engine.ServersOf(current.result.Config)
 	stable := make(map[string]detect.Identity, len(servers))
 	// the live tag of a server reached directly, by its stable identity: the relay of a detour
 	direct := make(map[string]string, len(servers))
@@ -192,7 +176,7 @@ func serversOf(current *running) ([]detect.Server, bool, map[string]detect.Ident
 		}
 		stable[servers[index].Tag] = identity
 	}
-	return servers, fallback, stable
+	return servers, stable
 }
 
 func findServer(servers []detect.Server, tag string) (detect.Server, bool) {
@@ -218,7 +202,6 @@ func (r *detectorRuntime) report() detect.Report {
 		report.Servers[tag] = identity
 	}
 	report.StaleCures = snapshot.staleCures
-	report.Fallback = snapshot.fallback
 	passive := r.passiveVerdicts(snapshot)
 	now := time.Now()
 	d := &r.diag
@@ -239,7 +222,8 @@ func (r *detectorRuntime) report() detect.Report {
 			verdict, known = found.verdict, true
 			verdict.Age = int64(now.Sub(found.at) / time.Second)
 			if verdict.Block == detect.BlockFreeze {
-				verdict.Notes = freezeNotes(verdict.Notes, snapshot.fallback)
+				// the engine may have gone over to another hello since, or back to that of the link
+				verdict.Notes = detect.FreezeNotes(verdict.Notes, detect.HelloOf(server, snapshot.instance.DetectOutcome))
 			}
 		}
 		if known && (verdict.Block != detect.BlockUnknown || len(verdict.Notes) > 0) {
@@ -481,7 +465,7 @@ func (r *detectorRuntime) diagnoseServer(tag string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), detect.Budget)
 	defer cancel()
-	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Fallback: snapshot.fallback, Relays: r.relaysFor(server, snapshot), CutMask: model.HelloCutMask})
+	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Hello: detect.HelloOf(server, snapshot.instance.DetectOutcome), Relays: r.relaysFor(server, snapshot), CutMask: model.HelloCutMask})
 	d := &r.diag
 	d.access.Lock()
 	if d.quiet == nil {
@@ -548,7 +532,7 @@ func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapsho
 func (s *Supervisor) detectSnapshot() detectSnapshot {
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
-	return detectSnapshot{instance: s.live, servers: s.liveServers, fallback: s.liveFallback, epoch: s.liveEpoch, stable: s.liveStable, built: s.builtStable,
+	return detectSnapshot{instance: s.live, servers: s.liveServers, epoch: s.liveEpoch, stable: s.liveStable, built: s.builtStable,
 		staleCures: s.liveStaleCures, maskLists: s.liveMaskLists}
 }
 

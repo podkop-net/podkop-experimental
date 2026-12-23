@@ -451,12 +451,10 @@ type Supervisor struct {
 	// liveLinks the proxy links of its configuration
 	live      Instance
 	liveLinks []plan.Link
-	// liveServers are the proxies of its configuration and liveFallback whether its uTLS fallback
-	// is on, for the block detector; the outbounds in them hold secrets and are never logged.
-	// liveEpoch counts the changes of these.
-	liveServers  []detect.Server
-	liveFallback bool
-	liveEpoch    uint64
+	// liveServers are the proxies of its configuration, for the block detector; the outbounds in
+	// them hold secrets and are never logged. liveEpoch counts their changes.
+	liveServers []detect.Server
+	liveEpoch   uint64
 	// liveMaskLists are the public lists of names a mask search downloads, none when off
 	liveMaskLists []string
 	// liveCacheRAM is the cache path of its settings when that is in RAM (dataplane.OnRAM)
@@ -625,16 +623,15 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 		s.subscriptions.applied()
 	}
 	var servers []detect.Server
-	var fallback bool
 	var stable map[string]detect.Identity
 	var stale int
 	var builtStable map[string]detect.Identity
 	if s.current != nil {
-		servers, fallback, stable = serversOf(s.current)
+		servers, stable = serversOf(s.current)
 		stale = staleCures(s.current.settings, stable)
 		s.built = nil
 	} else if s.built != nil {
-		_, _, builtStable = serversOf(s.built)
+		_, builtStable = serversOf(s.built)
 	}
 	// a cache path in RAM, written by the conversion of podkop 0.7's settings (0.8.8–0.8.24) or
 	// chosen: what the cache keeps is lost at every reboot. Asked of the filesystem once per
@@ -665,7 +662,7 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 		s.live, s.liveLinks = s.current.instance, s.current.result.Links
 	}
 	s.retryAt = retryAt
-	s.liveServers, s.liveFallback = servers, fallback
+	s.liveServers = servers
 	s.liveMaskLists, s.liveCacheRAM = nil, ""
 	if s.current != nil {
 		s.liveMaskLists = s.current.settings.Settings.MaskLists
@@ -2420,7 +2417,7 @@ func (s *Supervisor) Stop() {
 	s.status.Running = false
 	s.facts = api.Facts{}
 	s.live = nil
-	s.liveServers, s.liveFallback = nil, false
+	s.liveServers = nil
 	s.liveEpoch++
 	s.statusAccess.Unlock()
 	s.writeState(stateStopped)

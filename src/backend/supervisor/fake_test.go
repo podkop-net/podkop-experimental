@@ -76,7 +76,9 @@ type fakeEngine struct {
 	// the instances
 	flows     map[string]detect.FlowSample
 	flowReads int
-	prober    detect.Prober
+	// what is recorded of the handshakes with a server, by its destination
+	outcomes map[string]detect.Outcome
+	prober   detect.Prober
 	// states are what the instances tell of their outbounds (OutboundStates)
 	states map[string]engine.OutboundState
 	// onClose, when set, runs in the Close of an instance
@@ -304,7 +306,10 @@ func (i *fakeInstance) DetectFlows() (map[string]detect.FlowSample, error) {
 }
 
 func (i *fakeInstance) DetectOutcome(fingerprint string, serverName string, destination string) (detect.Outcome, bool) {
-	return detect.Outcome{}, false
+	i.engine.access.Lock()
+	defer i.engine.access.Unlock()
+	outcome, told := i.engine.outcomes[destination]
+	return outcome, told
 }
 
 func (i *fakeInstance) StartedAt() time.Time { return time.Time{} }

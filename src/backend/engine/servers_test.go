@@ -52,8 +52,7 @@ func TestServersOf(t *testing.T) {
   ],
   "experimental": {"utls_fallback": {"enabled": true}}
 }`)
-	servers, fallback := ServersOf(configuration)
-	require.True(t, fallback)
+	servers := ServersOf(configuration)
 	byTag := make(map[string]detect.Server)
 	var order []string
 	for _, server := range servers {
@@ -113,7 +112,7 @@ func TestServersOf(t *testing.T) {
 	for _, tag := range []string{"http", "hy2", "tuic", "plain", "socks", "reality via ws", "reality via wan2", "quic", "xhttp h3", "xhttp h3 as text", "ws plain"} {
 		require.False(t, byTag[tag].HelloCut, tag)
 	}
-	own, _ := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "fm", "server": "192.0.2.1", "server_port": 443, "tls": {"enabled": true},
+	own := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "fm", "server": "192.0.2.1", "server_port": 443, "tls": {"enabled": true},
 		"finalmask": {"tcp": [{"type": "fragment", "packets": "tlshello", "length": "5-9"}]}},
 		{"type": "naive", "tag": "naive", "server": "192.0.2.2", "server_port": 443, "tls": {"enabled": true}}]}`))
 	require.Len(t, own, 2)
@@ -121,24 +120,19 @@ func TestServersOf(t *testing.T) {
 	require.False(t, own[1].HelloCut, "NaiveProxy dials with a network stack of its own")
 
 	// a tag that names another server has another hash
-	other, _ := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "reality", "server": "192.0.2.99", "server_port": 443}]}`))
+	other := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "reality", "server": "192.0.2.99", "server_port": 443}]}`))
 	require.NotEqual(t, reality.Hash, other[0].Hash)
-	again, _ := ServersOf(configuration)
+	again := ServersOf(configuration)
 	require.Equal(t, reality.Hash, again[0].Hash)
 
-	_, fallback = ServersOf([]byte(`{"experimental": {"utls_fallback": {"enabled": false}}}`))
-	require.False(t, fallback)
-	_, fallback = ServersOf([]byte(`{}`))
-	require.False(t, fallback)
-	none, fallback := ServersOf([]byte(`not json`))
-	require.Empty(t, none)
-	require.False(t, fallback)
+	require.Empty(t, ServersOf([]byte(`{}`)))
+	require.Empty(t, ServersOf([]byte(`not json`)))
 }
 
 // A band widened for the frames of a transport, not for what a probe does not have; a download on
 // a leg of its own.
 func TestServersOfFramedAndDownloadLeg(t *testing.T) {
-	servers, _ := ServersOf([]byte(`{"outbounds": [
+	servers := ServersOf([]byte(`{"outbounds": [
     {"type": "vless", "tag": "xhttp", "server": "192.0.2.1", "server_port": 443, "tls": {"enabled": true}, "transport": {"type": "xhttp"}},
     {"type": "vless", "tag": "grpc", "server": "192.0.2.2", "server_port": 443, "tls": {"enabled": true}, "transport": {"type": "grpc"}},
     {"type": "vless", "tag": "http", "server": "192.0.2.3", "server_port": 443, "tls": {"enabled": true}, "transport": {"type": "http"}},
@@ -243,6 +237,6 @@ func serversOfInstance(t *testing.T, outbounds []string) []detect.Server {
 	}
 	content, err := json.Marshal(map[string]any{"outbounds": list})
 	require.NoError(t, err)
-	servers, _ := ServersOf(content)
+	servers := ServersOf(content)
 	return servers
 }

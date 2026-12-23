@@ -64,22 +64,15 @@ func (p *present) UnmarshalJSON(content []byte) error {
 	return nil
 }
 
-// ServersOf reads the proxy servers of a configuration, in the order of its outbounds, and
-// whether its uTLS fallback is on. A group, a selector, a direct outbound (an interface too) and
-// the block are no servers. An outbound through a tunnel is one, of KindNone.
-func ServersOf(configuration []byte) ([]detect.Server, bool) {
+// ServersOf reads the proxy servers of a configuration, in the order of its outbounds. A group, a
+// selector, a direct outbound (an interface too) and the block are no servers. An outbound through a tunnel is one, of KindNone.
+func ServersOf(configuration []byte) []detect.Server {
 	var parsed struct {
-		Outbounds    []json.RawMessage `json:"outbounds"`
-		Experimental struct {
-			UTLSFallback *struct {
-				Enabled bool `json:"enabled"`
-			} `json:"utls_fallback"`
-		} `json:"experimental"`
+		Outbounds []json.RawMessage `json:"outbounds"`
 	}
 	if json.Unmarshal(configuration, &parsed) != nil {
-		return nil, false
+		return nil
 	}
-	fallback := parsed.Experimental.UTLSFallback != nil && parsed.Experimental.UTLSFallback.Enabled
 	heads := make([]serverHead, len(parsed.Outbounds))
 	types := make(map[string]string, len(parsed.Outbounds))
 	intervals := make(map[string]time.Duration)
@@ -130,7 +123,7 @@ func ServersOf(configuration []byte) ([]detect.Server, bool) {
 		}
 		servers = append(servers, server)
 	}
-	return servers, fallback
+	return servers
 }
 
 // helloCut tells an outbound the hello cut can act on, as the plan puts it on (plan helloCutActs): a

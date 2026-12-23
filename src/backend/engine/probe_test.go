@@ -175,7 +175,6 @@ func TestProbeLeavesTheRunningOutboundAlone(t *testing.T) {
 	conn, err := instance.Dial(ctx, "running", "example.test:80")
 	require.NoError(t, err)
 	conn.Close()
-	// the name of the candidate is the mark of the fallback: without it the engine records "chrome"
 	var flags byte
 	var fingerprint string
 	var at time.Time
@@ -184,9 +183,11 @@ func TestProbeLeavesTheRunningOutboundAlone(t *testing.T) {
 		flags, fingerprint, at, loaded = cache.LoadDetectOutcome(key)
 		return loaded
 	}, 5*time.Second, 10*time.Millisecond)
-	require.Equal(t, "chrome without X25519MLKEM768", fingerprint)
+	// the hello of the fingerprint itself goes first (podkop-engine r35)
+	require.Equal(t, "chrome", fingerprint)
 	require.Zero(t, flags)
 	choice, choiceAt, chosen := cache.LoadUTLSChoice(key)
+	require.True(t, chosen, "the choice is the mark of the fallback")
 
 	// a handshake of the probe: another fingerprint, the same server
 	attempt := instance.Prober().Fetch(ctx, server, detect.ProbeRequest{Fingerprint: "firefox"})
@@ -571,7 +572,7 @@ func TestRunOverRealOutbounds(t *testing.T) {
 			require.Equal(t, testCase.kind, servers[0].Kind)
 			ctx, cancel := within(detect.Budget)
 			defer cancel()
-			verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{Fallback: true})
+			verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{})
 			require.Equal(t, testCase.block, verdict.Block, verdict.Why)
 			require.ElementsMatch(t, testCase.notes, verdict.Notes, verdict.Why)
 		})
@@ -594,7 +595,7 @@ func TestProbeXHTTPOverH3NoAnswer(t *testing.T) {
 	// the uplink may be there or not where this runs: the block is the same
 	ctx, cancel = within(detect.Budget)
 	defer cancel()
-	verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{Fallback: true})
+	verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{})
 	require.Equal(t, detect.BlockUnreachable, verdict.Block, verdict.Why)
 }
 
@@ -708,7 +709,7 @@ func TestProbeXHTTPDownloadLegNoAnswer(t *testing.T) {
 
 	ctx, cancel = within(detect.Budget)
 	defer cancel()
-	verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{Fallback: true})
+	verdict := detect.Run(ctx, instance.Prober(), servers[0], detect.RunOptions{})
 	require.Equal(t, detect.BlockUnknown, verdict.Block, verdict.Why)
 	require.Equal(t, []string{detect.NoteInconclusive}, verdict.Notes, verdict.Why)
 }

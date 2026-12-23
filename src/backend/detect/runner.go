@@ -70,8 +70,8 @@ type Prober interface {
 
 // RunOptions are what a probe knows of the configuration.
 type RunOptions struct {
-	// Fallback tells that the uTLS fallback of the configuration is on.
-	Fallback bool
+	// Hello is which hello the connections of podkop to the server send (HelloOf).
+	Hello Hello
 	// Relays are the servers to ask through, the first ones first (RelayCandidates).
 	Relays []Server
 	// CutMask is the finalmask of the treatment hello_cut: a hello drop of a server it acts on
@@ -83,7 +83,7 @@ type RunOptions struct {
 // may freeze the server for a while: it runs on demand only.
 func Run(ctx context.Context, prober Prober, server Server, options RunOptions) Verdict {
 	policy := DefaultPolicy
-	stages := &Stages{Kind: server.Kind, Fallback: options.Fallback, Reality: server.Reality, LazyDial: server.LazyDial, UpgradeInDial: server.UpgradeInDial,
+	stages := &Stages{Kind: server.Kind, Hello: options.Hello, Reality: server.Reality, LazyDial: server.LazyDial, UpgradeInDial: server.UpgradeInDial,
 		Framed: server.Framed, DownloadLeg: server.DownloadLeg, CutApplies: server.HelloCut && options.CutMask != ""}
 	if server.Fingerprint != "" {
 		stages.Fingerprint = ProbeFingerprint(server.Fingerprint)
@@ -336,8 +336,6 @@ type Report struct {
 	Queued  []string `json:"queued"`
 	// NoProbe are the servers a probe does not apply to.
 	NoProbe []string `json:"noprobe"`
-	// Fallback tells that the uTLS fallback of the configuration is on.
-	Fallback bool `json:"fallback"`
 }
 
 // The states of an answer of the method force_detect.

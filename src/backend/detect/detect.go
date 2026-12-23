@@ -8,11 +8,13 @@
 // the log and the command line, and holds counts and fingerprint names only: never an address, a
 // link or the text of an error, which carry both.
 //
-// The passive side sees a freeze of a fingerprint no more: the engine's fallback cures an ordinary
-// one and leaves no mark. It names only what the traffic shows; the rest is for the button.
+// The passive side sees no freeze: a hello dropped at once makes the engine go on to another one,
+// as a refusal of the server does, and one that hangs only under a burst leaves no mark. It names
+// only what the traffic shows; the rest is for the button.
 package detect
 
 import (
+	"slices"
 	"strconv"
 	"time"
 )
@@ -59,18 +61,22 @@ const (
 	NoteNeedsMLKEM      = "needs_mlkem"
 	NoteFPSwitched      = "fp_switched"
 	NoteHandshakeFailed = "handshake_failed"
-	NoteCured           = "cured"
-	NoteFallbackOff     = "fallback_off"
-	NoteClockSuspect    = "clock_suspect"
-	NoteBurstAnyFP      = "burst_any_fp"
-	NoteUplinkDown      = "uplink_down"
-	NoteDNSFailed       = "dns_failed"
-	NoteTargetFailed    = "target_failed"
-	NoteDownloadTest    = "download_test"
-	NoteInconclusive    = "inconclusive"
-	NoteSomeLost        = "some_lost"
-	NoteThroughDetour   = "through_detour"
-	NoteNotApplicable   = "not_applicable"
+	// NoteCured: with a freeze: the connections of podkop to the server send another hello than the
+	// frozen one, which the engine found.
+	NoteCured = "cured"
+	// NoteHelloInUse: with a freeze: the connections of podkop to the server send the frozen hello
+	// itself: the engine keeps it while single connections pass.
+	NoteHelloInUse    = "hello_in_use"
+	NoteClockSuspect  = "clock_suspect"
+	NoteBurstAnyFP    = "burst_any_fp"
+	NoteUplinkDown    = "uplink_down"
+	NoteDNSFailed     = "dns_failed"
+	NoteTargetFailed  = "target_failed"
+	NoteDownloadTest  = "download_test"
+	NoteInconclusive  = "inconclusive"
+	NoteSomeLost      = "some_lost"
+	NoteThroughDetour = "through_detour"
+	NoteNotApplicable = "not_applicable"
 	// NoteProbeHelloRefused: the hello of the probe did not verify and a request through the running
 	// outbound, which sends another hello, went through.
 	NoteProbeHelloRefused = "probe_hello_refused"
@@ -279,6 +285,54 @@ type Outcome struct {
 	At          time.Time
 }
 
+// Hello is which hello the connections of podkop to a server send.
+type Hello int
+
+const (
+	// HelloUnknown: nothing was recorded, the last handshakes failed, or the server is reached
+	// through a tunnel.
+	HelloUnknown Hello = iota
+	// HelloConfigured: the hello of the fingerprint configured, as the browser sends it.
+	HelloConfigured
+	// HelloOther: that of another browser, or the one configured without its key share.
+	HelloOther
+)
+
+// HelloOf reads which hello is in use from what the engine recorded.
+func HelloOf(server Server, outcomeOf func(fingerprint string, serverName string, destination string) (Outcome, bool)) Hello {
+	if server.Fingerprint == "" || server.Kind == KindNone || outcomeOf == nil {
+		return HelloUnknown
+	}
+	outcome, told := outcomeOf(server.Fingerprint, server.ServerName, server.Destination)
+	switch {
+	case !told || outcome.Fingerprint == "":
+		return HelloUnknown
+	case outcome.Fingerprint == server.Fingerprint:
+		return HelloConfigured
+	}
+	return HelloOther
+}
+
+// FreezeNotes are the notes of a freeze with the hello in use now in place of the one its notes
+// were made with: the proof of the freeze stays, what it means for the connections follows what
+// the engine sends. A copy. With a stand-in the frozen hello is not the one of the link, so neither
+// is said.
+func FreezeNotes(notes []string, hello Hello) []string {
+	rebuilt := slices.DeleteFunc(slices.Clone(notes), func(note string) bool {
+		return note == NoteCured || note == NoteHelloInUse
+	})
+	if slices.Contains(rebuilt, NoteStandIn) {
+		return rebuilt
+	}
+	switch hello {
+	case HelloConfigured:
+		rebuilt = append(rebuilt, NoteHelloInUse)
+	case HelloOther:
+		rebuilt = append(rebuilt, NoteCured)
+	}
+	return rebuilt
+}
+
 // DownloadResult is what the last download test of a server found (urltest.DownloadResult).
 type DownloadResult struct {
 	At       time.Time
@@ -373,8 +427,10 @@ var DefaultPolicy = Policy{
 	MinCut:          2,
 }
 
-// without what is added to the name of a candidate of the fallback that sends a fingerprint
-// without its key share, its first try: no sign of a block (engine, utlsFallbackCandidate)
+// what is added to the name of a candidate of the engine that sends a fingerprint without its
+// X25519MLKEM768 key share. It is tried when the hello of the fingerprint itself got no way
+// through: a server of an old Xray refuses the key share, and a network may drop the large hello,
+// so by itself it is no sign of a block (engine, utlsFallbackCandidate)
 const noKeyShareSuffix = " without X25519MLKEM768"
 
 // Classify names the block of every server from the signals, by its tag. Nothing is sent: a
@@ -501,8 +557,8 @@ func (k Kind) Maskable() bool {
 	return k != KindPlain && k != KindUDP && k != KindNone
 }
 
-// switched tells that the engine uses a fingerprint the server's refusal and the fallback's
-// first try do not explain.
+// switched tells that the engine uses a fingerprint that neither the server's refusal of the hello
+// without the key share nor its refusal of the key share (noKeyShareSuffix) explains.
 func switched(configured string, outcome Outcome) bool {
 	return !outcome.Refused && outcome.Fingerprint != "" && outcome.Fingerprint != configured && outcome.Fingerprint != configured+noKeyShareSuffix
 }

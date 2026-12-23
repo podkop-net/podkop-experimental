@@ -382,17 +382,20 @@ func TestClassifyStages(t *testing.T) {
 		{name: "no limit: a full single excludes it for another fingerprint too", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(0, 5, 3), burst(0, 8, 0) }),
 			block: BlockUnknown, notes: []string{NoteBurstAnyFP}},
 		{name: "limit: a few lost among the cut", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst = &cut, burst(0, 6, 2) }), block: BlockLimit, kb: 18},
-		{name: "freeze under a burst, fallback on", stages: stagesOf(KindFingerprint, func(s *Stages) {
-			s.Fallback, s.Single, s.Burst, s.AlternateBurst = true, &full, burst(5, 0, 3), burst(8, 0, 0)
+		{name: "freeze under a burst, the connections send another hello", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.Hello, s.Single, s.Burst, s.AlternateBurst = HelloOther, &full, burst(5, 0, 3), burst(8, 0, 0)
 		}), block: BlockFreeze, notes: []string{NoteCured}, fp: "chrome"},
-		{name: "freeze under a burst, fallback off", stages: stagesOf(KindFingerprint, func(s *Stages) {
+		{name: "freeze under a burst, the connections send this very hello", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.Hello, s.Single, s.Burst, s.AlternateBurst = HelloConfigured, &full, burst(0, 0, 8), burst(8, 0, 0)
+		}), block: BlockFreeze, notes: []string{NoteHelloInUse}, fp: "chrome"},
+		{name: "freeze under a burst, what the connections send is not known", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.Single, s.Burst, s.AlternateBurst = &full, burst(0, 0, 8), burst(8, 0, 0)
-		}), block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
+		}), block: BlockFreeze, fp: "chrome"},
 		{name: "freeze at once", stages: stagesOf(KindFingerprint, func(s *Stages) {
-			s.Fallback, s.Single, s.AlternateSingle = true, &zero, &full
+			s.Hello, s.Single, s.AlternateSingle = HelloOther, &zero, &full
 		}), block: BlockFreeze, notes: []string{NoteCured}, fp: "chrome"},
 		{name: "freeze at once, the other fingerprint cut", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.AlternateSingle = &zero, &cut }),
-			block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
+			block: BlockFreeze, fp: "chrome"},
 		{name: "wrongparams: verification of REALITY, the running outbound fails too", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.Reality, s.Single, s.Control = true, &Attempt{Class: ClassVerify}, &Attempt{Class: ClassCut}
 		}), block: BlockWrongParams},
@@ -507,7 +510,7 @@ func TestClassifyStages(t *testing.T) {
 			block: BlockUnknown, notes: []string{NoteInconclusive}},
 		{name: "download leg: the other fingerprint passes, the leg answers", stages: stagesOf(KindPooled, func(s *Stages) {
 			s.DownloadLeg, s.Single, s.AlternateSingle = true, &zero, &full
-		}), block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
+		}), block: BlockFreeze, fp: "chrome"},
 		{name: "download leg: a main leg over UDP is no proof either", stages: stagesOf(KindUDP, func(s *Stages) { s.DownloadLeg, s.Single = true, &zero }),
 			block: BlockUnknown, notes: []string{NoteInconclusive}},
 		{name: "download leg: no TCP to the main server is as it was", stages: stagesOf(KindPooled, func(s *Stages) {
@@ -639,7 +642,7 @@ func TestClassifyStages(t *testing.T) {
 		{name: "two lost", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst = &full, burst(6, 0, 2) }), block: BlockNone, notes: []string{NoteSomeLost}},
 		{name: "two lost, the rest cut or full", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst = &full, burst(3, 3, 2) }), block: BlockNone, notes: []string{NoteSomeLost}},
 		{name: "another fingerprint passes more and loses less", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(2, 0, 6), burst(6, 0, 2) }),
-			block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
+			block: BlockFreeze, fp: "chrome"},
 		{name: "burst_any_fp: another fingerprint loses as many", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(5, 0, 3), burst(5, 0, 3) }),
 			block: BlockUnknown, notes: []string{NoteBurstAnyFP}},
 		{name: "burst_any_fp: another fingerprint loses few, passes no more", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(5, 0, 3), burst(5, 2, 1) }),
@@ -648,7 +651,7 @@ func TestClassifyStages(t *testing.T) {
 		{name: "burst_any_fp: a gap of one flow", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(5, 0, 3), burst(6, 0, 2) }),
 			block: BlockUnknown, notes: []string{NoteBurstAnyFP}},
 		{name: "freeze: a gap of two flows", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(5, 0, 3), burst(7, 0, 1) }),
-			block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
+			block: BlockFreeze, fp: "chrome"},
 		{name: "burst_any_fp: partial ends, less than half of the other in full", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			partial := Attempt{Handshake: true, Bytes: 1 << 10, Status: 200}
 			s.Single, s.Burst = &full, append(repeated(zero, 3), repeated(partial, 5)...)
@@ -658,13 +661,13 @@ func TestClassifyStages(t *testing.T) {
 			s.Single, s.Burst, s.AlternateBurst = &full, burst(0, 5, 3), burst(1, 7, 0)
 		}), block: BlockUnknown, notes: []string{NoteBurstAnyFP}},
 		{name: "freeze: exactly half of the other in full", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(0, 0, 8), burst(4, 4, 0) }),
-			block: BlockFreeze, notes: []string{NoteFallbackOff}, fp: "chrome"},
-		{name: "stand_in: a freeze of a fingerprint the link does not send, fallback off", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			block: BlockFreeze, fp: "chrome"},
+		{name: "stand_in: a freeze of a fingerprint the link does not send", stages: stagesOf(KindFingerprint, func(s *Stages) {
 			s.StandIn, s.Single, s.AlternateSingle = true, &zero, &full
 		}), block: BlockFreeze, notes: []string{NoteStandIn}, fp: "chrome"},
-		{name: "stand_in: fallback on", stages: stagesOf(KindFingerprint, func(s *Stages) {
-			s.StandIn, s.Fallback, s.Single, s.Burst, s.AlternateBurst = true, true, &full, burst(0, 0, 8), burst(8, 0, 0)
-		}), block: BlockFreeze, notes: []string{NoteStandIn, NoteCured}, fp: "chrome"},
+		{name: "stand_in: whatever the connections send", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.StandIn, s.Hello, s.Single, s.Burst, s.AlternateBurst = true, HelloOther, &full, burst(0, 0, 8), burst(8, 0, 0)
+		}), block: BlockFreeze, notes: []string{NoteStandIn}, fp: "chrome"},
 		{name: "burst_any_fp: less than half of another fingerprint passes", stages: stagesOf(KindFingerprint, func(s *Stages) { s.Single, s.Burst, s.AlternateBurst = &full, burst(5, 0, 3), burst(3, 0, 5) }),
 			block: BlockUnknown, notes: []string{NoteBurstAnyFP}},
 		{name: "burst_any_fp: without a fingerprint to compare", stages: stagesOf(KindTLS, func(s *Stages) { s.Single, s.Burst = &full, burst(5, 0, 3) }),
@@ -892,4 +895,26 @@ func TestProbeFingerprint(t *testing.T) {
 	}
 	require.Equal(t, "firefox", AlternateFingerprint("chrome"))
 	require.Equal(t, "chrome", AlternateFingerprint("firefox"))
+}
+
+// Which hello the connections send, by what the engine records of a server (podkop-engine r35: the
+// hello of the fingerprint itself goes first, then the same without its key share, then others).
+func TestHelloOf(t *testing.T) {
+	server := Server{Tag: "a", Kind: KindFingerprint, Fingerprint: "chrome", ServerName: "a.example", Destination: "192.0.2.1:443"}
+	recorded := func(outcome Outcome, told bool) func(string, string, string) (Outcome, bool) {
+		return func(fingerprint string, serverName string, destination string) (Outcome, bool) {
+			require.Equal(t, []string{"chrome", "a.example", "192.0.2.1:443"}, []string{fingerprint, serverName, destination})
+			return outcome, told
+		}
+	}
+	require.Equal(t, HelloConfigured, HelloOf(server, recorded(Outcome{Fingerprint: "chrome"}, true)))
+	require.Equal(t, HelloOther, HelloOf(server, recorded(Outcome{Fingerprint: "chrome without X25519MLKEM768"}, true)))
+	require.Equal(t, HelloOther, HelloOf(server, recorded(Outcome{Fingerprint: "firefox"}, true)))
+	require.Equal(t, HelloUnknown, HelloOf(server, recorded(Outcome{NoAnswer: true}, true)))
+	require.Equal(t, HelloUnknown, HelloOf(server, recorded(Outcome{}, false)))
+	require.Equal(t, HelloUnknown, HelloOf(server, nil))
+	tunnel, plain := server, server
+	tunnel.Kind, plain.Fingerprint = KindNone, ""
+	require.Equal(t, HelloUnknown, HelloOf(tunnel, recorded(Outcome{Fingerprint: "chrome"}, true)), "the record is of the direct path")
+	require.Equal(t, HelloUnknown, HelloOf(plain, recorded(Outcome{Fingerprint: "chrome"}, true)))
 }

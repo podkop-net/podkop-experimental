@@ -36,10 +36,9 @@ func (f fixedTraffic) Detect() detect.Report {
 			"sub: b": {Block: detect.BlockDead, Source: detect.SourceActive, N: 2},
 			"sub: c": {Block: detect.BlockLimit, Source: detect.SourcePassive, KB: 18},
 		},
-		Probing:  "sub: d",
-		Queued:   []string{"sub: e"},
-		NoProbe:  []string{},
-		Fallback: true,
+		Probing: "sub: d",
+		Queued:  []string{"sub: e"},
+		NoProbe: []string{},
 	}
 }
 
@@ -126,10 +125,9 @@ func TestBusDetect(t *testing.T) {
 			"sub: b": map[string]any{"block": "dead", "source": "active", "n": json.Number("2")},
 			"sub: c": map[string]any{"block": "limit", "source": "passive", "kb": json.Number("18")},
 		},
-		"probing":  "sub: d",
-		"queued":   []any{"sub: e"},
-		"noprobe":  []any{},
-		"fallback": true,
+		"probing": "sub: d",
+		"queued":  []any{"sub: e"},
+		"noprobe": []any{},
 	}, table)
 }
 

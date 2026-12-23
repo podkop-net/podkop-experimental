@@ -411,39 +411,38 @@ func TestDetectMerge(t *testing.T) {
 	require.Equal(t, detect.SourcePassive, s.Detect().Verdicts["a"].Source)
 }
 
-// What a probe of a freeze advises follows the settings of now, and the verdict stored stays as
-// it was: the proof of the freeze does not depend on them.
-func TestDetectFreezeFollowsTheFallback(t *testing.T) {
+// What a freeze means for the connections follows the hello the engine sends now, and the verdict
+// stored stays as it was: the proof of the freeze does not depend on it.
+func TestDetectFreezeFollowsTheHelloInUse(t *testing.T) {
 	a := probed("a", "192.0.2.1:443")
-	s, _, _ := diagnoseFixture(t, a)
+	s, fake, _ := diagnoseFixture(t, a)
 	store := func(notes ...string) {
 		s.detector.diag.access.Lock()
 		defer s.detector.diag.access.Unlock()
 		s.detector.diag.active = map[string]activeVerdict{"a": {verdict: detect.Verdict{Block: detect.BlockFreeze, Source: detect.SourceActive, Notes: notes}, at: time.Now(), hash: a.Hash}}
 	}
-	fallback := func(on bool) {
-		s.statusAccess.Lock()
-		defer s.statusAccess.Unlock()
-		s.liveFallback = on
+	inUse := func(fingerprint string) {
+		fake.access.Lock()
+		defer fake.access.Unlock()
+		fake.outcomes = map[string]detect.Outcome{a.Destination: {Fingerprint: fingerprint}}
 	}
-	store(detect.NoteFallbackOff)
-	fallback(false)
-	require.Equal(t, []string{detect.NoteFallbackOff}, s.Detect().Verdicts["a"].Notes)
-	fallback(true)
+	store(detect.NoteCured)
+	require.Empty(t, s.Detect().Verdicts["a"].Notes, "nothing recorded: nothing is said")
+	inUse(a.Fingerprint)
+	require.Equal(t, []string{detect.NoteHelloInUse}, s.Detect().Verdicts["a"].Notes)
+	inUse(a.Fingerprint + " without X25519MLKEM768")
 	require.Equal(t, []string{detect.NoteCured}, s.Detect().Verdicts["a"].Notes)
+	inUse("firefox162")
+	require.Equal(t, []string{detect.NoteCured}, s.Detect().Verdicts["a"].Notes)
+	inUse(a.Fingerprint)
+	require.Equal(t, []string{detect.NoteHelloInUse}, s.Detect().Verdicts["a"].Notes)
 	s.detector.diag.access.Lock()
-	require.Equal(t, []string{detect.NoteFallbackOff}, s.detector.diag.active["a"].verdict.Notes, "what is stored is not touched")
+	require.Equal(t, []string{detect.NoteCured}, s.detector.diag.active["a"].verdict.Notes, "what is stored is not touched")
 	s.detector.diag.access.Unlock()
 
-	store(detect.NoteCured)
-	fallback(false)
-	require.Equal(t, []string{detect.NoteFallbackOff}, s.Detect().Verdicts["a"].Notes)
-
-	// a stand-in gets no advice to turn the fallback on
-	store(detect.NoteStandIn, detect.NoteCured)
+	// with a stand-in the frozen hello is not the one of the link
+	store(detect.NoteStandIn)
 	require.Equal(t, []string{detect.NoteStandIn}, s.Detect().Verdicts["a"].Notes)
-	fallback(true)
-	require.ElementsMatch(t, []string{detect.NoteStandIn, detect.NoteCured}, s.Detect().Verdicts["a"].Notes)
 }
 
 // The merge rule: a weak verdict lives as long as the next press has to wait, and stands over any
@@ -742,8 +741,7 @@ func TestServersOfPlan(t *testing.T) {
 		"prov": {{Name: "XH", Link: xhttp}, {Name: "HY", Link: hysteria}},
 	}})
 	require.NoError(t, err)
-	servers, fallback := engine.ServersOf(result.Config)
-	require.True(t, fallback)
+	servers := engine.ServersOf(result.Config)
 	byTag := make(map[string]detect.Server)
 	for _, server := range servers {
 		byTag[server.Tag] = server

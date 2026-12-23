@@ -53,8 +53,8 @@ type Stages struct {
 	// Fingerprint is the one probed, Alternate the one compared with: empty without uTLS.
 	Fingerprint string
 	Alternate   string
-	// Fallback tells that the uTLS fallback of the configuration is on.
-	Fallback bool
+	// Hello is which hello the connections of podkop to the server send (HelloOf).
+	Hello Hello
 	// StandIn: Fingerprint is not the one configured (ProbeFingerprint).
 	StandIn bool
 	// Reality, LazyDial, UpgradeInDial, Framed and DownloadLeg are those of the server.
@@ -328,8 +328,8 @@ func (s *Stages) noName() (Verdict, Step) {
 }
 
 // verification is a hello of the probe that failed verification. The hello is the probe's, which
-// may not be the one the running outbound sends (its fallback goes first without ML-KEM, and a
-// server of an old Xray refuses ML-KEM): so a request through the running outbound comes before
+// may not be the one the running outbound sends (a server of an old Xray refuses ML-KEM, and the
+// engine goes on to a hello without it): so a request through the running outbound comes before
 // the settings are blamed. It is one request: no burst here.
 //
 // What the control proves depends on the kind. A pooled one may go over a connection of the pool
@@ -525,13 +525,7 @@ func (s *Stages) freeze(why string) Verdict {
 	if s.StandIn {
 		verdict.note(NoteStandIn)
 	}
-	// the advice is about a hello the box sends: with a stand-in it may not send this one
-	switch {
-	case s.Fallback:
-		verdict.note(NoteCured)
-	case !s.StandIn:
-		verdict.note(NoteFallbackOff)
-	}
+	verdict.Notes = FreezeNotes(verdict.Notes, s.Hello)
 	return verdict
 }
 
