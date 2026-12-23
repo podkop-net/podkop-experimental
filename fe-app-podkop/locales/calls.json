@@ -1663,8 +1663,8 @@
     "call": "Downlink",
     "key": "Downlink",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63",
-      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14"
+      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14",
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63"
     ]
   },
   {
@@ -1931,15 +1931,15 @@
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
+      "src/podkop/tabs/diagnostic/initController.ts:308",
+      "src/podkop/tabs/diagnostic/initController.ts:345",
+      "src/podkop/tabs/diagnostic/initController.ts:349",
+      "src/podkop/tabs/diagnostic/showLog.ts:17",
       "src/podkop/tabs/dashboard/initController.ts:406",
       "src/podkop/tabs/dashboard/initController.ts:438",
       "src/podkop/tabs/dashboard/initController.ts:473",
       "src/podkop/tabs/dashboard/initController.ts:488",
       "src/podkop/tabs/dashboard/initController.ts:632",
-      "src/podkop/tabs/diagnostic/initController.ts:308",
-      "src/podkop/tabs/diagnostic/initController.ts:345",
-      "src/podkop/tabs/diagnostic/initController.ts:349",
-      "src/podkop/tabs/diagnostic/showLog.ts:17",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:460",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:743",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:775"
@@ -4537,8 +4537,8 @@
     "call": "Start podkop",
     "key": "Start podkop",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:30",
-      "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69"
+      "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69",
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:30"
     ]
   },
   {
@@ -6380,8 +6380,8 @@
     "call": "Uplink",
     "key": "Uplink",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63",
-      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14"
+      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14",
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63"
     ]
   },
   {

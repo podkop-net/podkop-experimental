@@ -6632,30 +6632,36 @@ function renderChoice({
 }
 function serverWindowParts(props) {
   const { view, servers, draft, choosing, guard, actions: actions2 } = props;
-  const treatment = () => renderTreatment(view, servers, draft, actions2, guard) ?? document.createTextNode("");
+  const nothing = () => document.createTextNode("");
   return [
     {
       id: "state",
       key: JSON.stringify(view.lines),
       draw: () => renderState(props)
     },
-    ...view.checkable ? [{ id: "check", key: "", draw: () => renderCheck(props) }] : [],
-    { id: "treatment", key: treatmentKey(view), draw: treatment },
-    ...view.choice === "none" ? [] : [
-      {
-        id: "choice",
-        key: JSON.stringify([
-          view.ruleName,
-          view.selector,
-          view.choice,
-          view.fallbacks,
-          view.directly,
-          view.silent,
-          choosing
-        ]),
-        draw: () => renderChoice(props)
-      }
-    ]
+    {
+      id: "check",
+      key: String(view.checkable),
+      draw: () => view.checkable ? renderCheck(props) : nothing()
+    },
+    {
+      id: "treatment",
+      key: treatmentKey(view),
+      draw: () => renderTreatment(view, servers, draft, actions2, guard) ?? nothing()
+    },
+    {
+      id: "choice",
+      key: JSON.stringify([
+        view.ruleName,
+        view.selector,
+        view.choice,
+        view.fallbacks,
+        view.directly,
+        view.silent,
+        choosing
+      ]),
+      draw: () => view.choice === "none" ? nothing() : renderChoice(props)
+    }
   ];
 }
 

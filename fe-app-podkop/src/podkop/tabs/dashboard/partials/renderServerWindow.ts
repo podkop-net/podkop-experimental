@@ -119,40 +119,42 @@ function renderChoice({
 // serverWindowParts are the parts of the window of a server, each drawn again when what it shows
 // changes: the state is of now, and what the user has typed in the treatment stays. No part has the
 // class right or button-row: Escape presses the first button it finds in one (ui.js, cancelModal), and
-// that one is Close.
+// that one is Close. A part with nothing to show is there and empty: with another list all of them are put
+// in anew, and that takes the focus out of the window, and the keyboard of a phone from a name being typed.
 export function serverWindowParts(
   props: IRenderServerWindowProps,
 ): KeyedPart[] {
   const { view, servers, draft, choosing, guard, actions } = props;
-  const treatment = () =>
-    renderTreatment(view, servers, draft, actions, guard) ??
-    document.createTextNode('');
+  const nothing = () => document.createTextNode('');
   return [
     {
       id: 'state',
       key: JSON.stringify(view.lines),
       draw: () => renderState(props),
     },
-    ...(view.checkable
-      ? [{ id: 'check', key: '', draw: () => renderCheck(props) }]
-      : []),
-    { id: 'treatment', key: treatmentKey(view), draw: treatment },
-    ...(view.choice === 'none'
-      ? []
-      : [
-          {
-            id: 'choice',
-            key: JSON.stringify([
-              view.ruleName,
-              view.selector,
-              view.choice,
-              view.fallbacks,
-              view.directly,
-              view.silent,
-              choosing,
-            ]),
-            draw: () => renderChoice(props),
-          },
-        ]),
+    {
+      id: 'check',
+      key: String(view.checkable),
+      draw: () => (view.checkable ? renderCheck(props) : nothing()),
+    },
+    {
+      id: 'treatment',
+      key: treatmentKey(view),
+      draw: () =>
+        renderTreatment(view, servers, draft, actions, guard) ?? nothing(),
+    },
+    {
+      id: 'choice',
+      key: JSON.stringify([
+        view.ruleName,
+        view.selector,
+        view.choice,
+        view.fallbacks,
+        view.directly,
+        view.silent,
+        choosing,
+      ]),
+      draw: () => (view.choice === 'none' ? nothing() : renderChoice(props)),
+    },
   ];
 }

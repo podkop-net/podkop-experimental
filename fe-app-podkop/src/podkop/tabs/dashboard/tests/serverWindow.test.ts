@@ -209,6 +209,25 @@ describe('the window of a server', () => {
     expect(actions.onCheck).not.toHaveBeenCalled();
   });
 
+  it('keeps the focus where it is when a check begins and ends', () => {
+    const { window, input } = setup();
+    input.detect.verdicts.a = LIMIT;
+    window.open('main', 'a');
+    // the button of the check goes and comes back above both
+    for (const control of [
+      dom.find(CHOOSE)!,
+      document.getElementById('pdk-cure-sni') as HTMLElement,
+    ]) {
+      control.focus();
+      for (const probing of ['a', '']) {
+        input.detect = { ...input.detect, probing };
+        window.update();
+        expect(!!dom.find(CHECK)).toBe(!probing);
+        expect(dom.focused()).toBe(control);
+      }
+    }
+  });
+
   it('keeps the Tab key inside: past the last control comes the first, and back', () => {
     const { window, input } = setup();
     input.detect.verdicts.a = LIMIT;
