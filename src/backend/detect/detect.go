@@ -80,8 +80,9 @@ const (
 	NoteSomeLost      = "some_lost"
 	NoteThroughDetour = "through_detour"
 	NoteNotApplicable = "not_applicable"
-	// NoteProbeHelloRefused: the hello of the probe did not verify and a request through the running
-	// outbound, which sends another hello, went through.
+	// NoteProbeHelloRefused: the hello of the probe did not verify, or that of a fingerprint which stood in
+	// for the one of the link got no answer, and a request through the running outbound, which sends
+	// another hello, went through.
 	NoteProbeHelloRefused = "probe_hello_refused"
 	// NoteRelaySilent: with a hello drop or an unreachable port: through working servers there is no
 	// answer either.

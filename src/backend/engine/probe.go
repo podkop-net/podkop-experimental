@@ -79,7 +79,10 @@ const stillReceiving = 5 * time.Second
 
 // ProbeOptions are what a throw-away copy of an outbound changes.
 type ProbeOptions struct {
-	// Fingerprint replaces the uTLS fingerprint of an outbound that has uTLS.
+	// Fingerprint replaces the uTLS fingerprint of an outbound that has uTLS; none: the one a probe
+	// sends for that of the outbound (detect.ProbeFingerprint), as does the download of xhttp over a
+	// connection of its own in any case. A copy has no fallback, and a check or a search sends many
+	// hellos at once.
 	Fingerprint string
 	// Detour is the outbound of the instance the copy dials through.
 	Detour string
@@ -110,7 +113,7 @@ func (i *Instance) probeContext() context.Context {
 }
 
 // decodeProbeOutbound reads the JSON of an outbound as a copy of it is to have it. Multiplex goes:
-// each dial of a copy is to be a handshake.
+// each dial of a copy is to be a handshake. Its hellos are those of a probe (ProbeOptions.Fingerprint).
 func (i *Instance) decodeProbeOutbound(content []byte, options ProbeOptions) (option.Outbound, error) {
 	var fields map[string]json.RawMessage
 	err := json.Unmarshal(content, &fields)
@@ -136,12 +139,17 @@ func (i *Instance) decodeProbeOutbound(content []byte, options ProbeOptions) (op
 		return option.Outbound{}, E.New("not one outbound")
 	}
 	outbound := parsed.Outbounds[0]
-	if options.Fingerprint != "" {
-		if wrapper, has := outbound.Options.(option.OutboundTLSOptionsWrapper); has {
-			if tls := wrapper.TakeOutboundTLSOptions(); tls != nil && tls.UTLS != nil {
+	if wrapper, has := outbound.Options.(option.OutboundTLSOptionsWrapper); has {
+		if tls := wrapper.TakeOutboundTLSOptions(); tls != nil && tls.UTLS != nil {
+			if options.Fingerprint != "" {
 				tls.UTLS.Fingerprint = options.Fingerprint
+			} else {
+				tls.UTLS.Fingerprint = detect.ProbeFingerprint(tls.UTLS.Fingerprint)
 			}
 		}
+	}
+	if tls := downloadTLS(outbound.Options); tls != nil && tls.UTLS != nil {
+		tls.UTLS.Fingerprint = detect.ProbeFingerprint(tls.UTLS.Fingerprint)
 	}
 	if options.Spoof != "" {
 		if wrapper, has := outbound.Options.(option.OutboundTLSOptionsWrapper); has {
@@ -160,6 +168,23 @@ func (i *Instance) decodeProbeOutbound(content []byte, options ProbeOptions) (op
 		wrapper.ReplaceDialerOptions(dialerOptions)
 	}
 	return outbound, nil
+}
+
+// downloadTLS is the TLS of the download of xhttp over a connection of its own, nil without one.
+func downloadTLS(outbound any) *option.OutboundTLSOptions {
+	var transport *option.V2RayTransportOptions
+	switch options := outbound.(type) {
+	case *option.VLESSOutboundOptions:
+		transport = options.Transport
+	case *option.VMessOutboundOptions:
+		transport = options.Transport
+	case *option.TrojanOutboundOptions:
+		transport = options.Transport
+	}
+	if transport == nil || transport.XHTTPOptions.Download == nil {
+		return nil
+	}
+	return transport.XHTTPOptions.Download.TLS
 }
 
 // NewProbeOutbound builds a throw-away copy of the outbound of the JSON given, which holds the

@@ -393,10 +393,12 @@ func hostOf(destination string) string {
 
 // ProbeFingerprint is the fingerprint a probe sends for the one configured: as it is, or chrome
 // for one a freeze says nothing of. A classic one has no key share to freeze, and random is a
-// choice of the process the probe cannot name.
+// choice of the process the probe cannot name. The connections of safari begin with its hello
+// without the key share (podkop-engine r35); a copy with the fallback off sends the whole one, and
+// a burst of those froze servers that worked for 62 to 350 s (the owner's line, 2026-12-23).
 func ProbeFingerprint(configured string) string {
 	switch configured {
-	case "", "edge", "ios", "qq", "360", "android", "random", "randomized":
+	case "", "edge", "ios", "qq", "360", "android", "random", "randomized", "safari":
 		return "chrome"
 	}
 	return configured

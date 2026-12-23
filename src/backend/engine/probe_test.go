@@ -237,6 +237,20 @@ func TestDecodeProbeOutbound(t *testing.T) {
 	require.Equal(t, "chrome", plain.Options.(*option.VLESSOutboundOptions).TLS.UTLS.Fingerprint)
 	require.Empty(t, plain.Options.(*option.VLESSOutboundOptions).Detour)
 
+	// no copy sends the whole hello of safari: with no fingerprint asked for it is the one a probe sends
+	// for the outbound's own, and the download of xhttp over a connection of its own has it in any case
+	apart := []byte(`{"type": "vless", "tag": "a", "server": "192.0.2.1", "server_port": 443, "uuid": "` + probeUUID + `",
+		"tls": {"enabled": true, "utls": {"enabled": true, "fingerprint": "safari"}},
+		"transport": {"type": "xhttp", "download": {"server": "192.0.2.2", "server_port": 443,
+			"tls": {"enabled": true, "utls": {"enabled": true, "fingerprint": "safari"}}}}}`)
+	for asked, main := range map[string]string{"": "chrome", "firefox": "firefox"} {
+		copied, err := instance.decodeProbeOutbound(apart, ProbeOptions{Fingerprint: asked, Spoof: "packagist.org"})
+		require.NoError(t, err)
+		legs := copied.Options.(*option.VLESSOutboundOptions)
+		require.Equal(t, main, legs.TLS.UTLS.Fingerprint)
+		require.Equal(t, "chrome", legs.Transport.XHTTPOptions.Download.TLS.UTLS.Fingerprint)
+	}
+
 	// Spoof sets tls.spoof on the copy, for SuggestMask to probe a whitelisted name
 	spoofed, err := instance.decodeProbeOutbound(content, ProbeOptions{Spoof: "packagist.org"})
 	require.NoError(t, err)

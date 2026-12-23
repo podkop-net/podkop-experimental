@@ -289,6 +289,72 @@ func TestRunStandIn(t *testing.T) {
 	require.Empty(t, runAll(&fakeProber{fetch: frozen}, server).Notes)
 }
 
+// A check sends no hello of safari: a burst of whole ones froze servers that worked.
+func TestRunSendsNoHelloOfSafari(t *testing.T) {
+	server := testA
+	server.Fingerprint = "safari"
+	for _, answer := range []Attempt{probeFull, probeCut, probeZero, probeClose, {Class: ClassVerify}} {
+		prober := &fakeProber{fetch: always(answer), control: map[string]Attempt{relayOne.Tag: probeFull}}
+		runAll(prober, server, relayOne)
+		require.NotEmpty(t, prober.requests)
+		for _, request := range prober.requests {
+			require.Contains(t, []string{"chrome", "firefox"}, request.Fingerprint)
+		}
+	}
+}
+
+// A server, or a line, that lets only safari through: chrome stands in for it and gets no answer. The
+// running outbound, which sends that of the link, tells that the server works; without it the verdict
+// is that of a hello drop, as before.
+func TestRunServerThatTakesOnlySafari(t *testing.T) {
+	server := testA
+	server.Fingerprint = "safari"
+	works := Attempt{Handshake: true, Bytes: 200, Status: 204}
+	prober := &fakeProber{fetch: always(probeZero), control: map[string]Attempt{server.Tag: works, relayOne.Tag: works}}
+	verdict := runAll(prober, server, relayOne)
+	require.Equal(t, BlockUnknown, verdict.Block)
+	require.Equal(t, []string{NoteProbeHelloRefused}, verdict.Notes, verdict.Why)
+	require.False(t, verdict.Burst)
+	require.Equal(t, []string{relayOne.Tag, server.Tag}, prober.controls, "after the relays, once")
+
+	// through another server it answers the probe: that is no block of the path while it works
+	throughRelay := func(_ Server, request ProbeRequest) Attempt {
+		if request.Detour != "" {
+			return Attempt{Handshake: true}
+		}
+		return probeZero
+	}
+	prober = &fakeProber{fetch: throughRelay, control: prober.control}
+	require.Equal(t, []string{NoteProbeHelloRefused}, runAll(prober, server, relayOne).Notes)
+
+	// a line that drops the hello of chrome and lets that of firefox through: no freeze is said of a
+	// server that works
+	noChrome := func(_ Server, request ProbeRequest) Attempt {
+		if request.Fingerprint == "firefox" {
+			return probeFull
+		}
+		return probeZero
+	}
+	prober = &fakeProber{fetch: noChrome, control: prober.control}
+	require.Equal(t, []string{NoteProbeHelloRefused}, runAll(prober, server, relayOne).Notes)
+	require.Equal(t, BlockFreeze, runAll(&fakeProber{fetch: noChrome}, server, relayOne).Block)
+
+	silent := map[string]Attempt{relayOne.Tag: works}
+	require.Equal(t, BlockHelloDrop, runAll(&fakeProber{fetch: always(probeZero), control: silent}, server, relayOne).Block)
+	require.Equal(t, BlockPathBlock, runAll(&fakeProber{fetch: throughRelay, control: silent}, server, relayOne).Block)
+
+	// the pool of a pooled one may have a connection from before: that says nothing of a hello
+	pooled := server
+	pooled.Kind = KindPooled
+	verdict = runAll(&fakeProber{fetch: always(probeZero), control: map[string]Attempt{server.Tag: works}}, pooled)
+	require.Equal(t, []string{NoteInconclusive}, verdict.Notes, verdict.Why)
+
+	// the fingerprint of the link itself was asked: nothing more is
+	prober = &fakeProber{fetch: always(probeZero), control: map[string]Attempt{testA.Tag: works}}
+	require.Equal(t, BlockHelloDrop, runAll(prober, testA).Block)
+	require.Empty(t, prober.controls)
+}
+
 // ws or httpupgrade over TLS: the silence may be of the upgrade.
 func TestRunUpgradeInDial(t *testing.T) {
 	server := Server{Tag: "w", Kind: KindTLS, ServerName: "w.example", Destination: "192.0.2.5:443", UpgradeInDial: true}
@@ -706,7 +772,8 @@ func TestProbeTimesFitTheBudget(t *testing.T) {
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+relays, Budget)
 	// a hello drop: the single, the alternate, the cut, and the relays
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout+relays, Budget)
-	// the second try of the cut comes only in the time left (cutAgainDue, CutRoom)
+	// the second try of the cut and the control of a stand-in come only in the time left (cutAgainDue,
+	// controlDue, CutRoom)
 	// a single, the alternate, the control of a verification that failed
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout, Budget)
 	// no answer of the uplink check: the other servers, asked at once

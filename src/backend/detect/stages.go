@@ -86,8 +86,8 @@ type Stages struct {
 	CutAgain   *Attempt
 	// CutOn: the hello of the server is cut already (hasMask), in every request of the probe to it.
 	CutOn bool
-	// CutRoom: the budget of the probe has room for one more request with the cut; the runner tells
-	// it before each step.
+	// CutRoom: the budget of the probe has room for one more request, with the cut or of the control
+	// (controlDue); the runner tells it before each step.
 	CutRoom bool
 }
 
@@ -202,6 +202,10 @@ func (s *Stages) noBytes() (Verdict, Step) {
 		}
 		alternate := *s.AlternateSingle
 		switch {
+		case alternate.Bytes > 0 && s.controlDue():
+			return Verdict{}, StepControl
+		case alternate.Bytes > 0 && s.StandIn && s.Control != nil && s.Control.Bytes > 0:
+			return s.probeHelloRefused("the hello of the fingerprint that stood in got no answer"), StepDone
 		case alternate.Bytes > 0:
 			return s.freeze("the configured fingerprint gets no answer, another one passes"), StepDone
 		case alternate.Class == ClassVerify || alternate.Class == ClassClock:
@@ -388,10 +392,8 @@ func (s *Stages) verification(class ErrorClass) (Verdict, Step) {
 	switch {
 	case s.Control.Bytes == 0 && s.silent(*s.Control):
 		return serverSilent(), StepDone
-	case pooled && s.Control.Bytes > 0:
-		return inconclusive("the hello of the probe did not verify, the pool of the running outbound carries a request"), StepDone
 	case s.Control.Bytes > 0:
-		return finished(BlockUnknown, "the hello of the probe did not verify, the running outbound carries a request", NoteProbeHelloRefused), StepDone
+		return s.probeHelloRefused("the hello of the probe did not verify"), StepDone
 	case !pooled && s.Control.Handshake && !s.LazyDial && s.Kind != KindPlain:
 		return inconclusive("the hello of the probe did not verify, that of the running outbound did, no bytes came"), StepDone
 	}
@@ -405,6 +407,23 @@ func (s *Stages) verification(class ErrorClass) (Verdict, Step) {
 		verdict.note(NoteTLSCert)
 	}
 	return verdict, StepDone
+}
+
+// probeHelloRefused is a server that takes no hello of the probe and carries a request of the running
+// outbound, which sends another one. The pool of a pooled one may carry it over a connection made
+// before, and that says nothing of a hello.
+func (s *Stages) probeHelloRefused(why string) Verdict {
+	if s.Kind == KindPooled {
+		return inconclusive(why + ", the pool of the running outbound carries a request")
+	}
+	return finished(BlockUnknown, why+", the running outbound carries a request", NoteProbeHelloRefused)
+}
+
+// controlDue tells that a hello drop is not said of a fingerprint another stood in for (StandIn)
+// before the running outbound, which sends that of the link, made a request: a server or a line that
+// lets only safari through answers no hello of the probe, and works. After the relays, in the time left.
+func (s *Stages) controlDue() bool {
+	return s.StandIn && s.Control == nil && s.CutRoom
 }
 
 // secondAddress is what the second address of the check tells of the first, which gave no answer
@@ -509,8 +528,15 @@ func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 	if s.Relay == nil {
 		return Verdict{}, StepRelay
 	}
-	// after the relays, which bound the budget first: a cut that did not get through is asked again
-	// in the time left
+	// after the relays, which bound the budget first: what is asked in the time left. The connections of
+	// podkop with the fingerprint of the link, for which another stood in; then a cut that did not get
+	// through once more
+	if base == BlockHelloDrop && s.controlDue() {
+		return Verdict{}, StepControl
+	}
+	if base == BlockHelloDrop && s.Control != nil && s.Control.Bytes > 0 {
+		return s.probeHelloRefused("no hello of the probe got an answer"), StepDone
+	}
 	if base == BlockHelloDrop && s.cutAgainDue() {
 		return Verdict{}, StepHelloCutAgain
 	}

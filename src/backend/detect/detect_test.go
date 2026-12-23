@@ -907,7 +907,7 @@ func TestProbeFingerprint(t *testing.T) {
 		"chrome":     "chrome",
 		"chrome_pq":  "chrome_pq",
 		"firefox":    "firefox",
-		"safari":     "safari",
+		"safari":     "chrome",
 		"edge":       "chrome",
 		"ios":        "chrome",
 		"qq":         "chrome",
