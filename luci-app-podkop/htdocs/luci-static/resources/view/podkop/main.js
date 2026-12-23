@@ -78,25 +78,30 @@ function invalidDNS() {
     )
   };
 }
+function invalidPort() {
+  return {
+    valid: false,
+    message: _("The port must be a number from 1 to 65535")
+  };
+}
+var isPort = (text) => Number(text) >= 1 && Number(text) <= 65535;
 function validateDNS(value) {
   if (!value) {
     return { valid: false, message: _("DNS server address cannot be empty") };
   }
-  const bracketed = value.match(/^\[([^\]]*)\](?::(\d{1,5}))?(\/.*)?$/);
+  const bracketed = value.match(/^\[([^\]]*)\](?::(\d+))?(\/.*)?$/);
   if (bracketed) {
-    const port = bracketed[2] === void 0 ? 1 : parseInt(bracketed[2], 10);
-    return isIPv6(bracketed[1]) && port >= 1 && port <= 65535 ? { valid: true, message: _("Valid") } : invalidDNS();
+    if (!isIPv6(bracketed[1])) return invalidDNS();
+    return bracketed[2] === void 0 || isPort(bracketed[2]) ? { valid: true, message: _("Valid") } : invalidPort();
   }
   if (isIPv6(value.split("/")[0])) {
     return { valid: true, message: _("Valid") };
   }
+  const port = value.match(/^[^/]*?:(\d+)(?=\/|$)/);
   const cleanedValueWithoutPort = value.replace(/:(\d+)(?=\/|$)/, "");
   const cleanedIpWithoutPath = cleanedValueWithoutPort.split("/")[0];
-  if (validateIPV4(cleanedIpWithoutPath).valid) {
-    return { valid: true, message: _("Valid") };
-  }
-  if (validateDomain(cleanedValueWithoutPort).valid) {
-    return { valid: true, message: _("Valid") };
+  if (validateIPV4(cleanedIpWithoutPath).valid || validateDomain(cleanedValueWithoutPort).valid) {
+    return port && !isPort(port[1]) ? invalidPort() : { valid: true, message: _("Valid") };
   }
   return invalidDNS();
 }
@@ -1311,6 +1316,9 @@ var codeTexts = () => ({
     "The mixed proxy is not made: the address to listen on is not known."
   ),
   mixed_proxy_login: _("The mixed proxy is not made: its login has {1}."),
+  mixed_proxy_port_taken: _(
+    "The mixed proxy is not made: another program of the router has its port ({1}). podkop makes it by itself, within half a minute after the port is free."
+  ),
   only_devices_useless: _(
     "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing."
   ),
@@ -1343,6 +1351,15 @@ var codeTexts = () => ({
   ),
   dns_row_empty: _("Empty rows of the DNS servers left out: {count}."),
   dns_row_twice: _("A DNS server is in the list twice: it is asked once."),
+  dns_row_own: _(
+    "Left out of the DNS servers: row {names}. It is this router itself, which asks podkop: a question would go round without end."
+  ),
+  dns_row_port: _(
+    "Left out of the DNS servers: row {names}. The port in its address is not a number from 1 to 65535."
+  ),
+  dns_no_row_left: _(
+    "None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider."
+  ),
   rule_dns_server_unusable: _(
     "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."
   ),
@@ -5624,6 +5641,23 @@ function running(input, report) {
       buttons: ["network"]
     };
   }
+  const sources = report.sources_without_address ?? [];
+  if (sources.length) {
+    return {
+      kind: "no-lan",
+      tone: "error",
+      title: (sources.length > 1 ? _(
+        "podkop gets no traffic of the LAN: the interfaces %s have no address"
+      ) : _(
+        "podkop gets no traffic of the LAN: the interface %s has no address"
+      )).format(sources.join(", ")),
+      text: _(
+        "The sites of the rules open directly. Choose the interface the LAN is on now: Settings \u2192 Network \u2192 Source Network Interface"
+      ),
+      buttons: ["settings"],
+      setting: "source_network_interfaces"
+    };
+  }
   if (rules.length && silent.length === rules.length) {
     const subscriptions = input.model.sources.filter(
       (source) => source.type === "subscription" && sourceFilled(source)
@@ -6774,23 +6808,23 @@ function ruleBlocks(input) {
 
 // src/podkop/tabs/dashboard/helpers/pressGuard.ts
 var PRESS_GUARD_MS = 500;
-function createPressGuard() {
+function createPressGuard(ms = PRESS_GUARD_MS) {
   let armedAt = -Infinity;
+  const early = (event) => {
+    const now = performance.now();
+    const at = event && event.timeStamp > 0 ? Math.min(event.timeStamp, now) : now;
+    return at - armedAt < ms;
+  };
   return {
     arm() {
       armedAt = performance.now();
     },
-    // Wraps the handler of a button. The time of a press is when the finger was there: on a slow phone the
-    // page comes to it later. (performance.now: the clock of the page only goes forward, whatever the
-    // time of day does; a browser whose events have another clock is far ahead of it. Some give an event
-    // the time 0 or less, as Safari of iOS 9 and QtWebEngine did: that is no time of a finger, and every
-    // press would be too early.)
+    // tells a press that came too early
+    early,
+    // Wraps the handler of a button.
     guard(press) {
       return (event, ...args) => {
-        const now = performance.now();
-        const at = event.timeStamp > 0 ? Math.min(event.timeStamp, now) : now;
-        if (at - armedAt < PRESS_GUARD_MS) return;
-        press(event, ...args);
+        if (!early(event)) press(event, ...args);
       };
     }
   };
@@ -8673,7 +8707,7 @@ async function pressStatus(name, button, view) {
       case "log":
         return showLog("dashboard");
       case "settings":
-        return pageActions().openTab("settings");
+        return view.setting && pageActions().openSetting ? pageActions().openSetting(view.setting) : pageActions().openTab("settings");
       case "servers":
         return pageActions().addServer();
       case "rules":
@@ -11479,6 +11513,24 @@ function withRussiaInsideLabels(options) {
   ).map(([, label]) => label);
 }
 
+// src/podkop/removeGuard.ts
+var REMOVE_GUARD_MS = 1e3;
+function guardRemoval(remove) {
+  const guard = createPressGuard(REMOVE_GUARD_MS);
+  let removing = false;
+  return async function(...args) {
+    if (removing || guard.early(args[args.length - 1]))
+      return void 0;
+    removing = true;
+    try {
+      return await remove.apply(this, args);
+    } finally {
+      removing = false;
+      guard.arm();
+    }
+  };
+}
+
 // src/styles.ts
 var GlobalStyles = `
 ${BitTorrentTab.styles}
@@ -11954,6 +12006,7 @@ return baseclass.extend({
   PROXY_LINK_SCHEMES,
   PodkopShellMethods,
   REGIONAL_OPTIONS,
+  REMOVE_GUARD_MS,
   REPAIR_POLL_MS,
   RESERVED_NAMES,
   ROW_BLOCK,
@@ -11997,6 +12050,7 @@ return baseclass.extend({
   generateProxyPassword,
   getProxyUrlName,
   getYacdLinks,
+  guardRemoval,
   hasUnsaved,
   headerLines,
   heldSettings,

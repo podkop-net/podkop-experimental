@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 23:01+0000\n"
-"PO-Revision-Date: 2026-12-23 23:01+0000\n"
+"POT-Creation-Date: 2026-12-23 23:44+0000\n"
+"PO-Revision-Date: 2026-12-23 23:44+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1196,6 +1196,12 @@ msgstr "Только латинские буквы, цифры и знаки, б
 msgid "Leave out servers with loss above, %"
 msgstr "Исключать серверы с потерями выше, %"
 
+msgid "Left out of the DNS servers: row {names}. It is this router itself, which asks podkop: a question would go round without end."
+msgstr "Не взята строка {names} DNS-серверов: это сам роутер, а он спрашивает podkop — запрос ходил бы по кругу без конца."
+
+msgid "Left out of the DNS servers: row {names}. The port in its address is not a number from 1 to 65535."
+msgstr "Не взята строка {names} DNS-серверов: порт в её адресе — не число от 1 до 65535."
+
 msgid "Left out of the group: {names}. There are no such servers."
 msgstr "Не взято в группу: {names}. Таких серверов нет."
 
@@ -1520,6 +1526,9 @@ msgstr "Сейчас её нет: podkop не работает или роуте
 msgid "None of its devices is an address or a subnet: the rule takes no traffic."
 msgstr "Ни одно из устройств правила не адрес и не подсеть: в него ничего не попадает."
 
+msgid "None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider."
+msgstr "Ни один DNS-сервер из списка использовать нельзя: podkop спрашивает DNS-серверы провайдера."
+
 msgid "Not a domain, left out: {names} (in all: {count})."
 msgstr "Не домен, не взято: {names} (всего: {count})."
 
@@ -1777,6 +1786,12 @@ msgstr "podkop ничего не маршрутизирует: настройк�
 
 msgid "podkop does not take links of WireGuard or AmneziaWG. Make an interface of it in Network, Interfaces, then choose the type Interface here."
 msgstr "Ссылки WireGuard и AmneziaWG podkop не принимает. Создайте по ней интерфейс в разделе «Сеть» → «Интерфейсы», затем выберите здесь тип «Интерфейс»."
+
+msgid "podkop gets no traffic of the LAN: the interface %s has no address"
+msgstr "podkop не получает трафик локальной сети: у интерфейса %s нет адреса"
+
+msgid "podkop gets no traffic of the LAN: the interfaces %s have no address"
+msgstr "podkop не получает трафик локальной сети: у интерфейсов %s нет адреса"
 
 msgid "Podkop is not running: press Start podkop"
 msgstr "podkop не работает: нажмите «Запустить podkop»"
@@ -2408,6 +2423,9 @@ msgstr "с этим сервером маску использовать нел�
 msgid "the mask is not a host name"
 msgstr "маска — не имя сайта"
 
+msgid "The mixed proxy is not made: another program of the router has its port ({1}). podkop makes it by itself, within half a minute after the port is free."
+msgstr "Смешанный прокси не создан: его порт ({1}) занят другой программой роутера. Когда порт освободится, podkop сам создаст прокси в течение полминуты."
+
 msgid "The mixed proxy is not made: its login has {1}."
 msgstr "Смешанный прокси не создан, в его логине {1}."
 
@@ -2446,6 +2464,9 @@ msgstr "Порт открыт, но на TLS-приветствие отсюда
 
 msgid "The port is open, but the TLS hello gets no answer. It looks like a block by SNI or address."
 msgstr "Порт открыт, но на TLS-приветствие нет ответа. Похоже на блокировку по SNI или адресу."
+
+msgid "The port must be a number from 1 to 65535"
+msgstr "Порт должен быть числом от 1 до 65535"
 
 msgid "The port of the server does not answer from this router. The cause cannot be told from here."
 msgstr "Порт сервера не отвечает с этого роутера. Причину отсюда не определить."
@@ -2761,6 +2782,9 @@ msgstr "По настройкам файл кэша лежит в операти
 
 msgid "The settings run in part: some traffic may go as before the change. podkop tries again by itself. %s"
 msgstr "Настройки действуют не полностью: часть трафика может идти как до изменения. podkop повторит попытку сам. %s"
+
+msgid "The sites of the rules open directly. Choose the interface the LAN is on now: Settings → Network → Source Network Interface"
+msgstr "Сайты из правил открываются напрямую. Выберите интерфейс, на котором теперь локальная сеть: Настройки → Сеть → Сетевой интерфейс источника"
 
 msgid "The source %s is deleted: choose another one"
 msgstr "Источник %s удалён: выберите другой"
