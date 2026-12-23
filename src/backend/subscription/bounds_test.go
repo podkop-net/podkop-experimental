@@ -162,6 +162,42 @@ func TestBoundsTime(t *testing.T) {
 	}
 }
 
+// Options of sing-box nested deep, or behind a name as long as the list: the path of an option is made
+// anew at every level, and 81 KB of them held 217 MB, 1.5 MB 734 MB, which a router does not have (it
+// was killed, and killed again by the same list). Such a server is refused, the others stay. Not
+// parallel: what other tests allocate would count.
+func TestBoundsNestedOptions(t *testing.T) {
+	server := func(tag string, extra string) string {
+		return `{"type":"vless","tag":"` + tag + `","server":"a.example.net","server_port":443,"uuid":"c0ffee00-0000-4000-8000-000000000043"` + extra + `}`
+	}
+	nested := func(levels int, name int) string {
+		return "," + strings.Repeat(`"`+strings.Repeat("k", name)+`":{`, levels) + strings.Repeat("}", levels)
+	}
+	var wide strings.Builder
+	for index := range 400 {
+		wide.WriteString(`,"` + strconv.Itoa(index) + `":1`)
+	}
+	for name, extra := range map[string]string{
+		"9000 levels of short names":           nested(9000, 4),
+		"200 levels of long names":             nested(200, 1500),
+		"400 options behind a name of 256 KiB": `,"` + strings.Repeat("k", 256<<10) + `":{"a":1` + wide.String() + "}",
+	} {
+		body := `{"outbounds":[` + server("deep", extra) + "," + server("plain", `,"tls":{"enabled":true,"utls":{"enabled":true,"fingerprint":"chrome"}}`) + `]}`
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		list, err := ParseList(context.Background(), []byte(body), realCodec)
+		runtime.ReadMemStats(&after)
+		require.NoError(t, err, name)
+		took := (after.TotalAlloc - before.TotalAlloc) >> 20
+		t.Logf("%s: %d KB of options, %d MB allocated", name, len(extra)>>10, took)
+		require.Less(t, took, uint64(40), name)
+		require.Len(t, list.Servers, 2, name)
+		require.Equal(t, "an option of the outbound cannot be carried by a link", list.Servers[0].Reason, name)
+		require.Empty(t, list.Servers[0].Link, name)
+		require.True(t, list.Servers[1].Usable(), "%s: %s", name, list.Servers[1].Reason)
+	}
+}
+
 // The names of sing-box's options are read as encoding/json reads them, folded: domain_reſolver
 // is domain_resolver, and is left out with its note as that one is; so are Xray's keys.
 func TestBoundsFoldedNames(t *testing.T) {

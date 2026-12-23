@@ -222,6 +222,9 @@ func (c *singBoxConversion) link(content json.RawMessage, kind string, name stri
 	delete(fields, "detour")
 	dropDisabled(fields)
 	c.dropDenied(fields, "")
+	if c.reason != "" {
+		return nil, nil
+	}
 	normal := c.normalize(kind, fields)
 	if normal == nil {
 		return nil, nil
@@ -297,8 +300,16 @@ func dropDisabled(node map[string]any) {
 	}
 }
 
+// tooDeep tells a path of an option that a link cannot carry. No option of sing-box is that deep (the
+// longest path is of 57 bytes), so an outbound with one is refused at once: the path is made anew at every
+// level, and 1.5 MB of options a thousand levels deep took 734 MB.
+func tooDeep(path string) bool {
+	return len("sb."+path) > 128
+}
+
 // dropDenied takes out the options a link does not set (singBoxDenied), with a note each: a
-// panel's template writes them for its own app, and the server is reached without them.
+// panel's template writes them for its own app, and the server is reached without them. Options too
+// deep for a link are the server's reason (tooDeep).
 func (c *singBoxConversion) dropDenied(node map[string]any, path string) {
 	keys := make([]string, 0, len(node))
 	for key := range node {
@@ -318,7 +329,14 @@ func (c *singBoxConversion) dropDenied(node map[string]any, path string) {
 			continue
 		}
 		if child, isObject := node[key].(map[string]any); isObject && !singBoxMaps[fold(key)] {
+			if tooDeep(where) {
+				c.refuse("an option of the outbound cannot be carried by a link")
+				return
+			}
 			c.dropDenied(child, where)
+			if c.reason != "" {
+				return
+			}
 		}
 	}
 }
@@ -484,7 +502,7 @@ func (c *singBoxConversion) flatten(link *madeLink, path string, node map[string
 	sort.Strings(keys)
 	for _, key := range keys {
 		where := strings.TrimPrefix(path+"."+key, ".")
-		if !optionName(key) || strings.Contains(key, ".") || len("sb."+where) > 128 {
+		if !optionName(key) || strings.Contains(key, ".") || tooDeep(where) {
 			c.refuse("an option of the outbound cannot be carried by a link")
 			return
 		}
