@@ -411,10 +411,15 @@ everything else, after a reboot too.
 are refused, they do not go past your servers. Only with the fallback **Directly** do they leave from your own
 address.
 
-**What is still refused as a whole:** a DNS server without an address or of an unknown type, a tolerance of
-the checks that is no number, two mixed proxies on one port, outbound JSON that connect through each other in
-a circle. The bar then says "Not applied" with the reason, and the settings of before stay in use. After a
-reboot podkop does not start with such settings, and the sites of the lists open directly.
+**A rule whose sources are all deleted or empty is another case:** without a fallback it does nothing, and its
+sites open directly, from your own address. The dashboard says "does nothing yet: no row of it names a source with
+servers". Choose another source in the rule before you delete the last one it has.
+
+**What is still refused as a whole,** for example: a DNS server without an address or of an unknown type, a
+tolerance of the checks or a port of a mixed proxy that is no number, two mixed proxies on one port,
+outbound JSON that connect through each other in a circle. The bar then says "Not applied" with the reason,
+and the settings of before stay in use. After a reboot podkop does not start with such settings, and the
+sites of the lists open directly.
 
 ## BitTorrent
 
