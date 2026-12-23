@@ -3,6 +3,7 @@ import {
   CHECK_QUEUE_LIMIT,
   batchProgress,
   canCheck,
+  checkWarning,
   detectIsBusy,
   mayHang,
   oncePerControl,
@@ -282,6 +283,17 @@ describe('mayHang', () => {
       expect(mayHang(server, undefined)).toBe(false);
     },
   );
+});
+
+describe('checkWarning', () => {
+  // "through this server" left open which one, in a question that takes the place of its window
+  it('names the servers whose connections may hang', () => {
+    const of = (code: string) => outbound(code, { displayName: `NL ${code}` });
+    expect(checkWarning([of('a')])).toBe(
+      'New connections through NL a may hang for a couple of minutes after the check starts.',
+    );
+    expect(checkWarning([of('a'), of('b')])).toContain('NL a, NL b');
+  });
 });
 
 describe('oncePerControl', () => {

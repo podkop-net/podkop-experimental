@@ -1358,8 +1358,8 @@ msgstr "Сетевой интерфейс"
 msgid "Network interfaces"
 msgstr "Сетевые интерфейсы"
 
-msgid "New connections through this server may hang for a couple of minutes after the check starts."
-msgstr "Новые соединения через этот сервер могут подвисать на пару минут после начала проверки."
+msgid "New connections through %s may hang for a couple of minutes after the check starts."
+msgstr "Новые соединения через %s могут подвисать на пару минут после начала проверки."
 
 msgid "Next check: %s"
 msgstr "Следующая проверка: %s"
@@ -1586,6 +1586,9 @@ msgstr "ещё не проверялось"
 msgid "Note"
 msgstr "Примечание"
 
+msgid "Nothing to apply: this server has no treatment, and none is chosen above."
+msgstr "Применять нечего: у этого сервера нет обхода, и выше ни один не выбран."
+
 msgid "Nothing was changed."
 msgstr "Ничего не изменено."
 
@@ -1609,9 +1612,6 @@ msgstr "В каждом списке одно имя хоста в строке;
 
 msgid "One link per field"
 msgstr "Одна ссылка на поле"
-
-msgid "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts."
-msgstr "Один из этих серверов сейчас используется. Новые соединения через него могут подвисать на пару минут после начала его проверки."
 
 msgid "One outbound is expected: {\"type\": \"vless\", …}"
 msgstr "Нужен один outbound: {\"type\": \"vless\", …}"

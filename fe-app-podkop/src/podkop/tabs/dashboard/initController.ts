@@ -21,6 +21,7 @@ import { createTabController } from '../tabController';
 import { getConfigModel } from '../../methods/custom/getConfigModel';
 import {
   CHECK_QUEUE_LIMIT,
+  checkWarning,
   detectIsBusy,
   hasNewTest,
   mayHang,
@@ -289,44 +290,54 @@ async function sendChecks(tags: string[], section?: string, found?: number) {
 }
 
 // askToCheck warns before a check of what the connections go through: its burst may freeze the
-// destination for the real ones too.
+// destination for the real ones too. The question before a treatment has the name of its server for a
+// title.
 function askToCheck(
   warning: string,
   check: () => void,
-  opts: { note?: string | null; confirm?: string; back?: boolean } = {},
+  opts: {
+    title?: string;
+    note?: string | null;
+    confirm?: string;
+    back?: boolean;
+  } = {},
 ) {
   const note = opts.note === undefined ? relayNotice() : opts.note;
   // the question takes the place of the window of the server it was asked in: Cancel goes back to it
   const fromWindow = serverWindow.isOpen();
   const guard = createPressGuard();
-  ui.showModal(_('Server check'), [
-    E('p', {}, [warning]),
-    ...(note ? [E('p', {}, [note])] : []),
-    E('div', { class: 'right' }, [
-      E(
-        'button',
-        {
-          class: 'cbi-button pdk-detect-modal__close',
-          click: () => (fromWindow ? serverWindow.reopen() : ui.hideModal()),
-        },
-        [_('Cancel')],
-      ),
-      ' ',
-      E(
-        'button',
-        {
-          class: 'cbi-button pdk-detect-modal__confirm',
-          click: guard.guard(() => {
-            if (!fromWindow) ui.hideModal();
-            else if (opts.back) serverWindow.reopen();
-            else serverWindow.close();
-            check();
-          }),
-        },
-        [opts.confirm ?? _('Check server')],
-      ),
-    ]),
-  ]);
+  // (a title that is not in an array goes in as HTML)
+  ui.showModal(
+    [opts.title ?? _('Server check')],
+    [
+      E('p', {}, [warning]),
+      ...(note ? [E('p', {}, [note])] : []),
+      E('div', { class: 'right' }, [
+        E(
+          'button',
+          {
+            class: 'cbi-button pdk-detect-modal__close',
+            click: () => (fromWindow ? serverWindow.reopen() : ui.hideModal()),
+          },
+          [_('Cancel')],
+        ),
+        ' ',
+        E(
+          'button',
+          {
+            class: 'cbi-button pdk-detect-modal__confirm',
+            click: guard.guard(() => {
+              if (!fromWindow) ui.hideModal();
+              else if (opts.back) serverWindow.reopen();
+              else serverWindow.close();
+              check();
+            }),
+          },
+          [opts.confirm ?? _('Check server')],
+        ),
+      ]),
+    ],
+  );
   guard.arm();
 }
 
@@ -338,7 +349,6 @@ const readForPress = oncePerControl();
 function checkAfterRead(
   control: string,
   servers: Podkop.Outbound[],
-  warning: string,
   check: () => void,
 ) {
   return readForPress(
@@ -349,20 +359,16 @@ function checkAfterRead(
       ),
     (used) => {
       if (!mounted) return;
-      if (!servers.some((server) => mayHang(server, used))) return check();
-      askToCheck(warning, check, { back: true });
+      const hang = servers.filter((server) => mayHang(server, used));
+      if (!hang.length) return check();
+      askToCheck(checkWarning(hang), check, { back: true });
     },
   );
 }
 
 function handleCheckServer(outbound: Podkop.Outbound) {
-  return checkAfterRead(
-    `server:${outbound.code}`,
-    [outbound],
-    _(
-      'New connections through this server may hang for a couple of minutes after the check starts.',
-    ),
-    () => sendChecks([outbound.code]),
+  return checkAfterRead(`server:${outbound.code}`, [outbound], () =>
+    sendChecks([outbound.code]),
   );
 }
 
@@ -421,6 +427,7 @@ function handleApplyCure(
     cureWarning(kind, through?.name),
     () => doApplyCure(outbound, kind, sni, through?.tag ?? ''),
     {
+      title: outbound.displayName,
       note: null,
       confirm: _('Apply'),
     },
@@ -509,18 +516,12 @@ function handleCheckProblems(section: Podkop.OutboundGroup) {
   const detect = store.get().detectWidget;
   const servers = problemServers(section, detect);
   const found = problemTiles(section, detect).length;
-  return checkAfterRead(
-    `section:${section.code}`,
-    servers,
-    _(
-      'One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts.',
+  return checkAfterRead(`section:${section.code}`, servers, () =>
+    sendChecks(
+      servers.map((server) => server.code),
+      section.code,
+      found > CHECK_QUEUE_LIMIT ? found : undefined,
     ),
-    () =>
-      sendChecks(
-        servers.map((server) => server.code),
-        section.code,
-        found > CHECK_QUEUE_LIMIT ? found : undefined,
-      ),
   );
 }
 

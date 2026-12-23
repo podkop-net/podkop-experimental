@@ -92,6 +92,14 @@ export function mayHang(
   return used ? used.has(outbound.code) : outbound.inUse;
 }
 
+// checkWarning is what the question before a check says of the servers whose connections it may hang: by
+// their names, as the window it is asked from may be of another server by the time it comes
+export function checkWarning(servers: Podkop.Outbound[]): string {
+  return _(
+    'New connections through %s may hang for a couple of minutes after the check starts.',
+  ).format(servers.map(({ displayName }) => displayName).join(', '));
+}
+
 // oncePerControl makes what reads before a press takes effect: a press of a control while its read
 // is pending is ignored, nothing on the page has changed yet to stop it. The read is bounded, and
 // one that fails, or has not answered in time, gives undefined: it never holds or loses the press.

@@ -192,8 +192,15 @@ export function renderTreatment(
       | CureOptionKind
       | undefined;
     if (!picked || picked === 'none') {
+      if (cure) return onClear(server);
       // nothing stored, nothing to clear: no call and no rebuild
-      if (cure) onClear(server);
+      showToast(
+        _(
+          'Nothing to apply: this server has no treatment, and none is chosen above.',
+        ),
+        'error',
+        5000,
+      );
       return;
     }
     if (picked === 'spoof') {
@@ -219,6 +226,8 @@ export function renderTreatment(
     return onApply(server, picked, '', picked === 'detour' ? way : undefined);
   };
 
+  // none of the treatments fits the way to this server, and none is stored: nothing to press
+  if (enabled.length === 1 && !cure) return block(rows);
   return block([
     ...rows,
     E(

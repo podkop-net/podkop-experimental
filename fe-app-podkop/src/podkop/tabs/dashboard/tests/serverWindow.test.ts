@@ -5,6 +5,11 @@ import { createServerWindow } from '../serverWindow';
 import type { Podkop } from '../../../types';
 import { fakeDom } from './fakeDom';
 
+const toasts: string[] = [];
+vi.mock('../../../../helpers/showToast', () => ({
+  showToast: (text: string) => toasts.push(text),
+}));
+
 const outbound = (
   code: string,
   change: Partial<Podkop.Outbound> = {},
@@ -281,6 +286,39 @@ describe('the window of a server', () => {
       'spoof',
       'packagist.org',
     );
+  });
+
+  // the button did nothing at all, and said nothing
+  it('says that there is nothing to apply with no treatment chosen and none stored', () => {
+    const { window, actions, input } = setup();
+    toasts.length = 0;
+    input.detect.verdicts.a = LIMIT;
+    window.open('main', 'a');
+    const none = dom.modal.querySelector('input[value="none"]')!;
+    (none.attrs.change as () => void)();
+    input.detect = {
+      ...input.detect,
+      verdicts: { a: { ...LIMIT, kb: 17 } },
+    };
+    window.update();
+    later();
+    dom.find(APPLY)!.press();
+    expect(actions.onApply).not.toHaveBeenCalled();
+    expect(actions.onClear).not.toHaveBeenCalled();
+    expect(toasts).toEqual([
+      'Nothing to apply: this server has no treatment, and none is chosen above.',
+    ]);
+  });
+
+  it('has no button to apply where no treatment fits the way to the server', () => {
+    const { window, input } = setup();
+    input.detect.servers.a = { hash: '1', via: 'relay' };
+    input.sections[0].outbounds[0] = outbound('a', { via: 'relay' });
+    input.detect.verdicts.a = { block: 'hellodrop', source: 'active' };
+    window.open('main', 'a');
+    expect(dom.modal.querySelector('.pdk-cure')).toBeTruthy();
+    expect(dom.modal.textContent).toContain('reached directly');
+    expect(dom.find(APPLY)).toBeFalsy();
   });
 
   it('puts a mask that was found into the field of the server it was found for, and of no other', () => {

@@ -4339,6 +4339,11 @@ function mayHang(outbound, used) {
   if (NO_BURST.includes(outbound.type)) return false;
   return used ? used.has(outbound.code) : outbound.inUse;
 }
+function checkWarning(servers) {
+  return _(
+    "New connections through %s may hang for a couple of minutes after the check starts."
+  ).format(servers.map(({ displayName }) => displayName).join(", "));
+}
 function oncePerControl(wait = USED_READ_MS) {
   const pending = /* @__PURE__ */ new Set();
   return async (control, read, then) => {
@@ -6802,7 +6807,14 @@ function renderTreatment({ server, verdict, others }, servers, draft, { onApply,
   const apply = () => {
     const picked = inputs.find((input) => input.checked)?.value;
     if (!picked || picked === "none") {
-      if (cure) onClear(server);
+      if (cure) return onClear(server);
+      showToast(
+        _(
+          "Nothing to apply: this server has no treatment, and none is chosen above."
+        ),
+        "error",
+        5e3
+      );
       return;
     }
     if (picked === "spoof") {
@@ -6827,6 +6839,7 @@ function renderTreatment({ server, verdict, others }, servers, draft, { onApply,
     }
     return onApply(server, picked, "", picked === "detour" ? way : void 0);
   };
+  if (enabled.length === 1 && !cure) return block(rows);
   return block([
     ...rows,
     E(
@@ -8228,38 +8241,41 @@ function askToCheck(warning, check, opts = {}) {
   const note = opts.note === void 0 ? relayNotice() : opts.note;
   const fromWindow = serverWindow.isOpen();
   const guard = createPressGuard();
-  ui.showModal(_("Server check"), [
-    E("p", {}, [warning]),
-    ...note ? [E("p", {}, [note])] : [],
-    E("div", { class: "right" }, [
-      E(
-        "button",
-        {
-          class: "cbi-button pdk-detect-modal__close",
-          click: () => fromWindow ? serverWindow.reopen() : ui.hideModal()
-        },
-        [_("Cancel")]
-      ),
-      " ",
-      E(
-        "button",
-        {
-          class: "cbi-button pdk-detect-modal__confirm",
-          click: guard.guard(() => {
-            if (!fromWindow) ui.hideModal();
-            else if (opts.back) serverWindow.reopen();
-            else serverWindow.close();
-            check();
-          })
-        },
-        [opts.confirm ?? _("Check server")]
-      )
-    ])
-  ]);
+  ui.showModal(
+    [opts.title ?? _("Server check")],
+    [
+      E("p", {}, [warning]),
+      ...note ? [E("p", {}, [note])] : [],
+      E("div", { class: "right" }, [
+        E(
+          "button",
+          {
+            class: "cbi-button pdk-detect-modal__close",
+            click: () => fromWindow ? serverWindow.reopen() : ui.hideModal()
+          },
+          [_("Cancel")]
+        ),
+        " ",
+        E(
+          "button",
+          {
+            class: "cbi-button pdk-detect-modal__confirm",
+            click: guard.guard(() => {
+              if (!fromWindow) ui.hideModal();
+              else if (opts.back) serverWindow.reopen();
+              else serverWindow.close();
+              check();
+            })
+          },
+          [opts.confirm ?? _("Check server")]
+        )
+      ])
+    ]
+  );
   guard.arm();
 }
 var readForPress = oncePerControl();
-function checkAfterRead(control, servers, warning, check) {
+function checkAfterRead(control, servers, check) {
   return readForPress(
     control,
     () => CustomPodkopMethods.getUsedTags(
@@ -8267,8 +8283,9 @@ function checkAfterRead(control, servers, warning, check) {
     ),
     (used) => {
       if (!mounted2) return;
-      if (!servers.some((server) => mayHang(server, used))) return check();
-      askToCheck(warning, check, { back: true });
+      const hang = servers.filter((server) => mayHang(server, used));
+      if (!hang.length) return check();
+      askToCheck(checkWarning(hang), check, { back: true });
     }
   );
 }
@@ -8276,9 +8293,6 @@ function handleCheckServer(outbound) {
   return checkAfterRead(
     `server:${outbound.code}`,
     [outbound],
-    _(
-      "New connections through this server may hang for a couple of minutes after the check starts."
-    ),
     () => sendChecks([outbound.code])
   );
 }
@@ -8323,6 +8337,7 @@ function handleApplyCure(outbound, kind, sni, through) {
     cureWarning(kind, through?.name),
     () => doApplyCure(outbound, kind, sni, through?.tag ?? ""),
     {
+      title: outbound.displayName,
       note: null,
       confirm: _("Apply")
     }
@@ -8396,9 +8411,6 @@ function handleCheckProblems(section) {
   return checkAfterRead(
     `section:${section.code}`,
     servers,
-    _(
-      "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts."
-    ),
     () => sendChecks(
       servers.map((server) => server.code),
       section.code,
