@@ -2,7 +2,8 @@
 # A release of podkop is built only on a published podkop-engine state: the commit go.mod
 # replaces sing-box with must be SB_1_14_FORK_COMMIT of the podkop-engine tag
 # v<sing-box version>-<ENGINE_RELEASE> (a release rN or a pre-release rN-rcM), and go.mod must
-# have every replace the go.mod of that fork commit has.
+# have every replace the go.mod of that fork commit has. podkop/files/LICENSE.cronet, the notices of the
+# library podkop-exp-full links, must be the file of that tag (sdk/cronet-license.sh).
 #   sdk/check-engine.sh            run from the root of the repository
 # ENGINE_REPO overrides podkop-net/podkop-engine, FORK_REPO podkop-net/sing-box.
 set -eu
@@ -45,3 +46,12 @@ done)
 [ -z "$missing" ] || {
   printf 'go.mod lacks replaces of the fork %s (its go.mod has them):\n%s\n' "$fork" "$missing" >&2; exit 1; }
 echo "go.mod has the $(printf '%s\n' "$forkmod" | replaces | grep -c .) replace(s) of the fork's go.mod"
+
+notices=podkop/files/LICENSE.cronet
+theirs=$(mktemp)
+trap 'rm -f "$theirs"' EXIT
+curl -fsSL --retry 3 -o "$theirs" "$url/$tag/openwrt/podkop-engine/files/LICENSE.cronet" || {
+  echo "$tag has no openwrt/podkop-engine/files/LICENSE.cronet: no notices for the cronet of podkop-exp-full" >&2; exit 1; }
+sh sdk/cronet-license.sh < "$theirs" | cmp -s - "$notices" || {
+  echo "$notices is not that of $repo $tag: make it with sdk/cronet-license.sh" >&2; exit 1; }
+echo "$notices is that of $repo $tag"

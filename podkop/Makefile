@@ -58,13 +58,17 @@ GO_PKG_TAGS:=$(GO_PKG_TAGS),with_naive_outbound,with_musl
 # sections are dropped on input (the package strips them anyway): on MIPS the Go linker marks
 # .debug_* PROGBITS and gcc/clang SHT_MIPS_DWARF, which lld will not merge.
 TARGET_LDFLAGS+=-fuse-ld=lld -B$(dir $(PODKOP_EXP_LLD)) -Wl,--strip-debug
+# the notices of cronet, Chromium's network code, which a binary has to carry: the file of the release of
+# podkop-engine below, by sdk/cronet-license.sh
+PKG_LICENSE_FILES+=LICENSE.cronet
 endif
 # the version of podkop the page shows, and the one of sing-box: the version of sing-box
 # go.mod requires, and the commit of podkop-engine it is replaced with
 ENGINE_BASE:=$(shell sed -n 's|^require github.com/sagernet/sing-box v||p;s|^[[:space:]]*github.com/sagernet/sing-box v\([^ ]*\)$$|\1|p' $(BACKEND_DIR)/go.mod | head -n 1)
 ENGINE_COMMIT:=$(shell sed -n 's|^replace github.com/sagernet/sing-box => .*-\([0-9a-f]\{12\}\)$$|\1|p' $(BACKEND_DIR)/go.mod)
 # the release of podkop-engine that commit is (podkop-net/podkop-engine): changed with the
-# replace of go.mod (and the comment above it; a test of the backend holds the two together)
+# replace of go.mod (and the comment above it; a test of the backend holds the two together), and so is
+# files/LICENSE.cronet (sdk/cronet-license.sh)
 ENGINE_RELEASE:=r34
 GO_PKG_LDFLAGS_X:=$(GO_PKG).Version=$(PKG_VERSION) \
 	$(GO_PKG).EngineRelease=$(ENGINE_RELEASE) \
@@ -129,6 +133,7 @@ Package/podkop-exp-full/conffiles = $(Package/podkop-exp/conffiles)
 define Build/Prepare
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)
 	$(CP) $(BACKEND_DIR)/. $(PKG_BUILD_DIR)/
+	$(if $(NAIVE),$(CP) ./files/LICENSE.cronet $(PKG_BUILD_DIR)/)
 endef
 
 # An upgrade made by apk does not stop the service (the script of the removal is not run,
@@ -225,7 +230,13 @@ endef
 Package/podkop-exp-full/postinst = $(Package/podkop-exp/postinst)
 Package/podkop-exp-full/prerm = $(Package/podkop-exp/prerm)
 Package/podkop-exp-full/postrm = $(Package/podkop-exp/postrm)
-Package/podkop-exp-full/install = $(Package/podkop-exp/install)
+# PKG_LICENSE_FILES is a line of the index alone: the package itself brings the notices of cronet, as the
+# licences of Chromium and its parts ask of a binary
+define Package/podkop-exp-full/install
+	$(call Package/podkop-exp/install,$(1))
+	$(if $(NAIVE),$(INSTALL_DIR) $(1)/usr/share/licenses/podkop-exp-full)
+	$(if $(NAIVE),$(INSTALL_DATA) ./files/LICENSE.cronet $(1)/usr/share/licenses/podkop-exp-full/)
+endef
 
 $(eval $(call BuildPackage,podkop-exp))
 $(eval $(call BuildPackage,podkop-exp-full))
