@@ -53,6 +53,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 	"github.com/podkop-net/podkop-experimental/src/backend/yacd"
+	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
@@ -988,7 +989,7 @@ func (s *Supervisor) restoreRouting() string {
 // gone. It tells what it did.
 func (s *Supervisor) retryFailed() string {
 	if wait := retryPause(s.failures) - time.Since(s.failedAt); wait > 0 {
-		return "the start failed " + strconv.Itoa(s.failures) + " times in a row: it is tried again from " + time.Now().Add(wait).Format(time.TimeOnly)
+		return "the start failed " + strconv.Itoa(s.failures) + " times in a row: it is tried again from " + time.Now().Add(wait).In(zone.Local()).Format(time.TimeOnly)
 	}
 	s.log("info", "the start failed before (", s.failures, " in a row): it is tried again")
 	result := s.Boot()

@@ -9,6 +9,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
+	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 )
 
 // subscriptionLines tell what is known of each subscription, a line each: its servers, when
@@ -121,7 +122,7 @@ func providerLine(info *subscription.ProviderInfo, now time.Time) string {
 		}
 	}
 	if info.Expire != nil {
-		day := info.Expire.Local().Format("2006-01-02")
+		day := info.Expire.In(zone.Local()).Format("2006-01-02")
 		if left := info.Expire.Sub(now); left > 0 {
 			parts = append(parts, "until "+day+" ("+ago(left)+")")
 		} else {

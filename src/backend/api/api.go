@@ -22,6 +22,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/logbuf"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
+	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
@@ -553,8 +554,9 @@ func statusOf(backend Backend) *Status {
 func logPage(logs *logbuf.Buffer, since uint64) *LogPage {
 	lines, next := logs.Since(since)
 	page := &LogPage{Run: logs.Run(), Next: next, Lines: make([]string, len(lines))}
+	in := zone.Local()
 	for index, line := range lines {
-		text := line.Text()
+		text := line.Text(in)
 		if !utf8.ValidString(text) {
 			text = string([]rune(text))
 		}

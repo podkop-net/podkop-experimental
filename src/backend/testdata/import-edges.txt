@@ -13,6 +13,7 @@
 api -> btstats              # noted: the types of the socket hold the report of the statistics (api.go)
 api -> logbuf
 api -> subscription         # the types of the socket hold those of the subscriptions (api.go): what a provider told, how a list changed
+api -> zone
 btstats -> dataplane
 btstats -> model            # noted: how api reaches model (with api -> btstats)
 clock -> dataplane
@@ -28,7 +29,7 @@ cmd/podkop -> dnsmasq
 cmd/podkop -> engine
 cmd/podkop -> engine/bittorrent
 cmd/podkop -> firewall
-cmd/podkop -> lists          # the file of the names of the community lists (lists.CommunityFile)
+cmd/podkop -> lists         # the file of the names of the community lists (lists.CommunityFile)
 cmd/podkop -> logbuf
 cmd/podkop -> migrate
 cmd/podkop -> model
@@ -49,7 +50,7 @@ ctl -> diag
 ctl -> dnsmasq              # the commands read dnsmasq's settings with what is staged on them (uci export)
 ctl -> engine
 ctl -> firewall             # noted: a command reaches the kernel itself besides asking the daemon (ctl/device.go)
-ctl -> lists                 # community_lists reads the names of the community lists the backend keeps
+ctl -> lists                # community_lists reads the names of the community lists the backend keeps
 ctl -> model
 ctl -> netcfg               # noted: commands reach the kernel themselves (ctl/global.go, interfaces.go, mtu.go)
 ctl -> plan
@@ -59,6 +60,7 @@ ctl -> subscription
 ctl -> ubus
 ctl -> uci
 ctl -> yacd
+ctl -> zone
 diag -> dataplane
 diag -> dnsmasq
 diag -> firewall            # noted: the checks reach the kernel themselves (diag/checks.go, trace.go)
@@ -113,4 +115,6 @@ supervisor -> sockets
 supervisor -> subscription
 supervisor -> uci
 supervisor -> yacd
+supervisor -> zone
 yacd -> dataplane
+zone -> uci

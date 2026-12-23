@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 )
 
 // A backend that ends without its stop (a panic, the kernel's OOM-killer, a SIGKILL) leaves
@@ -163,7 +164,7 @@ func (s *Supervisor) Begin() Result {
 	s.release()
 	s.failed, s.failures, s.failedAt = true, count, time.Now()
 	s.log("error", told, "; ", count, " such ends in a row: the router is given back, the DNS of the LAN is its own, the next start at ",
-		time.Now().Add(pause).Format(time.TimeOnly))
+		time.Now().Add(pause).In(zone.Local()).Format(time.TimeOnly))
 	return s.done(api.OutcomeRetrying, false, count, " ends without a stop in a row: the router is given back")
 }
 

@@ -85,9 +85,9 @@ func (b *Buffer) Since(number uint64) ([]Line, uint64) {
 // the time, where the line is from, and "[level] message". The user interface looks for
 // "[error]" and "[fatal]" in the text to raise a notice, so a line of sing-box, whose
 // errors are about connections and not about the backend, has its level written without
-// the brackets.
-func (l Line) Text() string {
-	stamp := l.Time.Format("2006-01-02 15:04:05")
+// the brackets. The time is that of the zone in, the router's (zone.Local).
+func (l Line) Text(in *time.Location) string {
+	stamp := l.Time.In(in).Format("2006-01-02 15:04:05")
 	if l.Source == "sing-box" {
 		return stamp + " sing-box: " + l.Level + ": " + l.Message
 	}

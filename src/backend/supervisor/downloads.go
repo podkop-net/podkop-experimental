@@ -10,6 +10,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
+	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 )
 
 // The downloads of the lists of the subscriptions (subscriptions.go): when each is due, what its
@@ -338,7 +339,7 @@ func (t *subscriptionRuntime) takeResult(result downloaded) (tell func(), answer
 				if failures > 1 {
 					again = strconv.Itoa(failures) + " times in a row"
 				}
-				t.log("info", "subscription ", result.name, ": not downloaded ", again, " (", code, "), the next try at ", next.Format(time.TimeOnly))
+				t.log("info", "subscription ", result.name, ": not downloaded ", again, " (", code, "), the next try at ", next.In(zone.Local()).Format(time.TimeOnly))
 			} else {
 				t.log("warn", "subscription ", result.name, ": ", text)
 			}
@@ -550,7 +551,7 @@ func (t *subscriptionRuntime) applyTaken() {
 	t.applyAgain = now.Add(downloadBackoff(failures))
 	again := t.applyAgain
 	t.access.Unlock()
-	t.log("info", "the lists of the subscriptions were not applied (", failures, " in a row): tried again at ", again.Format(time.TimeOnly))
+	t.log("info", "the lists of the subscriptions were not applied (", failures, " in a row): tried again at ", again.In(zone.Local()).Format(time.TimeOnly))
 }
 
 // applied is told by every apply that came up: it took the lists taken, and an apply of them that
