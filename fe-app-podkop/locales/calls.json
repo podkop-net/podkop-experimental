@@ -1058,7 +1058,7 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:341",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:458",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:461",
       "src/podkop/tabs/dashboard/partials/renderStatus.ts:46"
     ]
   },
@@ -2113,7 +2113,7 @@
     "call": "Fallback",
     "key": "Fallback",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:496",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:500",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:973"
     ]
   },
@@ -2844,7 +2844,7 @@
     "call": "Left out or changed",
     "key": "Left out or changed",
     "places": [
-      "src/podkop/notices.ts:357"
+      "src/podkop/notices.ts:359"
     ]
   },
   {
@@ -3109,7 +3109,7 @@
     "call": "More: %d. See Diagnostics → View logs",
     "key": "More: %d. See Diagnostics → View logs",
     "places": [
-      "src/podkop/notices.ts:362"
+      "src/podkop/notices.ts:364"
     ]
   },
   {
@@ -4301,7 +4301,7 @@
     "call": "podkop works without this part of the settings:",
     "key": "podkop works without this part of the settings:",
     "places": [
-      "src/podkop/notices.ts:359"
+      "src/podkop/notices.ts:361"
     ]
   },
   {
@@ -4528,7 +4528,7 @@
     "key": "Rules",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:298",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:436",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:439",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:962"
     ]
   },
@@ -4770,8 +4770,8 @@
     "key": "Servers",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:278",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:435",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:496",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:438",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:500",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:971",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1001",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1282",
@@ -4869,7 +4869,7 @@
     "key": "Settings",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:323",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:458"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:462"
     ]
   },
   {
@@ -4971,7 +4971,7 @@
     "call": "Some rows of the rules cannot be used",
     "key": "Some rows of the rules cannot be used",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:488"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:492"
     ]
   },
   {
@@ -6449,14 +6449,14 @@
     "call": "The settings are not in use. Of them podkop could not take:",
     "key": "The settings are not in use. Of them podkop could not take:",
     "places": [
-      "src/podkop/notices.ts:360"
+      "src/podkop/notices.ts:362"
     ]
   },
   {
     "call": "The settings are not saved. These rows connect through a source that cannot be used:",
     "key": "The settings are not saved. These rows connect through a source that cannot be used:",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:489"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:493"
     ]
   },
   {

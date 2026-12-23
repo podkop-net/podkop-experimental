@@ -318,8 +318,9 @@ export interface NoticePlace {
 }
 export type FindPlace = (section: string, field: string) => NoticePlace;
 
-// leftProblems lists them by their sections, and tells how many things of count are not among them:
-// the router names twenty at most, and a newer one may name some the page has no words for
+// leftProblems lists them by the places the page has them in (the settings are on many tabs: each
+// has its own button), and tells how many things of count are not among them: the router names
+// twenty at most, and a newer one may name some the page has no words for
 export function leftProblems(
   { count, notices }: LeftOut,
   place: FindPlace,
@@ -333,12 +334,13 @@ export function leftProblems(
     const section = item.section ?? '';
     const field = FIELDS[item.field ?? ''] ?? item.field ?? '';
     const at = place(section, field);
-    const problem = problems.get(section) ?? {
+    const key = JSON.stringify([section, at.heading]);
+    const problem = problems.get(key) ?? {
       heading: at.heading,
       lines: [],
       show: at.show,
     };
-    problems.set(section, problem);
+    problems.set(key, problem);
     problem.lines.push(
       inField(item) && at.field ? at.field + ': ' + text : text,
     );

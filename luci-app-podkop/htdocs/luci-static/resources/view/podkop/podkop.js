@@ -418,13 +418,16 @@ const EntryPoint = {
 
     // Where in the page something is that the router left out of the settings, for the list behind the
     // apply bar: of a source or a rule its window with the field in front, of the settings its tab
+    // (and the tab inside Settings the field is on)
     const noticePlace = (section, field) => {
       const item = uci.get("podkop", section);
       const type = item && item[".type"];
-      const titleIn = (children) => {
-        const option = children.find(
+      const optionIn = (grid) =>
+        grid.children.find(
           (child) => child.option === field && child.modalonly !== false,
         );
+      const titleIn = (grid) => {
+        const option = optionIn(grid);
         return option ? option.stripTags(String(option.title || "")) : "";
       };
       if (type === "source" || type === "section") {
@@ -434,7 +437,7 @@ const EntryPoint = {
             type === "source"
               ? _("Servers") + " · " + main.sourceLabel(item)
               : _("Rules") + " · " + ruleTitle(section),
-          field: titleIn(grid.children),
+          field: titleIn(grid),
           show: () =>
             openWindow(type, grid, section).then(() =>
               main.showField(
@@ -450,13 +453,14 @@ const EntryPoint = {
       const [tab, grid] = [
         ["bittorrent", bitTorrentSection],
         ["settings", settingsSection],
-      ].find(([, one]) => titleIn(one.children)) || [
-        "settings",
-        settingsSection,
-      ];
+      ].find(([, one]) => titleIn(one)) || ["settings", settingsSection];
+      const inner = optionIn(grid)?.tab;
       return {
-        heading: tab === "settings" ? _("Settings") : _("BitTorrent"),
-        field: titleIn(grid.children),
+        heading:
+          tab === "bittorrent"
+            ? _("BitTorrent")
+            : _("Settings") + (inner ? " → " + grid.tabs[inner].title : ""),
+        field: titleIn(grid),
         show: () => {
           openTab(tab);
           main.showField(podkopMap, field);

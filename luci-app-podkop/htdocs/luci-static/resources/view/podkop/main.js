@@ -7592,12 +7592,13 @@ function leftProblems({ count, notices }, place) {
     const section = item.section ?? "";
     const field = FIELDS[item.field ?? ""] ?? item.field ?? "";
     const at = place(section, field);
-    const problem = problems.get(section) ?? {
+    const key = JSON.stringify([section, at.heading]);
+    const problem = problems.get(key) ?? {
       heading: at.heading,
       lines: [],
       show: at.show
     };
-    problems.set(section, problem);
+    problems.set(key, problem);
     problem.lines.push(
       inField(item) && at.field ? at.field + ": " + text : text
     );

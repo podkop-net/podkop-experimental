@@ -462,6 +462,45 @@ describe('the list behind the number', () => {
     ]);
     expect(more).toBe(40 - 1 - 1 - 4 - 1);
   });
+
+  it('gives every tab of the settings its own button', () => {
+    const shown: string[] = [];
+    const TABS: Record<string, string> = {
+      dns_rewrite_ttl: 'Settings → Advanced',
+      ipv6_routing: 'Settings → Network',
+      routing_excluded_ips: 'Settings → Network',
+    };
+    const replaced = (field: string) => ({
+      code: 'setting_replaced',
+      section: 'settings',
+      field,
+      count: 1,
+      args: ['default'],
+    });
+    const { problems } = leftProblems(
+      {
+        count: 3,
+        notices: [
+          replaced('ipv6_routing'),
+          replaced('dns_rewrite_ttl'),
+          replaced('routing_excluded_ips'),
+        ],
+      },
+      (_section, name) => ({
+        heading: TABS[name],
+        field: name,
+        show: () => shown.push(name),
+      }),
+    );
+    problems.forEach(({ show }) => show?.());
+    expect(
+      problems.map(({ heading, lines }) => [heading, lines.length]),
+    ).toEqual([
+      ['Settings → Network', 2],
+      ['Settings → Advanced', 1],
+    ]);
+    expect(shown).toEqual(['ipv6_routing', 'dns_rewrite_ttl']);
+  });
 });
 
 describe('showField', () => {

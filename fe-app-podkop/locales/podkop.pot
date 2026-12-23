@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:29+0000\n"
-"PO-Revision-Date: 2026-12-23 06:29+0000\n"
+"POT-Creation-Date: 2026-12-23 06:48+0000\n"
+"PO-Revision-Date: 2026-12-23 06:48+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -627,7 +627,7 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:341
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:458
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:461
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:46
 msgid "BitTorrent"
 msgstr ""
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "FakeIP checks"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:496
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:500
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:973
 msgid "Fallback"
 msgstr ""
@@ -1681,7 +1681,7 @@ msgstr ""
 msgid "Left out of the settings in use, or changed: %d"
 msgstr ""
 
-#: src/podkop/notices.ts:357
+#: src/podkop/notices.ts:359
 msgid "Left out or changed"
 msgstr ""
 
@@ -1835,7 +1835,7 @@ msgstr ""
 msgid "More in the window: %d"
 msgstr ""
 
-#: src/podkop/notices.ts:362
+#: src/podkop/notices.ts:364
 msgid "More: %d. See Diagnostics → View logs"
 msgstr ""
 
@@ -2532,7 +2532,7 @@ msgstr ""
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr ""
 
-#: src/podkop/notices.ts:359
+#: src/podkop/notices.ts:361
 msgid "podkop works without this part of the settings:"
 msgstr ""
 
@@ -2663,7 +2663,7 @@ msgid "Rule “%s”: this server is chosen by hand."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:298
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:436
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:439
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:962
 msgid "Rules"
 msgstr ""
@@ -2803,8 +2803,8 @@ msgid "Server links: %d (%s)"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:278
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:435
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:496
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:438
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:500
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:971
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1001
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1282
@@ -2863,7 +2863,7 @@ msgid "settings"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:323
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:458
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:462
 msgid "Settings"
 msgstr ""
 
@@ -2923,7 +2923,7 @@ msgstr ""
 msgid "Some providers give the servers only to the apps they name. If the list is empty or a web page comes instead, choose another app and press “Download the list”. podkop takes the servers only: not the provider's rules, DNS or groups, and a server behind another one is connected to directly. The router takes a place of its own among the devices of the subscription"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:488
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:492
 msgid "Some rows of the rules cannot be used"
 msgstr ""
 
@@ -3774,11 +3774,11 @@ msgstr ""
 msgid "The sets of the BitTorrent detector are full, it tells less: %d packets and peers found no room"
 msgstr ""
 
-#: src/podkop/notices.ts:360
+#: src/podkop/notices.ts:362
 msgid "The settings are not in use. Of them podkop could not take:"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:489
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:493
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr ""
 
