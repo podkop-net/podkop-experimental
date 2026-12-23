@@ -4480,10 +4480,11 @@ function testProblem(reply) {
         "The server has not answered yet. The test goes on, its result appears here within half a minute."
       );
     case "not_tested":
-      return _("Not tested: the router has no internet connection now.");
+      return notTested();
   }
   return testNotStarted();
 }
+var notTested = () => _("Not tested: the router has no internet connection now.");
 var testNotStarted = () => _("The test could not be started. Check that podkop runs.");
 function testAfterCheck({
   block: block2,
@@ -6711,6 +6712,8 @@ async function testServers({ code, outbounds }, calls) {
   const round = await calls.group(code);
   if (!round.success || !round.data)
     return { problem: testNotStarted(), waits: [] };
+  if (round.data.result === "not_tested")
+    return { problem: notTested(), waits: [] };
   if (Object.keys(round.data).length) return { waits: [] };
   const one = await calls.server(code);
   if (one.success && one.data?.result === "not_tested" && one.data.tag !== BLOCK_TAG)

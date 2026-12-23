@@ -1136,7 +1136,7 @@
     "call": "But the latency test right after the check failed: the check URLs of its rule do not open through this server.",
     "key": "But the latency test right after the check failed: the check URLs of its rule do not open through this server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/testAge.ts:87"
+      "src/podkop/tabs/dashboard/helpers/testAge.ts:90"
     ]
   },
   {
@@ -3758,7 +3758,7 @@
     "call": "Not tested: the router has no internet connection now.",
     "key": "Not tested: the router has no internet connection now.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/testAge.ts:67"
+      "src/podkop/tabs/dashboard/helpers/testAge.ts:73"
     ]
   },
   {
@@ -5622,7 +5622,7 @@
     "call": "The latency test right after the check passed all the same (%d ms): connections go through this server.",
     "key": "The latency test right after the check passed all the same (%d ms): connections go through this server.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/testAge.ts:83"
+      "src/podkop/tabs/dashboard/helpers/testAge.ts:86"
     ]
   },
   {
@@ -6589,7 +6589,7 @@
     "call": "The test could not be started. Check that podkop runs.",
     "key": "The test could not be started. Check that podkop runs.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/testAge.ts:74"
+      "src/podkop/tabs/dashboard/helpers/testAge.ts:77"
     ]
   },
   {

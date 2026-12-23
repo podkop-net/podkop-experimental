@@ -122,8 +122,13 @@ func (b *backend) TestServer(tag string, wait time.Duration) (api.ServerTest, bo
 func (b *backend) ServerStates() (map[string]api.ServerState, bool) { return b.tested, b.clash != nil }
 
 func (b *backend) TestGroup(ctx context.Context, tag string, wait time.Duration) (api.GroupTest, bool) {
+	var answer json.RawMessage
+	_, running := b.askClash(ctx, http.MethodGet, "/group/"+url.PathEscape(tag)+"/delay?"+testQuery("", wait), "", &answer)
+	if string(answer) == `{"not_tested":true}` {
+		return api.GroupTest{NotTested: true}, running
+	}
 	var delays map[string]uint16
-	_, running := b.askClash(ctx, http.MethodGet, "/group/"+url.PathEscape(tag)+"/delay?"+testQuery("", wait), "", &delays)
+	_ = json.Unmarshal(answer, &delays)
 	return api.GroupTest{Delays: delays}, running
 }
 

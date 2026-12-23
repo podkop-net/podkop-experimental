@@ -64,10 +64,13 @@ export function testProblem(
         'The server has not answered yet. The test goes on, its result appears here within half a minute.',
       );
     case 'not_tested':
-      return _('Not tested: the router has no internet connection now.');
+      return notTested();
   }
   return testNotStarted();
 }
+
+export const notTested = () =>
+  _('Not tested: the router has no internet connection now.');
 
 // no answer of the command tells nothing of the server
 export const testNotStarted = () =>

@@ -51,13 +51,14 @@ func (c *engineCaller) list(patience time.Duration) []byte {
 }
 
 // round makes a round of a URL test for at most wait: the delays of the members that answered, none
-// while a round was under way; the error of the engine, or that nothing answered (false).
-func (c *engineCaller) round(tag string, wait time.Duration, patience time.Duration) (delays map[string]uint16, failure string, answered bool) {
+// while a round was under way; that none was made, or the error of the engine (api.GroupTest); nil when
+// nothing answered.
+func (c *engineCaller) round(tag string, wait time.Duration, patience time.Duration) *api.GroupTest {
 	result, err := c.client.TestGroup(tag, wait, patience)
 	if err != nil {
-		return nil, "", false
+		return nil
 	}
-	return result.Delays, result.Error, true
+	return result
 }
 
 // upgradeDashboard makes sing-box download the dashboard of GitHub (Yacd-meta) and put it in place

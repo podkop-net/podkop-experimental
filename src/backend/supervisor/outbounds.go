@@ -50,6 +50,8 @@ func (s *Supervisor) TestGroup(ctx context.Context, tag string, wait time.Durati
 	switch {
 	case errors.Is(err, engine.ErrClosed):
 		return api.GroupTest{}, false
+	case errors.Is(err, engine.ErrNoNetwork):
+		return api.GroupTest{NotTested: true}, true
 	case err != nil:
 		return api.GroupTest{Error: err.Error()}, true
 	}

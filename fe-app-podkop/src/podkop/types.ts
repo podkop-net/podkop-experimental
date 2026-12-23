@@ -1008,6 +1008,8 @@ export namespace Podkop {
 
   // a test of a rule's group (clash_api get_group_latency): a round of its URL test, or each
   // server of a selector without one alone (0: no answer); {} while the URL test is in a round
-  // of its own
-  export type GetClashApiGroupLatency = Record<string, number>;
+  // of its own. Without a network no server is tested: not_tested, and what is known of them stays
+  export type GetClashApiGroupLatency =
+    | Record<string, number>
+    | { result: 'not_tested'; message?: string };
 }

@@ -675,7 +675,7 @@ msgstr ""
 msgid "Browser is using FakeIP correctly"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/testAge.ts:87
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:90
 msgid "But the latency test right after the check failed: the check URLs of its rule do not open through this server."
 msgstr ""
 
@@ -2214,7 +2214,7 @@ msgstr ""
 msgid "not tested: the router has no internet connection now"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/testAge.ts:67
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:73
 msgid "Not tested: the router has no internet connection now."
 msgstr ""
 
@@ -3298,7 +3298,7 @@ msgstr ""
 msgid "The last read of the connections failed: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/testAge.ts:83
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:86
 msgid "The latency test right after the check passed all the same (%d ms): connections go through this server."
 msgstr ""
 
@@ -3854,7 +3854,7 @@ msgstr ""
 msgid "The subscriptions are being updated"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/testAge.ts:74
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:77
 msgid "The test could not be started. Check that podkop runs."
 msgstr ""
 

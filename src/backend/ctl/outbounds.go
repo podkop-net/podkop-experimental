@@ -369,7 +369,13 @@ func directLine(caller *engineCaller, label string, links []string, deadline tim
 // check URLs of the URL test itself, in turn. What it goes through is tested as one outbound, with
 // links (outboundDelay).
 func urlTestLine(caller *engineCaller, label string, tag string, members []string, fallbacks []string, links []string, wait time.Duration, deadline time.Time) string {
-	delays, _, _ := caller.round(tag, wait, min(wait+answerSlack, time.Until(deadline)))
+	var delays map[string]uint16
+	if round := caller.round(tag, wait, min(wait+answerSlack, time.Until(deadline))); round != nil {
+		if round.NotTested {
+			return "⚠️ " + label + ": not tested (" + noNetwork + ")"
+		}
+		delays = round.Delays
+	}
 	answering := make([]string, 0, len(members))
 	for _, member := range members {
 		if delays[member] > 0 {

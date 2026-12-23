@@ -77,6 +77,22 @@ describe('testServers', () => {
     expect(calls.server).not.toHaveBeenCalled();
   });
 
+  // (its one key was taken for the delay of a server, and nothing was told)
+  it('says so too when the backend made no round for that', async () => {
+    const calls = {
+      group: ok({
+        result: 'not_tested' as const,
+        message: 'the router has no network',
+      }),
+      server: vi.fn(none),
+    };
+    expect(await testServers(rule(server('a'), server('b')), calls)).toEqual({
+      problem: 'Not tested: the router has no internet connection now.',
+      waits: [],
+    });
+    expect(calls.server).not.toHaveBeenCalled();
+  });
+
   it('says that the router is without a network when no round was made for that', async () => {
     const calls = {
       group: ok({}),

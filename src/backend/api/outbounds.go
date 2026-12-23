@@ -64,10 +64,12 @@ type ServerState struct {
 }
 
 // GroupTest is what a round of a URL test came to: the delays in milliseconds of the members that
-// answered, by their tags, none while a round of it was under way; or why it was not made.
+// answered, by their tags, none while a round of it was under way; or why it was not made. NotTested:
+// there is no network, so no server was tested, and what is known of them stays.
 type GroupTest struct {
-	Delays map[string]uint16 `json:"delays"`
-	Error  string            `json:"error,omitempty"`
+	Delays    map[string]uint16 `json:"delays"`
+	NotTested bool              `json:"not_tested,omitempty"`
+	Error     string            `json:"error,omitempty"`
 }
 
 // Choice is what a choice given to a selector came to: a code, empty when it was taken.

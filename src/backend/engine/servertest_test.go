@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing/service"
 	"github.com/sagernet/sing/service/pause"
 
@@ -378,4 +379,42 @@ func storeDead(fixture *testedFixture) error {
 	}
 	fixture.tell("/a", "/b")
 	return err
+}
+
+// Without a network a round of a rule tests nothing and takes no delay: "Test latency" with the line down
+// made "no answer" of every server. A member that passed since the report of no network proves it wrong
+// (the routes are in another table), and the round is made; so it is when there is no result to lose.
+func TestTestGroupWithoutANetwork(t *testing.T) {
+	fixture := newTested(t, "1h")
+	delay := outboundState(t, fixture.instance, "tested one").Delay
+	require.NotZero(t, delay)
+	manager := service.FromContext[pause.Manager](fixture.instance.ctx)
+	fixture.tell("/a", "/b")
+	manager.NetworkPause()
+	delays, err := fixture.instance.TestGroup(context.Background(), "tested-urltest-out", 5*time.Second)
+	require.ErrorIs(t, err, ErrNoNetwork)
+	require.Empty(t, delays)
+	require.Empty(t, fixture.requests())
+	for _, tag := range []string{"tested one", "tested two"} {
+		state := outboundState(t, fixture.instance, tag)
+		require.NotZero(t, state.Delay, tag)
+		require.True(t, state.Failed.IsZero(), tag)
+	}
+
+	// the network works all the same
+	fixture.tell()
+	history.storage.StoreURLTestHistory("tested one", &adapter.URLTestHistory{Time: time.Now(), Delay: delay})
+	delays, err = fixture.instance.TestGroup(context.Background(), "tested-urltest-out", 10*time.Second)
+	require.NoError(t, err)
+	require.Len(t, delays, 2)
+
+	// nothing to lose
+	manager.NetworkWake()
+	for _, tag := range []string{"tested one", "tested two"} {
+		history.storage.StoreURLTestFailure(tag, time.Now())
+	}
+	manager.NetworkPause()
+	delays, err = fixture.instance.TestGroup(context.Background(), "tested-urltest-out", 10*time.Second)
+	require.NoError(t, err)
+	require.Len(t, delays, 2)
 }

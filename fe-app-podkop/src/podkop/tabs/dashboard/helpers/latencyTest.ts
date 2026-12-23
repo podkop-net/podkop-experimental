@@ -1,6 +1,6 @@
 import type { Podkop } from '../../../types';
 import { BLOCK_TAG } from '../../../methods/custom/ruleTiles';
-import { testNotStarted, testProblem } from './testAge';
+import { notTested, testNotStarted, testProblem } from './testAge';
 
 // The calls of the backend: a round of the servers of a rule, and the test of one server (of a selector
 // the one its connections go to now)
@@ -42,6 +42,8 @@ export async function testServers(
   const round = await calls.group(code);
   if (!round.success || !round.data)
     return { problem: testNotStarted(), waits: [] };
+  if (round.data.result === 'not_tested')
+    return { problem: notTested(), waits: [] };
   if (Object.keys(round.data).length) return { waits: [] };
   // no server is named: none of them answered; or a round of the rule was under way, and another one
   // follows it with the answers to this press; or the router is without a network, which the test of the

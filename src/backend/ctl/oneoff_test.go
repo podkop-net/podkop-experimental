@@ -222,6 +222,12 @@ func TestGroupLatency(t *testing.T) {
 	require.Empty(t, delays)
 	require.True(t, strings.HasPrefix(tests[0], "group busy-urltest-out "), tests[0])
 
+	// without a network no server is tested, and that is no silence of them
+	offline := &fakeClash{proxies: proxies, groups: map[string]string{"main-urltest-out": `{"not_tested":true}`}}
+	output, status := run(Environment{Socket: offline.caller(t).client.(api.Client).Path}, "clash_api", "get_group_latency", "main-out", "12000")
+	require.Zero(t, status)
+	require.JSONEq(t, `{"result":"not_tested","message":"the router has no network"}`, output)
+
 	// one server: alone, by the test the engine makes of it; 0 when it does not answer, and nothing when
 	// that is not known yet, or it was not tested
 	delays, tests, _ = latency(&fakeClash{proxies: proxies}, "one-out")

@@ -38,6 +38,9 @@ func TestOutboundsOfWhatRuns(t *testing.T) {
 	round, running := s.TestGroup(context.Background(), "main-urltest-out", time.Second)
 	require.True(t, running)
 	require.Equal(t, api.GroupTest{Delays: map[string]uint16{"s1": 42}}, round)
+	fake.offline = true
+	round, _ = s.TestGroup(context.Background(), "main-urltest-out", time.Second)
+	require.Equal(t, api.GroupTest{NotTested: true}, round, "no server is silent for that")
 	round, _ = s.TestGroup(context.Background(), "s1", time.Second)
 	require.Equal(t, api.GroupTest{Error: "Resource not found"}, round)
 	for choice, want := range map[[2]string]string{

@@ -174,7 +174,7 @@ func serverDelay(caller *engineCaller, tag string, deadline time.Time) oneOff {
 	case api.TestNotFinished:
 		result.Message = "no answer " + within + ", the test goes on"
 	case api.TestNotTested:
-		result.Message = "the router has no network"
+		result.Message = noNetwork
 	case api.TestUnknown:
 		result.Message = "there is no such server"
 	default:
@@ -217,6 +217,9 @@ func directDelay(caller *engineCaller, links []string, try time.Duration, deadli
 	}
 	return result
 }
+
+// noNetwork is why a server or the servers of a rule were not tested (api.TestNotTested)
+const noNetwork = "the router has no network"
 
 // medianOf is the median of delays as the engine takes it: of an even count, the mean of the
 // middle two, rounded up.
@@ -324,7 +327,8 @@ func (r oneOff) why() string {
 // the URL given (URLTestOutbounds), each server's delay being whichever of the two came last. A
 // selector without a URL test (a rule of one server) has each of its choices tested alone
 // (selectorDelays). Any other group is asked itself. The round ends at wait from now; a URL test
-// already in a round of its own answers {} at once.
+// already in a round of its own answers {} at once. Without a network no server is tested and what is
+// known of them stays: {"result": "not_tested"}, as of one server.
 func groupLatency(caller *engineCaller, tag string, wait time.Duration) []byte {
 	start := time.Now()
 	deadline := start.Add(wait)
@@ -354,16 +358,18 @@ func groupLatency(caller *engineCaller, tag string, wait time.Duration) []byte {
 	if left <= 0 {
 		return nil
 	}
-	delays, failure, answered := caller.round(test, left, left+answerSlack)
+	round := caller.round(test, left, left+answerSlack)
 	switch {
-	case !answered:
+	case round == nil:
 		return nil
-	case failure != "":
-		return jsonText(map[string]string{"message": failure})
-	case delays == nil:
-		delays = map[string]uint16{}
+	case round.NotTested:
+		return jsonText(oneOff{Result: api.TestNotTested, Message: noNetwork})
+	case round.Error != "":
+		return jsonText(map[string]string{"message": round.Error})
+	case round.Delays == nil:
+		round.Delays = map[string]uint16{}
 	}
-	return jsonText(delays)
+	return jsonText(round.Delays)
 }
 
 // jsonText is a value as JSON, its text as it is, with no escapes for HTML (a URL keeps its &).

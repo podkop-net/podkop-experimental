@@ -84,6 +84,8 @@ type fakeEngine struct {
 	prober   detect.Prober
 	// states are what the instances tell of their outbounds (OutboundStates)
 	states map[string]engine.OutboundState
+	// offline: the engine knows of no network (TestGroup)
+	offline bool
 	// tests are what a test of a server comes to, by its tag (TestServer; none: no such outbound), hold,
 	// when set, runs in each, tested are those made, with their URLs and whether they came after a
 	// probe; roundTests are the URL tests that begin a round when asked (ExtraRound), rounds what was
@@ -407,6 +409,9 @@ func (i *fakeInstance) TestGroup(ctx context.Context, tag string, wait time.Dura
 	}
 	if tag != "main-urltest-out" {
 		return nil, engine.ErrNoOutbound
+	}
+	if i.engine.offline {
+		return nil, engine.ErrNoNetwork
 	}
 	return i.engine.delays, nil
 }

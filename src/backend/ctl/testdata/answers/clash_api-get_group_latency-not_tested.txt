@@ -1,0 +1,8 @@
+$ podkop clash_api get_group_latency offline-urltest-out 12000
+# the router has no network: no server is tested, and the results they have stay
+exit 0
+--- stdout
+{
+  "result": "not_tested",
+  "message": "the router has no network"
+}

@@ -30,6 +30,8 @@ var (
 	ErrTestFailed  = E.New("An error occurred in the delay test")
 	ErrNotSelector = E.New("Must be a Selector")
 	ErrNoMember    = E.New("Selector update error: not found")
+	// ErrNoNetwork is not of the Clash API: a round of its own makes every server of the group silent
+	ErrNoNetwork = E.New("the router has no network")
 )
 
 // named are the outbounds and the endpoints that have a tag, in the order of the configuration.
@@ -230,7 +232,8 @@ func holds(manager adapter.OutboundManager, members adapter.OutboundGroup, tag s
 
 // TestGroup makes a round of a URL test now, for at most wait, and returns the delays of the
 // members that passed, by tag, in milliseconds; none when a round of it is under way. It ends with
-// the context.
+// the context. No round is made without a network (unreached): it would find every server silent and
+// take the delays they have.
 func (i *Instance) TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error) {
 	if !i.enter() {
 		return nil, ErrClosed
@@ -249,11 +252,38 @@ func (i *Instance) TestGroup(ctx context.Context, tag string, wait time.Duration
 	defer cancel()
 	stop := context.AfterFunc(i.ctx, cancel)
 	defer stop()
+	if i.unreached(ctx, manager, test) {
+		return nil, ErrNoNetwork
+	}
 	delays, err := test.URLTest(ctx)
 	if i.ctx.Err() != nil {
 		return nil, ErrClosed
 	}
 	return delays, err
+}
+
+// unreached tells that a round of a group could test nothing, as there is no network. Where the routes
+// are in another table than the main one the engine sees no network for good, and a member that passed a
+// test since proves it wrong: the group judges that at the test of one of them, the one that passed last
+// (urltestgroup.TestMember). With no result at all there is nothing to lose, and the round is made: it
+// may be the one that finds the way.
+func (i *Instance) unreached(ctx context.Context, manager adapter.OutboundManager, members adapter.OutboundGroup) bool {
+	if !i.networkPaused() {
+		return false
+	}
+	var last string
+	var at time.Time
+	for _, name := range members.All() {
+		member, found := manager.Outbound(name)
+		if !found {
+			continue
+		}
+		tag := group.RealTag(member, N.NetworkTCP)
+		if passed := history.storage.LoadURLTestHistory(tag); passed != nil && passed.Time.After(at) {
+			last, at = tag, passed.Time
+		}
+	}
+	return last != "" && urltestgroup.TestMember(ctx, manager, last, true).Result == urltestgroup.MemberNotTested
 }
 
 // Choose gives a selector its choice, which the cache file keeps.

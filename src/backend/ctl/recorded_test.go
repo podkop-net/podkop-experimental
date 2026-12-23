@@ -236,6 +236,10 @@ func TestRecordedAnswers(t *testing.T) {
 		writer.Write([]byte(`{"delay":118}`))
 	})
 	clash.HandleFunc("GET /group/{tag}/delay", func(writer http.ResponseWriter, request *http.Request) {
+		if request.PathValue("tag") == "offline-urltest-out" {
+			writer.Write([]byte(`{"not_tested":true}`))
+			return
+		}
 		writer.Write([]byte(`{"own-1-out":131}`))
 	})
 	clash.HandleFunc("PUT /proxies/{group}", func(writer http.ResponseWriter, request *http.Request) {
@@ -400,6 +404,7 @@ func TestRecordedAnswers(t *testing.T) {
 	r.record("clash_api-get_proxy_latency-not_tested", "a server while the router has no network", running, "clash_api", "get_proxy_latency", "offline-out", "5000")
 	r.record("clash_api-get_proxy_latency-unknown", "a server that is not there any more", running, "clash_api", "get_proxy_latency", "gone-out", "5000")
 	r.record("clash_api-get_group_latency", "a round of the URL test of a rule's selector", running, "clash_api", "get_group_latency", "main-out", "12000")
+	r.record("clash_api-get_group_latency-not_tested", "the router has no network: no server is tested, and the results they have stay", running, "clash_api", "get_group_latency", "offline-urltest-out", "12000")
 	r.record("clash_api-set_group_proxy", "the choice of a selector", running, "clash_api", "set_group_proxy", "main-out", "own-1-out")
 	r.record("clash_api-set_group_proxy-no-group", "a group the API does not know", running, "clash_api", "set_group_proxy", "other-out", "own-1-out")
 	r.record("clash_api-set_group_proxy-no-proxy", "a server the group does not have", running, "clash_api", "set_group_proxy", "main-out", "other-1-out")
