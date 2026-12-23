@@ -2,12 +2,17 @@
 
 [Русский](GUIDE.ru.md)
 
-The page is in LuCI under **Services → Podkop**. It has five tabs: Servers, Rules, Settings,
-Diagnostics and Dashboard. Changes take effect after **Save & Apply**. **Save** alone, in a window
-or at the bottom of the page, only keeps them: the bar above the tabs then reads "Changes saved but
-not applied", and after Save & Apply it tells what the router did with them ("Applied 12:03: …", or
-"Not applied" with the reason). Most fields have a hint under them; this guide covers what the
-hints do not.
+The page is in LuCI under **Services → Podkop**. It has six tabs: Servers, Rules, Settings,
+BitTorrent, Diagnostics and Dashboard. Changes take effect after **Save & Apply**. **Save** alone, in a
+window or at the bottom of the page, only keeps them: the bar above the tabs then reads "Changes saved
+but not applied". After Save & Apply the bar tells what the router did with them:
+
+- "Applied 12:03: …": the new settings run.
+- "Applied in part 12:03: …": sing-box runs the new settings, but something around it (the firewall, the
+  routes, the DNS of the LAN) could not be set up. podkop tries again by itself.
+- "Not applied 12:03: …": the reason follows, and the settings of before stay in use.
+
+Most fields have a hint under them; this guide covers what the hints do not.
 
 - [First start](#first-start)
 - [Servers](#servers)
@@ -36,7 +41,8 @@ hints do not.
    The type of the source is recognized from the text.
 2. Press **Save & Apply**. The rule `main` (the community lists Russia inside, Discord and
    Telegram) already takes its servers from `src1`.
-3. Open **Dashboard**. The tile of the server the rule uses is highlighted.
+3. Open **Dashboard**. Its first line says whether podkop works, and the block of the rule names the
+   server the rule uses.
 
 Until a source is filled in, podkop changes nothing on the router.
 
@@ -131,11 +137,33 @@ instructions (MT7621 and other MIPS).
 ## Rules
 
 A rule says which sites go through which servers. When a site is in several rules, the upper rule
-wins; drag ☰ to change the order. A rule has four tabs:
+wins; drag ☰ to change the order. The window of a rule has five tabs:
 
 - **Main**: the lists of the rule. They can be community lists, your own domains and subnets (a
-  **Dynamic List** or a **Text List**), lists by link, and **Fully Routed IPs**: devices whose whole IPv4 traffic goes
-  by this rule. Subnets may be IPv6 (see [IPv6](#ipv6)); devices routed whole are IPv4 addresses.
+  **Dynamic List** or a **Text List**) and lists by link. Subnets may be IPv6 (see [IPv6](#ipv6)). A
+  domain may be pasted as an address: podkop takes off `https://`, the port, the path and `*.`.
+- **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
+  **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
+  not `RU2NL`. The **Protocols** column keeps only the servers of the chosen protocols (an interface
+  has none and is always taken); with podkop-exp-full it also offers VMess, Hysteria (1), AnyTLS
+  and, where the package has NaiveProxy, Naive. The **Through** column connects to the row's servers via another
+  source. A row can also be **Directly** (an exclusion) or **Block**, but only as the one row. With
+  one row **Directly** and no fallback, the rule's sites go directly. With fallbacks, the rule goes
+  directly while the server check passes directly, and through its fallbacks when it fails: for
+  the white lists of a mobile operator, say. Give such a rule a check URL of its own (the field below
+  the rows), a page of one of its sites: a common check URL may still answer directly when the rule's
+  sites no longer do. Next to servers a row **Directly** is left out: it would win every check against
+  them. **Block** works only as the one row of a rule without fallbacks. Below the rows are the server
+  choice and the check URLs of the rule.
+- **Fallback**: the rows used when no server of the rule answers. With **Block** as a fallback, the
+  rule goes back to its servers soon after the network returns. **Fallback choice** tells how they
+  are used. **In order** (the default) takes a row only while nothing before it answers.
+  **Fastest**, **Fastest, avoiding loss** and **Balance between the best** choose among the servers
+  of all the rows together, as the server choice below does; **Directly** or **Block** then comes
+  last, wherever its row is.
+- **Devices**: **Only for devices** limits the rule to some devices: see
+  [A rule for some devices](#a-rule-for-some-devices). **Fully Routed IPs** are devices whose whole IPv4
+  traffic goes by this rule; they are IPv4 addresses.
   What goes to the router itself never goes by a rule: its page, and its port forwards opened by its public
   address (NAT loopback), work from a device routed whole. A redirect of the firewall to another address does
   not apply to such a device.
@@ -150,27 +178,8 @@ wins; drag ☰ to change the order. A rule has four tabs:
   router.
   The names such a device asks for go to the DNS servers of the settings, as for every device, unless a list has
   them. If those servers hide a site, it does not open on this device either.
-  **Only for devices** limits the rule to some devices: see [A rule for some devices](#a-rule-for-some-devices).
-- **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
-  **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
-  not `RU2NL`. The **Protocols** column keeps only the servers of the chosen protocols (an interface
-  has none and is always taken); with podkop-exp-full it also offers VMess, Hysteria (1), AnyTLS
-  and, where the package has NaiveProxy, Naive. The **Through** column connects to the row's servers via another
-  source. A row can also be **Directly** (an exclusion) or **Block**, but only as the one row. With
-  one row **Directly** and no fallback, the rule's sites go directly. With fallbacks, the rule goes
-  directly while the server check passes directly, and through its fallbacks when it fails: for
-  the white lists of a mobile operator, say. Give such a rule a check URL of its own (tab Extra), a
-  page of one of its sites: a common check URL may still answer directly when the rule's sites no
-  longer do. Next to servers a row **Directly** is left out: it would win every check against
-  them. **Block** works only as the one row of a rule without fallbacks.
-- **Fallback**: the rows used when no server of the rule answers. With **Block** as a fallback, the
-  rule goes back to its servers soon after the network returns. **Fallback choice** tells how they
-  are used. **In order** (the default) takes a row only while nothing before it answers.
-  **Fastest**, **Fastest, avoiding loss** and **Balance between the best** choose among the servers
-  of all the rows together, as the server choice below does; **Directly** or **Block** then comes
-  last, wherever its row is.
-- **Extra**: the server choice and the rule's mixed proxy (SOCKS5 and HTTP on a port of the
-  router, see [Mixed proxy](#mixed-proxy)).
+- **Extra**: the rule's mixed proxy (SOCKS5 and HTTP on a port of the router, see
+  [Mixed proxy](#mixed-proxy)) and **Resolve real IP for routing**.
 
 Server choice:
 
@@ -183,7 +192,7 @@ Server choice:
 Loss is checked only while the servers are in use: that of the fallbacks only after the rule has
 switched to them, and that of a rule without traffic not at all.
 
-**Server check URLs of this rule** (tab Extra) is for a rule whose sites a server may fail to
+**Server check URLs of this rule** (tab Servers) is for a rule whose sites a server may fail to
 reach while it answers the common check: a local bypass tool, a server that one service blocks.
 With URLs there, the servers of the rule are checked with them in place of the URLs of the
 settings, and apart from the same servers in other rules: a server that fails this rule's URLs is
@@ -191,8 +200,8 @@ left by this rule and stays in use in the others. The best URL is a page of one 
 sites that answers quickly. Left empty, the rule is checked as every other.
 
 UDP is watched apart from TCP. When packets sent through the server in use get no answers (QUIC,
-calls, games), podkop asks 1.1.1.1 and 8.8.8.8 a DNS question over UDP through that server. If
-none answers, the rule's UDP goes through another server whose UDP works, while TCP stays where
+calls, games), podkop asks 77.88.8.8, 1.1.1.1 and 8.8.8.8 a DNS question over UDP through that server.
+If none answers, the rule's UDP goes through another server whose UDP works, while TCP stays where
 it is; the server is asked again from time to time and takes UDP back when it answers.
 
 ### What the server checks cost
@@ -204,12 +213,12 @@ is money. On a line of 128 kbit/s the checks of fifty servers took all of it in 
 
 The checks of a rule stop when it has no open connection and has had no new one for half an hour. At
 home that is rare. A rule with one server link and no fallback has nothing to choose from, so it has
-no regular check.
+no regular check. Only an open dashboard has its server tested, once an interval.
 
 To pay less:
 
 - **Take fewer servers into the rule.** The filters **Name contains** and **Protocols** do that.
-- **Check less often.** Settings → **Server check interval** → **Every 5 minutes** costs a fifth,
+- **Check less often.** Settings → Checks → **Server check interval** → **Every 5 minutes** costs a fifth,
   about 6 MB a day for a server.
 
 A longer interval has a price: podkop learns later what has changed.
@@ -228,7 +237,7 @@ On a very slow line (64 kbit/s in our test) working servers can fail the **Downl
 
 ### A rule for some devices
 
-**Only for devices** (tab Main) makes a rule take the traffic of the devices listed there, IPv4 or
+**Only for devices** (tab Devices) makes a rule take the traffic of the devices listed there, IPv4 or
 IPv6 addresses and subnets, and of no other. The other devices are not taken by it: they go on to
 the rules below, and directly when no rule takes them.
 
@@ -309,22 +318,39 @@ is the proxy without a login, as before 0.8.21.
 
 ## Settings
 
-The tab is one list; here its fields are grouped by topic.
+The tab has four inner tabs.
 
-| Fields | What they set |
-|---|---|
-| DNS servers | rows of DoH, DoT, UDP or **The provider's DNS**, asked **in their order** or **the fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`); the TTL podkop gives in its answers. A server given by name has its address looked up at the servers of the list given by address (DoH and DoT first, then UDP), then at the provider's DNS, then at 77.88.8.8 (another address: the option `bootstrap_dns_server` in `/etc/config/podkop`); when every server is given by address, nothing is looked up |
-| Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
-| Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
-| IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |
-| Server check | the URLs, the interval and the tolerance of the delay checks of every rule; the download check. See [What the server checks cost](#what-the-server-checks-cost) |
-| uTLS-fallback | on by default: the link's fingerprint is tried first without the X25519MLKEM768 key share, then firefox, then as it is; the first that passes is kept for the server and checked again once a day |
-| Cipher order of the Chrome fingerprints | shown only on a router whose processor has no AES instructions (MT7621 and other MIPS, 32-bit ARM). There the fingerprints chrome and edge offer ChaCha20 first to TLS servers, as the browser does on such a device: the connections run faster (3.25 against 1.8–2.0 MB/s measured on an MT7621). With REALITY the usual order stays, because REALITY servers of Xray older than 25.5 refuse such a connection; **ChaCha20 first, with REALITY too** is for servers that are newer. **AES first** keeps the order of a desktop browser everywhere: a more common fingerprint, a slower connection |
-| BitTorrent | **As the other traffic**, **Past podkop**, **Block** or **Through the servers of a rule**; the last two apply to what podkop takes or to the whole LAN. See [BitTorrent](#bittorrent) |
-| Public lists of masks | where "Find a mask" takes the names of whitelisted sites |
-| Interfaces | the LAN interface podkop serves, and an output interface for its own connections |
-| YACD | the YACD dashboard: on or off, the interfaces it opens from, its key |
-| Other | Disable QUIC, the update interval of the lists, Dont Touch My DHCP!, the cache file, the log level, Exclude NTP, IPs excluded from routing |
+| Tab | Field | What it sets |
+|---|---|---|
+| DNS | DNS servers | the servers asked for names outside the lists of the rules: rows of DoH, DoT, UDP or **The provider's DNS**, asked **In their order** or **The fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`). A server given by name has its address looked up at the servers of the list given by address (DoH and DoT first, then UDP), then at the provider's DNS, then at 77.88.8.8 (another address: the option `bootstrap_dns_server` in `/etc/config/podkop`); when every server is given by address, nothing is looked up |
+| DNS | Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
+| DNS | Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
+| DNS | Dont Touch My DHCP! | podkop leaves dnsmasq alone, and you send the DNS of the network to 127.0.0.42 yourself |
+| Network | Source Network Interface, Output Network Interface | the LAN interface podkop serves, and an output interface for its own connections |
+| Network | Routing Excluded IPs | devices that go past podkop |
+| Network | IPv6 traffic | **Past podkop** or **Through podkop**. See [IPv6](#ipv6) |
+| Network | Disable QUIC, Exclude NTP | QUIC refused, so that browsers use TCP; the time protocol kept out of the servers |
+| Checks | Server check interval, URLs, tolerance; Download Check | how the servers of every rule are tested. See [What the server checks cost](#what-the-server-checks-cost) |
+| Checks | Encryption of connections to servers | shown only on a router whose processor has no AES instructions. See below |
+| Checks | Public lists of masks | where "Find a mask" takes the names of whitelisted sites |
+| Advanced | List Update Frequency, Log Level, Cache File Path, DNS Rewrite TTL | the lists of the rules; the log; where podkop keeps the lists, the FakeIP addresses and the servers you chose by hand; how long a device remembers a FakeIP address |
+| Advanced | YACD | the YACD dashboard: on or off, the interfaces it opens from, its key |
+| Advanced | Let a Tor server start other programs | only in podkop-exp-full. See [its protocols](#the-protocols-of-podkop-exp-full) |
+
+**Encryption of connections to servers.** Processors without AES instructions (MT7621 and other MIPS,
+32-bit ARM, a few 64-bit ARM such as the Raspberry Pi 4) spend much less time on ChaCha20 than on AES.
+
+- **ChaCha20 (default)**: podkop asks each server for ChaCha20 first; the server decides. Links with the
+  fingerprints safari, ios, qq, android and 360 connect with the fingerprint of Chrome, because those
+  ask for AES on every device.
+- **AES (as a desktop browser)**: every link keeps its own fingerprint, and AES goes first, as on a
+  computer. Choose it when a server with one of those five fingerprints does not answer on this router.
+
+**The TLS hello.** A connection to a server with TLS or REALITY begins with a hello that looks like
+that of a browser: the fingerprint of the link. When a server does not answer it, podkop tries others,
+for example the same without the large X25519MLKEM768 key, or that of firefox. It remembers the first
+that passes and looks again once a day. This is always on. A `utls_fallback 'disabled'` left in the
+settings by an older version has no effect, and the log says so.
 
 **Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
 network too, and gives the names of the lists FakeIP addresses there as well. Such an address
@@ -342,7 +368,7 @@ rules by source address (pbr, mwan3, SQM per IP, nlbwmon) do not see them as tha
 
 ## BitTorrent
 
-Settings → **BitTorrent** says what happens to the traffic of torrent clients.
+The tab **BitTorrent** says what happens to the traffic of torrent clients.
 
 | Mode | What it does |
 |---|---|
