@@ -59,7 +59,7 @@ A source is one of:
   traffic and end date, and has **Update now** and buttons to copy the links;
 - one or more **server links** (`vless://`, `ss://`, `trojan://`, `hy2://` …; see the
   [examples](../String-example.md));
-- an **outbound JSON** of sing-box;
+- an **Outbound JSON** of sing-box;
 - an **interface**: a tunnel set up on the router (WireGuard, AmneziaWG …), a modem or a second WAN.
 
 **Ask as** of a subscription: some providers give the servers only to the apps they name, and send
@@ -425,8 +425,8 @@ The tab **BitTorrent** says what happens to the traffic of torrent clients.
 | Block | dropped |
 | Through the servers of a rule | sent to the servers of the rule you choose, for example ones without a data cap |
 
-**Block** and **Through the servers of a rule** act on what podkop takes (the devices routed whole
-and the addresses of the lists) or on the **whole LAN**.
+For **Block** and **Through the servers of a rule** you choose where they act: **Only what podkop takes**
+(the devices routed whole and the addresses of the lists) or **On the whole LAN**.
 
 A client is told by the first packets of the DHT, of uTP and of trackers, by the BitTorrent
 handshake, by the peers a tracker or the DHT named, and, for an encrypted connection, by the shape
@@ -453,8 +453,8 @@ traffic", when nothing is counted): by kind (DHT and trackers, uTP, TCP, incomin
 with what the devices sent and received, the connections, and a total. The router counts IPv4 with packet
 headers, so the numbers are a little over the client's own. Connections from outside (a port forward) are
 counted when the client listens on the port its DHT or uTP uses. With hardware offloading on a chip that
-does not report bytes per connection, offloaded connections may show their first packets only. **Count
-again** starts the counts from zero, without a restart of podkop.
+does not report bytes per connection, offloaded connections may show their first packets only.
+**Count again** starts the counts from zero, without a restart of podkop.
 
 What it cannot do:
 
@@ -477,8 +477,8 @@ What it cannot do:
   connection (a plain-HTTP tracker, a plaintext handshake) is not told with offloading on, unless
   "Find clients that hide" catches it. That setting was tested with software offloading only, not
   with hardware offloading or on real routers yet.
-- **A client on the router that runs as root**, and programs behind an interface that is not among
-  the source interfaces, are not seen. With **Block**, the web interface of a client on the router
+- **A client on the router that runs as root**, and programs behind an interface that is not chosen in
+  **Source Network Interface**, are not seen. With **Block**, the web interface of a client on the router
   answers only to the private addresses of the LAN.
 - **The first announce** to an HTTP tracker of your lists, and every announce to an HTTPS tracker,
   go by the rules, like any site.
@@ -524,7 +524,7 @@ lists** says what such a question gets:
   there. While the rule is on a fallback row, the question goes as that row says: with **Directly**
   straight from the router to that DNS server. So it goes too while a rule whose row is
   **Directly** and which has fallbacks goes directly. A rule that only goes directly (the one row
-  **Directly**, no fallbacks) asks the DNS servers above, and a rule that blocks answers with no
+  **Directly**, no fallbacks) asks the DNS servers above, and one with **Block** answers with no
   record. A name in the lists of several rules is
   asked through the first of them, for every device (the DNS does not see which device asks, so
   **Only for devices** of a rule does not count here). While the rule has no server that works,
