@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 	"github.com/stretchr/testify/require"
 )
@@ -36,8 +37,8 @@ func rows(parsed *uci.Package, section string) []row {
 	return result
 }
 
-// convert converts, writes the file and reads it back, as the router does.
-func convert(t *testing.T, text string) (*uci.Package, []string) {
+// converted converts, writes the file and reads it back, as the router does.
+func converted(t *testing.T, text string) (*uci.Package, []string) {
 	t.Helper()
 	parsed := parse(t, text)
 	notes := Convert(parsed)
@@ -47,7 +48,7 @@ func convert(t *testing.T, text string) (*uci.Package, []string) {
 // The settings podkop 0.7 and podkop-exp up to 0.8.7 install: one section with an empty link.
 func TestConvertDefault(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 	option dns_type 'udp'
 	list source_network_interfaces 'br-lan'
@@ -77,7 +78,7 @@ config section 'main'
 
 func TestConvertEverything(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 	option dns_type 'udp'
 
@@ -262,7 +263,7 @@ config section 'main'
 
 func TestConvertNotes(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 
 config section 'lost'
@@ -304,7 +305,7 @@ config section 'u2'
 
 func TestConvertEmptyGroupToSectionWithoutServers(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 
 config subscription 'prov1'
@@ -334,7 +335,7 @@ config section 'plain'
 // no subscription that is there refuses the connections of its section, as 0.8 did.
 func TestConvertReservedAndMissingSubscriptions(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 
 config subscription 'direct'
@@ -372,7 +373,7 @@ config section 'lost'
 // A chain of two hops keeps the first: the note says the second is not kept.
 func TestConvertDetourChain(t *testing.T) {
 	t.Parallel()
-	parsed, notes := convert(t, `
+	parsed, notes := converted(t, `
 config settings 'settings'
 
 config section 'a'
@@ -432,4 +433,57 @@ func TestFile(t *testing.T) {
 	kept, err = os.ReadFile(Backup(path))
 	require.NoError(t, err)
 	require.Equal(t, old, string(kept))
+}
+
+// What the conversion changed in what the rules do is told for as long as the rules and the servers
+// are as it wrote them: a save of the user's ends it, what the backend writes itself does not.
+func TestChanges(t *testing.T) {
+	t.Parallel()
+	path := t.TempDir() + "/podkop"
+	current := func() *uci.Package {
+		parsed, err := uci.ReadFile(path)
+		require.NoError(t, err)
+		return parsed
+	}
+	old := `
+config settings 'settings'
+	option dns_type 'udp'
+
+config section 'main'
+	option connection_type 'proxy'
+	option proxy_config_type 'selector'
+	list selector_proxy_links 'vless://a@192.0.2.1:443#A'
+	list selector_proxy_links 'vless://b@192.0.2.2:443#B'
+
+config section 'through'
+	option connection_type 'proxy'
+	option proxy_string 'vless://a@192.0.2.1:443#A'
+	option detour 'ads'
+
+config section 'ads'
+	option connection_type 'block'
+`
+	require.NoError(t, os.WriteFile(path, []byte(old), 0o600))
+	require.NoError(t, Install(path, func(string) {}))
+	expected := []notice.Notice{{Code: notice.ConvertedChoice, Section: "main"}, {Code: notice.ConvertedOther, Section: "through", Args: []string{notice.WhyDirectNow}}}
+	require.Equal(t, expected, Changes(path, current()))
+	edit := func(section string, option string, value string) {
+		_, err := uci.Edit(path, func(parsed *uci.Package) error {
+			parsed.Section(section).Set(option, value)
+			return nil
+		})
+		require.NoError(t, err)
+	}
+	edit("settings", "yacd_secret_key", "k")
+	require.Equal(t, expected, Changes(path, current()), "the backend and the page of the settings write there")
+	edit("main", "label", "Main")
+	require.Empty(t, Changes(path, current()))
+
+	// settings that were converted without a change, and settings that never were
+	require.NoError(t, os.WriteFile(path, []byte("config settings 'settings'\n\nconfig section 'main'\n\toption connection_type 'exclusion'\n"), 0o600))
+	require.NoError(t, os.Remove(Backup(path)))
+	require.NoError(t, Install(path, func(string) {}))
+	require.Empty(t, Changes(path, current()))
+	require.NoError(t, os.Remove(Backup(path)))
+	require.Empty(t, Changes(path, current()))
 }

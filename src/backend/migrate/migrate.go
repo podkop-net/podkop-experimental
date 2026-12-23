@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 )
 
@@ -39,8 +40,15 @@ func Needed(parsed *uci.Package) bool {
 // journal: what was decided where the old settings had no equal. Settings of the format
 // already are left alone and give no notes.
 func Convert(parsed *uci.Package) []string {
+	notes, _ := convert(parsed)
+	return notes
+}
+
+// convert is Convert with what of the notes a user has to know, as the page tells it: a rule does
+// something else than it did.
+func convert(parsed *uci.Package) ([]string, []notice.Notice) {
 	if !Needed(parsed) {
-		return nil
+		return nil, nil
 	}
 	c := &converter{
 		parsed:  parsed,
@@ -118,7 +126,7 @@ func Convert(parsed *uci.Package) []string {
 	ordered = append(ordered, sections...)
 	ordered = append(ordered, c.members...)
 	parsed.Sections = ordered
-	return c.notes
+	return c.notes, c.changes
 }
 
 type converter struct {
@@ -137,6 +145,8 @@ type converter struct {
 	empty map[string]string
 	made  int
 	notes []string
+	// changes are those of the notes that tell of a rule that does something else now
+	changes []notice.Notice
 }
 
 // rename gives a subscription named as a reserved source (direct, block) another name, in the
@@ -164,6 +174,17 @@ func (c *converter) rename(subscription *uci.Section) {
 
 func (c *converter) note(format string, arguments ...any) {
 	c.notes = append(c.notes, fmt.Sprintf(format, arguments...))
+}
+
+// changed is a note of something that is not as it was, told on the page too: at its section. what
+// is the argument of the notice, "" for a server chosen by hand.
+func (c *converter) changed(section string, what string, format string, arguments ...any) {
+	c.note(format, arguments...)
+	about := notice.Notice{Code: notice.ConvertedOther, Section: section, Args: []string{what}}
+	if what == "" {
+		about.Code, about.Args = notice.ConvertedChoice, nil
+	}
+	c.changes = append(c.changes, about)
 }
 
 // name returns a section name not taken: sections, sources and the rest share one name
@@ -215,7 +236,7 @@ func (c *converter) check(settings *uci.Section, sections []*uci.Section) {
 		}
 		for _, name := range checkOptions {
 			if section.Get(name) != first.Get(name) {
-				c.note("the sections %s and %s checked their servers differently: the one check of the settings takes the values of %s", first.Name, section.Name, first.Name)
+				c.changed(notice.SectionSettings, notice.WhyCheckMerged, "the sections %s and %s checked their servers differently: the one check of the settings takes the values of %s", first.Name, section.Name, first.Name)
 				break
 			}
 		}
@@ -256,7 +277,7 @@ func (c *converter) section(section *uci.Section) {
 		}
 		c.proxy(section)
 	default:
-		c.note("the section %s had the connection type %q, which podkop does not know: it got no servers", name, kind)
+		c.changed(name, notice.WhyTypeUnknown, "the section %s had the connection type %q, which podkop does not know: it got no servers", name, kind)
 	}
 }
 
@@ -273,7 +294,7 @@ func (c *converter) proxy(section *uci.Section) {
 	case "selector":
 		source = c.source(name+"_links", "links")
 		source.SetList("link", strings.Fields(section.Get("selector_proxy_links")))
-		c.note("the section %s had its server chosen by hand (selector): it takes the fastest now, and a server can be pinned on the dashboard", name)
+		c.changed(name, "", "the section %s had its server chosen by hand (selector): it takes the fastest now, and a server can be pinned on the dashboard", name)
 	case "urltest":
 		source = c.source(name+"_links", "links")
 		source.SetList("link", strings.Fields(section.Get("urltest_proxy_links")))
@@ -282,7 +303,7 @@ func (c *converter) proxy(section *uci.Section) {
 		source = c.source(name+"_json", "json")
 		source.Set("outbound_json", section.Get("outbound_json"))
 	default:
-		c.note("the section %s had the proxy type %q, which podkop does not know: it got no servers", name, kind)
+		c.changed(name, notice.WhyTypeUnknown, "the section %s had the proxy type %q, which podkop does not know: it got no servers", name, kind)
 		return
 	}
 	udpOverTCP(source, section)
@@ -307,12 +328,12 @@ func (c *converter) group(section *uci.Section) {
 	name := section.Name
 	words := listWords(section, "group")
 	if len(words) == 0 {
-		c.note("the section %s of the type group had no group: it got no servers", name)
+		c.changed(name, notice.WhyGroupGone, "the section %s of the type group had no group: it got no servers", name)
 		return
 	}
 	group := c.parsed.Section(words[0])
 	if group == nil || group.Type != "group" {
-		c.note("the section %s used the group %s, which is not there: it got no servers", name, words[0])
+		c.changed(name, notice.WhyGroupGone, "the section %s used the group %s, which is not there: it got no servers", name, words[0])
 		return
 	}
 	var subscriptions []string
@@ -351,7 +372,7 @@ func (c *converter) group(section *uci.Section) {
 	case "section":
 		c.empty[name] = group.Get("empty_section")
 	default:
-		c.note("the group %s of the section %s had the empty rule %q, which podkop does not know: the section has no fallback", group.Name, name, empty)
+		c.changed(name, notice.WhyEmptyUnknown, "the group %s of the section %s had the empty rule %q, which podkop does not know: the section has no fallback", group.Name, name, empty)
 	}
 }
 
@@ -373,7 +394,7 @@ func (c *converter) emptySection(section *uci.Section) {
 		copied++
 	}
 	if copied == 0 {
-		c.note("the section %s went to the section %s when its group was empty, and %s has no servers: the fallback of %s is to block", section.Name, target, target, section.Name)
+		c.changed(section.Name, notice.WhyFallbackBlock, "the section %s went to the section %s when its group was empty, and %s has no servers: the fallback of %s is to block", section.Name, target, target, section.Name)
 		c.member(section.Name, "fallback", "block")
 	}
 }
@@ -392,14 +413,14 @@ func (c *converter) detour(section *uci.Section) {
 	}
 	via := c.primary[target]
 	if next := c.parsed.Section(target); via != "" && next != nil && next.Get("detour") != "" && next.Get("detour") != target {
-		c.note("the section %s connected through %s, which connected through %s: a row goes through one source now, %s connects through the server of %s directly", section.Name, target, next.Get("detour"), section.Name, target)
+		c.changed(section.Name, notice.WhyChainCut, "the section %s connected through %s, which connected through %s: a row goes through one source now, %s connects through the server of %s directly", section.Name, target, next.Get("detour"), section.Name, target)
 	}
 	if via == "" {
-		c.note("the section %s connected through the section %s, which has no server now: %s connects directly", section.Name, target, section.Name)
+		c.changed(section.Name, notice.WhyDirectNow, "the section %s connected through the section %s, which has no server now: %s connects directly", section.Name, target, section.Name)
 		return
 	}
 	if c.ofGroup[target] {
-		c.note("the section %s connected through the group of %s: it connects through the best server of the subscription %s now", section.Name, target, via)
+		c.changed(section.Name, notice.WhyBestOfGroup, "the section %s connected through the group of %s: it connects through the best server of the subscription %s now", section.Name, target, via)
 	}
 	for _, row := range c.rows[section.Name] {
 		if source := row.Get("source"); source == "direct" || source == "block" || source == via {

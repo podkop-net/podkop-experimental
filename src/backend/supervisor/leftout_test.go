@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend"
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/render"
@@ -186,5 +187,26 @@ func TestFakeRefusalsKept(t *testing.T) {
 	fake.refuse[`"rewrite_ttl": 65`] = refusedServers(render.RefusedServer{Use: plan.Link{Section: "one", Source: "own", Tag: "own: Good", Text: badRealityLink}, Err: errors.New("bad key"), Alone: true})
 	write("\toption dns_rewrite_ttl '65'\n", goodLink, badRealityLink)
 	require.False(t, s.Apply().OK)
+	s.Stop()
+}
+
+// What the conversion of older settings changed is in the result until the user saves the rules.
+func TestFakeConvertedChoice(t *testing.T) {
+	s, _, _, _ := fakeFixture(t)
+	directory := filepath.Dir(s.options.SettingsPath)
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n\toption cache_path '"+filepath.Join(directory, "cache.db")+"'\n"+
+		"\nconfig section 'main'\n\toption connection_type 'proxy'\n\toption proxy_config_type 'selector'\n\tlist selector_proxy_links 'socks5://203.0.113.15:1080#A'\n\tlist selector_proxy_links 'socks5://203.0.113.16:1080#B'\n"+
+		"\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n"), 0o644))
+	result := s.Boot()
+	require.True(t, result.OK, result.Message)
+	require.Equal(t, []notice.Item{{Code: notice.ConvertedChoice, Note: true, Section: "main", Count: 1}}, result.Notices)
+	require.NotContains(t, result.Message, "left out", "nothing is lost of the settings of now")
+	require.Equal(t, result.Notices, s.Apply().Notices)
+	content, err := os.ReadFile(s.options.SettingsPath)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(strings.Replace(string(content), "one.lab.example", "two.lab.example", 1)), 0o644))
+	result = s.Apply()
+	require.Equal(t, api.OutcomeApplied, result.Code)
+	require.Empty(t, result.Notices)
 	s.Stop()
 }

@@ -67,6 +67,11 @@ const (
 	BitTorrentRuleGone    Code = "bittorrent_rule_gone"
 	BitTorrentUserLeftOut Code = "bittorrent_user_left_out"
 	YACDMissing           Code = "yacd_missing"
+
+	// Of the conversion of the settings of an older version (migrate.Changes). The argument of
+	// ConvertedOther is what changed.
+	ConvertedChoice Code = "converted_choice"
+	ConvertedOther  Code = "converted_other"
 )
 
 // Words of the arguments, which the page has texts for.
@@ -113,6 +118,16 @@ const (
 	WhyNoPassword = "no_password"
 	WhyNoUser     = "no_user"
 	WhyLoginText  = "login_text"
+
+	// What the conversion of older settings changed (ConvertedOther).
+	WhyCheckMerged   = "check_merged"
+	WhyTypeUnknown   = "type_unknown"
+	WhyGroupGone     = "group_gone"
+	WhyEmptyUnknown  = "empty_unknown"
+	WhyFallbackBlock = "fallback_block"
+	WhyChainCut      = "chain_cut"
+	WhyDirectNow     = "direct_now"
+	WhyBestOfGroup   = "best_of_group"
 )
 
 // words are the words of the arguments in English.
@@ -144,6 +159,14 @@ var words = map[string]string{
 	WhyNoPassword:    "a user name and no password",
 	WhyNoUser:        "a password and no user name",
 	WhyLoginText:     "a character or a length the proxy cannot take",
+	WhyCheckMerged:   "rules checked their servers differently, and there is one check for all of them now",
+	WhyTypeUnknown:   "the rule was of a type podkop does not know: it has no servers",
+	WhyGroupGone:     "the rule used a group that was not there: it has no servers",
+	WhyEmptyUnknown:  "what the rule did with an empty group is not known: it has no fallback",
+	WhyFallbackBlock: "an empty group sent the rule to another one, which has no servers: its fallback is Block",
+	WhyChainCut:      "the rule went through two other rules in turn: it goes through the servers of the first alone",
+	WhyDirectNow:     "the rule connected through another one, which has no server: it connects without it",
+	WhyBestOfGroup:   "the rule connected through the group of another one: it goes through the best server of its first subscription",
 }
 
 // kind is what is known of a code: its text in English, with {names}, {count} and the arguments
@@ -208,6 +231,9 @@ var kinds = map[Code]kind{
 	BitTorrentRuleGone:    {text: "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."},
 	BitTorrentUserLeftOut: {text: "The user {names} is left out: {1}."},
 	YACDMissing:           {text: "There is no YACD to show: the panel does not open."},
+
+	ConvertedChoice: {text: "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.", note: true},
+	ConvertedOther:  {text: "Changed when the settings of the earlier version were converted: {1}.", note: true},
 }
 
 // Text is the text of a code in English, with its places; the code itself for one without.

@@ -1,8 +1,10 @@
 package migrate
 
 import (
+	"bytes"
 	"os"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 	E "github.com/sagernet/sing/common/exceptions"
 )
@@ -41,6 +43,36 @@ func File(settingsPath string) ([]string, error) {
 		return nil, err
 	}
 	return notes, nil
+}
+
+// Changes are what the conversion changed in what the rules do, for the page, for as long as nobody
+// changed the rules and their servers since: the system log told it once, at the install, and is
+// gone with the next reboot. Nothing is stored for it. The settings as they were before are there
+// (Backup): converted again, they give the rules of now when nobody touched them, and the changes.
+func Changes(settingsPath string, current *uci.Package) []notice.Notice {
+	old, err := read(Backup(settingsPath))
+	if err != nil {
+		return nil
+	}
+	_, changes := convert(old)
+	if len(changes) == 0 || !bytes.Equal(rulesText(old), rulesText(current)) {
+		return nil
+	}
+	return changes
+}
+
+// rulesText are the rules, their rows and the sources as a settings file has them. The common
+// settings are not among them: the backend writes there itself.
+func rulesText(parsed *uci.Package) []byte {
+	kept := new(uci.Package)
+	for _, section := range parsed.Sections {
+		switch section.Type {
+		case "section", "member", "source":
+			kept.Sections = append(kept.Sections, section)
+		}
+	}
+	// what Format does not write (a list without items) is not in the file either
+	return kept.Format()
 }
 
 func read(settingsPath string) (*uci.Package, error) {

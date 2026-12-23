@@ -1602,6 +1602,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	used := make(map[listKey]bool)
 	noExternalUI := s.noDashboard(settings, !checked)
 	var around []notice.Notice
+	around = append(around, migrate.Changes(s.options.SettingsPath, parsed)...)
 	if noExternalUI {
 		around = append(around, notice.Notice{Code: notice.YACDMissing, Section: notice.SectionSettings, Field: "enable_yacd"})
 		if !checked {
