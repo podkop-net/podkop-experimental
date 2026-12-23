@@ -221,7 +221,7 @@ func TestCheckJSON(t *testing.T) {
 	// a Tor outbound is checked with the setting tor_unrestricted
 	if podkop.Build != "slim" {
 		quiet := []byte(`{"type":"tor","tag":"own","extra_args":["--quiet"]}`)
-		require.ErrorContains(t, CheckJSON(quiet, false), "extra_args")
+		require.EqualError(t, CheckJSON(quiet, false), "extra_args: arguments for tor; the setting tor_unrestricted permits it")
 		require.NoError(t, CheckJSON(quiet, true))
 	}
 	err := CheckJSON([]byte(`{"type":"ssh","server":"192.0.2.2","server_port":22,"user":"u","password":"p"}`), false)

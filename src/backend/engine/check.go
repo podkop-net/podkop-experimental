@@ -109,14 +109,32 @@ const torPermitted = "; experimental.tor_unrestricted permits it"
 // tor_unrestricted is off, without the engine's advice; "" when it is not refused for that.
 func TorRestricted(outbound []byte) string {
 	_, err := checkOutbound(outbound, false)
+	if restricted := torNotPermitted(err); restricted != nil {
+		return restricted.Why
+	}
+	return ""
+}
+
+// TorNotPermitted is the refusal of a Tor outbound the setting tor_unrestricted would permit.
+type TorNotPermitted struct {
+	// Why is what of it is not permitted, in the words of sing-box.
+	Why string
+}
+
+func (e *TorNotPermitted) Error() string {
+	return e.Why + "; the setting tor_unrestricted permits it"
+}
+
+// torNotPermitted is that refusal by the words of sing-box, nil for another one and for none.
+func torNotPermitted(err error) *TorNotPermitted {
 	if err == nil {
-		return ""
+		return nil
 	}
 	why, restricted := strings.CutSuffix(err.Error(), torPermitted)
 	if !restricted {
-		return ""
+		return nil
 	}
-	return why
+	return &TorNotPermitted{Why: why}
 }
 
 // checkOutbound is CheckOutbound with the words of sing-box as they are.

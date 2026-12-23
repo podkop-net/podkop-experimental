@@ -111,6 +111,9 @@ func CheckJSON(outbound []byte, torUnrestricted bool) error {
 		return E.New("it is not a JSON object")
 	}
 	_, err = checkOutbound(append(content, standIns(fields)...), torUnrestricted)
+	if restricted := torNotPermitted(err); restricted != nil {
+		return restricted
+	}
 	if err != nil {
 		return refused(err, Values(outbound))
 	}

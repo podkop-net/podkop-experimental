@@ -10,6 +10,7 @@ import (
 	podkop "github.com/podkop-net/podkop-experimental/src/backend"
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 
 	"github.com/stretchr/testify/require"
 )
@@ -291,7 +292,10 @@ func TestTorRestrictedLeavesTheRules(t *testing.T) {
 	require.True(t, s.Boot().OK, s.Status().Last.Message)
 	defer s.Stop()
 	fake.states = map[string]engine.OutboundState{"one-out": groupOf("own"), "own": passed(time.Second, 20), "dark-out": groupOf("block")}
-	require.Equal(t, []api.Notice{{Code: api.NoticeTorRestricted, Source: "quiet"}}, s.Rules(context.Background()).Notices)
+	// the page has it at one place: the last result
+	require.Equal(t, []notice.Item{{Code: notice.TorRestricted, Section: "quiet", Field: "outbound_json", Count: 1, Args: []string{"extra_args: arguments for tor"}},
+		{Code: notice.RuleLeftRefused, Section: "dark", Field: "servers", Count: 1}}, s.Status().Last.Notices)
+	require.Empty(t, s.Rules(context.Background()).Notices)
 	require.Equal(t, api.StateAnswers, stateOf("one"))
 	require.Equal(t, "no_servers", stateOf("dark"))
 	require.NotContains(t, string(fake.built[0].config), "extra_args")
@@ -301,7 +305,7 @@ func TestTorRestrictedLeavesTheRules(t *testing.T) {
 	require.Len(t, fake.built, 2, "a new sing-box, not a swap of the outbound")
 	require.Empty(t, fake.swaps)
 	require.Contains(t, string(fake.built[1].config), "extra_args")
-	require.Empty(t, s.Rules(context.Background()).Notices)
+	require.Empty(t, s.Status().Last.Notices)
 }
 
 // The UDP of a rule whose TCP goes through a server: where the engine sends it, and why not through

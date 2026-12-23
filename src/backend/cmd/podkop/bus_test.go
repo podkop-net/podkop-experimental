@@ -369,6 +369,10 @@ func TestPermittedTorWithTheEngine(t *testing.T) {
 		var results []ctl.LinkCheck
 		require.NoError(t, json.Unmarshal(output.Bytes(), &results))
 		require.Equal(t, permitted, results[0].OK, results[0].Error)
+		if !permitted {
+			require.Equal(t, notice.TorRestricted, results[0].Code, "the page has the text of the notice for it")
+			require.Equal(t, []string{"extra_args: arguments for tor"}, results[0].Args)
+		}
 		output.Reset()
 		ctl.Run(environment, []string{"device", "192.0.2.7"}, &output, &errorOutput)
 		if permitted {

@@ -8,7 +8,8 @@ type Code string
 
 const (
 	// Of a server, at its source. Args of ServerNotInBuild: the protocol, and FullHas or NobodyHas;
-	// of ServerRefused: why, in the words of sing-box; of ServerThroughLeftOut: the outbound it names.
+	// of ServerRefused: why, in the words of sing-box; of ServerThroughLeftOut: the outbound it names;
+	// of TorRestricted: what of the Tor outbound is not permitted, in the words of sing-box.
 	ServerNotInBuild     Code = "server_not_in_build"
 	ServerRefused        Code = "server_refused"
 	ServerThroughLeftOut Code = "server_through_left_out"
@@ -17,6 +18,7 @@ const (
 	AmneziaKey           Code = "amnezia_key"
 	OutboundUnreadable   Code = "outbound_unreadable"
 	TorProgramMissing    Code = "tor_program_missing"
+	TorRestricted        Code = "tor_restricted"
 	InterfaceUnusable    Code = "interface_unusable"
 	SourceTypeUnknown    Code = "source_type_unknown"
 	TreatmentLeftOff     Code = "treatment_left_off"
@@ -187,6 +189,7 @@ var kinds = map[Code]kind{
 	AmneziaKey:           {text: "This is a key of AmneziaVPN, not a link. Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here."},
 	OutboundUnreadable:   {text: "The outbound is not a JSON object: the source has no server."},
 	TorProgramMissing:    {text: "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."},
+	TorRestricted:        {text: "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."},
 	InterfaceUnusable:    {text: "The source is left out: {1}.", word: 1},
 	SourceTypeUnknown:    {text: "podkop does not know the type {names} of this source: it has no server."},
 	TreatmentLeftOff:     {text: "The treatment is left off for {names}: {1}.", word: 1},

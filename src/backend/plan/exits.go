@@ -1292,9 +1292,9 @@ func (b *builder) jsonServers(source *model.Source) []sourceServer {
 	}
 	outbound.set("tag", name)
 	if why := b.torRefused(outbound); why != "" {
-		b.torRestricted = append(b.torRestricted, source.Name)
 		b.leftServers[source.Name] = true
-		b.logOnly("the source ", b.names.SourceText(source.Name), ": its Tor outbound may start another program than tor or open tor to others (", why,
+		b.tell(notice.Notice{Code: notice.TorRestricted, Section: source.Name, Field: "outbound_json", Args: []string{why}},
+			"the source ", b.names.SourceText(source.Name), ": its Tor outbound may start another program than tor or open tor to others (", why,
 			"): the source has no server. The setting tor_unrestricted '1' permits it: only for an outbound you trust, podkop runs as root")
 		return nil
 	}

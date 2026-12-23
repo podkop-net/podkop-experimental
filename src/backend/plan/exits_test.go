@@ -258,7 +258,9 @@ func TestTorRestricted(t *testing.T) {
 	_, outbounds := outboundsOf(t, result)
 	require.NotContains(t, outbounds, "Quiet")
 	require.Contains(t, outbounds, "Onion")
-	require.Equal(t, []string{"quiet"}, result.TorRestricted)
+	notRestricted := func(one notice.Notice) bool { return one.Code != notice.TorRestricted }
+	require.Equal(t, []notice.Notice{{Code: notice.TorRestricted, Section: "quiet", Field: "outbound_json", Args: []string{"extra_args: arguments for tor"}}}, slices.DeleteFunc(slices.Clone(result.Notices), notRestricted))
+	require.Contains(t, result.Notices, notice.Notice{Code: notice.RuleLeftRefused, Section: "dark", Field: notice.FieldServers})
 	require.Equal(t, 1, strings.Count(strings.Join(result.Warnings, "\n"), told))
 	require.Contains(t, result.Warnings, "rule dark: its sources name no server now: its connections are refused")
 	require.Equal(t, []string{"Own"}, outbounds["both-out"].Outbounds)
@@ -272,7 +274,7 @@ func TestTorRestricted(t *testing.T) {
 	result = build("\toption tor_unrestricted '1'\n")
 	_, outbounds = outboundsOf(t, result)
 	require.Contains(t, outbounds, "Quiet")
-	require.Empty(t, result.TorRestricted)
+	require.Empty(t, result.Notices)
 	require.Empty(t, asked)
 	require.NotContains(t, strings.Join(result.Warnings, "\n"), "tor_unrestricted")
 	var document struct {

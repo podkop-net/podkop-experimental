@@ -366,6 +366,11 @@ func (c *Call) checkLink(link string, file bool) LinkCheck {
 	// worded for podkop by engine.CheckLink: an outbound the build leaves out names
 	// podkop-exp-full, not the engine's own packages
 	result := LinkCheck{Error: err.Error(), Name: name, Code: notice.ServerRefused}
+	var restricted *engine.TorNotPermitted
+	if errors.As(err, &restricted) {
+		result.Code, result.Args = notice.TorRestricted, []string{notice.Reason(restricted.Why)}
+		return result
+	}
 	why := refusal(err)
 	if why.Protocol != "" {
 		result.Code = notice.ServerNotInBuild

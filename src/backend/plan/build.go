@@ -236,9 +236,6 @@ type Result struct {
 	UDPThrough map[string]string
 	// AnyHostKey are the sources in use whose SSH server is taken with any host key (hostKeyMissing).
 	AnyHostKey []string
-	// TorRestricted are the sources in use that have no server because their Tor outbound may start
-	// another program than tor (Options.TorRestricted).
-	TorRestricted []string
 	// Legacy maps the tags the outbounds had while tags were made of the sections (v0.8.10
 	// and before: "main-out", "src3: NL 1") to their tags of now: the cache file keeps the
 	// choices of the dashboard by those (Adoptions).
@@ -641,7 +638,6 @@ type builder struct {
 	decoded          map[string]*object
 	sourceCache      map[string][]sourceServer
 	anyHostKey       []string
-	torRestricted    []string
 	servers          map[string]bool
 	groups           map[string]bool
 	swappable        map[string]bool
@@ -788,7 +784,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
 	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, Notices: b.notices, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
-		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, TorRestricted: b.torRestricted, Legacy: b.legacyTags()}
+		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
 		tag, _ := fields.get("tag")
