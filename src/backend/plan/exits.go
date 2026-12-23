@@ -532,13 +532,13 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	source := b.config.Source(server.source)
 	sourceCut := cure == nil && source != nil && source.HelloCut
 	outbound := server.outbound
-	cipherOrder := b.cipherOrderOf(outbound)
-	if via != "" || tag != server.tag || cure != nil || sourceCut || cipherOrder != "" || check != "" {
+	aesFirst := b.aesFirst()
+	if via != "" || tag != server.tag || cure != nil || sourceCut || aesFirst || check != "" {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
-	if cipherOrder != "" {
-		utlsOf(outbound).set("cipher_order", cipherOrder)
+	if aesFirst {
+		orderCiphers(outbound)
 	}
 	if via != "" {
 		// the way of the tag, also over a detour of an outbound JSON (rowServers)
@@ -625,27 +625,41 @@ func utlsOf(outbound *object) *object {
 	return utls
 }
 
-// cipherOrderOf is the utls.cipher_order the settings give a server: none for the default
-// (the engine goes by the CPU), for a server without a uTLS fingerprint, and for one whose
-// outbound JSON says it itself.
-func (b *builder) cipherOrderOf(outbound *object) string {
-	order := b.config.Settings.TLSCipherOrder
-	switch order {
-	case "", model.TLSCipherOrderAuto:
-		return ""
-	case model.TLSCipherOrderAES, model.TLSCipherOrderChaCha:
+// aesFirst tells whether the settings ask for AES in the encryption of the connections to the
+// servers. The default is the engine's own order, by the CPU of the router, and so is the
+// chacha20_first of an earlier version.
+func (b *builder) aesFirst() bool {
+	switch order := b.config.Settings.TLSCipherOrder; order {
+	case model.TLSCipherOrderAES:
+		return true
+	case "", model.TLSCipherOrderAuto, model.TLSCipherOrderChaCha:
 	default:
-		b.warnOnce("the cipher order ", strconv.Quote(order), " is none of ", model.TLSCipherOrderAuto, ", ", model.TLSCipherOrderAES, ", ", model.TLSCipherOrderChaCha, ": ", model.TLSCipherOrderAuto, " is used")
-		return ""
+		b.warnOnce("the cipher order ", strconv.Quote(order), " is not known (", model.TLSCipherOrderAES, "): the default is used")
 	}
-	utls := utlsOf(outbound)
-	if utls == nil {
-		return ""
+	return false
+}
+
+// sshCiphersAESFirst are the ciphers of an SSH outbound in the order of a CPU with the AES
+// instructions, that of golang.org/x/crypto/ssh; without a list the engine goes by the CPU
+// (podkop-engine r35, protocol/ssh).
+var sshCiphersAESFirst = []any{
+	"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr",
+}
+
+// orderCiphers puts AES first in an outbound: in the hello of a uTLS fingerprint and in the list
+// of an SSH server, unless its outbound JSON says the order itself. TLS without a fingerprint has
+// no order to set: Go goes by the CPU.
+func orderCiphers(outbound *object) {
+	if utls := utlsOf(outbound); utls != nil {
+		if _, own := utls.get("cipher_order"); !own {
+			utls.set("cipher_order", model.TLSCipherOrderAES)
+		}
 	}
-	if _, own := utls.get("cipher_order"); own {
-		return ""
+	if kind, _ := outbound.get("type"); kind == "ssh" {
+		if _, own := outbound.get("cipher"); !own {
+			outbound.set("cipher", slices.Clone(sshCiphersAESFirst))
+		}
 	}
-	return order
 }
 
 // oldServerOwner is the owner of a server by the tag it had while tags were made of sections:

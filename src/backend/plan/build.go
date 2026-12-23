@@ -1315,9 +1315,12 @@ func (b *builder) buildExperimental() {
 		b.clashSecret = settings.YACDSecretKey
 	}
 	b.experimental.set("clash_api", clashAPI)
-	// the fallback is told either way: the environment of the engine
-	// (SING_BOX_UTLS_FALLBACK) is not read then
-	b.experimental.set("utls_fallback", newObject("enabled", settings.UTLSFallback))
+	// the search for a hello the server answers is always on, and told: the environment of the
+	// engine (SING_BOX_UTLS_FALLBACK) is not read then
+	b.experimental.set("utls_fallback", newObject("enabled", true))
+	if settings.UTLSFallbackDisabled {
+		b.warnOnce("the setting utls_fallback 'disabled' is not used any more: when a server does not answer the TLS hello of its link, another one is always tried")
+	}
 }
 
 // listenAddress is where the services for the LAN listen: what the settings say, or the

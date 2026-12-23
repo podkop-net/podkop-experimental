@@ -1,0 +1,1 @@
+the setting utls_fallback 'disabled' is not used any more: when a server does not answer the TLS hello of its link, another one is always tried

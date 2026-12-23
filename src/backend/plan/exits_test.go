@@ -27,14 +27,19 @@ func outTag(result *Result, tag string) TagOf {
 // tlsOf finds the tls object of the outbound a tag names in a built configuration.
 func tlsOf(t *testing.T, result *Result, tag string) map[string]any {
 	t.Helper()
+	tls, _ := outboundOf(t, result, tag)["tls"].(map[string]any)
+	return tls
+}
+
+func outboundOf(t *testing.T, result *Result, tag string) map[string]any {
+	t.Helper()
 	var config struct {
 		Outbounds []map[string]any `json:"outbounds"`
 	}
 	require.NoError(t, json.Unmarshal(result.Config, &config))
 	for _, outbound := range config.Outbounds {
 		if outbound["tag"] == tag {
-			tls, _ := outbound["tls"].(map[string]any)
-			return tls
+			return outbound
 		}
 	}
 	t.Fatalf("no outbound tagged %q", tag)
@@ -1302,9 +1307,10 @@ func TestLegacyTagsAndAdoptions(t *testing.T) {
 	require.Equal(t, "Dogs-urltest-out", members["Cats-urltest-out"])
 }
 
-// TestExitCipherOrder: the cipher order of the settings goes to the servers that connect with
-// a uTLS fingerprint and do not say it themselves; the default writes nothing (the engine goes
-// by the CPU), and the identity of a server does not depend on it.
+// TestExitCipherOrder: AES chosen in the settings goes to the servers that connect with a uTLS
+// fingerprint and to the SSH servers, unless they say it themselves; the default writes nothing
+// (the engine goes by the CPU), nor does the third value of earlier versions, and the identity
+// of a server does not depend on it.
 func TestExitCipherOrder(t *testing.T) {
 	t.Parallel()
 	own := `{"type":"vless","server":"j.example","server_port":443,"uuid":"c0ffee00-0000-4000-8000-000000000001",` +
@@ -1315,7 +1321,20 @@ func TestExitCipherOrder(t *testing.T) {
 		"\tlist link 'ss://m@c.example:443#C'\n" +
 		"\nconfig source 'js'\n\toption type 'json'\n\toption label 'js'\n\toption outbound_json '" + own + "'\n" +
 		"\nconfig source 'wan2'\n\toption type 'interface'\n\toption interface 'wan2'\n"
-	rules := ruleText("link", row("server", "own"), row("server", "js")) + ruleText("viaif", row("server", "own", "via wan2"))
+	for name, cipher := range map[string]string{"ssh1": "", "ssh2": `,"cipher":["aes256-ctr"]`} {
+		sources += "\nconfig source '" + name + "'\n\toption type 'json'\n\toption label '" + name + "'\n\toption outbound_json '" +
+			`{"type":"ssh","server":"s.example","server_port":22,"user":"u","password":"p","host_key":"ssh-ed25519 AAAA"` + cipher + "}'\n"
+	}
+	rules := ruleText("link", row("server", "own"), row("server", "js"), row("server", "ssh1"), row("server", "ssh2")) + ruleText("viaif", row("server", "own", "via wan2"))
+	cipherOf := func(result *Result, source string) any {
+		for tag, of := range result.Tags.Outbounds {
+			if of.Source == source {
+				return outboundOf(t, result, tag)["cipher"]
+			}
+		}
+		t.Fatal("no server of the source ", source)
+		return nil
+	}
 	orderOf := func(result *Result, tag string) any {
 		utls, _ := tlsOf(t, result, tag)["utls"].(map[string]any)
 		return utls["cipher_order"]
@@ -1335,27 +1354,31 @@ func TestExitCipherOrder(t *testing.T) {
 	require.Nil(t, orderOf(plain, "own: A"), "the default writes nothing")
 	require.Equal(t, "chacha20_first", orderOf(plain, jsTagOf(plain)))
 
-	for _, order := range []string{"aes_first", "chacha20_first"} {
+	require.Nil(t, cipherOf(plain, "ssh1"), "the engine goes by the CPU")
+	require.Equal(t, []any{"aes256-ctr"}, cipherOf(plain, "ssh2"))
+
+	result, err := buildRules(t, "\toption tls_cipher_order 'aes_first'\n"+sources+rules, nil)
+	require.NoError(t, err)
+	require.Equal(t, "aes_first", orderOf(result, "own: A"))
+	require.Equal(t, "aes_first", orderOf(result, "own: A via wan2"), "also through another source")
+	require.Nil(t, tlsOf(t, result, "own: B")["utls"], "a server without a uTLS fingerprint")
+	require.Nil(t, tlsOf(t, result, "own: C"))
+	require.Equal(t, "chacha20_first", orderOf(result, jsTagOf(result)), "an outbound JSON that says it itself")
+	require.Equal(t, plain.Tags.Outbounds["own: A"].StableHash, result.Tags.Outbounds["own: A"].StableHash, "the identity of the server")
+	require.Equal(t, []any{"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr"}, cipherOf(result, "ssh1"))
+	require.Equal(t, []any{"aes256-ctr"}, cipherOf(result, "ssh2"), "an outbound JSON that says it itself")
+	require.Empty(t, result.Warnings)
+
+	for _, order := range []string{"auto", "", "chacha20_first"} {
 		result, err := buildRules(t, "\toption tls_cipher_order '"+order+"'\n"+sources+rules, nil)
 		require.NoError(t, err)
-		require.Equal(t, order, orderOf(result, "own: A"))
-		require.Equal(t, order, orderOf(result, "own: A via wan2"), "also through another source")
-		require.Nil(t, tlsOf(t, result, "own: B")["utls"], "a server without a uTLS fingerprint")
-		require.Nil(t, tlsOf(t, result, "own: C"))
-		require.Equal(t, "chacha20_first", orderOf(result, jsTagOf(result)), "an outbound JSON that says it itself")
-		require.Equal(t, plain.Tags.Outbounds["own: A"].StableHash, result.Tags.Outbounds["own: A"].StableHash, "the identity of the server")
+		require.Equal(t, string(plain.Config), string(result.Config), "%q is the default", order)
 		require.Empty(t, result.Warnings)
 	}
-
-	for _, order := range []string{"auto", ""} {
-		result, err := buildRules(t, "\toption tls_cipher_order '"+order+"'\n"+sources+rules, nil)
-		require.NoError(t, err)
-		require.Nil(t, orderOf(result, "own: A"), order)
-	}
-	result, err := buildRules(t, "\toption tls_cipher_order 'fastest'\n"+sources+rules, nil)
+	result, err = buildRules(t, "\toption tls_cipher_order 'fastest'\n"+sources+rules, nil)
 	require.NoError(t, err)
 	require.Nil(t, orderOf(result, "own: A"))
-	require.Contains(t, strings.Join(result.Warnings, "\n"), `the cipher order "fastest" is none of auto, aes_first, chacha20_first: auto is used`)
+	require.Contains(t, strings.Join(result.Warnings, "\n"), `the cipher order "fastest" is not known (aes_first): the default is used`)
 }
 
 // TestExitSelectorTakesOpenConnections: the selector of a rule closes the open connections when

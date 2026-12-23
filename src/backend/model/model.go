@@ -274,17 +274,17 @@ type Settings struct {
 	// SourceNetworkInterfaces
 	YACDInterfaces []string
 	YACDSecretKey  string
-	// UTLSFallback turns the uTLS fingerprint fallback of the engine on
-	// (experimental.utls_fallback): on unless the settings turn it off
-	// ("utls_fallback" 'disabled'); the page writes nothing for the default
-	UTLSFallback bool
-	// TLSCipherOrder is how the uTLS fingerprints chrome and edge of the servers order their
-	// cipher suites (utls.cipher_order of podkop-engine r31): TLSCipherOrderAuto, as the
-	// browser does on this CPU (ChaCha20 first on a CPU without the AES instructions; for
-	// REALITY too since podkop-engine r34, while the fingerprint fallback is on, UTLSFallback,
-	// whose last hello puts AES-GCM first for the REALITY servers of Xray-core 25.4.30 and older,
-	// which refuse ChaCha20), or TLSCipherOrderAES and TLSCipherOrderChaCha, whatever the CPU
-	// ("tls_cipher_order"; the page writes nothing for the default)
+	// UTLSFallbackDisabled is what is left of the setting "utls_fallback": the settings of an
+	// earlier version turned the search of the engine for a hello the server answers off. The
+	// search is always on since 0.8.29, the value stays in the file and is said once in the log
+	// (plan, builder.buildExperimental)
+	UTLSFallbackDisabled bool
+	// TLSCipherOrder is what the connections to the servers are encrypted with on a router whose
+	// CPU has no AES instructions: TLSCipherOrderAuto, the default, is ChaCha20 (the engine puts
+	// it first there for the uTLS fingerprints of the browsers that have an order for such a CPU,
+	// and for SSH), TLSCipherOrderAES the order of a desktop. TLSCipherOrderChaCha is the third
+	// value of 0.8.25 to 0.8.28; it means the default ("tls_cipher_order"; the page writes
+	// nothing for the default)
 	TLSCipherOrder string
 	DisableQUIC    bool
 	// BitTorrent is what becomes of the traffic of BitTorrent clients that the backend takes
@@ -458,7 +458,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		EnableYACD:              settings.Bool("enable_yacd", false),
 		YACDInterfaces:          list(settings, "yacd_interfaces"),
 		YACDSecretKey:           settings.Get("yacd_secret_key"),
-		UTLSFallback:            settings.Bool("utls_fallback", true),
+		UTLSFallbackDisabled:    !settings.Bool("utls_fallback", true),
 		TLSCipherOrder:          get(settings, "tls_cipher_order", TLSCipherOrderAuto),
 		DisableQUIC:             settings.Bool("disable_quic", false),
 		BitTorrent:              get(settings, "bittorrent", BitTorrentOff),

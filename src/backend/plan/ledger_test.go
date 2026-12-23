@@ -19,7 +19,7 @@ func TestFromShell(t *testing.T) {
 	// TestListsClients); independent_cache goes; the key of the settings goes
 	// to the Clash API, which listens on this host (YACD is off); the uTLS fallback is
 	// told as the settings have it
-	settings := &model.Config{Settings: model.Settings{UpdateInterval: "1d", YACDSecretKey: "k3y", UTLSFallback: true}, Sections: []model.Section{{Name: "main",
+	settings := &model.Config{Settings: model.Settings{UpdateInterval: "1d", YACDSecretKey: "k3y"}, Sections: []model.Section{{Name: "main",
 		RemoteDomainLists: []string{"https://lists.example/a.srs"}}}}
 	shell := []byte(`{"dns":{"final":"dns-server","independent_cache":true},"certificate":{},"endpoints":[],"route":{"rules":[{"action":"route","rule_set":"main-a-remote-domains-ruleset"}],"rule_set":[` +
 		`{"type":"remote","tag":"main-a-remote-domains-ruleset","format":"binary","url":"https://lists.example/a.srs","download_detour":"main-out","update_interval":"1d"}],"final":"direct-out"},` +

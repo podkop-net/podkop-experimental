@@ -74,10 +74,11 @@ import (
 //     wrote the configuration.
 // 13. A proxy section connected through another section (option detour) up to 0.8.7; since 0.8.8
 //     a row of a rule connects through a source (item 17).
-// 14. The uTLS fingerprint fallback of the engine (experimental.utls_fallback) is told
-//     always: on without the option utls_fallback and with 'enabled', off with 'disabled'.
-//     The shell backend wrote it only with enable_utls_fallback on, with a list of
-//     fingerprints the engine reads no more since podkop-engine r17.
+// 14. The uTLS fingerprint fallback of the engine (experimental.utls_fallback) is always on,
+//     and told. The option utls_fallback of 0.8.0 to 0.8.28 is not followed any more: 'disabled'
+//     stays in the settings and is said in the log (0.8.29). The shell backend wrote the
+//     fallback only with enable_utls_fallback on, with a list of fingerprints the engine reads
+//     no more since podkop-engine r17.
 // 15. A name without an IPv4 address gets its IPv6 addresses (dns.ipv6_if_no_ipv4 of
 //     podkop-engine r17): the strategy stays ipv4_only, and an AAAA question goes out only
 //     when the A question of its name is answered without an A record. FakeIP answers no
@@ -115,12 +116,12 @@ import (
 //     before the choice kept running through the server of before for as long as it lasted.
 //     The URL test under the selector does not have the option: a change of its own choice
 //     cuts nothing that still receives (the engine closes what a dead server left silent).
-// 21. The uTLS fingerprints chrome and edge order their cipher suites as the browser does on
-//     the CPU of the router (podkop-engine r31, utls.cipher_order): ChaCha20 first on a CPU
-//     without the AES instructions. The option tls_cipher_order 'aes_first' or
-//     'chacha20_first' is written to every server that connects with a uTLS fingerprint and
-//     whose outbound JSON does not say it itself (builder.cipherOrderOf); the default writes
-//     nothing.
+// 21. The uTLS fingerprints of browsers that order their cipher suites by the CPU do so by the
+//     CPU of the router (podkop-engine r31, utls.cipher_order), and SSH too (r35): ChaCha20
+//     first on a CPU without the AES instructions. The option tls_cipher_order 'aes_first' is
+//     written to every server that connects with a uTLS fingerprint, and as the list cipher to
+//     every SSH server, unless its outbound JSON says it itself (builder.orderCiphers). The
+//     default writes nothing, and so does 'chacha20_first' of 0.8.25 to 0.8.28 (0.8.29).
 // 22. Every URL test has udp_test (podkop-engine r31): the engine asks 1.1.1.1 and 8.8.8.8 a
 //     DNS question over UDP through a server whose UDP flows get no answer, and the choice for
 //     UDP passes over a server that fails it while its TCP works. Without it the UDP of a rule
@@ -262,7 +263,7 @@ func FromShell(content []byte, shell Shell) (*Converted, error) {
 					clashAPIObject.set("external_controller", address+":"+strconv.Itoa(dataplane.ClashAPIPort))
 				}
 			}
-			experimentalObject.set("utls_fallback", newObject("enabled", shell.Settings.Settings.UTLSFallback))
+			experimentalObject.set("utls_fallback", newObject("enabled", true))
 		}
 	}
 	movePaths(document, options.RuleSetDir)

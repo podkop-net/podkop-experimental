@@ -74,15 +74,16 @@ type LinkCheck struct {
 
 // PageFeatures are the names get_sing_box_features gives: those the user interface of
 // podkop 0.7.24 asks for before it shows an option (fallbacks and the download test of a
-// urltest group, the uTLS fingerprint fallback). The backend writes these options itself,
-// so the names are its own, not those of the Features line of "sing-box version", which
-// may change without the page changing.
+// urltest group). The backend writes these options itself, so the names are its own, not
+// those of the Features line of "sing-box version", which may change without the page changing.
+// "tls.utls-fallback" is there no more: the setting utls_fallback is gone (0.8.29), and a page
+// that asks for the name does not show it.
 // compat: page-features
-var PageFeatures = []string{"urltest.fallbacks", "urltest.download_url", "tls.utls-fallback", "urltest.modes"}
+var PageFeatures = []string{"urltest.fallbacks", "urltest.download_url", "urltest.modes"}
 
 // FeatureCipherOrder is the name get_sing_box_features adds on a router whose CPU has no AES
-// instructions: there the engine sends the uTLS fingerprints chrome and edge with ChaCha20
-// first, and the page shows the setting that keeps the order of a desktop (tls_cipher_order).
+// instructions: there the engine puts ChaCha20 first in the connections to the servers, and the
+// page shows the setting that asks for AES (tls_cipher_order).
 const FeatureCipherOrder = "tls.cipher-order"
 
 // FeatureFullOutbounds is the name get_sing_box_features adds in the build of podkop-exp-full
