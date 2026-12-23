@@ -293,6 +293,9 @@ msgstr "Целая конфигурация sing-box"
 msgid "Active Connections"
 msgstr "Активные соединения"
 
+msgid "Add \"udp_over_tcp\": true to its outbound JSON, if the server supports it."
+msgstr "Добавьте \"udp_over_tcp\": true в его Outbound JSON, если сервер это поддерживает."
+
 msgid "Add a server"
 msgstr "Добавить сервер"
 
@@ -2804,8 +2807,8 @@ msgstr "Обход не подходит этому серверу."
 msgid "The treatment is left off for {names}: {1}."
 msgstr "Обход не включён для {names}: {1}."
 
-msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
-msgstr "UDP сервера %s теряется: он идёт через %s, а тот передаёт только TCP. Включите «UDP через TCP» в источнике, если сервер это поддерживает."
+msgid "The UDP of %s is lost: it goes through %s, which carries only TCP."
+msgstr "UDP сервера %s теряется: он идёт через %s, а тот передаёт только TCP."
 
 msgid "The URL must serve at least 64 KiB or announce a shorter length"
 msgstr "Ссылка должна отдавать не меньше 64 КиБ или сообщать меньшую длину"
@@ -2977,6 +2980,9 @@ msgstr "TTL должен быть целым числом секунд"
 
 msgid "TTL value cannot be empty"
 msgstr "Значение TTL не может быть пустым"
+
+msgid "Turn on UDP over TCP in the source, if the server supports it."
+msgstr "Включите «UDP через TCP» в источнике, если сервер это поддерживает."
 
 msgid "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
 msgstr "Включите, если «Проверить» пишет у этих серверов, что поможет нарезка приветствия: некоторые сети отбрасывают начало TLS-соединения, если оно не разбито на мелкие части. Действует только на серверы с TLS поверх TCP, к которым роутер подключается напрямую. Собственный finalmask сервера и обход, выбранный на дашборде, сохраняются"

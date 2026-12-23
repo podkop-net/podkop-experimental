@@ -649,6 +649,13 @@
     ]
   },
   {
+    "call": "Add \"udp_over_tcp\": true to its outbound JSON, if the server supports it.",
+    "key": "Add \"udp_over_tcp\": true to its outbound JSON, if the server supports it.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200"
+    ]
+  },
+  {
     "call": "Add a server",
     "key": "Add a server",
     "places": [
@@ -1171,14 +1178,14 @@
     "call": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "key": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:225"
     ]
   },
   {
     "call": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "key": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:211"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:230"
     ]
   },
   {
@@ -2255,7 +2262,7 @@
     "call": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "key": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:214"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:233"
     ]
   },
   {
@@ -3629,14 +3636,14 @@
     "call": "not applied yet",
     "key": "not applied yet",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:354"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:376"
     ]
   },
   {
     "call": "not applied yet: the settings switch this rule off or delete it",
     "key": "not applied yet: the settings switch this rule off or delete it",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:288"
     ]
   },
   {
@@ -5165,14 +5172,14 @@
     "call": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "key": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:256"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:278"
     ]
   },
   {
     "call": "takes nothing: it has no list",
     "key": "takes nothing: it has no list",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:259"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:281"
     ]
   },
   {
@@ -6483,7 +6490,7 @@
     "call": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "key": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:289"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:311"
     ]
   },
   {
@@ -6677,10 +6684,10 @@
     ]
   },
   {
-    "call": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
-    "key": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
+    "call": "The UDP of %s is lost: it goes through %s, which carries only TCP.",
+    "key": "The UDP of %s is lost: it goes through %s, which carries only TCP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:237"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:257"
     ]
   },
   {
@@ -7085,6 +7092,13 @@
     ]
   },
   {
+    "call": "Turn on UDP over TCP in the source, if the server supports it.",
+    "key": "Turn on UDP over TCP in the source, if the server supports it.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:196"
+    ]
+  },
+  {
     "call": "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
     "key": "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
     "places": [
@@ -7128,7 +7142,7 @@
     "call": "UDP does not get through %s",
     "key": "UDP does not get through %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:244"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266"
     ]
   },
   {
@@ -7142,28 +7156,28 @@
     "call": "UDP goes directly, past the proxy",
     "key": "UDP goes directly, past the proxy",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:201"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:220"
     ]
   },
   {
     "call": "UDP goes through the fallback %s.",
     "key": "UDP goes through the fallback %s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:242"
     ]
   },
   {
     "call": "UDP is refused: the chosen server %s carries only TCP",
     "key": "UDP is refused: the chosen server %s carries only TCP",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:229"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:248"
     ]
   },
   {
     "call": "UDP is refused.",
     "key": "UDP is refused.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:251"
     ]
   },
   {

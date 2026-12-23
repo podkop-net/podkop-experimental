@@ -6600,6 +6600,22 @@ function causeText(cause) {
   }
   return _("The servers of this rule carry only TCP.");
 }
+function overTCP(tag, { report, model }) {
+  const of = report.tags?.[tag]?.source;
+  switch (model.sources.find((source) => source[".name"] === of)?.type) {
+    case "links":
+      return [
+        _("Turn on UDP over TCP in the source, if the server supports it.")
+      ];
+    case "json":
+      return [
+        _(
+          'Add "udp_over_tcp": true to its outbound JSON, if the server supports it.'
+        )
+      ];
+  }
+  return [];
+}
 function udpNote(rule, input) {
   const { udp } = rule;
   if (!udp) return void 0;
@@ -6640,9 +6656,12 @@ function udpNote(rule, input) {
       };
     case "lost":
       return {
-        text: _(
-          "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
-        ).format(name(udp.lost?.server), name(udp.lost?.through)),
+        text: [
+          _(
+            "The UDP of %s is lost: it goes through %s, which carries only TCP."
+          ).format(name(udp.lost?.server), name(udp.lost?.through)),
+          ...overTCP(udp.lost?.server ?? "", input)
+        ].join(" "),
         tone
       };
     case "failed":

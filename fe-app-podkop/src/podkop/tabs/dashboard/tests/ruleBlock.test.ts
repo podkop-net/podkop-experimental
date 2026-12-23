@@ -280,9 +280,22 @@ describe('the block of a rule, of the answers recorded from the backend', () => 
       expect(notes('udp lost')).toEqual([
         [
           undefined,
-          'The UDP of Shadow via Tls is lost: it goes through Tls, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.',
+          'The UDP of Shadow via Tls is lost: it goes through Tls, which carries only TCP. Add "udp_over_tcp": true to its outbound JSON, if the server supports it.',
           'warning',
         ],
+      ]);
+      // the switch is one of a source of links, and a subscription has nothing to set
+      const ofType = (type: string) =>
+        blocks(recorded('udp lost'), {
+          sources: model().sources.map((source) => ({ ...source, type })),
+        }).flatMap((item) => item.notes.map((note) => note.text));
+      expect(ofType('links')).toEqual([
+        expect.stringMatching(
+          /only TCP\. Turn on UDP over TCP in the source, if the server supports it\.$/,
+        ),
+      ]);
+      expect(ofType('subscription')).toEqual([
+        expect.stringMatching(/which carries only TCP\.$/),
       ]);
       expect(notes('fine')).toEqual([]);
     });

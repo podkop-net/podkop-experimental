@@ -186,6 +186,25 @@ function causeText(cause: Podkop.RuleUDP['cause']): string {
   return _('The servers of this rule carry only TCP.');
 }
 
+// overTCP is how the UDP of a server is put into its TCP connection: a switch of a source of links, an
+// option of an outbound JSON. A subscription has neither.
+function overTCP(tag: string, { report, model }: RuleBlocksInput): string[] {
+  const of = report.tags?.[tag]?.source;
+  switch (model.sources.find((source) => source['.name'] === of)?.type) {
+    case 'links':
+      return [
+        _('Turn on UDP over TCP in the source, if the server supports it.'),
+      ];
+    case 'json':
+      return [
+        _(
+          'Add "udp_over_tcp": true to its outbound JSON, if the server supports it.',
+        ),
+      ];
+  }
+  return [];
+}
+
 function udpNote(
   rule: Podkop.RuleState,
   input: RuleBlocksInput,
@@ -234,9 +253,12 @@ function udpNote(
       };
     case 'lost':
       return {
-        text: _(
-          'The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.',
-        ).format(name(udp.lost?.server), name(udp.lost?.through)),
+        text: [
+          _(
+            'The UDP of %s is lost: it goes through %s, which carries only TCP.',
+          ).format(name(udp.lost?.server), name(udp.lost?.through)),
+          ...overTCP(udp.lost?.server ?? '', input),
+        ].join(' '),
         tone,
       };
     case 'failed':

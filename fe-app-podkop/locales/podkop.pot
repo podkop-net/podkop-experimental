@@ -389,6 +389,10 @@ msgstr ""
 msgid "Active Connections"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200
+msgid "Add \"udp_over_tcp\": true to its outbound JSON, if the server supports it."
+msgstr ""
+
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:36
 msgid "Add a server"
 msgstr ""
@@ -695,11 +699,11 @@ msgstr ""
 msgid "Cache file path cannot be empty"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:225
 msgid "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:211
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:230
 msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
 msgstr ""
 
@@ -1338,7 +1342,7 @@ msgstr ""
 msgid "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:214
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:233
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
 
@@ -2136,11 +2140,11 @@ msgstr ""
 msgid "Not applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:354
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:376
 msgid "not applied yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:288
 msgid "not applied yet: the settings switch this rule off or delete it"
 msgstr ""
 
@@ -3036,11 +3040,11 @@ msgstr ""
 msgid "Table exists"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:256
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:278
 msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:259
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:281
 msgid "takes nothing: it has no list"
 msgstr ""
 
@@ -3793,7 +3797,7 @@ msgstr ""
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:289
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:311
 msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
 msgstr ""
 
@@ -3906,8 +3910,8 @@ msgstr ""
 msgid "The treatment is left off for {names}: {1}."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:237
-msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:257
+msgid "The UDP of %s is lost: it goes through %s, which carries only TCP."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:559
@@ -4140,6 +4144,10 @@ msgstr ""
 msgid "TTL value cannot be empty"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:196
+msgid "Turn on UDP over TCP in the source, if the server supports it."
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1913
 msgid "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
 msgstr ""
@@ -4165,7 +4173,7 @@ msgstr ""
 msgid "UDP (Unprotected DNS)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:244
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266
 msgid "UDP does not get through %s"
 msgstr ""
 
@@ -4173,19 +4181,19 @@ msgstr ""
 msgid "UDP does not get through the servers of this rule."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:201
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:220
 msgid "UDP goes directly, past the proxy"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:242
 msgid "UDP goes through the fallback %s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:229
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:248
 msgid "UDP is refused: the chosen server %s carries only TCP"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:251
 msgid "UDP is refused."
 msgstr ""
 
