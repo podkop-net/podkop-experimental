@@ -1,5 +1,5 @@
 $ podkop clash_api get_proxies
-# the outbounds of sing-box with podkop_tags of the backend
+# the outbounds of sing-box with podkop_tags and podkop_tests of the backend
 exit 0
 --- stdout
 {
@@ -26,6 +26,23 @@ exit 0
         "source": "own",
         "server": "DE 2"
       }
+    }
+  },
+  "podkop_tests": {
+    "direct-out": {
+      "result": "old",
+      "delay": 31,
+      "age_s": 7200,
+      "at_rest": true
+    },
+    "own-1-out": {
+      "result": "answer",
+      "delay": 120,
+      "age_s": 23
+    },
+    "own-2-out": {
+      "result": "silent",
+      "age_s": 41
     }
   },
   "proxies": {

@@ -5,7 +5,7 @@ exit 1
 --- stderr
 Commands:
     get_status              Whether the backend starts at boot; whether it runs, and then whether sing-box runs and since when, and what the last boot or change of the settings came to and when, as JSON: {enabled, status, backend, running, since, last: {ok, code, message}, last_at} (times in RFC 3339, UTC)
-    rules                   How each rule that is on is now, without a test: where its traffic goes, how many of its servers and fallbacks answered the last check and how long ago, as JSON: {status: as get_status, interval_s, fresh_s, retry_in_s, uplink, rules: [{rule, name, exit, takes_nothing, selector, state, now: {tag, kind, tier, result, delay, age_s}, pinned, mode, balance, servers: {all, answer, silent, old, untested, age_s}, fallbacks: [{kind, servers, result, age_s}], udp: {code, warning, cause, server, lost, quic_refused}}], notices: [{code, source}], tags}
+    rules                   How each rule that is on is now, without a test: where its traffic goes, how many of its servers and fallbacks answered the last check and how long ago, as JSON: {status: as get_status, interval_s, fresh_s, retry_in_s, uplink, rules: [{rule, name, exit, takes_nothing, selector, state, at_rest, test_due, now: {tag, kind, tier, result, delay, age_s, at_rest}, pinned, mode, balance, servers: {all, answer, silent, old, untested, age_s}, fallbacks: [{kind, servers, result, age_s}], udp: {code, warning, cause, server, lost, quic_refused}}], notices: [{code, source}], tags}
     get_sing_box_status     Whether sing-box runs and the DNS of the LAN asks it
     get_system_info         Versions and the model of the device
     get_sing_box_features   What this build adds to sing-box, as a JSON list

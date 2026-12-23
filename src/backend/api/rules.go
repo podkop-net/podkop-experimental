@@ -12,9 +12,10 @@ import (
 // Uplink. Times are ages, in seconds: the clock of a router jumps at its first
 // synchronisation, and that of the browser is another one.
 type RulesState struct {
-	// Interval is how often the servers of a rule in use are checked, in seconds. A result older
-	// than FreshFor (an interval and the time a check may take) tells nothing of now: the engine
-	// stops the checks of a rule nothing goes through. Zero while nothing runs.
+	// Interval is how often the servers of a rule in use are checked, in seconds. A result nobody
+	// renews (AtRest) that is older than FreshFor (an interval and the time a check may take) tells
+	// nothing of now: the engine stops the checks of a rule nothing goes through. While they go on the
+	// last result counts, also in a long round. Zero while nothing runs.
 	Interval int `json:"interval_s,omitempty"`
 	FreshFor int `json:"fresh_s,omitempty"`
 	// RetryIn is in how many seconds a start that failed is tried again by the clock (0: any moment
@@ -43,8 +44,8 @@ type Notice struct {
 	Source string `json:"source"`
 }
 
-// The states of a rule that goes through servers. An answer counts while it is not older than
-// FreshFor.
+// The states of a rule that goes through servers. An answer of a server nobody tests now counts
+// while it is not older than FreshFor.
 const (
 	// StateAnswers: a server of the rule answered.
 	StateAnswers = "answers"
@@ -58,13 +59,14 @@ const (
 	// StateNoServers: its sources name no server now and it has no fallback, or only Block; its
 	// connections are refused.
 	StateNoServers = "no_servers"
-	// StateOld: its last checks, passed or failed, were longer ago than FreshFor.
+	// StateOld: its last checks, passed or failed, were longer ago than FreshFor, and no new ones come.
 	StateOld = "old"
 	// StateUntested: nothing of it was checked yet.
 	StateUntested = "untested"
 )
 
-// The results of a server or a fallback.
+// The results of a server or a fallback. Old: nobody checks it now, and the last check was longer ago
+// than FreshFor.
 const (
 	ResultAnswer   = "answer"
 	ResultSilent   = "silent"
@@ -87,6 +89,12 @@ type RuleState struct {
 	// (clash_api get_group_latency), a server chosen by hand through it.
 	Selector string `json:"selector,omitempty"`
 	State    string `json:"state,omitempty"`
+	// AtRest tells that nobody checks the servers of the rule now: nothing went through its URL test
+	// for 30 minutes, or since the start; it stays on a server chosen by hand; or it has one server and
+	// no URL test. TestDue tells that its state is not known, or will not be in a moment, until
+	// somebody asks for a test of its Selector (clash_api get_proxy_latency): the open page does.
+	AtRest  bool `json:"at_rest,omitempty"`
+	TestDue bool `json:"test_due,omitempty"`
 	// Now is what the TCP of the rule goes to; none for StateNoServers.
 	Now *RuleNow `json:"now,omitempty"`
 	// Pinned tells that Now was chosen by hand on the dashboard.
@@ -164,6 +172,8 @@ type RuleNow struct {
 	Result string `json:"result,omitempty"`
 	Delay  int    `json:"delay,omitempty"`
 	Age    *int   `json:"age_s,omitempty"`
+	// AtRest: nobody checks it now, in this rule or another.
+	AtRest bool `json:"at_rest,omitempty"`
 }
 
 // BalanceServer is a server a balance uses and the devices with open connections on it.
@@ -173,8 +183,8 @@ type BalanceServer struct {
 }
 
 // ServerCount counts servers by the result of their last check: those that answered, those that
-// did not, those whose result is older than FreshFor and those not checked yet. Age is how long
-// ago the newest of the results was.
+// did not, those whose result is old (ResultOld) and those not checked yet. Age is how long ago the
+// newest of the results was.
 type ServerCount struct {
 	All      int  `json:"all"`
 	Answer   int  `json:"answer"`

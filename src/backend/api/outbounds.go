@@ -22,6 +22,16 @@ type OutboundTest struct {
 	Error string `json:"error,omitempty"`
 }
 
+// ServerState is what the last test of a server came to, for the list of the servers.
+type ServerState struct {
+	// Result is answer, silent or old; Delay is there when the last test passed, also when it is old.
+	Result string `json:"result"`
+	Delay  int    `json:"delay,omitempty"`
+	Age    *int   `json:"age_s,omitempty"`
+	// AtRest: nobody tests it now but who asks for it.
+	AtRest bool `json:"at_rest,omitempty"`
+}
+
 // GroupTest is what a round of a URL test came to: the delays in milliseconds of the members that
 // answered, by their tags, none while a round of it was under way; or why it was not made.
 type GroupTest struct {
@@ -46,7 +56,9 @@ const (
 type OutboundBackend interface {
 	// Outbounds lists them as GET /proxies of the Clash API does (engine.Instance.Outbounds).
 	Outbounds() (json.RawMessage, bool)
-	// TestOutbound tests one with a URL for at most wait.
+	// ServerStates tell what the last test of each server came to, by its tag; one that was never
+	// tested is not there.
+	ServerStates() (map[string]ServerState, bool)
 	TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool)
 	// TestGroup makes a round of a URL test for at most wait.
 	TestGroup(ctx context.Context, tag string, wait time.Duration) (GroupTest, bool)
@@ -94,6 +106,14 @@ func serveOutbounds(mux *http.ServeMux, backend OutboundBackend, answer func(wri
 		writer.Header().Set("Content-Type", "application/json")
 		_, _ = writer.Write(listed)
 	})
+	mux.HandleFunc("GET /outbounds/states", func(writer http.ResponseWriter, request *http.Request) {
+		states, running := backend.ServerStates()
+		if !running {
+			http.Error(writer, errNothingRuns.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		answer(writer, states)
+	})
 	mux.HandleFunc("POST /outbounds/test", asked(func(_ context.Context, asked outboundAsked) (any, bool) {
 		return outboundAnswer(backend.TestOutbound(asked.Tag, asked.URL, asked.wait()))
 	}))
@@ -113,6 +133,16 @@ func (c Client) Outbounds(patience time.Duration) (json.RawMessage, error) {
 	var listed json.RawMessage
 	err := c.call(http.MethodGet, "/outbounds", patience, &listed)
 	return listed, err
+}
+
+// ServerStates tell what the last test of each server came to; an error when nothing runs.
+func (c Client) ServerStates() (map[string]ServerState, error) {
+	states := make(map[string]ServerState)
+	err := c.call(http.MethodGet, "/outbounds/states", stateWait, &states)
+	if err != nil {
+		return nil, err
+	}
+	return states, nil
 }
 
 // TestOutbound tests an outbound with a URL for at most wait; the answer is waited for within
@@ -150,6 +180,17 @@ func (d Direct) Outbounds(patience time.Duration) (json.RawMessage, error) {
 			return nil, errNothingRuns
 		}
 		return listed, nil
+	})
+}
+
+// ServerStates is Client.ServerStates.
+func (d Direct) ServerStates() (map[string]ServerState, error) {
+	return ask(d, stateWait, func(context.Context) (map[string]ServerState, error) {
+		states, running := d.Backend.ServerStates()
+		if !running {
+			return nil, errNothingRuns
+		}
+		return states, nil
 	})
 }
 

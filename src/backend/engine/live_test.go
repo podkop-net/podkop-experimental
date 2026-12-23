@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -135,6 +136,34 @@ func TestOutboundStates(t *testing.T) {
 	require.NoError(t, live.instance.Close(10*time.Second))
 	_, err = live.instance.OutboundStates([]string{"live works"})
 	require.ErrorIs(t, err, ErrClosed)
+}
+
+// Whether anybody renews the result of an outbound: the rounds of a URL test begin with a connection
+// through it and end when it rests; what no URL test holds, or none is used of, stays as it was found.
+func TestOutboundStatesTellTheRounds(t *testing.T) {
+	live := newLive(t)
+	rounds := func() (tested []string) {
+		states, err := live.instance.OutboundStates([]string{"live works", "live dead", "live http", "live-urltest-out", "live-out", "direct-out"})
+		require.NoError(t, err)
+		for _, tag := range []string{"live works", "live dead", "live http", "live-urltest-out", "live-out", "direct-out"} {
+			require.False(t, states[tag].NoNetwork)
+			if states[tag].Rounds {
+				tested = append(tested, tag)
+			}
+		}
+		return tested
+	}
+	require.Empty(t, rounds(), "tested once at the start, and not since")
+	require.NoError(t, live.instance.Choose("live-out", "live works"))
+	pinned, err := live.instance.Dial(context.Background(), "live-out", strings.TrimPrefix(live.site, "http://"))
+	require.NoError(t, err)
+	defer pinned.Close()
+	require.Empty(t, rounds(), "a server chosen by hand takes the connections past the URL test")
+	require.NoError(t, live.instance.Choose("live-out", "live-urltest-out"))
+	conn, err := live.instance.Dial(context.Background(), "live-out", strings.TrimPrefix(live.site, "http://"))
+	require.NoError(t, err)
+	defer conn.Close()
+	require.Equal(t, []string{"live works", "live dead", "live http", "live-urltest-out"}, rounds())
 }
 
 // A test takes the URL it is given, an http:// one that no group tests with too, and keeps what it

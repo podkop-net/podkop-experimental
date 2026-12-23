@@ -573,10 +573,10 @@ func TestOutboundLinesOfNames(t *testing.T) {
 		outboundLines(outboundsCaller(t, proxies, groups), config, checkLinks))
 }
 
-// The proxies of the Clash API go to the page with what their tags are.
-func TestProxiesWithTags(t *testing.T) {
-	joined := withTags([]byte(`{"proxies":{"a":{"type":"Socks"}}}`), json.RawMessage(`{"rules":{}}`))
-	require.JSONEq(t, `{"proxies":{"a":{"type":"Socks"}},"podkop_tags":{"rules":{}}}`, string(joined))
-	require.Equal(t, `[1]`, string(withTags([]byte(`[1]`), json.RawMessage(`{}`))))
-	require.Equal(t, `{"proxies":{}}`, string(withTags([]byte(`{"proxies":{}}`), nil)))
+// The proxies of the Clash API go to the page with what podkop tells beside them.
+func TestProxiesWithParts(t *testing.T) {
+	joined := withParts([]byte(`{"proxies":{"a":{"type":"Socks"}}}`), map[string]json.RawMessage{"podkop_tags": json.RawMessage(`{"rules":{}}`), "podkop_tests": json.RawMessage(`{"a":{}}`)})
+	require.JSONEq(t, `{"proxies":{"a":{"type":"Socks"}},"podkop_tags":{"rules":{}},"podkop_tests":{"a":{}}}`, string(joined))
+	require.Equal(t, `[1]`, string(withParts([]byte(`[1]`), map[string]json.RawMessage{"podkop_tags": json.RawMessage(`{}`)})))
+	require.JSONEq(t, `{"proxies":{}}`, string(withParts([]byte(`{"proxies":{}}`), map[string]json.RawMessage{"podkop_tags": nil})), "a part that is empty")
 }

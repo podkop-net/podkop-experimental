@@ -42,6 +42,9 @@ func failed(age time.Duration) engine.OutboundState {
 	return engine.OutboundState{Type: "socks", UDP: true, Failed: time.Now().Add(-age)}
 }
 
+// renewed is a state that the rounds of a URL test renew.
+func renewed(state engine.OutboundState) engine.OutboundState { state.Rounds = true; return state }
+
 func groupOf(now string) engine.OutboundState {
 	return engine.OutboundState{Type: "urltest", UDP: true, Group: true, Now: now, NowUDP: now, Mode: "fastest"}
 }
@@ -68,7 +71,8 @@ func TestRulesStates(t *testing.T) {
 	}{
 		"answers": {last: "direct", goes: n2, states: states{n1: failed(fresh), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateAnswers, rule.State)
-			require.Equal(t, api.RuleNow{Tag: n2, Kind: "server", Result: "answer", Delay: 80, Age: rule.Now.Age}, *rule.Now)
+			require.Equal(t, api.RuleNow{Tag: n2, Kind: "server", Result: "answer", Delay: 80, Age: rule.Now.Age, AtRest: true}, *rule.Now)
+			require.True(t, rule.AtRest)
 			require.InDelta(t, 40, *rule.Now.Age, 2)
 			require.Equal(t, api.ServerCount{All: 2, Answer: 1, Silent: 1, Age: rule.Servers.Age}, *rule.Servers)
 			require.Equal(t, api.ServerCount{All: 2, Answer: 0, Untested: 2}, *rule.Fallbacks[0].Servers)
@@ -83,22 +87,29 @@ func TestRulesStates(t *testing.T) {
 			require.Equal(t, api.ServerCount{All: 2, Old: 2, Age: rule.Servers.Age}, *rule.Servers)
 			require.Equal(t, api.ServerCount{All: 2, Old: 1, Untested: 1, Age: rule.Fallbacks[0].Servers.Age}, *rule.Fallbacks[0].Servers)
 		}},
+		// the page asks for the next test an interval after the last one, and the result counts until it
+		// is there: the tile of a server that works does not flicker
+		"a test is due before the result is old": {last: "direct", goes: n2, states: states{n1: passed(old, 50), n2: passed(65*time.Second, 40)}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateAnswers, rule.State)
+			require.Equal(t, api.ResultAnswer, rule.Now.Result)
+			require.True(t, rule.TestDue)
+		}},
 		"past an interval and the time of a check": {last: "direct", goes: n2, states: states{n1: passed(old, 50), n2: passed(old, 40)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateOld, rule.State)
 		}},
 		"not checked yet": {last: "direct", goes: n1, states: states{n1: untested, n2: untested}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateUntested, rule.State)
-			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "untested"}, *rule.Now)
+			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "untested", AtRest: true}, *rule.Now)
 			require.Equal(t, api.ServerCount{All: 2, Untested: 2}, *rule.Servers)
 		}},
 		"a fallback of several servers": {last: "direct", goes: spare, states: states{n1: failed(fresh), n2: failed(fresh), spare: groupOf(s2), s1: failed(fresh), s2: passed(fresh, 70)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateFallback, rule.State)
-			require.Equal(t, api.RuleNow{Tag: s2, Kind: "server", Tier: 1, Result: "answer", Delay: 70, Age: rule.Now.Age}, *rule.Now)
+			require.Equal(t, api.RuleNow{Tag: s2, Kind: "server", Tier: 1, Result: "answer", Delay: 70, Age: rule.Now.Age, AtRest: true}, *rule.Now)
 			require.False(t, rule.Pinned)
 		}},
 		"directly": {last: "direct", goes: direct, states: states{n1: failed(fresh), n2: failed(fresh), spare: groupOf(s1), s1: failed(fresh), s2: failed(fresh), o1: failed(fresh), direct: passed(fresh, 20)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateFallback, rule.State)
-			require.Equal(t, api.RuleNow{Tag: direct, Kind: "direct", Tier: 3, Result: "answer", Delay: 20, Age: rule.Now.Age}, *rule.Now)
+			require.Equal(t, api.RuleNow{Tag: direct, Kind: "direct", Tier: 3, Result: "answer", Delay: 20, Age: rule.Now.Age, AtRest: true}, *rule.Now)
 			require.Equal(t, api.FallbackState{Kind: "direct", Result: "answer", Age: rule.Now.Age}, rule.Fallbacks[2])
 		}},
 		"an old answer of a fallback is none": {last: "direct", goes: direct, states: states{n1: failed(time.Hour), n2: failed(time.Hour), direct: passed(time.Hour, 20)}, want: func(t *testing.T, rule api.RuleState) {
@@ -127,11 +138,27 @@ func TestRulesStates(t *testing.T) {
 		}},
 		"silent": {goes: n1, states: silent, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateSilent, rule.State)
+			require.True(t, rule.TestDue, "nothing else tells it that a server is back")
 			require.Equal(t, api.ServerCount{All: 2, Silent: 2, Age: rule.Servers.Age}, *rule.Servers)
 		}},
 		// the engine checks a server that stays down at every 8th round while another one answers
-		"a dead server rests": {goes: n2, states: states{n1: failed(8 * time.Minute), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
+		"a dead server rests": {goes: n2, states: states{urltest: renewed(groupOf(n2)), n1: renewed(failed(8 * time.Minute)), n2: renewed(passed(fresh, 80))}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.ServerCount{All: 2, Answer: 1, Silent: 1, Age: rule.Servers.Age}, *rule.Servers)
+			require.False(t, rule.AtRest)
+			require.False(t, rule.Now.AtRest)
+			require.False(t, rule.TestDue)
+		}},
+		// a round of 100 servers, 30 of them silent, took 281 s: the servers that answer are not old
+		"a long round": {goes: n2, states: states{urltest: renewed(groupOf(n2)), n1: renewed(failed(281 * time.Second)), n2: renewed(passed(281*time.Second, 80))}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateAnswers, rule.State)
+			require.Equal(t, api.ResultAnswer, rule.Now.Result)
+			require.False(t, rule.TestDue)
+		}},
+		// the rounds have just begun again: what was found hours ago is no result of theirs
+		"in use again": {goes: n2, states: states{urltest: renewed(groupOf(n2)), n1: renewed(passed(3*time.Hour, 50)), n2: renewed(passed(3*time.Hour, 80))}, want: func(t *testing.T, rule api.RuleState) {
+			require.Equal(t, api.StateOld, rule.State)
+			require.False(t, rule.AtRest)
+			require.False(t, rule.TestDue, "the rounds come to it")
 		}},
 		"a failure of a rule at rest is old": {goes: n1, states: states{n1: failed(8 * time.Minute), n2: failed(8 * time.Minute)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateOld, rule.State)
@@ -145,7 +172,7 @@ func TestRulesStates(t *testing.T) {
 		"pinned to a dead one": {pinned: n1, goes: n2, states: states{n1: failed(fresh), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StatePinnedSilent, rule.State)
 			require.True(t, rule.Pinned)
-			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "silent", Age: rule.Now.Age}, *rule.Now)
+			require.Equal(t, api.RuleNow{Tag: n1, Kind: "server", Result: "silent", Age: rule.Now.Age, AtRest: true}, *rule.Now)
 		}},
 		"pinned and nothing answers": {pinned: n1, goes: n2, states: silent, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateSilent, rule.State)
@@ -157,6 +184,7 @@ func TestRulesStates(t *testing.T) {
 		}},
 		"pinned long ago": {pinned: n1, goes: n2, states: states{n1: passed(time.Hour, 80), n2: passed(fresh, 80)}, want: func(t *testing.T, rule api.RuleState) {
 			require.Equal(t, api.StateOld, rule.State)
+			require.True(t, rule.TestDue)
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -194,6 +222,52 @@ func TestRulesStates(t *testing.T) {
 			require.Nil(t, s.Rules(context.Background()).Uplink, "netifd does not answer: not known")
 		})
 	}
+}
+
+// testedRule is a supervisor that runs the rule of ruleSettings, its URL test on goes and its selector on
+// chosen ("": the URL test).
+func testedRule(t *testing.T, goes string, chosen string) (*Supervisor, *fakeEngine) {
+	t.Helper()
+	s, fake, _, _ := fakeFixture(t)
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(ruleSettings(t.TempDir(), "block", "\tlist urltest_testing_url 'https://check.example/1'\n\tlist urltest_testing_url 'https://check.example/2'\n")), 0o600))
+	require.True(t, s.Boot().OK)
+	t.Cleanup(func() { s.Stop() })
+	if chosen == "" {
+		chosen = "Video-urltest-out"
+	}
+	fake.states = map[string]engine.OutboundState{"Video-urltest-out": groupOf(goes), "Video-out": groupOf(chosen), "Video-fallback-1-out": groupOf("spare: s1")}
+	return s, fake
+}
+
+// The list of the servers is told what the last test of each came to, how old that is, and whether a new
+// one comes: a server that was never tested is not in it, a group neither.
+func TestServerStates(t *testing.T) {
+	const n1, n2, s1, s2, o1 = "own: n1", "own: n2", "spare: s1", "spare: s2", "one"
+	s, fake := testedRule(t, n2, "")
+	for tag, state := range map[string]engine.OutboundState{n1: failed(40 * time.Second), n2: passed(40*time.Second, 80), s1: passed(11*time.Hour, 129),
+		s2: renewed(passed(4*time.Minute, 70)), o1: untestedState, "direct-out": passed(time.Second, 5)} {
+		fake.states[tag] = state
+	}
+	// what the engine tells of a group is of the server it goes to
+	for _, tag := range []string{"Video-out", "Video-urltest-out"} {
+		group := fake.states[tag]
+		group.Passed, group.Delay = time.Now(), 80
+		fake.states[tag] = group
+	}
+	states, running := s.ServerStates()
+	require.True(t, running)
+	for tag, want := range map[string]api.ServerState{n1: {Result: "silent", AtRest: true}, n2: {Result: "answer", Delay: 80, AtRest: true},
+		s1: {Result: "old", Delay: 129, AtRest: true}, s2: {Result: "answer", Delay: 70}} {
+		require.Contains(t, states, tag)
+		got := states[tag]
+		require.NotNil(t, got.Age, tag)
+		got.Age = nil
+		require.Equal(t, want, got, tag)
+	}
+	require.InDelta(t, 11*3600, *states[s1].Age, 2)
+	require.NotContains(t, states, o1)
+	require.NotContains(t, states, "Video-out")
+	require.NotContains(t, states, "Video-urltest-out")
 }
 
 // What the state of the rules tells of the rules that go through no server, and of the backend

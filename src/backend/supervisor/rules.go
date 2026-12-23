@@ -16,16 +16,19 @@ import (
 // The state of the rules for the dashboard (api.RulesState): what the planner made of each rule,
 // joined with what the engine chose and what its URL tests found. Nothing is tested for it, and a
 // result is told with its age: the engine checks the servers of a rule once an interval while
-// something goes through it, and stops when nothing has for 30 minutes, so that a delay it keeps
-// may be hours old.
+// something goes through its URL test, and stops when nothing has for 30 minutes, so that a delay it
+// keeps may be hours old. What goes through a server chosen by hand passes the URL test by.
 
 const (
 	// testMost is how long a check of a server may take: the time limit of a URL test of the
 	// engine (constant.TCPTimeout of sing-box).
 	testMost = 15 * time.Second
-	// deadRounds is how many rounds apart the engine checks a server that stays down while another
-	// one answers: it passes over 7 (urltestgroup.deadRoundsMost). The failure it keeps is as old
-	// then, and still the last word.
+	// deadRounds is how many rounds old a result may be that rounds go on renewing: the engine passes
+	// over a server that stays down in 7 rounds of 8 while another one answers
+	// (urltestgroup.deadRoundsMost), and its failure is still the last word. In a long round the
+	// answer of a living server gets old too: 281 s with 100 servers, 30 of them silent, and an
+	// interval of a minute (2026-12-22). What is older was found before the rule rested, and the
+	// rounds that have just begun again did not get to the server yet.
 	deadRounds = 8
 )
 
@@ -65,8 +68,9 @@ func serverCheckInterval(text string) time.Duration {
 
 // Rules tells the state of the rules (api.RulesBackend). It may be called from any goroutine.
 func (s *Supervisor) Rules(context.Context) api.RulesState {
+	live, rules := s.liveRuleSet()
 	s.statusAccess.Lock()
-	live, rules, retryAt := s.live, s.liveRules, s.retryAt
+	retryAt := s.retryAt
 	s.statusAccess.Unlock()
 	state := api.RulesState{Rules: []api.RuleState{}}
 	if routed, known := s.options.System.DefaultRoute(); known {
@@ -78,12 +82,65 @@ func (s *Supervisor) Rules(context.Context) api.RulesState {
 	if live == nil || rules == nil {
 		return state
 	}
-	states, err := live.OutboundStates(rules.outbounds())
+	look, err := rules.look(live)
 	if err != nil {
 		// it was closed meanwhile: another one runs in a moment, or none does
 		return state
 	}
-	look := func(tag string) engine.OutboundState {
+	state.Interval, state.FreshFor = int(rules.interval/time.Second), int(rules.fresh()/time.Second)
+	state.Rules = rules.states(look, time.Now(), live.StartedAt())
+	state.Tags = rules.named(state.Rules)
+	state.Notices = rules.notices
+	return state
+}
+
+// ServerStates tell what the last test of each server came to (api.OutboundBackend).
+func (s *Supervisor) ServerStates() (map[string]api.ServerState, bool) {
+	live, rules := s.liveRuleSet()
+	if live == nil {
+		return nil, false
+	}
+	tags := rules.outbounds()
+	for tag := range rules.tags.Outbounds {
+		tags = append(tags, tag)
+	}
+	states, err := live.OutboundStates(tags)
+	if err != nil {
+		return nil, false
+	}
+	now := time.Now()
+	told := make(map[string]api.ServerState, len(states))
+	for tag, state := range states {
+		result, when := rules.result(state, now)
+		if state.Group || result == api.ResultUntested {
+			continue
+		}
+		answer := api.ServerState{Result: result, Age: seconds(now.Sub(when)), AtRest: !state.Rounds}
+		if state.Failed.IsZero() {
+			answer.Delay = int(state.Delay)
+		}
+		told[tag] = answer
+	}
+	return told, true
+}
+
+// liveRuleSet is the instance that runs and its rules, both nil when none does.
+func (s *Supervisor) liveRuleSet() (Instance, *ruleSet) {
+	s.statusAccess.Lock()
+	defer s.statusAccess.Unlock()
+	if s.live == nil || s.liveRules == nil {
+		return nil, nil
+	}
+	return s.live, s.liveRules
+}
+
+// look reads the outbounds of the rules, and answers for the state of each.
+func (r *ruleSet) look(live Instance) (func(tag string) engine.OutboundState, error) {
+	states, err := live.OutboundStates(r.outbounds())
+	if err != nil {
+		return nil, err
+	}
+	return func(tag string) engine.OutboundState {
 		found, known := states[tag]
 		if !known {
 			// a member of a group that is no server of a rule
@@ -92,15 +149,32 @@ func (s *Supervisor) Rules(context.Context) api.RulesState {
 			states[tag] = found
 		}
 		return found
-	}
-	state.Interval, state.FreshFor = int(rules.interval/time.Second), int(rules.fresh()/time.Second)
-	state.Rules = rules.states(look, time.Now())
-	state.Tags = rules.named(state.Rules)
-	state.Notices = rules.notices
-	return state
+	}, nil
 }
 
 func (r *ruleSet) fresh() time.Duration { return r.interval + testMost }
+
+// result is what the last check of an outbound came to, and when that was; zero for none. A result
+// that rounds renew is the last word until the next one; one nobody renews tells nothing of now after
+// an interval and the time of a check.
+func (r *ruleSet) result(state engine.OutboundState, now time.Time) (string, time.Time) {
+	result, when := api.ResultAnswer, state.Passed
+	if !state.Failed.IsZero() {
+		// the engine keeps a failure only while nothing passed since
+		result, when = api.ResultSilent, state.Failed
+	}
+	limit := r.fresh()
+	if state.Rounds {
+		limit = deadRounds*r.interval + testMost
+	}
+	switch {
+	case when.IsZero():
+		return api.ResultUntested, when
+	case now.Sub(when) > limit:
+		return api.ResultOld, when
+	}
+	return result, when
+}
 
 // outbounds are the tags of the outbounds the state of the rules is read of.
 func (r *ruleSet) outbounds() []string {
@@ -122,8 +196,9 @@ func (r *ruleSet) outbounds() []string {
 	return tags
 }
 
-// states are the states of the rules at a time; look tells the state of an outbound.
-func (r *ruleSet) states(look func(tag string) engine.OutboundState, now time.Time) []api.RuleState {
+// states are the states of the rules at a time; look tells the state of an outbound, started is when
+// what runs was started.
+func (r *ruleSet) states(look func(tag string) engine.OutboundState, now time.Time, started time.Time) []api.RuleState {
 	all := make([]api.RuleState, 0, len(r.rules))
 	for _, exit := range r.rules {
 		state := api.RuleState{Rule: exit.Section, Name: exit.Name, Exit: exit.Exit, TakesNothing: exit.Takes}
@@ -133,6 +208,7 @@ func (r *ruleSet) states(look func(tag string) engine.OutboundState, now time.Ti
 		if names, found := r.tags.Rules[exit.Section]; found && exit.Exit == model.ExitServers {
 			view := &ruleView{ruleSet: r, exit: exit, names: names, look: look, now: now}
 			view.fill(&state)
+			state.TestDue = view.testDue(&state, started)
 		}
 		all = append(all, state)
 	}
@@ -179,31 +255,11 @@ type ruleView struct {
 	names plan.RuleTags
 	look  func(tag string) engine.OutboundState
 	now   time.Time
-	// checked tells that the rounds of the rule go on: its newest result is fresh
-	checked bool
 }
 
-// result is what the last check of an outbound came to, and when it was; zero for none.
+// result is ruleSet.result of the outbound of a tag.
 func (v *ruleView) result(tag string) (string, time.Time) {
-	state := v.look(tag)
-	switch {
-	case !state.Failed.IsZero():
-		// the engine keeps a failure only while nothing passed since
-		limit := v.fresh()
-		if v.checked {
-			limit = deadRounds*v.interval + testMost
-		}
-		if v.now.Sub(state.Failed) <= limit {
-			return api.ResultSilent, state.Failed
-		}
-		return api.ResultOld, state.Failed
-	case !state.Passed.IsZero():
-		if v.now.Sub(state.Passed) <= v.fresh() {
-			return api.ResultAnswer, state.Passed
-		}
-		return api.ResultOld, state.Passed
-	}
-	return api.ResultUntested, time.Time{}
+	return v.ruleSet.result(v.look(tag), v.now)
 }
 
 // age is how long ago a result was, in seconds; none for one never made.
@@ -230,17 +286,14 @@ func (v *ruleView) members() []string {
 func (v *ruleView) fill(state *api.RuleState) {
 	state.Selector = v.names.Selector
 	state.Mode = v.look(v.names.Test).Mode
-	for _, tag := range v.members() {
-		seen := v.look(tag)
-		v.checked = v.checked || v.now.Sub(seen.Passed) <= v.fresh() || v.now.Sub(seen.Failed) <= v.fresh()
-	}
+	state.AtRest = v.names.Test == "" || !v.look(v.names.Test).Rounds
 	state.Servers = v.count(v.exit.Servers)
 	for _, tier := range v.exit.Tiers {
 		state.Fallbacks = append(state.Fallbacks, v.fallback(tier))
 	}
 	if len(v.members()) == 0 {
 		// nothing to go through: no fallback, or only Block, which refuses its connections the same
-		state.State = api.StateNoServers
+		state.State, state.AtRest = api.StateNoServers, false
 		return
 	}
 	goes := v.goes(false)
@@ -281,6 +334,35 @@ func (v *ruleView) fill(state *api.RuleState) {
 		}
 	}
 	state.UDP = v.udp(state)
+}
+
+// testDue tells that the state of a rule is known only once somebody asks for a test of where it goes:
+// nobody tests that now, and the last result is an interval old, so that the open page asks for the next
+// one before this one tells nothing any more. A rule that chooses by itself and stays on a server that
+// failed leaves it by a test of its own only: that another rule's tests found it so moves nothing here.
+// started is when what runs was started: a URL test asks its servers once then.
+func (v *ruleView) testDue(state *api.RuleState, started time.Time) bool {
+	if state.Now == nil || state.TakesNothing != "" {
+		return false
+	}
+	at := v.look(state.Now.Tag)
+	if at.NoNetwork {
+		return false
+	}
+	if state.Now.Kind == plan.KindBlock {
+		// nothing to test: a round tells whether a server is back
+		newest := v.count(v.members()).Age
+		return state.AtRest && (newest == nil || *newest >= int(v.interval/time.Second))
+	}
+	switch state.Now.Result {
+	case api.ResultUntested:
+		return state.Mode == "" || !at.Rounds && v.now.Sub(started) > v.fresh()
+	case api.ResultSilent:
+		if state.AtRest && state.Mode != "" && !state.Pinned {
+			return true
+		}
+	}
+	return state.Now.AtRest && *state.Now.Age >= int(v.interval/time.Second)
 }
 
 // goal is where a rule sends its connections: the outbound, and the number of the fallback it is
@@ -351,7 +433,9 @@ func (v *ruleView) describe(goes goal) api.RuleNow {
 	}
 	result, when := v.result(goes.tag)
 	at.Result, at.Age = result, v.age(when)
-	if state := v.look(goes.tag); state.Failed.IsZero() {
+	state := v.look(goes.tag)
+	at.AtRest = !state.Rounds
+	if state.Failed.IsZero() {
 		at.Delay = int(state.Delay)
 	}
 	return at

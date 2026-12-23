@@ -45,8 +45,9 @@ type backend struct {
 	// clash answers what is asked of the outbounds, with the routes and the answers of the Clash
 	// API of sing-box (askClash); nil: nothing runs
 	clash http.Handler
-	// rules is what Rules answers
-	rules api.RulesState
+	// rules is what Rules answers, tested what ServerStates does
+	rules  api.RulesState
+	tested map[string]api.ServerState
 }
 
 func (b *backend) Rules(context.Context) api.RulesState { return b.rules }
@@ -84,6 +85,8 @@ func (b *backend) TestOutbound(tag string, link string, wait time.Duration) (api
 	_, running := b.askClash(context.Background(), http.MethodGet, "/proxies/"+url.PathEscape(tag)+"/delay?"+testQuery(link, wait), "", &answer)
 	return api.OutboundTest{Delay: answer.Delay, Error: answer.Message}, running
 }
+
+func (b *backend) ServerStates() (map[string]api.ServerState, bool) { return b.tested, b.clash != nil }
 
 func (b *backend) TestGroup(ctx context.Context, tag string, wait time.Duration) (api.GroupTest, bool) {
 	var delays map[string]uint16

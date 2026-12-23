@@ -171,6 +171,7 @@ type daemon interface {
 	// The outbounds of the sing-box that runs (api.OutboundBackend): how long a test may take, then
 	// how long its answer is waited for.
 	Outbounds(patience time.Duration) (json.RawMessage, error)
+	ServerStates() (map[string]api.ServerState, error)
 	TestOutbound(tag string, link string, wait time.Duration, patience time.Duration) (*api.OutboundTest, error)
 	TestGroup(tag string, wait time.Duration, patience time.Duration) (*api.GroupTest, error)
 	Choose(selector string, member string) (*api.Choice, error)
@@ -1060,7 +1061,11 @@ func (c *Call) clashProxies(caller *engineCaller) int {
 	if len(content) == 0 {
 		return 1
 	}
-	c.printJSON(string(withTags(content, caller.facts.Tags)))
+	parts := map[string]json.RawMessage{"podkop_tags": caller.facts.Tags}
+	if states, err := caller.client.ServerStates(); err == nil && states != nil {
+		parts["podkop_tests"] = jsonText(states)
+	}
+	c.printJSON(string(withParts(content, parts)))
 	return 0
 }
 
@@ -1137,18 +1142,21 @@ func (c *Call) clashSetProxy(caller *engineCaller) int {
 	return 1
 }
 
-// withTags is the list of the outbounds with what their tags are
-// (plan.Tags) under "podkop_tags": the page cannot take the tags apart, which are made of the
-// names of the rules and the sources. An answer that is no JSON object stays as it is.
-func withTags(content []byte, tags json.RawMessage) []byte {
-	if len(tags) == 0 {
-		return content
-	}
+// withParts is the list of the outbounds with what podkop tells beside it: under "podkop_tags" what
+// their tags are (plan.Tags), as the page cannot take them apart, which are made of the names of the
+// rules and the sources; under "podkop_tests" what the last test of each server came to and how old that
+// is (api.ServerState). A part that is empty is left out. An answer that is no JSON object stays as it
+// is.
+func withParts(content []byte, parts map[string]json.RawMessage) []byte {
 	var answer map[string]json.RawMessage
 	if json.Unmarshal(content, &answer) != nil || answer == nil {
 		return content
 	}
-	answer["podkop_tags"] = tags
+	for name, part := range parts {
+		if len(part) > 0 {
+			answer[name] = part
+		}
+	}
 	joined, err := json.Marshal(answer)
 	if err != nil {
 		return content

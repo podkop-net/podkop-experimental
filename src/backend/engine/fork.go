@@ -137,6 +137,8 @@ var (
 	_ urlTestGroup    = (*urltestgroup.URLTest)(nil)
 	_ roundHistory    = (*urltest.HistoryStorage)(nil)
 	_ udpHistory      = (*urltest.HistoryStorage)(nil)
+	// whether the rounds of a URL test test an outbound (1018; roundsOf)
+	_ func(adapter.OutboundManager, string) bool = urltestgroup.RoundsRun
 	// the HTTP clients of the box have downloaders: the run-time check of the engine finds none in
 	// another manager
 	_ adapter.HTTPDownloaders           = (*httpclient.Manager)(nil)

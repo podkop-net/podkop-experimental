@@ -269,8 +269,11 @@ func TestRecordedAnswers(t *testing.T) {
 	logs.Write("backend", "info", "podkop 0.8.22-test: the settings applied in 40 ms, sing-box runs the new configuration")
 	logs.Write("backend", "warn", "rule main: the server own-2-out does not answer its delay test")
 	logs.Write("sing-box", "error", "outbound/vless[own-2-out]: dial tcp 203.0.113.11:443: i/o timeout")
+	ago := func(seconds int) *int { return &seconds }
 	fake := &backend{
 		clash: clash,
+		tested: map[string]api.ServerState{"own-1-out": {Result: api.ResultAnswer, Delay: 120, Age: ago(23)},
+			"own-2-out": {Result: api.ResultSilent, Age: ago(41)}, "direct-out": {Result: api.ResultOld, Delay: 31, Age: ago(7200), AtRest: true}},
 		status: api.Status{Protocol: api.ProtocolVersion, Running: true, Since: time.Date(2026, 11, 23, 12, 3, 4, 123456789, msk),
 			Last: api.Result{OK: true, Code: api.OutcomeApplied, Message: "applied in 40 ms, sing-box runs the new configuration"}, LastAt: time.Date(2026, 11, 23, 12, 3, 4, 163000000, msk)},
 		facts: api.Facts{ClashAPI: server.Listener.Addr().String(), ClashSecret: "s3cret-key",
@@ -390,7 +393,7 @@ func TestRecordedAnswers(t *testing.T) {
 	}, running, "check_logs")
 
 	// the dashboard: the outbounds of sing-box, their delays, the choice of a selector
-	r.record("clash_api-get_proxies", "the outbounds of sing-box with podkop_tags of the backend", running, "clash_api", "get_proxies")
+	r.record("clash_api-get_proxies", "the outbounds of sing-box with podkop_tags and podkop_tests of the backend", running, "clash_api", "get_proxies")
 	r.record("clash_api-get_proxy_latency", "a server that answers its delay test (the check URLs of the configuration that runs)", running, "clash_api", "get_proxy_latency", "own-1-out", "5000")
 	r.record("clash_api-get_proxy_latency-silent", "a server that does not answer", running, "clash_api", "get_proxy_latency", "own-2-out", "5000")
 	r.record("clash_api-get_group_latency", "a round of the URL test of a rule's selector", running, "clash_api", "get_group_latency", "main-out", "12000")

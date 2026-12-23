@@ -200,6 +200,12 @@ func (f *fixed) Rules(context.Context) RulesState {
 		State: StateAnswers, Now: &RuleNow{Tag: "A & <B>", Kind: "server", Result: ResultAnswer, Delay: 9, Age: &age}, Servers: &ServerCount{All: 1, Answer: 1, Age: &age}}}}
 }
 
+func (f *fixed) ServerStates() (map[string]ServerState, bool) {
+	f.note("states")
+	age := 7
+	return map[string]ServerState{"A & <B>": {Result: ResultAnswer, Delay: 42, Age: &age, AtRest: true}}, !f.empty
+}
+
 func (f *fixed) TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool) {
 	f.note("test " + tag + " " + link + " " + wait.String())
 	if tag == "silent" {
@@ -249,6 +255,7 @@ func TestDirectAsClient(t *testing.T) {
 		CancelLoad(string) (*LoadJob, error)
 		CheckGroup(GroupCheck, time.Duration) (*GroupPreview, error)
 		Outbounds(time.Duration) (json.RawMessage, error)
+		ServerStates() (map[string]ServerState, error)
 		TestOutbound(string, string, time.Duration, time.Duration) (*OutboundTest, error)
 		TestGroup(string, time.Duration, time.Duration) (*GroupTest, error)
 		Choose(string, string) (*Choice, error)
@@ -286,6 +293,7 @@ func TestDirectAsClient(t *testing.T) {
 		},
 		"CheckGroup of nothing": func(c client) (any, error) { return c.CheckGroup(GroupCheck{}, time.Minute) },
 		"Outbounds":             func(c client) (any, error) { return c.Outbounds(time.Minute) },
+		"ServerStates":          func(c client) (any, error) { return c.ServerStates() },
 		"TestOutbound": func(c client) (any, error) {
 			return c.TestOutbound("A & <B>", "http://c.example/?a=1&b=<2>", 1500*time.Millisecond, time.Minute)
 		},

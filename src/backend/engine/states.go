@@ -9,6 +9,7 @@ import (
 	"github.com/sagernet/sing-box/protocol/group/urltestgroup"
 	N "github.com/sagernet/sing/common/network"
 	"github.com/sagernet/sing/service"
+	"github.com/sagernet/sing/service/pause"
 )
 
 // OutboundState is an outbound of the instance as it is now, for the state of the rules: what goes
@@ -32,6 +33,11 @@ type OutboundState struct {
 	Passed time.Time
 	Delay  uint16
 	Failed time.Time
+	// Rounds tells that the outbound is tested once an interval now: the rounds of a URL test that
+	// holds it run. Without them nobody tests it, and what was found stays as it is, however old:
+	// nothing goes through the URL test, or no URL test holds it. False while the engine has no
+	// network (NoNetwork), when the rounds wait.
+	Rounds, NoNetwork bool
 	// UDPTested is when a test of its UDP last ended, and UDPPassed what it found: of a server
 	// whose UDP has seen no test, or that failed its URL test since, there is none.
 	UDPTested time.Time
@@ -56,12 +62,15 @@ func (i *Instance) OutboundStates(tags []string) (map[string]OutboundState, erro
 	if manager == nil {
 		return states, nil
 	}
+	rounds, noNetwork := roundsOf(manager), i.networkPaused()
 	for _, tag := range tags {
 		if _, known := states[tag]; known {
 			continue
 		}
 		if outbound, found := manager.Outbound(tag); found {
-			states[tag] = stateOf(outbound)
+			state := stateOf(outbound)
+			state.Rounds, state.NoNetwork = rounds(tag) && !noNetwork, noNetwork
+			states[tag] = state
 		}
 	}
 	return states, nil
@@ -99,4 +108,28 @@ func stateOf(outbound adapter.Outbound) OutboundState {
 		state.UDPTested, state.UDPPassed = udp.At, udp.Passed
 	}
 	return state
+}
+
+// roundsOf tells of the outbounds of an instance which are tested by the rounds of a URL test now, and
+// come to a new result by themselves (urltestgroup.RoundsRun). It is asked once for each group and not
+// for each of its members: every such question goes over all outbounds.
+func roundsOf(manager adapter.OutboundManager) func(tag string) bool {
+	tested := make(map[string]bool)
+	for _, outbound := range manager.Outbounds() {
+		members, isGroup := outbound.(adapter.OutboundGroup)
+		if !isGroup || !urltestgroup.RoundsRun(manager, outbound.Tag()) {
+			continue
+		}
+		tested[outbound.Tag()] = true
+		for _, member := range members.All() {
+			tested[member] = true
+		}
+	}
+	return func(tag string) bool { return tested[tag] }
+}
+
+// networkPaused tells that the engine knows of no network: its rounds wait for one.
+func (i *Instance) networkPaused() bool {
+	manager := service.FromContext[pause.Manager](i.ctx)
+	return manager != nil && manager.IsNetworkPaused()
 }
