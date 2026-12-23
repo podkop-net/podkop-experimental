@@ -417,6 +417,10 @@ type Supervisor struct {
 	firewallSeen firewall.Fingerprint
 	dnsSeen      string
 	keepTold     string
+	// finishFailures are the tries of finish that failed in a row, finishAt when the regular check
+	// tries again
+	finishFailures int
+	finishAt       time.Time
 	// dnsTaken tells that the backend has the DNS of the LAN (DNSTaken), read by the watch of
 	// dnsmasq from its own goroutine
 	dnsTaken atomic.Bool
@@ -505,6 +509,10 @@ type running struct {
 	instance Instance
 	// firewall is the plan the table was last brought to
 	firewall *firewall.Plan
+	// unfinished is why the router around sing-box is not as the settings ask: the routing, the
+	// firewall or the take-over of the DNS could not be set up (surround), or the firewall not brought
+	// to what a rule set holds now. It is tried again (finish); nil: nothing is missing.
+	unfinished error
 	// noIPv6 tells that the routing or the firewall of IPv6 failed when the state was brought up
 	// (surround): IPv6 goes past podkop for its life, IPv4 as the settings say
 	noIPv6 bool
@@ -627,8 +635,13 @@ func factsOf(current *running) api.Facts {
 }
 
 // done records what a boot or a change came to and returns it; replaced tells that another
-// sing-box runs now.
+// sing-box runs now. A change that was applied to sing-box and not to the router around it
+// (running.unfinished) is not told as applied.
 func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Result {
+	if outcome == api.OutcomeApplied && s.current != nil && s.current.unfinished != nil {
+		outcome = api.OutcomeIncomplete
+		message = []any{"sing-box runs the settings, but podkop could not ", s.current.unfinished, "; it is tried again by itself"}
+	}
 	ok := outcome.OK()
 	left := s.leftOut()
 	lost := notice.Lost(left)
@@ -637,8 +650,8 @@ func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Re
 	}
 	result := Result{OK: ok, Code: outcome, Message: model.OneLine(E.New(message...).Error()), LeftOut: lost}
 	result.Notices, result.NoticesMore = notice.Report(left)
-	s.rolledBack = !ok && replaced
-	if ok && s.current != nil {
+	s.rolledBack = !outcome.Taken() && replaced
+	if outcome.Taken() && s.current != nil {
 		// whatever the cause of the apply, it took the lists of the subscriptions taken
 		s.subscriptions.applied()
 	}
@@ -957,6 +970,8 @@ func (s *Supervisor) restoreRouting() string {
 	if s.allowBridged() {
 		restored = append(restored, "bridged packets out of the IP firewall (br_netfilter)")
 	}
+	// what could not be set up may be possible with the network as it is now
+	finished := s.finish(true)
 	// procd reloads dnsmasq for the interface that came up: the take-over is looked at
 	// whatever the stamp of its settings says
 	back, problems := s.putBack(current, true)
@@ -970,6 +985,12 @@ func (s *Supervisor) restoreRouting() string {
 	if len(restored) > 0 {
 		message = strings.Join(restored, ", ") + " had gone and are back"
 		s.log("warn", "the network changed: ", message)
+	}
+	if finished {
+		if message != "" {
+			message += "; "
+		}
+		message += "what could not be set up before is set up now"
 	}
 	if routed != "" {
 		if message != "" {
@@ -995,7 +1016,7 @@ func (s *Supervisor) restoreRouting() string {
 			s.log("info", "the network changed under the settings (", change, "): they are applied again")
 			result := s.apply(lost)
 			s.unapplied = ""
-			if !result.OK {
+			if !result.Code.Taken() {
 				s.unapplied = change
 			}
 			message += "the settings applied again for " + change + ": " + result.Message
@@ -1044,17 +1065,14 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 	now, err := s.options.System.FirewallCount()
 	if err != nil {
 		problems = append(problems, problem{"warn", "look at the firewall table: " + err.Error()})
-	} else if lost := s.firewallSeen.Lost(now); lost != "" {
-		// the plan of the table, or one made now when setting it up had failed
-		plan := current.firewall
-		if plan == nil {
-			plan = s.firewallPlan(current)
-		}
-		err = s.updateFirewall(nil, plan)
+	} else if lost := s.firewallSeen.Lost(now); lost != "" && current.firewall != nil {
+		// (without a plan the table was not set up: finish has it)
+		err = s.updateFirewall(nil, current.firewall)
 		if err != nil {
-			problems = append(problems, problem{"error", "put the firewall table back: " + err.Error()})
+			s.notFinished(current, E.Cause(err, "put the firewall table back"))
+			// that was the first try
+			s.finishFailed()
 		} else {
-			current.firewall = plan
 			if lost == "the table" {
 				restored = append(restored, "the firewall table")
 			} else {
@@ -1102,6 +1120,7 @@ func (s *Supervisor) keepDataplane() {
 	if current == nil {
 		return
 	}
+	s.finish(false)
 	restored, problems := s.putBack(current, false)
 	if len(restored) > 0 {
 		s.log("warn", "the regular check: ", strings.Join(restored, ", "), " had gone and are back")
@@ -1121,6 +1140,59 @@ func (s *Supervisor) keepDataplane() {
 			s.log(problem.level, "the regular check: ", problem.text)
 		}
 		s.keepTold = text
+	}
+}
+
+// notFinished records that something around the sing-box that runs could not be set up, and has the
+// next regular check try it again.
+func (s *Supervisor) notFinished(current *running, err error) {
+	s.log("error", err)
+	current.firewall, current.unfinished = nil, err
+	s.finishFailures, s.finishAt = 0, time.Time{}
+	s.tellAgain("")
+}
+
+// finish tries again what could not be set up around the sing-box that runs (running.unfinished): all
+// of it, as at a start. The regular check tries first within checkInterval and then after 1, 2, 4, 8 and
+// every 10 minutes (downloadBackoff, as an apply of taken lists is tried again): what the kernel
+// refused it mostly refuses again, and setting the whole table up costs with every set of it. asked is
+// a try whatever that says: the network or fw4 changed, a rule set brought another list. It tells
+// whether everything is set up since.
+func (s *Supervisor) finish(asked bool) bool {
+	current := s.current
+	if current == nil || current.unfinished == nil || !asked && time.Now().Before(s.finishAt) {
+		return false
+	}
+	before := current.unfinished.Error()
+	err := s.surround(nil)
+	if err == nil {
+		current.unfinished, s.finishFailures = nil, 0
+		s.log("info", "what podkop could not do before is done: ", before)
+		s.tellAgain("what could not be set up around sing-box is set up: the settings are applied")
+		return true
+	}
+	current.unfinished = err
+	again := s.finishFailed()
+	level := "info"
+	if err.Error() != before {
+		level = "error"
+	}
+	s.log(level, "podkop could not ", err, " (tried again ", s.finishFailures, " times in a row), the next try at ", again.In(zone.Local()).Format(time.TimeOnly))
+	return false
+}
+
+// finishFailed counts a try of finish that failed and tells when the regular check tries again.
+func (s *Supervisor) finishFailed() time.Time {
+	s.finishFailures++
+	s.finishAt = time.Now().Add(downloadBackoff(s.finishFailures))
+	return s.finishAt
+}
+
+// tellAgain makes the last result again after what is around sing-box changed with no apply: applied,
+// or incomplete (done). A result of settings that were refused since stays: they are not those that run.
+func (s *Supervisor) tellAgain(message string) {
+	if s.current.settings == s.settingsRead {
+		s.done(api.OutcomeApplied, false, message)
 	}
 }
 
@@ -1217,7 +1289,7 @@ func (s *Supervisor) keepForwarding() {
 	s.log("info", "the firewall changed under the settings (", change, "): they are applied again")
 	result := s.apply(false)
 	s.unapplied = ""
-	if !result.OK {
+	if !result.Code.Taken() {
 		s.unapplied = change
 	}
 }
@@ -1393,6 +1465,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			}
 		case <-s.checkDue:
 			if ctx.Err() == nil {
+				s.finish(true)
 				s.keepDataplane()
 				s.keepForwarding()
 			}
@@ -2304,12 +2377,16 @@ func (s *Supervisor) refreshFirewall() {
 	if current == nil {
 		return
 	}
+	if current.unfinished != nil {
+		// with the plan of now
+		s.finish(true)
+		return
+	}
 	next := s.firewallPlan(current)
 	err := s.updateFirewall(current.firewall, next)
 	if err != nil {
-		s.log("error", "update the firewall sets: ", err)
-		// a set may be half filled: the next update sets the whole table up
-		current.firewall = nil
+		// a set may be half filled: the next try sets the whole table up
+		s.notFinished(current, E.Cause(err, "update the firewall sets"))
 		return
 	}
 	current.firewall = next
@@ -2427,8 +2504,8 @@ func (s *Supervisor) unchanged(current *running, next *candidate, started time.T
 
 // nowRunning makes next the configuration that runs, on instance, in place of current, and brings
 // what is around sing-box to it: the tail of each way an apply has to change what runs (the same
-// configuration, a swap, a new sing-box, the previous one started again). What fails of it is
-// logged: the configuration runs all the same.
+// configuration, a swap, a new sing-box, the previous one started again). What fails of it leaves
+// the configuration running: it is told (done) and tried again (finish).
 //
 // With the instance that ran (the same configuration, a swap) the rule-set files that differ and
 // the configuration the page shows are written here; a new instance had them at its start. The
@@ -2449,9 +2526,11 @@ func (s *Supervisor) nowRunning(current *running, next *candidate, instance Inst
 	if s.excluded != next.result {
 		s.excludeDownloads(next.settings, next.result)
 	}
+	s.finishFailures, s.finishAt = 0, time.Time{}
 	err := s.surround(previousFirewall)
 	if err != nil {
 		s.log("error", err)
+		s.current.unfinished = err
 	}
 }
 

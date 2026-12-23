@@ -73,6 +73,10 @@ const (
 	OutcomeStarted Outcome = "started"
 	// OutcomeApplied: what runs is what the settings ask for.
 	OutcomeApplied Outcome = "applied"
+	// OutcomeIncomplete: sing-box runs what the settings ask for, and something around it (the routing,
+	// the firewall, the DNS of the LAN) could not be set up: some traffic may still go as before the
+	// change. It is tried again by itself, and the outcome is applied once it is done.
+	OutcomeIncomplete Outcome = "incomplete"
 	// OutcomeEmpty: no rule that is on has a server, direct or block; the router is left alone
 	// until one has. Nothing failed.
 	OutcomeEmpty Outcome = "empty"
@@ -92,6 +96,10 @@ const (
 func (o Outcome) OK() bool {
 	return o == OutcomeStarted || o == OutcomeApplied || o == OutcomeEmpty
 }
+
+// Taken tells whether the settings are in force in sing-box: applied, whether or not all around it could
+// be set up.
+func (o Outcome) Taken() bool { return o.OK() || o == OutcomeIncomplete }
 
 // Status is the state of the backend.
 type Status struct {

@@ -160,7 +160,7 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 	}
 	// the page asks for the verdicts on the answer: the probe is in them as started or queued. One
 	// asked before the change runs would probe the outbound it replaces
-	if r.host.Request(ctx).OK {
+	if r.host.Request(ctx).Code.Taken() {
 		r.recheck(tag)
 	}
 	return CureResult{State: CureOK}
@@ -188,7 +188,7 @@ func (r *detectorRuntime) clearCure(ctx context.Context, tag string) CureResult 
 		r.host.log("warn", "clear the treatment of ", tag, ": ", err)
 		return CureResult{State: CureInvalid}
 	}
-	if removed > 0 && r.host.Request(ctx).OK && snapshot.instance != nil {
+	if removed > 0 && r.host.Request(ctx).Code.Taken() && snapshot.instance != nil {
 		r.recheck(tag)
 	}
 	return CureResult{State: CureOK}

@@ -642,7 +642,7 @@ func TestBitTorrentForgetsAfterAFailedUpdate(t *testing.T) {
 	s.Apply()
 	require.Equal(t, []string{"routing", "firewall update"}, f.system.take())
 	s.refreshFirewall()
-	require.Equal(t, []string{"firewall", "forget bittorrent intercepted"}, f.system.take())
+	require.Equal(t, []string{"routing", "firewall", "forget bittorrent intercepted", "dns"}, f.system.take())
 }
 
 // The firewall and the settings name the modes alike: the plan hands the name of the settings

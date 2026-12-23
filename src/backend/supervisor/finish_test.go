@@ -1,0 +1,167 @@
+package supervisor
+
+import (
+	"errors"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
+)
+
+// A firewall that could not be set up at a change is told, not called applied, and the regular check
+// sets it up: at its next look, then after 1, 2, 4, 8 and every 10 minutes, not at every look while
+// the cause stays.
+func TestCheckFinishesAFailedFirewall(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	var log []string
+	s.options.Log = func(level string, message string) { log = append(log, "["+level+"] "+message) }
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	// the first look takes the DNS over again
+	s.keepDataplane()
+	system.take()
+
+	settings("two.lab.example", "61")
+	system.firewallFails = 1000
+	result := s.Apply()
+	require.Equal(t, api.OutcomeIncomplete, result.Code)
+	require.False(t, result.OK)
+	require.Equal(t, "sing-box runs the settings, but podkop could not set up the firewall: the firewall fails; it is tried again by itself", result.Message)
+	require.Equal(t, result, s.Status().Last)
+	require.True(t, s.Running())
+	require.Equal(t, []string{"routing", "firewall update"}, system.take())
+
+	// how many checks of one each 30 seconds the cause stays for: the time is moved, not waited for
+	var tried []time.Duration
+	for after := checkInterval; after <= 40*time.Minute; after += checkInterval {
+		if !s.finishAt.IsZero() {
+			s.finishAt = s.finishAt.Add(-checkInterval)
+		}
+		s.keepDataplane()
+		if calls := system.take(); len(calls) > 0 {
+			require.Equal(t, []string{"routing", "firewall"}, calls, "a try sets the whole table up")
+			tried = append(tried, after)
+		}
+	}
+	require.Len(t, tried, 7, "%v", tried)
+	for place, wait := range []time.Duration{1, 2, 4, 8, 10, 10} {
+		require.InDelta(t, wait*time.Minute, tried[place+1]-tried[place], float64(checkInterval), "%v", tried)
+	}
+	require.Equal(t, checkInterval, tried[0])
+	require.Equal(t, api.OutcomeIncomplete, s.Status().Last.Code)
+	errorsTold := 0
+	for _, line := range log {
+		if strings.HasPrefix(line, "[error]") {
+			errorsTold++
+		}
+	}
+	require.Equal(t, 1, errorsTold, "%v", log)
+
+	// the cause is gone
+	system.firewallFails = 0
+	s.finishAt = time.Now()
+	s.keepDataplane()
+	require.Equal(t, []string{"routing", "firewall", "dns"}, system.take())
+	require.NotNil(t, s.current.firewall)
+	last := s.Status().Last
+	require.True(t, last.OK)
+	require.Equal(t, api.OutcomeApplied, last.Code)
+	require.Contains(t, last.Message, "is set up")
+	s.keepDataplane()
+	require.Empty(t, system.take())
+}
+
+// What may have changed the cause is a try at once, whatever the last tries came to: an apply, a
+// change of the network, another list. An apply that is refused stays the last result.
+func TestFinishAtOnce(t *testing.T) {
+	s, fake, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	s.keepDataplane()
+	fail := func() {
+		t.Helper()
+		system.firewallFails = 3
+		require.Equal(t, api.OutcomeIncomplete, s.Apply().Code)
+		s.keepDataplane()
+		s.finishAt = time.Now()
+		s.keepDataplane()
+		require.Zero(t, system.firewallFails)
+		system.take()
+		s.keepDataplane()
+		require.Empty(t, system.take(), "not at the next look")
+	}
+	fail()
+	require.True(t, s.Apply().OK)
+	fail()
+	require.Contains(t, s.restoreRouting(), "what could not be set up before is set up now")
+	require.True(t, s.Status().Last.OK)
+	fail()
+	s.refreshFirewall()
+	require.True(t, s.Status().Last.OK)
+	fail()
+	fake.refuse[`"rewrite_ttl": 61`] = os.ErrInvalid
+	settings("one.lab.example", "61")
+	require.Equal(t, api.OutcomeRefused, s.Apply().Code)
+	s.refreshFirewall()
+	require.Nil(t, s.current.unfinished)
+	require.Equal(t, api.OutcomeRefused, s.Status().Last.Code, "the settings read last are still refused")
+}
+
+// The sets that could not be brought to a new list, and a table that could not be put back, are told
+// and tried again the same way.
+func TestCheckFinishesFailedSets(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	// the first look takes the DNS over again
+	s.keepDataplane()
+	system.take()
+	system.firewallFails = 1
+	s.refreshFirewall()
+	require.Equal(t, []string{"firewall update"}, system.take())
+	last := s.Status().Last
+	require.Equal(t, api.OutcomeIncomplete, last.Code)
+	require.Contains(t, last.Message, "could not update the firewall sets: the firewall fails")
+	s.keepDataplane()
+	require.Equal(t, []string{"routing", "firewall", "dns"}, system.take())
+	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+
+	system.firewallGone, system.firewallFails = true, 1
+	s.keepDataplane()
+	require.Equal(t, []string{"firewall"}, system.take())
+	require.Equal(t, api.OutcomeIncomplete, s.Status().Last.Code)
+	s.keepDataplane()
+	require.Empty(t, system.take(), "that was the first try")
+	s.finishAt = time.Now()
+	s.keepDataplane()
+	require.Equal(t, []string{"routing", "firewall", "dns"}, system.take())
+	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}
+
+// The routing that could not be set up keeps the firewall from being set up: both are done once it can.
+func TestCheckFinishesAFailedRouting(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	// the first look takes the DNS over again
+	s.keepDataplane()
+	system.take()
+	system.routingError = errors.New("no such device")
+	settings("two.lab.example", "61")
+	result := s.Apply()
+	require.Equal(t, api.OutcomeIncomplete, result.Code)
+	require.Contains(t, result.Message, "could not set up the routing: no such device")
+	system.take()
+	system.routingError = nil
+	s.keepDataplane()
+	require.Equal(t, []string{"routing", "firewall", "dns"}, system.take())
+	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}

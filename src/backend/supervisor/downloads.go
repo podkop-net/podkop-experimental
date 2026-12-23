@@ -535,7 +535,7 @@ func (t *subscriptionRuntime) applyTaken() {
 		return
 	}
 	result := t.host.apply(false)
-	if result.OK {
+	if result.Code.Taken() {
 		return
 	}
 	t.access.Lock()
