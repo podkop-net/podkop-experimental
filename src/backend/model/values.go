@@ -108,7 +108,9 @@ func IsDomainSuffix(text string) bool {
 // lower case, without the scheme, the port and the path of an address copied from a browser
 // ("https://Example.com/watch?v=1"), without "*." in front (a name of the list takes the names under
 // it as it is) and without the dot at the end. Anything else comes back as it was, a proxy link and
-// an IP address with a path or a mask among it: it is no domain, and is told as one left out.
+// an IP address with a path or a mask among it: it is no domain, and is told as one left out. So does a
+// single word: it is a whole top level domain where it is a name of the list, which only the user makes it
+// ("ru", ".ru", "*.RU"), not a heading of a list written by hand ("# Google NET").
 func CleanDomain(text string) string {
 	host := strings.ToLower(text)
 	if scheme, rest, found := strings.Cut(host, "://"); found {
@@ -129,6 +131,9 @@ func CleanDomain(text string) string {
 	}
 	host = strings.TrimSuffix(strings.TrimPrefix(host, "*."), ".")
 	if host == "" || host != text && IsIP(host) {
+		return text
+	}
+	if !strings.Contains(host, ".") && !strings.HasPrefix(text, "*.") {
 		return text
 	}
 	return host

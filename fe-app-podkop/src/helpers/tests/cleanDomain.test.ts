@@ -40,6 +40,7 @@ describe('cleanDomain', () => {
     ['https://1.2.3.4/x', false],
     ['vless://u@a.example:443', false],
     ['bad!name.com', false],
+    ['NET', false],
   ])('lets the field take %s: %s', (text, valid) => {
     expect(validateDomain(cleanDomain(text), true).valid).toBe(valid);
   });
@@ -52,7 +53,7 @@ describe('a text list of domains', () => {
         'https://Example.com/a, B.example\n// Social: https://X.com/\n\tvk.com\tOK.ru // Mine\nbad!Name',
       ),
     ).toBe(
-      'example.com, b.example\n// Social: https://X.com/\n vk.com ok.ru // Mine\nbad!name',
+      'example.com, b.example\n// Social: https://X.com/\n vk.com ok.ru // Mine\nbad!Name',
     );
   });
 

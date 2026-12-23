@@ -933,6 +933,7 @@ function cleanDomain(text) {
   if (!host || host !== text && (validateIPV4(host).valid || validateIPV6(host).valid)) {
     return text;
   }
+  if (!host.includes(".") && !text.startsWith("*.")) return text;
   return host;
 }
 function cleanDomainText(text) {

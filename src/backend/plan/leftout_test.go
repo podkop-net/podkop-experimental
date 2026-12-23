@@ -332,6 +332,12 @@ func TestUserDomainsCleaned(t *testing.T) {
 	items, _ := notice.Report(result.Notices)
 	require.Equal(t, []string{"vless://…", "bad!name"}, items[0].Names, "a link pasted among the domains is not shown")
 
+	// a heading of a list written by hand with the wrong sign of a comment: its words are left out, as before
+	// 0.8.29, and do not send every name of .net through the rule
+	result, suffixes = built("\toption user_domain_list_type 'text'\n\toption user_domains_text '# Google NET\nmain.example ru'\n")
+	require.Equal(t, []string{"main.example", "ru"}, suffixes)
+	require.Equal(t, []notice.Notice{{Code: notice.DomainsLeftOut, Section: "main", Field: "user_domains_text", Names: []string{"#", "Google", "NET"}, Count: 3}}, result.Notices)
+
 	// in a list of entries the two slashes of an address, or a comment, took every entry after them
 	// with them, and the log told of "https:" alone
 	result, suffixes = built("\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'https://one.example/x'\n\tlist user_domains '// off.example'\n\tlist user_domains 'two.example // why'\n\tlist user_domains 'three.example'\n")

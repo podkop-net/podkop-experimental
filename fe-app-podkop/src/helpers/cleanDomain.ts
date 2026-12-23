@@ -28,6 +28,8 @@ export function cleanDomain(text: string): string {
   ) {
     return text;
   }
+  // a single word is a whole top level domain where it is a name of the list: only one written so
+  if (!host.includes('.') && !text.startsWith('*.')) return text;
   return host;
 }
 

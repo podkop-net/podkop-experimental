@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 09:52+0000\n"
-"PO-Revision-Date: 2026-12-23 09:52+0000\n"
+"POT-Creation-Date: 2026-12-23 10:11+0000\n"
+"PO-Revision-Date: 2026-12-23 10:11+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -1447,8 +1447,8 @@ msgstr ""
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 #: src/podkop/tabs/dashboard/helpers/serverView.ts:147
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 msgid "In the balance: %d devices"
 msgstr ""
 
@@ -1515,8 +1515,8 @@ msgstr ""
 msgid "Invalid IPv6 address"
 msgstr ""
 
-#: src/podkop/sources.ts:507
 #: src/validators/validateOutboundJson.ts:9
+#: src/podkop/sources.ts:507
 msgid "Invalid JSON format"
 msgstr ""
 

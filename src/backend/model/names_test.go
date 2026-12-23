@@ -105,6 +105,14 @@ func TestCleanDomain(t *testing.T) {
 		"vless://u@a.example:443":             "vless://u@a.example:443",
 		"https://":                            "https://",
 		"bad!name":                            "bad!name",
+		"ru":                                  "ru",
+		".RU":                                 ".ru",
+		"*.RU":                                "ru",
+		"NET":                                 "NET",
+		"Net.":                                "Net.",
+		"net.":                                "net.",
+		"Google/x":                            "Google/x",
+		"http://Router/x":                     "http://Router/x",
 	} {
 		require.Equal(t, clean, CleanDomain(text), text)
 	}

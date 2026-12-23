@@ -2445,8 +2445,8 @@
     "call": "In the balance: %d devices",
     "key": "In the balance: %d devices",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderSections.ts:135",
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:147"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:147",
+      "src/podkop/tabs/dashboard/partials/renderSections.ts:135"
     ]
   },
   {
@@ -2561,8 +2561,8 @@
     "call": "Invalid JSON format",
     "key": "Invalid JSON format",
     "places": [
-      "src/podkop/sources.ts:507",
-      "src/validators/validateOutboundJson.ts:9"
+      "src/validators/validateOutboundJson.ts:9",
+      "src/podkop/sources.ts:507"
     ]
   },
   {
