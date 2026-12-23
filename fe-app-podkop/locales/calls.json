@@ -5447,7 +5447,7 @@
     "call": "The DNS of the LAN does not ask podkop: %s",
     "key": "The DNS of the LAN does not ask podkop: %s",
     "places": [
-      "src/podkop/backendReason.ts:19"
+      "src/podkop/backendReason.ts:24"
     ]
   },
   {
@@ -5552,7 +5552,7 @@
     "call": "The firewall is not set up: %s",
     "key": "The firewall is not set up: %s",
     "places": [
-      "src/podkop/backendReason.ts:15"
+      "src/podkop/backendReason.ts:17"
     ]
   },
   {
@@ -5756,6 +5756,13 @@
     "key": "the name is not found in DNS",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:176"
+    ]
+  },
+  {
+    "call": "The names of the rules are not up to date: %s",
+    "key": "The names of the rules are not up to date: %s",
+    "places": [
+      "src/podkop/backendReason.ts:19"
     ]
   },
   {
@@ -6133,7 +6140,7 @@
     "call": "The routing is not set up: %s",
     "key": "The routing is not set up: %s",
     "places": [
-      "src/podkop/backendReason.ts:17"
+      "src/podkop/backendReason.ts:22"
     ]
   },
   {

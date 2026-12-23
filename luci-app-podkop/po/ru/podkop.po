@@ -2414,6 +2414,9 @@ msgstr "Имя длиннее %d символов"
 msgid "the name is not found in DNS"
 msgstr "имя не найдено в DNS"
 
+msgid "The names of the rules are not up to date: %s"
+msgstr "Имена правил не обновлены: %s"
+
 msgid "The new list has %s servers, and this podkop can use none of them (%s): the list before stays in use"
 msgstr "В новом списке серверов: %s, и ни один из них этот podkop использовать не может (%s): остаётся прежний список"
 

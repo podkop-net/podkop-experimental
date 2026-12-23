@@ -5376,13 +5376,18 @@ function createRulesWatch(options) {
 // src/podkop/backendReason.ts
 function backendReason(message) {
   const reason = message.replace(/^the settings cannot be used(, nothing is changed)?: /, "").replace(/^sing-box runs the settings, but /, "").replace(/; it is tried again by itself$/, "");
-  const step = /^podkop could not (set up the firewall|set up the routing|point the DNS of the LAN at the backend): (.*)$/s.exec(
+  const step = /^podkop could not (set up the firewall|put the firewall table back|update the firewall sets|set up the routing|put the routing back|point the DNS of the LAN at the backend|write the rule-set file):? (.*)$/s.exec(
     reason
   );
   switch (step?.[1]) {
     case "set up the firewall":
+    case "put the firewall table back":
+    case "update the firewall sets":
       return _("The firewall is not set up: %s").format(step[2]);
+    case "write the rule-set file":
+      return _("The names of the rules are not up to date: %s").format(step[2]);
     case "set up the routing":
+    case "put the routing back":
       return _("The routing is not set up: %s").format(step[2]);
     case "point the DNS of the LAN at the backend":
       return _("The DNS of the LAN does not ask podkop: %s").format(step[2]);

@@ -3198,7 +3198,7 @@ msgstr ""
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr ""
 
-#: src/podkop/backendReason.ts:19
+#: src/podkop/backendReason.ts:24
 msgid "The DNS of the LAN does not ask podkop: %s"
 msgstr ""
 
@@ -3258,7 +3258,7 @@ msgstr ""
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
 msgstr ""
 
-#: src/podkop/backendReason.ts:15
+#: src/podkop/backendReason.ts:17
 msgid "The firewall is not set up: %s"
 msgstr ""
 
@@ -3376,6 +3376,10 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:176
 msgid "the name is not found in DNS"
+msgstr ""
+
+#: src/podkop/backendReason.ts:19
+msgid "The names of the rules are not up to date: %s"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:287
@@ -3593,7 +3597,7 @@ msgstr ""
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr ""
 
-#: src/podkop/backendReason.ts:17
+#: src/podkop/backendReason.ts:22
 msgid "The routing is not set up: %s"
 msgstr ""
 

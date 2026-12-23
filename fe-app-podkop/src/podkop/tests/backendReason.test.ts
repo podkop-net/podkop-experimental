@@ -20,6 +20,24 @@ describe('backendReason', () => {
     );
   });
 
+  // the steps of the regular check (supervisor.putBack), and the files sing-box reads the names from
+  it('tells the same of what the regular check could not put back', () => {
+    expect(inPart('put the firewall table back: x')).toBe(
+      'The firewall is not set up: x',
+    );
+    expect(inPart('update the firewall sets: x')).toBe(
+      'The firewall is not set up: x',
+    );
+    expect(inPart('put the routing back: x')).toBe(
+      'The routing is not set up: x',
+    );
+    expect(
+      inPart('write the rule-set file /tmp/a.json: no space left on device'),
+    ).toBe(
+      'The names of the rules are not up to date: /tmp/a.json: no space left on device',
+    );
+  });
+
   it('leaves any other reason as the backend gave it', () => {
     expect(
       backendReason('the settings cannot be used, nothing is changed: a: b'),
