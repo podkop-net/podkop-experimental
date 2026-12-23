@@ -378,9 +378,10 @@ The tab has four inner tabs.
 
 **The TLS hello.** A connection to a server with TLS or REALITY begins with a hello that looks like
 that of a browser: the fingerprint of the link. When a server does not answer it, podkop tries others,
-for example the same without the large X25519MLKEM768 key, or that of firefox. It remembers the first
-that passes and looks again once a day. This is always on. A `utls_fallback 'disabled'` left in the
-settings by an older version has no effect, and the log says so.
+for example the same without the large X25519MLKEM768 key, or that of firefox. With the fingerprints
+safari and randomized the one without the large key goes first. podkop remembers the first that passes
+and looks again once a day. This is always on. A `utls_fallback 'disabled'` left in the settings by an
+older version has no effect, and the log says so.
 
 **Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
 network too, and gives the names of the lists FakeIP addresses there as well. Such an address

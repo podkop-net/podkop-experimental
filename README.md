@@ -56,9 +56,10 @@ There are two packages of the same service, settings and page; install one of th
   another server.
 - **A TLS hello that gets through.** The hello of the link's fingerprint is sent first, as the browser
   sends it. When a server does not answer it, others are tried, for example the same without the
-  X25519MLKEM768 key share. The first that passes is remembered for the server. On a router without AES
-  instructions (MT7621 and others) ChaCha20 is asked for first, and links with the fingerprints safari,
-  ios, qq, android and 360 connect with that of Chrome.
+  X25519MLKEM768 key share; with the fingerprints safari and randomized that one goes first. The first that
+  passes is remembered for the server. On a router without AES instructions (MT7621 and others) ChaCha20 is
+  asked for first, and links with the fingerprints safari, ios, qq, android and 360 connect with that of
+  Chrome.
 - **Downloads that get through.** Lists and subscriptions that do not come directly come through
   the servers of your rules. The way that worked last time is tried first.
 - **DNS:** several servers (DoH, DoT, UDP, the provider's DNS; IPv4 or IPv6), asked in order or

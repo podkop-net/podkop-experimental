@@ -38,7 +38,10 @@ Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
 - The TLS hello goes out as the browser of the fingerprint sends it, with the X25519MLKEM768 key share; the
   one without it comes second. A REALITY server on Xray 26.9.8 or newer takes the first one. An old server
   (25.4.30 and older) may refuse it once and is remembered. Each new connection sends about 1.2 kB more and
-  costs about 15 % more CPU time (3.50 to 3.85 ms in place of 3.10 to 3.20, on an ARM server).
+  costs about 15 % more CPU time (3.50 to 3.85 ms in place of 3.10 to 3.20, on an ARM server). With the
+  fingerprints safari and randomized, and with a random that has drawn Safari, the hello without the key share
+  still goes first, and a connection costs what it did in 0.8.28: on one line the full hello of Safari froze the
+  server.
 - ChaCha20 first on a CPU without AES holds for Firefox's fingerprint, for REALITY in every case and for SSH.
 
 Only in podkop-exp-full:

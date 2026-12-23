@@ -446,8 +446,9 @@ var DefaultPolicy = Policy{
 
 // what is added to the name of a candidate of the engine that sends a fingerprint without its
 // X25519MLKEM768 key share. It is tried when the hello of the fingerprint itself got no way
-// through: a server of an old Xray refuses the key share, and a network may drop the large hello,
-// so by itself it is no sign of a block (engine, utlsFallbackCandidate)
+// through: a server of an old Xray refuses the key share, and a network may drop the large hello.
+// With safari, randomized and a random that has drawn Safari it is the first one. So by itself it is
+// no sign of a block (engine, utlsFallbackCandidate)
 const noKeyShareSuffix = " without X25519MLKEM768"
 
 // Classify names the block of every server from the signals, by its tag. Nothing is sent: a

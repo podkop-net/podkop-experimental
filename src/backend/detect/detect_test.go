@@ -923,7 +923,8 @@ func TestProbeFingerprint(t *testing.T) {
 }
 
 // Which hello the connections send, by what the engine records of a server (podkop-engine r35: the
-// hello of the fingerprint itself goes first, then the same without its key share, then others).
+// hello of the fingerprint itself goes first, then the same without its key share, then others; with
+// safari the one without the key share goes first).
 func TestHelloOf(t *testing.T) {
 	server := Server{Tag: "a", Kind: KindFingerprint, Fingerprint: "chrome", ServerName: "a.example", Destination: "192.0.2.1:443"}
 	recorded := func(outcome Outcome, told bool) func(string, string, string) (Outcome, bool) {
