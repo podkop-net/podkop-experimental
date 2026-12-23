@@ -820,8 +820,10 @@ When the bar says that the page is newer, podkop was not started again after the
 on the Diagnostics tab), or the browser keeps the page from before a downgrade.
 
 - `--release 0.8.19` at the end of the command installs that release, an older one too (0.8.8 or
-  newer). Your settings stay in the format of podkop-exp; an older release ignores the options
+  newer). Your settings stay in the format of podkop-exp; an older release does not know the options
   added after it.
+- What an update changes on a router, and what may need you, is at the top of the release in the
+  [changelog](../CHANGELOG.md).
 - When GitHub refuses ("GitHub refused the request": its API allows 60 requests an hour from one
   address), download the packages on a computer and use `--from`, as the README
   [says](../README.md#install-without-githubs-api).

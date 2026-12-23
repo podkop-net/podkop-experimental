@@ -7,6 +7,85 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.29 — 2026-12-XX
+
+**After the update from 0.8.28.** The settings stay, and on most routers there is nothing to do but to
+clear the browser's cache of the page. What you may notice, and what may need you:
+
+- **A Tor server with a bridge (obfs4) stops until you permit it:** Settings → Advanced → **Let a Tor server
+  start other programs**. The same goes for `extra_args`, for a program of another name and for a `torrc`
+  with a control port or a log file. Such options ran any program as root. Until then the source has no
+  server; a rule with the fallback **Directly** goes directly.
+- **A bar above the tabs may say "Left out of the settings in use, or changed".** podkop could not use
+  these things before either, and told it in the log only. **Show** names them.
+- **More sites may go by your rules:** a domain with capitals or pasted as an address with its path was left
+  out without a word. It works now.
+- **On a router without AES instructions** (MT7621 and other MIPS, 32-bit ARM) every server is asked for
+  ChaCha20 first, and links with the fingerprints safari, ios, qq, android and 360 connect with that of
+  Chrome. If such a server stops answering, choose **AES (as a desktop browser)** in Settings → Checks →
+  **Encryption of connections to servers**.
+- **The setting of the uTLS fallback is gone:** the search for a TLS hello a server answers is always on.
+  An old `utls_fallback 'disabled'` has no effect, and the log says so. After the update podkop searches once
+  more for each server, so its first connection may take a little longer.
+- **Memory Usage shows more:** it counts the whole process now, not a part of it (29 MiB where 0.8.28 showed
+  7, in a container). It is on the tab Diagnostics. The times of the log are in the router's time zone.
+- **Things have moved:** BitTorrent and its statistics to a tab of their own; Settings into the tabs DNS,
+  Network, Checks and Advanced; in the window of a rule the server choice to **Servers** and the devices to
+  **Devices**. A tap on a server opens its window and no longer pins it.
+
+Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
+- The TLS hello goes out as the browser of the fingerprint sends it, with the X25519MLKEM768 key share; the
+  one without it comes second. A REALITY server on Xray 26.9.8 or newer takes the first one. An old server
+  (25.4.30 and older) may refuse it once and is remembered. Each connection sends about 1.2 kB more.
+- ChaCha20 first on a CPU without AES holds for Firefox's fingerprint, for REALITY in every case and for SSH.
+- VMess: calls and games that use several addresses at once work with Xray and sing-box servers.
+- NaiveProxy takes memory by what is free. On a virtual machine with 256 MB three paused downloads took
+  146 MB and nothing else got through; now they take 17 MB and the rest works. One download costs 5 to 19 %
+  more CPU a GB there.
+- SSH leaves a server that has fallen silent after 30 s, before after about 16 minutes (containers).
+- AnyTLS: a hostile server could end the whole engine by the padding it asks for; it no longer can.
+- Tor: sing-box no longer waits for tor at its start, and starts it again when it ends.
+- When all servers of a rule were down and one is back, it is found sooner: 0.1 to 0.8 s after its return on
+  a virtual machine, before 4.8 to 56.3 s.
+The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
+
+- **One broken server no longer stops everything:** a link with a typo, an outbound JSON with an error or a
+  server this package has no protocol for refused all the settings, and after a reboot podkop did not start.
+  Now it is left out, everything else runs, and the page says at the source, the rule or the field what is
+  missing and why. A rule left without servers goes through its fallbacks or refuses its connections; it does
+  not go out directly unless its fallback is **Directly**.
+- **The dashboard begins with one line** that says whether podkop works, or what is wrong and what to press.
+  Each rule is a closed block with the way its traffic goes; **Servers ▾** opens its servers.
+- **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of
+  the whole rule. **Check server** tests the delay again when its result does not fit the number, so a dead
+  server no longer keeps its old one.
+- **A window for each server:** its state, the check, the treatment, and **Use only this server**. A rule
+  kept on one server by hand stays there also when the server dies. The dashboard now says so and offers
+  **Back to automatic choice**.
+- **UDP that goes past the servers is told:** when no server of a rule carries UDP (SSH, Tor, HTTP) and its
+  fallback is **Directly**, calls and games leave from your own address. The dashboard and the global check
+  have a line for it.
+- **A window that is not saved says why:** the field, its tab and the reason. **Dismiss** leaves nothing behind.
+  A file of WireGuard or a key of AmneziaVPN pasted as a link is told as what it is.
+- **A save no longer deletes hidden options:** 0.8.28 deleted, for example, the list of domains in the other
+  form, or the addresses of the lists of masks. A DNS server typed in Settings is not lost when a window opens.
+- **A new rule below another one with the same list** is told, with a button that puts it above.
+- **"Applied in part"** is a result of its own: the new settings run, but the firewall, the routes or the DNS
+  could not be set up. podkop tries again by itself; 0.8.28 said "Applied" and did not repair it.
+- **ShadowTLS as a server by itself** is told: it needs another protocol connected through it. The cut of the
+  hello is not used on it, because it breaks it.
+- **SSH without `host_key`** is marked: anyone on the way can pose as the server.
+- **Checks:** the UDP test asks 77.88.8.8 too, for servers inside Russia. "No internet" is said only after your
+  other servers were asked. NaiveProxy over QUIC is checked over QUIC. A DNS server that is silent is told
+  from a wrong name. An interval above 30 minutes no longer keeps sing-box from starting.
+- **The clock without NTP** is set from the DoH servers of your list, and from 1.1.1.1 when there is none.
+- **install.sh** takes podkop-exp-full when your settings need it, tells in the last lines whether podkop runs
+  with your settings, and keeps its output in `/tmp/podkop-install.log`.
+- **The guide** has new chapters: what was left out, a blocked server address, a line with a small MTU, two
+  uplinks with mwan3, what the server checks cost, the protocols of podkop-exp-full, and how to remove
+  podkop-exp completely.
+
 ## 0.8.28 — 2026-12-21
 
 Engine r34 (sing-box 1.14.10; 0.8.27 had r33 with 1.14.9). Through the engine:
