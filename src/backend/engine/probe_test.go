@@ -327,6 +327,15 @@ func TestQUICUnanswered(t *testing.T) {
 	ctx, cancel := within(5 * time.Second)
 	defer cancel()
 	attempt := exchange(ctx, failingConn{client, cronetError("ERR_QUIC_HANDSHAKE_FAILED")}, "http://probe.test/")
+	require.Equal(t, detect.Attempt{Class: detect.ClassNoHello}, attempt, "no handshake")
+
+	// a server that took the request, and an address behind it that does not answer: a handshake there was
+	client, server = net.Pipe()
+	defer server.Close()
+	go func() { _, _ = io.Copy(io.Discard, server) }()
+	ctx, cancel = within(50 * time.Millisecond)
+	defer cancel()
+	attempt = exchange(ctx, client, "http://probe.test/")
 	require.Equal(t, detect.Attempt{Handshake: true, Class: detect.ClassNoHello}, attempt)
 }
 

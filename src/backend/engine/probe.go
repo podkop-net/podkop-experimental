@@ -409,24 +409,27 @@ func exchange(ctx context.Context, conn net.Conn, address string) detect.Attempt
 	}
 	request.Close = true
 	started := time.Now()
-	// a lazy dial connects for the first bytes, so an error here may be of the server's port
-	class := func(err error) detect.ErrorClass {
+	// failed is an attempt whose request ended without an answer. A lazy dial connects for the first
+	// bytes, so the error may be of the server's port: there was no handshake then. A request that ran
+	// out of time over one is another thing: the server took it, and what it asks for is silent.
+	failed := func(err error) detect.Attempt {
 		if ctx.Err() == nil && quicUnanswered(err, time.Since(started)) {
-			return detect.ClassNoHello
+			attempt.Handshake, attempt.Class = false, detect.ClassNoHello
+		} else {
+			attempt.Class = classAt(ctx, err)
 		}
-		return classAt(ctx, err)
+		return attempt
 	}
 	err = request.Write(conn)
 	if err != nil {
-		attempt.Class = class(err)
-		return attempt
+		return failed(err)
 	}
 	counted := &countingReader{reader: conn}
 	bounded := &boundedReader{reader: counted, left: probeHeaderLimit}
 	response, err := http.ReadResponse(bufio.NewReader(bounded), request)
 	if err != nil {
-		attempt.Bytes, attempt.Class = counted.count, class(err)
-		return attempt
+		attempt.Bytes = counted.count
+		return failed(err)
 	}
 	// the body has its own limit, of what it decodes to; its framing is bounded by net/http
 	bounded.left = math.MaxInt64

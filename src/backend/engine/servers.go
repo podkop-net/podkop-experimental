@@ -162,10 +162,13 @@ func (h serverHead) overQUIC() bool {
 	return h.transportIs(C.V2RayTransportTypeXHTTP) && h.TLS != nil && h.TLS.Enabled && !h.reality() && len(h.TLS.ALPN) == 1 && h.TLS.ALPN[0] == "h3"
 }
 
-// lazyDial tells a server whose dial returns before anything goes out: a connection of its pool is
-// made for the first request. So do two transports, and NaiveProxy (cronet's DialEarly).
+// lazyDial tells a transport whose dial returns before anything goes out: a connection of its pool
+// is made for the first request, and a closed hello ends it as a closed request does. The dial of
+// NaiveProxy returns as early (cronet's DialEarly), but its errors tell the two apart: EOF is a stream
+// that ended after the handshake (the refusal of a password), a connection closed under the hello is
+// net.ErrClosed.
 func (h serverHead) lazyDial() bool {
-	return h.Type == C.TypeNaive || h.transportIs(C.V2RayTransportTypeGRPC, C.V2RayTransportTypeHTTP)
+	return h.transportIs(C.V2RayTransportTypeGRPC, C.V2RayTransportTypeHTTP)
 }
 
 // upgradeInDial tells a dial that ends after the upgrade to WebSocket or HTTP, over TLS.

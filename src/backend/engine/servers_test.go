@@ -119,7 +119,7 @@ func TestServersOf(t *testing.T) {
 	require.False(t, own[0].HelloCut, "a finalmask of its own is the provider's treatment")
 	require.False(t, own[1].HelloCut, "NaiveProxy dials with a network stack of its own")
 	require.Equal(t, detect.KindPooled, own[1].Kind)
-	require.True(t, own[1].LazyDial, "its dial returns before anything goes out")
+	require.False(t, own[1].LazyDial, "its errors tell a closed hello from a closed request")
 
 	// naive+quic takes no TCP: a check of its port over TCP would call a living server dead
 	quicOnly := ServersOf([]byte(`{"outbounds": [{"type": "naive", "tag": "naive", "server": "192.0.2.2", "server_port": 443, "quic": true, "tls": {"enabled": true}},
@@ -127,7 +127,7 @@ func TestServersOf(t *testing.T) {
 	require.Len(t, quicOnly, 2)
 	for _, server := range quicOnly {
 		require.Equal(t, detect.KindUDP, server.Kind, server.Tag)
-		require.True(t, server.LazyDial)
+		require.False(t, server.LazyDial)
 		require.False(t, server.HelloCut)
 	}
 
