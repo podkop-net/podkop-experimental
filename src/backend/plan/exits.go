@@ -481,6 +481,27 @@ func (b *builder) rowServers(section *model.Section, field string, row model.Mem
 		b.checkProtocols(section, field, source, row, servers)
 	}
 	var tags []string
+	take := func(server sourceServer, tag string) {
+		if server.protocol() != protocolShadowTLS {
+			tags = append(tags, tag)
+			return
+		}
+		// A ShadowTLS outbound connects to its server whatever it is asked for (its DialContext has no
+		// use for the destination): it is the way of another protocol, and by itself carries the
+		// connections of a rule to the one service behind that server. Beside other servers or
+		// fallbacks it only fails its checks, so the row takes nothing; a rule of nothing else keeps it,
+		// as whoever has a rule for that one service behind ShadowTLS gets there. The outbound stays in
+		// the configuration, where the outbound JSON of another source may name it as its detour.
+		alone := len(section.Servers) == 1 && len(section.Fallbacks) == 0
+		about := ofRow(notice.ShadowTLSAlone, b.names.Source(source.Name))
+		if alone {
+			tags = append(tags, tag)
+			b.tell(about, "rule ", rule, ": the source ", b.names.SourceText(source.Name), " is a ShadowTLS server, which carries no traffic by itself, only that of another protocol connected through it: ",
+				"the rule reaches nothing but the service behind that server")
+			return
+		}
+		b.tell(about, "rule ", rule, ": the row of the source ", b.names.SourceText(source.Name), " takes no server: a ShadowTLS server carries no traffic by itself, only that of another protocol connected through it")
+	}
 	for _, server := range servers {
 		if filtered && !row.Takes(server.name) {
 			continue
@@ -493,7 +514,7 @@ func (b *builder) rowServers(section *model.Section, field string, row model.Mem
 			if err != nil {
 				return nil, err
 			}
-			tags = append(tags, tag)
+			take(server, tag)
 			continue
 		}
 		if kind, _ := server.outbound.get("type"); kind == "selector" || kind == "urltest" {
@@ -505,7 +526,7 @@ func (b *builder) rowServers(section *model.Section, field string, row model.Mem
 		if err != nil {
 			return nil, err
 		}
-		tags = append(tags, tag)
+		take(server, tag)
 	}
 	return tags, nil
 }

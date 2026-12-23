@@ -44,6 +44,7 @@ const (
 	RowThroughUnusable   Code = "row_through_unusable"
 	RowInterfaceThrough  Code = "row_interface_through"
 	RowGroupThrough      Code = "row_group_through"
+	ShadowTLSAlone       Code = "shadowtls_alone"
 	CheckURLLeftOut      Code = "check_url_left_out"
 	MixedProxyNoAddress  Code = "mixed_proxy_no_address"
 	MixedProxyLogin      Code = "mixed_proxy_login"
@@ -215,6 +216,7 @@ var kinds = map[Code]kind{
 	RowThroughUnusable:   {text: "A row connects through the source {names} and takes no server: {1}.", word: 1},
 	RowInterfaceThrough:  {text: "An interface does not connect through another source: the row of {names} takes no server."},
 	RowGroupThrough:      {text: "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."},
+	ShadowTLSAlone:       {text: "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through."},
 	CheckURLLeftOut:      {text: "Check URLs left out: {count}. A URL with http or https and a host is needed."},
 	MixedProxyNoAddress:  {text: "The mixed proxy is not made: the address to listen on is not known."},
 	MixedProxyLogin:      {text: "The mixed proxy is not made: its login has {1}.", word: 1},
