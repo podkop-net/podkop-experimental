@@ -36,8 +36,10 @@ const (
 // made once an apply and only read after.
 type ruleSet struct {
 	interval time.Duration
-	rules    []plan.RuleExit
-	tags     plan.Tags
+	// links are the check URLs of the settings, for a server no URL test asks with its own
+	links []string
+	rules []plan.RuleExit
+	tags  plan.Tags
 	// udpThrough are the servers that send their UDP through another outbound (plan.Result.
 	// UDPThrough), quicRefused whether the settings refuse QUIC
 	udpThrough  map[string]string
@@ -47,7 +49,7 @@ type ruleSet struct {
 
 // ruleSetOf is the ruleSet of a state that runs.
 func ruleSetOf(current *running) *ruleSet {
-	rules := &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), rules: current.result.Rules, tags: current.result.Tags,
+	rules := &ruleSet{interval: serverCheckInterval(current.settings.Settings.Check.Interval), links: checkLinks(current.settings), rules: current.result.Rules, tags: current.result.Tags,
 		udpThrough: current.result.UDPThrough, quicRefused: current.settings.Settings.DisableQUIC}
 	for _, source := range current.result.AnyHostKey {
 		rules.notices = append(rules.notices, api.Notice{Code: api.NoticeSSHHostKey, Source: source})
@@ -64,6 +66,14 @@ func serverCheckInterval(text string) time.Duration {
 		return 3 * time.Minute
 	}
 	return time.Duration(interval)
+}
+
+// checkLinks are the check URLs of the settings.
+func checkLinks(settings *model.Config) []string {
+	if links := settings.Settings.Check.TestingURLs; len(links) > 0 {
+		return links
+	}
+	return model.DefaultTestingURLs
 }
 
 // Rules tells the state of the rules (api.RulesBackend). It may be called from any goroutine.
@@ -350,7 +360,7 @@ func (v *ruleView) testDue(state *api.RuleState, started time.Time) bool {
 		return false
 	}
 	if state.Now.Kind == plan.KindBlock {
-		// nothing to test: a round tells whether a server is back
+		// nothing to test: a round tells whether a server is back (TestServer)
 		newest := v.count(v.members()).Age
 		return state.AtRest && (newest == nil || *newest >= int(v.interval/time.Second))
 	}

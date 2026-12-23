@@ -86,6 +86,39 @@ func (b *backend) TestOutbound(tag string, link string, wait time.Duration) (api
 	return api.OutboundTest{Delay: answer.Delay, Error: answer.Message}, running
 }
 
+// TestServer asks the clash for a test without a URL, which is one of a server as its URL test makes it:
+// a delay is one that passed, a message one that failed, unless the answer has a result of its own. As
+// the supervisor does, it waits no longer than wait and tells then that the test goes on.
+func (b *backend) TestServer(tag string, wait time.Duration) (api.ServerTest, bool) {
+	type ended struct {
+		test    api.ServerTest
+		running bool
+	}
+	tests := make(chan ended, 1)
+	go func() {
+		var answer struct {
+			api.ServerTest
+			Message string `json:"message"`
+		}
+		query := url.Values{"timeout": {strconv.Itoa(int(wait.Milliseconds()))}}
+		_, running := b.askClash(context.Background(), http.MethodGet, "/proxies/"+url.PathEscape(tag)+"/delay?"+query.Encode(), "", &answer)
+		switch {
+		case answer.Result != "":
+		case answer.Delay > 0:
+			answer.Result, answer.Tag = api.TestPassed, tag
+		default:
+			answer.Result, answer.Tag = api.TestFailed, tag
+		}
+		tests <- ended{answer.ServerTest, running}
+	}()
+	select {
+	case got := <-tests:
+		return got.test, got.running
+	case <-time.After(wait):
+		return api.ServerTest{Result: api.TestNotFinished, Tag: tag}, true
+	}
+}
+
 func (b *backend) ServerStates() (map[string]api.ServerState, bool) { return b.tested, b.clash != nil }
 
 func (b *backend) TestGroup(ctx context.Context, tag string, wait time.Duration) (api.GroupTest, bool) {
@@ -447,17 +480,23 @@ func TestClashAPI(t *testing.T) {
 	require.Zero(t, status)
 	require.True(t, strings.HasPrefix(output, "{\n  \"proxies\": {\n    \"main-out\": {\n      \"type\": \"Selector\","), output)
 	require.Equal(t, []string{"the list"}, seen)
-	// the first check URL of the settings (here their defaults), and which it was
+	// a server: the test of its URL test, waited for as long as the page waits
 	output, _ = run(env, "clash_api", "get_proxy_latency", "main-1-out", "5000")
-	require.JSONEq(t, `{"delay": 42, "urls": ["https://www.gstatic.com/generate_204"]}`, output)
-	require.Equal(t, "main-1-out 5000 https://www.gstatic.com/generate_204", seen[1])
+	require.JSONEq(t, `{"result": "passed", "tag": "main-1-out", "delay": 42}`, output)
+	tried := strings.Fields(seen[1])
+	require.Len(t, tried, 2, "no URL: the engine takes those of its URL test")
+	require.Equal(t, "main-1-out", tried[0])
+	waited, err := strconv.Atoi(tried[1])
+	require.NoError(t, err)
+	require.Greater(t, waited, 5000)
+	require.LessOrEqual(t, waited, int(oneOffBudget.Milliseconds()))
 	// a selector of one server: the server alone, within the wait of the command line
 	output, _ = run(env, "clash_api", "get_group_latency", "main-out")
 	require.Contains(t, output, "\"main-1-out\": 42")
-	tried := strings.Fields(seen[len(seen)-1])
+	tried = strings.Fields(seen[len(seen)-1])
 	require.Equal(t, "main-1-out", tried[0])
-	require.Equal(t, "https://www.gstatic.com/generate_204", tried[2])
-	waited, err := strconv.Atoi(tried[1])
+	require.Len(t, tried, 2)
+	waited, err = strconv.Atoi(tried[1])
 	require.NoError(t, err)
 	require.LessOrEqual(t, waited, 5000)
 	output, status = run(env, "clash_api", "set_group_proxy", "main-out", "main-1-out")

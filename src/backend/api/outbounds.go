@@ -15,12 +15,43 @@ import (
 // from the Clash API of sing-box, on its port 9090: with the port taken by another program, or an
 // API that did not listen, the page had no servers while the traffic went on.
 
-// OutboundTest is what a test of an outbound came to: its delay in milliseconds, or why there is
-// none, in the words of the engine.
+// OutboundTest is what a test of an outbound with one URL came to: its delay in milliseconds, or why
+// there is none, in the words of the engine.
 type OutboundTest struct {
 	Delay int    `json:"delay,omitempty"`
 	Error string `json:"error,omitempty"`
 }
+
+// ServerTest is what a test of a server came to: the test its URL test makes (engine.TestServer).
+type ServerTest struct {
+	// Result is a code below, Tag the server that was tested: with the tag of a group the one its
+	// connections went to.
+	Result string `json:"result"`
+	Tag    string `json:"tag,omitempty"`
+	// Delay is the delay the server has now, in milliseconds, when it passed.
+	Delay int `json:"delay,omitempty"`
+	// Round tells that the failure began a round of all the servers of the rule, whose results come in
+	// the next half minute.
+	Round bool `json:"round,omitempty"`
+	// Asked is the check URL the delay is of, Silent are those that did not answer: of a server without
+	// a URL test only.
+	Asked  string   `json:"asked,omitempty"`
+	Silent []string `json:"silent,omitempty"`
+}
+
+// The codes of ServerTest.
+const (
+	TestPassed = "passed"
+	TestFailed = "failed"
+	// TestNotFinished: the server had not answered when the time of the call was over. The test goes on
+	// and writes what it finds.
+	TestNotFinished = "not_finished"
+	// TestNotTested: nothing was tested and nothing changed: the router has no network, or the rounds of
+	// its URL test test it.
+	TestNotTested = "not_tested"
+	// TestUnknown: there is no such outbound any more.
+	TestUnknown = "unknown"
+)
 
 // ServerState is what the last test of a server came to, for the list of the servers.
 type ServerState struct {
@@ -59,6 +90,10 @@ type OutboundBackend interface {
 	// ServerStates tell what the last test of each server came to, by its tag; one that was never
 	// tested is not there.
 	ServerStates() (map[string]ServerState, bool)
+	// TestServer tests a server as its URL test does, and is waited for no longer than wait: the test
+	// goes on then. The tag may be that of a group.
+	TestServer(tag string, wait time.Duration) (ServerTest, bool)
+	// TestOutbound tests an outbound with one URL for at most wait.
 	TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool)
 	// TestGroup makes a round of a URL test for at most wait.
 	TestGroup(ctx context.Context, tag string, wait time.Duration) (GroupTest, bool)
@@ -114,6 +149,9 @@ func serveOutbounds(mux *http.ServeMux, backend OutboundBackend, answer func(wri
 		}
 		answer(writer, states)
 	})
+	mux.HandleFunc("POST /outbounds/test-server", asked(func(_ context.Context, asked outboundAsked) (any, bool) {
+		return outboundAnswer(backend.TestServer(asked.Tag, asked.wait()))
+	}))
 	mux.HandleFunc("POST /outbounds/test", asked(func(_ context.Context, asked outboundAsked) (any, bool) {
 		return outboundAnswer(backend.TestOutbound(asked.Tag, asked.URL, asked.wait()))
 	}))
@@ -143,6 +181,12 @@ func (c Client) ServerStates() (map[string]ServerState, error) {
 		return nil, err
 	}
 	return states, nil
+}
+
+// TestServer tests a server and waits for the end of the test for at most wait; the answer is waited
+// for within patience.
+func (c Client) TestServer(tag string, wait time.Duration, patience time.Duration) (*ServerTest, error) {
+	return asked[ServerTest](c, "/outbounds/test-server", patience, outboundAsked{Tag: tag, WaitMS: wait.Milliseconds()})
 }
 
 // TestOutbound tests an outbound with a URL for at most wait; the answer is waited for within
@@ -191,6 +235,13 @@ func (d Direct) ServerStates() (map[string]ServerState, error) {
 			return nil, errNothingRuns
 		}
 		return states, nil
+	})
+}
+
+// TestServer is Client.TestServer.
+func (d Direct) TestServer(tag string, wait time.Duration, patience time.Duration) (*ServerTest, error) {
+	return ask(d, patience, func(context.Context) (*ServerTest, error) {
+		return whileRunning(d.Backend.TestServer(tag, wait))
 	})
 }
 

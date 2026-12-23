@@ -27,7 +27,7 @@ const testsAtOnce = 10
 
 // The waits of a test of one outbound by the commands; variables, so that the tests wait less.
 var (
-	// oneOffBudget is the most a test of one outbound takes, the second URL included: the page
+	// oneOffBudget is the most a test of one outbound is waited for, the second URL included: the page
 	// cuts its call at 15 s (callBaseMethod.ts).
 	oneOffBudget = groupWaitMax
 	// answerSlack is how much longer than its test the answer of the backend is waited for.
@@ -132,11 +132,16 @@ func tryDelay(caller *engineCaller, tag string, link string, wait time.Duration,
 	return delayTry{reason: cmp.Or(answer.Error, none), answered: true}
 }
 
-// oneOff is what a test of one outbound by the commands came to, as get_proxy_latency prints it:
-// the delay, or the reason there is none; the check URLs the delay is of, and those that did not
-// answer through the outbound.
+// oneOff is what a test of one outbound by the commands came to, as get_proxy_latency prints it: how it
+// ended (the codes of api.ServerTest) and of which server, the delay, or the reason there is none, in
+// English; whether a round of the servers of its rule was begun (api.ServerTest); the check URLs the
+// delay is of, and those that did not answer through the outbound: of the outbound without a proxy and
+// of a server no URL test holds.
 type oneOff struct {
+	Result  string   `json:"result,omitempty"`
+	Tag     string   `json:"tag,omitempty"`
 	Delay   int      `json:"delay,omitempty"`
+	Round   bool     `json:"round,omitempty"`
 	Message string   `json:"message,omitempty"`
 	URLs    []string `json:"urls,omitempty"`
 	Silent  []string `json:"silent,omitempty"`
@@ -144,28 +149,36 @@ type oneOff struct {
 	answered bool
 }
 
-// serverDelay tests an outbound with the first of the check URLs and, when that does not answer
-// through it, with the second, once: as a round of the server check does, where a server is
-// unavailable when two URLs do not answer through it (retryLink of the engine). The tries go one
-// after the other, never at once: parallel TLS handshakes through one REALITY server are known
-// to make the DPI of some providers freeze its connections for about 40 s. Each try tests for at
-// most try; neither goes past deadline, and the second is made only with leastProxyTest left and
-// when the backend answered the first.
-func serverDelay(caller *engineCaller, tag string, links []string, try time.Duration, deadline time.Time) oneOff {
-	var result oneOff
-	for index, link := range links[:min(len(links), 2)] {
-		left := time.Until(deadline)
-		if left <= 0 || (index > 0 && (left < leastProxyTest || !result.answered)) {
-			break
+// serverDelay has the engine test a server as its URL test does, with the check URLs of that, and waits
+// for the end no later than deadline (api.ServerTest). The tries go one after the other, never at once:
+// parallel TLS handshakes through one REALITY server are known to make the DPI of some providers freeze
+// its connections for about 40 s. What the test finds is what the engine, the page and the dashboard
+// YACD have of the server from then on.
+func serverDelay(caller *engineCaller, tag string, deadline time.Time) oneOff {
+	wait := time.Until(deadline)
+	within := "within " + strconv.Itoa(int(wait.Round(time.Second).Seconds())) + " s"
+	if wait <= 0 {
+		return oneOff{}
+	}
+	answer, err := caller.client.TestServer(tag, wait, wait+answerSlack)
+	if err != nil {
+		return oneOff{Message: "no answer " + within}
+	}
+	result := oneOff{Result: answer.Result, Tag: answer.Tag, Round: answer.Round, Silent: answer.Silent, answered: true}
+	switch answer.Result {
+	case api.TestPassed:
+		result.Delay = answer.Delay
+		if answer.Asked != "" {
+			result.URLs = []string{answer.Asked}
 		}
-		got := tryDelay(caller, tag, link, min(try, left), deadline)
-		result.answered = result.answered || got.answered
-		if got.delay > 0 {
-			result.Delay, result.Message, result.URLs = got.delay, "", []string{link}
-			return result
-		}
-		result.Message = got.reason
-		result.Silent = append(result.Silent, link)
+	case api.TestNotFinished:
+		result.Message = "no answer " + within + ", the test goes on"
+	case api.TestNotTested:
+		result.Message = "the router has no network"
+	case api.TestUnknown:
+		result.Message = "there is no such server"
+	default:
+		result.Message = "no answer"
 	}
 	return result
 }
@@ -198,8 +211,9 @@ func directDelay(caller *engineCaller, links []string, try time.Duration, deadli
 		result.Silent = append(result.Silent, links[index])
 		result.Message = cmp.Or(result.Message, got.reason)
 	}
+	result.Result = api.TestFailed
 	if len(delays) > 0 {
-		result.Delay, result.Message = medianOf(delays), ""
+		result.Result, result.Delay, result.Message = api.TestPassed, medianOf(delays), ""
 	}
 	return result
 }
@@ -216,21 +230,21 @@ func medianOf(delays []int) int {
 }
 
 // outboundDelay tests one outbound as the commands do: the outbound without a proxy with all the
-// check URLs at once, any other with the first and then the second.
+// check URLs (links) at once, each for at most try, any other as its URL test does.
 func outboundDelay(caller *engineCaller, tag string, links []string, try time.Duration, deadline time.Time) oneOff {
 	if tag == directTag {
 		return directDelay(caller, links, try, deadline)
 	}
-	return serverDelay(caller, tag, links, try, deadline)
+	return serverDelay(caller, tag, deadline)
 }
 
 // selectorDelays tests the choices of a selector without a URL test, each alone (serverDelay),
 // testsAtOnce at a time: different servers, each with its tries one after the other. A group, a
 // block and the outbound without a proxy are left out; the outbound of an interface source is
 // tested as a server is, though the list names it Direct as well. A choice that did not
-// answer is 0, so that a reader does not take the answer for a group in a round of its own. It
-// tells whether the backend answered.
-func selectorDelays(caller *engineCaller, proxies map[string]clashProxy, choices []string, links []string, try time.Duration, deadline time.Time) (map[string]int, bool) {
+// answer is 0, so that a reader does not take the answer for a group in a round of its own; one whose
+// test did not end in time, or was not made, is left out. It tells whether the backend answered.
+func selectorDelays(caller *engineCaller, proxies map[string]clashProxy, choices []string, deadline time.Time) (map[string]int, bool) {
 	var servers []string
 	for _, choice := range choices {
 		switch proxies[choice].Type {
@@ -252,9 +266,11 @@ func selectorDelays(caller *engineCaller, proxies map[string]clashProxy, choices
 			defer tested.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			result := serverDelay(caller, server, links, try, deadline)
+			result := serverDelay(caller, server, deadline)
 			access.Lock()
-			delays[server] = result.Delay
+			if result.Result == api.TestPassed || result.Result == api.TestFailed {
+				delays[server] = result.Delay
+			}
 			answered = answered || result.answered
 			access.Unlock()
 		}()
@@ -309,7 +325,7 @@ func (r oneOff) why() string {
 // selector without a URL test (a rule of one server) has each of its choices tested alone
 // (selectorDelays). Any other group is asked itself. The round ends at wait from now; a URL test
 // already in a round of its own answers {} at once.
-func groupLatency(caller *engineCaller, tag string, links []string, wait time.Duration) []byte {
+func groupLatency(caller *engineCaller, tag string, wait time.Duration) []byte {
 	start := time.Now()
 	deadline := start.Add(wait)
 	content := caller.list(min(wait, 10*time.Second))
@@ -327,7 +343,7 @@ func groupLatency(caller *engineCaller, tag string, links []string, wait time.Du
 			}
 		}
 		if test == "" {
-			delays, answered := selectorDelays(caller, listed.Proxies, proxy.All, links, min(wait, outboundWait), start.Add(min(wait, oneOffBudget)))
+			delays, answered := selectorDelays(caller, listed.Proxies, proxy.All, start.Add(min(wait, oneOffBudget)))
 			if !answered {
 				return nil
 			}

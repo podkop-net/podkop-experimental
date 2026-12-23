@@ -1,10 +1,9 @@
 $ podkop clash_api get_proxy_latency own-1-out 5000
-# a server that answers its delay test (the check URLs of the configuration that runs)
+# a server that answers the test its URL test makes of it
 exit 0
 --- stdout
 {
-  "delay": 118,
-  "urls": [
-    "https://check.example/generate_204"
-  ]
+  "result": "passed",
+  "tag": "own-1-out",
+  "delay": 118
 }

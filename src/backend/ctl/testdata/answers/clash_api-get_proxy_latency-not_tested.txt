@@ -1,0 +1,9 @@
+$ podkop clash_api get_proxy_latency offline-out 5000
+# a server while the router has no network
+exit 0
+--- stdout
+{
+  "result": "not_tested",
+  "tag": "offline-out",
+  "message": "the router has no network"
+}

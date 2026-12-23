@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 )
@@ -54,9 +55,9 @@ const (
 // URLs links (oneOffURLs). A rule goes through the selector "<rule>-out" of its URL test, its
 // servers and the URL tests of its fallbacks (plan/exits.go), and what the selector has chosen is
 // tested: the URL test with a round of its own, the one server of the rule, or what is pinned on
-// the dashboard, with the first URL and then the second (serverDelay). A test of the selector
-// itself would test every server of every fallback with them. The direct one is tested with all
-// the URLs at once (directDelay). The tests run at once, all within outboundsBudget.
+// the dashboard, as a URL test tests a server (serverDelay). A test of the selector itself would
+// test every server of every fallback with them. The direct one is tested with all the URLs at once
+// (directDelay). The tests run at once, all within outboundsBudget.
 func outboundLines(caller *engineCaller, config *model.Config, links []string) []string {
 	return outboundLinesBy(caller, config, links, time.Now().Add(outboundsBudget))
 }
@@ -155,7 +156,7 @@ func (p *outboundPlan) test(caller *engineCaller, item outboundTest, links []str
 	case item.direct:
 		return directLine(caller, item.label, links, deadline)
 	}
-	return proxyLine(caller, item.label, item.tag, links, deadline)
+	return proxyLine(caller, item.label, item.tag, deadline)
 }
 
 // outboundRun is a run of the tests of the outbounds, each on a goroutine of its own, all within
@@ -308,12 +309,15 @@ func groupWait(servers int) time.Duration {
 	return min(time.Duration(rounds)*outboundWait, groupWaitMax)
 }
 
-// proxyLine tests one outbound with the first check URL and then the second (serverDelay): "✅ main:
-// 123 ms", "✅ main: 123 ms with cp.cloudflare.com; www.gstatic.com did not answer through it".
-func proxyLine(caller *engineCaller, label string, tag string, links []string, deadline time.Time) string {
-	result := serverDelay(caller, tag, links, outboundWait, deadline)
-	if result.Delay > 0 {
+// proxyLine tests one outbound (serverDelay): "✅ main: 123 ms", and of a server without a URL test
+// also "✅ main: 123 ms with cp.cloudflare.com; www.gstatic.com did not answer through it".
+func proxyLine(caller *engineCaller, label string, tag string, deadline time.Time) string {
+	result := serverDelay(caller, tag, deadline)
+	switch {
+	case result.Delay > 0:
 		return "✅ " + label + ": " + result.text()
+	case result.Result == api.TestNotTested:
+		return "⚠️ " + label + ": not tested (" + result.why() + ")"
 	}
 	return "❌ " + label + ": does not work (" + result.why() + ")"
 }

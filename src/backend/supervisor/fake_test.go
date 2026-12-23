@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -83,6 +84,15 @@ type fakeEngine struct {
 	prober   detect.Prober
 	// states are what the instances tell of their outbounds (OutboundStates)
 	states map[string]engine.OutboundState
+	// tests are what a test of a server comes to, by its tag (TestServer; none: no such outbound), hold,
+	// when set, runs in each, tested are those made, with their URLs and whether they came after a
+	// probe; roundTests are the URL tests that begin a round when asked (ExtraRound), rounds what was
+	// asked of them
+	tests      map[string]engine.ServerTest
+	hold       func(tag string)
+	tested     []string
+	roundTests []string
+	rounds     []string
 	// onClose, when set, runs in the Close of an instance
 	onClose func()
 }
@@ -356,6 +366,39 @@ func (i *fakeInstance) TestOutbound(tag string, link string, wait time.Duration)
 		return delay, nil
 	}
 	return 0, engine.ErrNoOutbound
+}
+
+func (i *fakeInstance) TestServer(tag string, links []string, probed time.Time) (engine.ServerTest, error) {
+	if i.closed {
+		return engine.ServerTest{}, engine.ErrClosed
+	}
+	i.engine.access.Lock()
+	asked := tag + " " + strings.Join(links, " ")
+	if !probed.IsZero() {
+		asked += " after a probe"
+	}
+	i.engine.tested = append(i.engine.tested, asked)
+	tested, found := i.engine.tests[tag]
+	hold := i.engine.hold
+	i.engine.access.Unlock()
+	if hold != nil {
+		hold(tag)
+	}
+	if !found {
+		return engine.ServerTest{}, engine.ErrNoOutbound
+	}
+	return tested, nil
+}
+
+func (i *fakeInstance) ExtraRound(tag string, repeat bool) bool {
+	i.engine.access.Lock()
+	defer i.engine.access.Unlock()
+	asked := tag
+	if repeat {
+		asked += " repeat"
+	}
+	i.engine.rounds = append(i.engine.rounds, asked)
+	return slices.Contains(i.engine.roundTests, tag)
 }
 
 func (i *fakeInstance) TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error) {

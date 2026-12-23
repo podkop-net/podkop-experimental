@@ -1,0 +1,9 @@
+$ podkop clash_api get_proxy_latency slow-out 5000
+# a server that is silent for longer than a call of the page may take
+exit 0
+--- stdout
+{
+  "result": "not_finished",
+  "tag": "slow-out",
+  "message": "no answer within 12 s, the test goes on"
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/adapter"
+	boxdialer "github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/domainset"
 	"github.com/sagernet/sing-box/common/httpclient"
 	"github.com/sagernet/sing-box/common/ruletext"
@@ -93,6 +94,11 @@ type (
 		LossNotCounted(tag string) time.Time
 		LossRTT(tag string, now time.Time) time.Duration
 	}
+	// extraRounds is a URL test of the fork: a round nobody asked for, within its limit (1018;
+	// Instance.ExtraRound).
+	extraRounds interface {
+		ExtraRound(repeat bool) bool
+	}
 	// udpHistory is the history of the URL tests of the fork: what the test of the UDP of a server
 	// found (0905; Instance.OutboundStates).
 	udpHistory interface {
@@ -137,8 +143,13 @@ var (
 	_ urlTestGroup    = (*urltestgroup.URLTest)(nil)
 	_ roundHistory    = (*urltest.HistoryStorage)(nil)
 	_ udpHistory      = (*urltest.HistoryStorage)(nil)
-	// whether the rounds of a URL test test an outbound (1018; roundsOf)
-	_ func(adapter.OutboundManager, string) bool = urltestgroup.RoundsRun
+	_ extraRounds     = (*urltestgroup.URLTest)(nil)
+	// the test of one server by its URL test, whether rounds test it, the connection of a probe told
+	// to the tests (1018), and a lookup no DNS server replied to (1019; servertest.go)
+	_ func(context.Context, adapter.OutboundManager, string, bool) urltestgroup.MemberTest = urltestgroup.TestMember
+	_ func(adapter.OutboundManager, string) bool                                           = urltestgroup.RoundsRun
+	_ func(adapter.OutboundManager, adapter.Outbound, time.Time)                           = urltestgroup.NoteTest
+	_ error                                                                                = (*boxdialer.UnansweredError)(nil)
 	// the HTTP clients of the box have downloaders: the run-time check of the engine finds none in
 	// another manager
 	_ adapter.HTTPDownloaders           = (*httpclient.Manager)(nil)

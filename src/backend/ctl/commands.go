@@ -172,6 +172,7 @@ type daemon interface {
 	// how long its answer is waited for.
 	Outbounds(patience time.Duration) (json.RawMessage, error)
 	ServerStates() (map[string]api.ServerState, error)
+	TestServer(tag string, wait time.Duration, patience time.Duration) (*api.ServerTest, error)
 	TestOutbound(tag string, link string, wait time.Duration, patience time.Duration) (*api.OutboundTest, error)
 	TestGroup(tag string, wait time.Duration, patience time.Duration) (*api.GroupTest, error)
 	Choose(selector string, member string) (*api.Choice, error)
@@ -248,25 +249,6 @@ func (c *Call) config() *model.Config {
 // the tags of the configuration that runs.
 func (c *Call) links(caller *engineCaller) []string {
 	return oneOffURLs(checkURLs(c.env.ConfigDir, c.config().Settings.Check, ownCheckURLs(c.config()), caller.tags()))
-}
-
-// linksOf are the check URLs a test of the outbound tag takes: those of its rule when it is an
-// outbound of a rule with check URLs of its own (plan.TagOf.Check), as the URL test of the rule
-// checks it; the URLs of the settings otherwise (links). The engine keeps what a test by hand
-// finds of an outbound, and its group chooses again by it: tested with URLs its rule does not use,
-// a server or the rule's own direct way that reaches the rule's sites and not the common URLs
-// (a whitelist) was left until the next round (Diagnostics' test of each rule).
-func (c *Call) linksOf(caller *engineCaller, tag string) []string {
-	if tags := caller.tags(); tags != nil {
-		if of, found := tags.Outbounds[tag]; found && of.Check != "" {
-			if section := c.config().Section(of.Check); section != nil {
-				if links := ruleCheckURLs(section.CheckURLs); len(links) > 0 {
-					return links
-				}
-			}
-		}
-	}
-	return c.links(caller)
 }
 
 func (c *Call) getStatus() (any, error) {
@@ -1001,7 +983,7 @@ type clashAction struct {
 // clashActions are the actions of clash_api, in the order of the help.
 var clashActions = []clashAction{
 	{"get_proxies", "", (*Call).clashProxies},
-	{"get_proxy_latency", "<tag> [ms] (with the first server check URL, then the second when it does not answer; direct-out: all of them at once, the median)", (*Call).clashProxyLatency},
+	{"get_proxy_latency", "<tag> [ms] (the server check of a server; of a selector: of the server its connections go to; direct-out: all the server check URLs at once, the median)", (*Call).clashProxyLatency},
 	{"get_group_latency", "<tag> [ms] (a selector with a URL test: a round of it; one without: each server as get_proxy_latency, 0 for no answer)", (*Call).clashGroupLatency},
 	{"set_group_proxy", "<group> <proxy>", (*Call).clashSetProxy},
 	{"upgrade_ui", "(the dashboard YACD of GitHub in place of the one served)", (*Call).clashUpgrade},
@@ -1070,14 +1052,18 @@ func (c *Call) clashProxies(caller *engineCaller) int {
 }
 
 func (c *Call) clashProxyLatency(caller *engineCaller) int {
-	// each try waits the time of the command line; both within oneOffBudget, which the
-	// page's cut of its call leaves room for
+	// within oneOffBudget, which the page's cut of its call leaves room for; each URL of direct-out
+	// waits the time of the command line
 	tag := c.argument(1)
 	if tag == "" {
 		c.printJSON(`{"error":"proxy_tag required"}`)
 		return 1
 	}
-	result := outboundDelay(caller, tag, c.linksOf(caller, tag), c.clashWait(2000), time.Now().Add(oneOffBudget))
+	var links []string
+	if tag == directTag {
+		links = c.links(caller)
+	}
+	result := outboundDelay(caller, tag, links, c.clashWait(2000), time.Now().Add(oneOffBudget))
 	if !result.answered {
 		return 1
 	}
@@ -1091,7 +1077,7 @@ func (c *Call) clashGroupLatency(caller *engineCaller) int {
 		c.printJSON(`{"error":"group_tag required"}`)
 		return 1
 	}
-	content := groupLatency(caller, tag, c.links(caller), c.clashWait(5000))
+	content := groupLatency(caller, tag, c.clashWait(5000))
 	if len(bytes.TrimSpace(content)) == 0 {
 		return 1
 	}

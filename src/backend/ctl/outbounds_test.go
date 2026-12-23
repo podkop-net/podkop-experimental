@@ -29,8 +29,10 @@ type fakeClash struct {
 	failing []string
 	delays  map[string]int
 	hold    time.Duration
-	// holds hold the delay test of these outbounds this long
-	holds map[string]time.Duration
+	// holds hold the delay test of these outbounds this long, answers are those of the tests of these
+	// servers (api.ServerTest as JSON; none: 120 ms, or a failure)
+	holds   map[string]time.Duration
+	answers map[string]string
 
 	access sync.Mutex
 	// "tag host timeout" of each test of an outbound, "group tag timeout" of a group
@@ -56,7 +58,11 @@ func (f *fakeClash) handler(t *testing.T) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		path := request.URL.Path
 		query := request.URL.Query()
-		host := hostOf(query.Get("url"))
+		// without a URL it is a test of a server (backend.TestServer)
+		host := "server"
+		if query.Has("url") {
+			host = hostOf(query.Get("url"))
+		}
 		switch {
 		case path == "/proxies":
 			_ = json.NewEncoder(writer).Encode(map[string]any{"proxies": f.proxies})
@@ -76,6 +82,10 @@ func (f *fakeClash) handler(t *testing.T) http.Handler {
 			f.access.Lock()
 			f.busy--
 			f.access.Unlock()
+			if answer, found := f.answers[tag]; found && host == "server" {
+				_, _ = writer.Write([]byte(answer))
+				return
+			}
 			if slices.Contains(f.failing, tag) || slices.Contains(f.failing, tag+" "+host) {
 				_, _ = writer.Write([]byte(`{"message": "An error occurred in the delay test"}`))
 				return
@@ -172,7 +182,7 @@ func TestOutboundLinesTestWhatTheRuleUses(t *testing.T) {
 		"✅ one: 120 ms",
 		"✅ tier (pinned tier-fallback-1-out, urltest): s-de 150 ms, s-us 409 ms",
 		"⚠️ down (urltest): none of its servers answers in time; it goes through the fallback down-fallback-1-out now: 120 ms",
-		"❌ lost (urltest): none of its servers answers in time, nor the fallback lost-fallback-1-out it goes through now (An error occurred in the delay test; tried www.gstatic.com, cp.cloudflare.com)",
+		"❌ lost (urltest): none of its servers answers in time, nor the fallback lost-fallback-1-out it goes through now (no answer)",
 		"✅ busy (urltest): it goes through s-us now: 120 ms",
 		"❌ dead (urltest): none of its servers answers in time; its fallback block refuses its connections",
 		"✅ tv: 120 ms",
@@ -237,7 +247,7 @@ func TestOutboundLinesFallbacksAreNoServers(t *testing.T) {
 		"✅ multi (urltest): s-nl 47 ms (1 of 3 answer; no answer in time: s-de, s-us)",
 		"⚠️ tier (urltest): none of its servers answers in time; it goes through the fallback tier-fallback-1-out now: 120 ms",
 		"⚠️ one (urltest): none of its servers answers in time; it goes through the fallback s-de now: 120 ms",
-		"❌ gone (urltest): none of its servers answers in time, nor the fallback s-se it goes through now (An error occurred in the delay test; tried www.gstatic.com, cp.cloudflare.com)",
+		"❌ gone (urltest): none of its servers answers in time, nor the fallback s-se it goes through now (no answer)",
 		"⚠️ open (urltest): none of its servers answers in time; it goes through the fallback direct-out now: 120 ms",
 		"✅ self (urltest): it goes through s-nl now: 120 ms",
 		"✅ direct (without a proxy): 120 ms, the median of 5 check URLs",
@@ -472,13 +482,15 @@ func TestURLTestLineFollowUpGetsWhatIsLeft(t *testing.T) {
 	require.LessOrEqual(t, timeout, 3000)
 	require.Greater(t, timeout, 2000)
 
-	// the wait the test tells of is the one it got
 	line, _ = test(3*time.Second, `{}`)
-	require.Equal(t, "❌ sweep: b, which it goes through now, does not work (no answer within 3 s; tried www.gstatic.com, cp.cloudflare.com)", line)
+	require.Equal(t, "❌ sweep: b, which it goes through now, does not work (no answer)", line)
 
-	// plenty left: its usual wait
+	// plenty left: all of it, as the test of a server that is silent takes longer than any wait
 	_, asked = test(14*time.Second, `{"delay": 120}`)
-	require.Equal(t, []string{"the group", "5000"}, asked)
+	require.Equal(t, "the group", asked[0])
+	timeout, err = strconv.Atoi(asked[1])
+	require.NoError(t, err)
+	require.Greater(t, timeout, 12000)
 
 	// too little left for a test to tell anything: none is made
 	line, asked = test(leastProxyTest/2, `{"delay": 120}`)

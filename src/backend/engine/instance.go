@@ -45,6 +45,9 @@ type Instance struct {
 	// are of the old one (forgetDetect)
 	detectAccess    sync.Mutex
 	detectForgotten map[string]time.Time
+	// alone are the tests of the servers no URL test holds, while they run (testAlone)
+	aloneAccess sync.Mutex
+	alone       map[adapter.Outbound]*aloneTest
 }
 
 // ErrClosed is what a call to an instance that was closed returns.

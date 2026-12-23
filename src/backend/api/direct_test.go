@@ -206,6 +206,14 @@ func (f *fixed) ServerStates() (map[string]ServerState, bool) {
 	return map[string]ServerState{"A & <B>": {Result: ResultAnswer, Delay: 42, Age: &age, AtRest: true}}, !f.empty
 }
 
+func (f *fixed) TestServer(tag string, wait time.Duration) (ServerTest, bool) {
+	f.note("test of " + tag + " " + wait.String())
+	if tag == "silent" {
+		return ServerTest{Result: TestFailed, Tag: tag, Round: true, Silent: []string{"http://c.example/?a=1&b=<2>"}}, !f.empty
+	}
+	return ServerTest{Result: TestPassed, Tag: tag, Delay: 42, Asked: "http://c.example/"}, !f.empty
+}
+
 func (f *fixed) TestOutbound(tag string, link string, wait time.Duration) (OutboundTest, bool) {
 	f.note("test " + tag + " " + link + " " + wait.String())
 	if tag == "silent" {
@@ -256,6 +264,7 @@ func TestDirectAsClient(t *testing.T) {
 		CheckGroup(GroupCheck, time.Duration) (*GroupPreview, error)
 		Outbounds(time.Duration) (json.RawMessage, error)
 		ServerStates() (map[string]ServerState, error)
+		TestServer(string, time.Duration, time.Duration) (*ServerTest, error)
 		TestOutbound(string, string, time.Duration, time.Duration) (*OutboundTest, error)
 		TestGroup(string, time.Duration, time.Duration) (*GroupTest, error)
 		Choose(string, string) (*Choice, error)
@@ -294,6 +303,8 @@ func TestDirectAsClient(t *testing.T) {
 		"CheckGroup of nothing": func(c client) (any, error) { return c.CheckGroup(GroupCheck{}, time.Minute) },
 		"Outbounds":             func(c client) (any, error) { return c.Outbounds(time.Minute) },
 		"ServerStates":          func(c client) (any, error) { return c.ServerStates() },
+		"TestServer":            func(c client) (any, error) { return c.TestServer("A & <B>", 1500*time.Millisecond, time.Minute) },
+		"TestServer silent":     func(c client) (any, error) { return c.TestServer("silent", time.Second, time.Minute) },
 		"TestOutbound": func(c client) (any, error) {
 			return c.TestOutbound("A & <B>", "http://c.example/?a=1&b=<2>", 1500*time.Millisecond, time.Minute)
 		},

@@ -1,0 +1,106 @@
+package supervisor
+
+import (
+	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+)
+
+// The tests of one server (engine.TestServer) for who asks for one. The result is where that of the
+// rounds is; the answer tells what happened.
+
+// TestServer tests a server of what runs, or the one the connections of a rule go to by the selector of
+// the rule (api.OutboundBackend). wait is how long it is waited for: a server that takes a connection
+// and stays silent takes longer than a call of the page may, and the test goes on after it.
+//
+// When the server in use of a rule at rest does not answer, a round of the rule is worth its cost: it
+// tells whether the others would do. The engine holds the limit (ExtraRound): once when the server turns
+// silent, and for a rule that chooses by itself also once an interval while none of its servers answers,
+// on a fallback too, as it learns no other way that they are back. A rule on a server chosen by hand
+// stays there whatever a round finds, and has that one round until the user asks for another.
+func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest, bool) {
+	live, rules := s.liveRuleSet()
+	if live == nil {
+		return api.ServerTest{}, false
+	}
+	look, err := rules.look(live)
+	if err != nil {
+		return api.ServerTest{}, false
+	}
+	// before the test: a group leaves a server that fails it
+	through, server := rules.through(tag, look), tag
+	for state := look(server); state.Group && state.Now != ""; state = look(server) {
+		server = state.Now
+	}
+	type answer struct {
+		test    api.ServerTest
+		running bool
+	}
+	ended := make(chan answer, 1)
+	go func() {
+		var got answer
+		defer func() { ended <- got }()
+		defer s.survive("the test of a server", nil)
+		tested, err := live.TestServer(tag, rules.links, time.Time{})
+		switch {
+		case err == engine.ErrNoOutbound:
+			got = answer{api.ServerTest{Result: api.TestUnknown}, true}
+			return
+		case err != nil:
+			return
+		}
+		got = answer{serverTestOf(tested), true}
+		for _, rule := range through {
+			if !rule.pinned || tested.End == engine.TestFailed {
+				got.test.Round = live.ExtraRound(rule.test, !rule.pinned) || got.test.Round
+			}
+		}
+	}()
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case got := <-ended:
+		return got.test, got.running
+	case <-timer.C:
+		return api.ServerTest{Result: api.TestNotFinished, Tag: server}, true
+	}
+}
+
+func serverTestOf(tested engine.ServerTest) api.ServerTest {
+	answer := api.ServerTest{Result: api.TestNotTested, Tag: tested.Tag, Delay: int(tested.Delay), Asked: tested.Asked, Silent: tested.Silent}
+	switch tested.End {
+	case engine.TestPassed:
+		answer.Result = api.TestPassed
+	case engine.TestFailed:
+		answer.Result = api.TestFailed
+	case engine.TestUnfinished:
+		answer.Result = api.TestNotFinished
+	}
+	return answer
+}
+
+// throughRule is a rule whose connections go to a server: its URL test, and whether that server was
+// chosen by hand.
+type throughRule struct {
+	test   string
+	pinned bool
+}
+
+// through are the rules with a URL test whose connections go to the server of a tag, or the rule the tag
+// is the selector or the URL test of. A rule of one server and no fallback is left out: the test of that
+// server is all a round of it could find.
+func (r *ruleSet) through(tag string, look func(tag string) engine.OutboundState) []throughRule {
+	var found []throughRule
+	for _, exit := range r.rules {
+		names, known := r.tags.Rules[exit.Section]
+		if !known || names.Test == "" || len(exit.Servers) < 2 && len(exit.Tiers) == 0 {
+			continue
+		}
+		view := &ruleView{ruleSet: r, exit: exit, names: names, look: look}
+		if tag == names.Selector || tag == names.Test || view.goes(false).tag == tag {
+			found = append(found, throughRule{test: names.Test, pinned: view.pinned()})
+		}
+	}
+	return found
+}

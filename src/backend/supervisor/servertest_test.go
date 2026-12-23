@@ -1,0 +1,125 @@
+package supervisor
+
+import (
+	"os"
+	"testing"
+	"time"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+
+	"github.com/stretchr/testify/require"
+)
+
+// What a test of a server came to, in the codes of the page, with the check URLs of the settings for a
+// server no URL test asks with its own.
+func TestTestServer(t *testing.T) {
+	const n1 = "own: n1"
+	s, fake := testedRule(t, "own: n2", "")
+	for name, test := range map[string]struct {
+		found engine.ServerTest
+		want  api.ServerTest
+	}{
+		"passed":       {engine.ServerTest{Tag: n1, End: engine.TestPassed, Delay: 54}, api.ServerTest{Result: "passed", Tag: n1, Delay: 54}},
+		"failed":       {engine.ServerTest{Tag: n1, End: engine.TestFailed}, api.ServerTest{Result: "failed", Tag: n1}},
+		"not finished": {engine.ServerTest{Tag: n1, End: engine.TestUnfinished}, api.ServerTest{Result: "not_finished", Tag: n1}},
+		"not tested":   {engine.ServerTest{Tag: n1, End: engine.TestLeft}, api.ServerTest{Result: "not_tested", Tag: n1}},
+		"with its URLs": {engine.ServerTest{Tag: n1, End: engine.TestPassed, Delay: 9, Asked: "https://check.example/2", Silent: []string{"https://check.example/1"}},
+			api.ServerTest{Result: "passed", Tag: n1, Delay: 9, Asked: "https://check.example/2", Silent: []string{"https://check.example/1"}}},
+	} {
+		fake.tests = map[string]engine.ServerTest{n1: test.found}
+		got, running := s.TestServer(n1, time.Minute)
+		require.True(t, running, name)
+		require.Equal(t, test.want, got, name)
+	}
+	require.Equal(t, n1+" https://check.example/1 https://check.example/2", fake.tested[0])
+	got, running := s.TestServer("gone", time.Minute)
+	require.True(t, running)
+	require.Equal(t, api.ServerTest{Result: "unknown"}, got)
+	require.Empty(t, fake.rounds, "no rule goes through it")
+	s.Stop()
+	_, running = s.TestServer(n1, time.Minute)
+	require.False(t, running)
+	_, running = s.ServerStates()
+	require.False(t, running)
+}
+
+// Which test asks for a round of the rule: one of the server its connections go to; of a rule that
+// chooses by itself whatever it came to (the engine makes one while none of the servers answers), of one
+// on a server chosen by hand after a failure, and never again for it.
+func TestTestServerAsksForARound(t *testing.T) {
+	const n1, n2, s1, test = "own: n1", "own: n2", "spare: s1", "Video-urltest-out"
+	failed, passed := engine.ServerTest{End: engine.TestFailed}, engine.ServerTest{End: engine.TestPassed, Delay: 5}
+	for name, c := range map[string]struct {
+		goes, chosen, tag string
+		found             engine.ServerTest
+		want              []string
+	}{
+		"its server failed":                     {goes: n1, tag: n1, found: failed, want: []string{test + " repeat"}},
+		"its server passed":                     {goes: n1, tag: n1, found: passed, want: []string{test + " repeat"}},
+		"by the selector of the rule":           {goes: n1, tag: "Video-out", found: failed, want: []string{test + " repeat"}},
+		"by its URL test":                       {goes: n1, tag: test, found: failed, want: []string{test + " repeat"}},
+		"a server the rule does not go through": {goes: n1, tag: n2, found: failed},
+		"on a fallback":                         {goes: "Video-fallback-1-out", tag: s1, found: passed, want: []string{test + " repeat"}},
+		"on Block":                              {goes: "block", tag: "Video-out", found: engine.ServerTest{}, want: []string{test + " repeat"}},
+		"chosen by hand, failed":                {goes: n1, chosen: n2, tag: n2, found: failed, want: []string{test}},
+		"chosen by hand, passed":                {goes: n1, chosen: n2, tag: n2, found: passed},
+		"chosen by hand, another failed":        {goes: n1, chosen: n2, tag: n1, found: failed},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, fake := testedRule(t, c.goes, c.chosen)
+			fake.tests = map[string]engine.ServerTest{c.tag: c.found}
+			fake.roundTests = []string{test}
+			got, running := s.TestServer(c.tag, time.Minute)
+			require.True(t, running)
+			require.Equal(t, c.want, fake.rounds)
+			require.Equal(t, len(c.want) > 0, got.Round)
+		})
+	}
+}
+
+// A rule of one server with check URLs of its own has a URL test and nothing a round of it could find that
+// the test of the server did not.
+func TestTestServerOfARuleOfOneServer(t *testing.T) {
+	s, fake, _, _ := fakeFixture(t)
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n"+
+		"\toption cache_path '"+t.TempDir()+"/cache.db'\n\toption yacd_secret_key 'k'\n"+
+		"\nconfig source 'own'\n\toption label 'own'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.1:1#n1'\n"+
+		"\nconfig section 'main'\n\toption label 'Video'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'one.lab.example'\n\tlist check_url 'https://site.example/'\n"+
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'own'\n"), 0o600))
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	names := s.liveRules.tags.Rules["main"]
+	require.NotEmpty(t, names.Test)
+	server := names.Only
+	fake.states = map[string]engine.OutboundState{names.Selector: groupOf(names.Test), names.Test: groupOf(server)}
+	fake.tests = map[string]engine.ServerTest{names.Selector: {Tag: server, End: engine.TestFailed}}
+	fake.roundTests = []string{names.Test}
+	got, running := s.TestServer(names.Selector, time.Minute)
+	require.True(t, running)
+	require.Equal(t, api.ServerTest{Result: "failed", Tag: server}, got)
+	require.Empty(t, fake.rounds)
+}
+
+// A server that is silent for longer than the call of the page may take: the answer says so, and the test
+// goes on, with the round after it.
+func TestTestServerGoesOnAfterItsWait(t *testing.T) {
+	const n1 = "own: n1"
+	s, fake := testedRule(t, n1, "")
+	release := make(chan struct{})
+	fake.tests = map[string]engine.ServerTest{"Video-out": {Tag: n1, End: engine.TestFailed}}
+	fake.hold = func(string) { <-release }
+	start := time.Now()
+	got, running := s.TestServer("Video-out", 20*time.Millisecond)
+	require.Less(t, time.Since(start), 2*time.Second)
+	require.True(t, running)
+	require.Equal(t, api.ServerTest{Result: "not_finished", Tag: n1}, got)
+	rounds := func() int {
+		fake.access.Lock()
+		defer fake.access.Unlock()
+		return len(fake.rounds)
+	}
+	require.Zero(t, rounds())
+	close(release)
+	require.Eventually(t, func() bool { return rounds() == 1 }, 5*time.Second, 5*time.Millisecond)
+}

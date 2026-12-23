@@ -98,52 +98,41 @@ func latencyOf(t *testing.T, fake *fakeClash, tag string) (oneOff, int) {
 	return answer, status
 }
 
-// One server is tested with the first check URL, and with the second when that does not answer
-// through it, one after the other; never more.
-func TestProxyLatencyTriesTheNextURL(t *testing.T) {
-	servers := map[string]map[string]any{"s1": {"type": "VLESS"}}
-
-	fake := &fakeClash{proxies: servers}
-	answer, status := latencyOf(t, fake, "s1")
-	require.Zero(t, status)
-	require.Equal(t, oneOff{Delay: 120, URLs: []string{"https://www.gstatic.com/generate_204"}}, answer)
-	require.Equal(t, []string{"s1 www.gstatic.com 5000"}, fake.tests())
-
-	fake = &fakeClash{proxies: servers, failing: []string{"s1 www.gstatic.com"}, delays: map[string]int{"s1 cp.cloudflare.com": 48}}
-	answer, _ = latencyOf(t, fake, "s1")
-	require.Equal(t, oneOff{Delay: 48, URLs: []string{"https://cp.cloudflare.com/generate_204"}, Silent: []string{"https://www.gstatic.com/generate_204"}}, answer)
-	require.Equal(t, []string{"s1 www.gstatic.com 5000", "s1 cp.cloudflare.com 5000"}, fake.tests())
-
-	fake = &fakeClash{proxies: servers, failing: []string{"s1"}}
-	answer, status = latencyOf(t, fake, "s1")
-	require.Zero(t, status)
-	require.Equal(t, oneOff{Message: "An error occurred in the delay test", Silent: []string{"https://www.gstatic.com/generate_204", "https://cp.cloudflare.com/generate_204"}}, answer)
-	require.Len(t, fake.tests(), 2)
-	require.Equal(t, 1, fake.mostBusy, "the tries through one server go one after the other")
+// A server is tested by the engine, as its URL test does: the command names no URL, and tells how the
+// test ended, of which server, and whether a round of the rule was begun.
+func TestProxyLatencyOfAServer(t *testing.T) {
+	const first, second = "https://www.gstatic.com/generate_204", "https://cp.cloudflare.com/generate_204"
+	for answer, want := range map[string]oneOff{
+		`{"result":"passed","tag":"s1","delay":120}`:                                                    {Result: "passed", Tag: "s1", Delay: 120},
+		`{"result":"passed","tag":"s1","delay":48,"asked":"` + second + `","silent":["` + first + `"]}`: {Result: "passed", Tag: "s1", Delay: 48, URLs: []string{second}, Silent: []string{first}},
+		`{"result":"failed","tag":"s1"}`:                                                                {Result: "failed", Tag: "s1", Message: "no answer"},
+		`{"result":"failed","tag":"s1","round":true}`:                                                   {Result: "failed", Tag: "s1", Round: true, Message: "no answer"},
+		`{"result":"not_finished","tag":"s1"}`:                                                          {Result: "not_finished", Tag: "s1", Message: "no answer within 12 s, the test goes on"},
+		`{"result":"not_tested","tag":"s1"}`:                                                            {Result: "not_tested", Tag: "s1", Message: "the router has no network"},
+		`{"result":"unknown"}`:                                                                          {Result: "unknown", Message: "there is no such server"},
+	} {
+		fake := &fakeClash{proxies: map[string]map[string]any{"main-out": {"type": "Selector", "now": "s1", "all": []string{"s1"}}}, answers: map[string]string{"main-out": answer}}
+		got, status := latencyOf(t, fake, "main-out")
+		require.Zero(t, status, answer)
+		require.Equal(t, want, got, answer)
+		require.Len(t, fake.tests(), 1)
+		fields := strings.Fields(fake.tests()[0])
+		require.Equal(t, []string{"main-out", "server"}, fields[:2], "no URL of the command's own")
+		wait, err := strconv.Atoi(fields[2])
+		require.NoError(t, err)
+		require.InDelta(t, oneOffBudget.Milliseconds(), wait, 1000, "not the wait of the command line: a server that is silent takes longer")
+	}
 }
 
-// The two tries keep within the budget: the second gets what is left, and none when too little is.
+// A test that takes longer than the page waits is told so, and is not one that failed.
 func TestProxyLatencyKeepsWithinTheBudget(t *testing.T) {
-	servers := map[string]map[string]any{"s1": {"type": "VLESS"}}
-
-	shortWaits(t, 2500*time.Millisecond)
-	fake := &fakeClash{proxies: servers, failing: []string{"s1"}, hold: 1100 * time.Millisecond}
-	latencyOf(t, fake, "s1")
-	tests := fake.tests()
-	require.Len(t, tests, 2)
-	require.True(t, strings.HasPrefix(tests[0], "s1 www.gstatic.com "), tests[0])
-	timeout, err := strconv.Atoi(strings.Fields(tests[1])[2])
-	require.NoError(t, err)
-	require.LessOrEqual(t, timeout, 1400)
-	require.Greater(t, timeout, 1000)
-
-	shortWaits(t, 1200*time.Millisecond)
-	fake = &fakeClash{proxies: servers, failing: []string{"s1"}, hold: 1100 * time.Millisecond}
+	shortWaits(t, 600*time.Millisecond)
+	fake := &fakeClash{proxies: map[string]map[string]any{"s1": {"type": "VLESS"}}, failing: []string{"s1"}, hold: 1500 * time.Millisecond}
 	start := time.Now()
-	answer, _ := latencyOf(t, fake, "s1")
-	require.Less(t, time.Since(start), 2*time.Second)
-	require.Len(t, fake.tests(), 1, "less than leastProxyTest left")
-	require.Equal(t, []string{"https://www.gstatic.com/generate_204"}, answer.Silent)
+	answer, status := latencyOf(t, fake, "s1")
+	require.Less(t, time.Since(start), 1400*time.Millisecond)
+	require.Zero(t, status)
+	require.Equal(t, oneOff{Result: "not_finished", Tag: "s1", Message: "no answer within 1 s, the test goes on"}, answer)
 
 	// no backend: no answer at all
 	output, status := run(Environment{Socket: filepath.Join(t.TempDir(), "none.sock")}, "clash_api", "get_proxy_latency", "s1", "5000")
@@ -165,7 +154,7 @@ func TestProxyLatencyOfDirect(t *testing.T) {
 
 	fake := &fakeClash{proxies: direct, delays: delays, hold: 300 * time.Millisecond}
 	answer, _ := latencyOf(t, fake, "direct-out")
-	require.Equal(t, oneOff{Delay: 40, URLs: model.DefaultTestingURLs}, answer)
+	require.Equal(t, oneOff{Result: "passed", Delay: 40, URLs: model.DefaultTestingURLs}, answer)
 	require.Equal(t, 5, fake.mostBusy, "at once")
 
 	fake = &fakeClash{proxies: direct, delays: delays, failing: []string{"direct-out www.gstatic.com"}}
@@ -177,7 +166,7 @@ func TestProxyLatencyOfDirect(t *testing.T) {
 	fake = &fakeClash{proxies: direct, failing: []string{"direct-out"}}
 	answer, status := latencyOf(t, fake, "direct-out")
 	require.Zero(t, status)
-	require.Equal(t, oneOff{Message: "An error occurred in the delay test", Silent: model.DefaultTestingURLs}, answer)
+	require.Equal(t, oneOff{Result: "failed", Message: "An error occurred in the delay test", Silent: model.DefaultTestingURLs}, answer)
 	require.Len(t, fake.tests(), 5)
 }
 
@@ -233,13 +222,20 @@ func TestGroupLatency(t *testing.T) {
 	require.Empty(t, delays)
 	require.True(t, strings.HasPrefix(tests[0], "group busy-urltest-out "), tests[0])
 
-	// one server: alone, with the first check URL and then the second; 0 when neither answers
+	// one server: alone, by the test the engine makes of it; 0 when it does not answer, and nothing when
+	// that is not known yet, or it was not tested
 	delays, tests, _ = latency(&fakeClash{proxies: proxies}, "one-out")
 	require.Equal(t, map[string]int{"s1": 120}, delays)
-	require.Equal(t, []string{"s1 www.gstatic.com 5000"}, tests)
+	require.Len(t, tests, 1)
+	require.True(t, strings.HasPrefix(tests[0], "s1 server "), tests[0])
 	delays, tests, _ = latency(&fakeClash{proxies: proxies, failing: []string{"s1"}}, "one-out")
 	require.Equal(t, map[string]int{"s1": 0}, delays)
-	require.Equal(t, []string{"s1 www.gstatic.com 5000", "s1 cp.cloudflare.com 5000"}, tests)
+	require.Len(t, tests, 1)
+	for _, result := range []string{"not_finished", "not_tested", "unknown"} {
+		delays, _, status = latency(&fakeClash{proxies: proxies, answers: map[string]string{"s1": `{"result":"` + result + `"}`}}, "one-out")
+		require.Zero(t, status)
+		require.Empty(t, delays, result)
+	}
 	// a block is not tested
 	delays, tests, status = latency(&fakeClash{proxies: proxies}, "none-out")
 	require.Zero(t, status)
@@ -250,7 +246,8 @@ func TestGroupLatency(t *testing.T) {
 	delays, tests, status = latency(&fakeClash{proxies: proxies}, "wan-out")
 	require.Zero(t, status)
 	require.Equal(t, map[string]int{"src4": 120}, delays)
-	require.Equal(t, []string{"src4 www.gstatic.com 5000"}, tests)
+	require.Len(t, tests, 1)
+	require.True(t, strings.HasPrefix(tests[0], "src4 server "), tests[0])
 	delays, tests, status = latency(&fakeClash{proxies: proxies}, "plain-out")
 	require.Zero(t, status)
 	require.Empty(t, delays)
@@ -258,8 +255,8 @@ func TestGroupLatency(t *testing.T) {
 }
 
 // The line of what goes without a proxy in the global check: the median of the check URLs, those
-// that do not answer named; and a server that answered the second URL only.
-func TestOutboundLinesDirectAndSecondURL(t *testing.T) {
+// that do not answer named; and that of a server, by the end of its test.
+func TestOutboundLinesDirectAndServer(t *testing.T) {
 	proxies := map[string]map[string]any{
 		"main-out":   {"type": "Socks"},
 		"direct-out": {"type": "Direct"},
@@ -268,26 +265,32 @@ func TestOutboundLinesDirectAndSecondURL(t *testing.T) {
 		Sources:  []model.Source{{Name: "src", Type: "links", Links: []string{"socks5://m.example:1080"}}},
 		Sections: []model.Section{{Name: "main", Enabled: true, Servers: []model.Member{{Source: "src"}}}},
 	}
-	lines := func(links []string, failing ...string) []string {
-		return outboundLines(outboundsCaller(t, proxies, nil, failing...), config, links)
+	lines := func(links []string, server string, failing ...string) []string {
+		return outboundLines((&fakeClash{proxies: proxies, failing: failing, answers: map[string]string{"main-out": server}}).caller(t), config, links)
 	}
+	passed := `{"result":"passed","tag":"s1","delay":120}`
 	require.Equal(t, []string{
-		"✅ main: 120 ms with cp.cloudflare.com; www.gstatic.com did not answer through it",
+		"✅ main: 120 ms",
 		"⚠️ direct (without a proxy): 120 ms, the median of 4 check URLs; no answer without a proxy from www.gstatic.com: the provider may block it",
-	}, lines(checkLinks, "main-out www.gstatic.com", "direct-out www.gstatic.com"))
-	require.Equal(t, []string{
-		"❌ main: does not work (An error occurred in the delay test; tried www.gstatic.com, cp.cloudflare.com)",
-		"❌ direct (without a proxy): none of the 5 check URLs answers (An error occurred in the delay test): check the router's internet and DNS",
-	}, lines(checkLinks, "main-out", "direct-out"))
+	}, lines(checkLinks, passed, "direct-out www.gstatic.com"))
 	require.Equal(t, "⚠️ direct (without a proxy): 120 ms with www.apple.com; no answer without a proxy from www.gstatic.com, cp.cloudflare.com, captive.apple.com, detectportal.firefox.com: the provider may block them",
-		lines(checkLinks, "direct-out www.gstatic.com", "direct-out cp.cloudflare.com", "direct-out captive.apple.com", "direct-out detectportal.firefox.com")[1])
+		lines(checkLinks, passed, "direct-out www.gstatic.com", "direct-out cp.cloudflare.com", "direct-out captive.apple.com", "direct-out detectportal.firefox.com")[1])
+	require.Equal(t, "❌ direct (without a proxy): none of the 5 check URLs answers (An error occurred in the delay test): check the router's internet and DNS",
+		lines(checkLinks, passed, "direct-out")[1])
+	const first, second = "https://www.gstatic.com/generate_204", "https://cp.cloudflare.com/generate_204"
+	for server, want := range map[string]string{
+		// a server without a URL test tells which URL answered
+		`{"result":"passed","tag":"s1","delay":120,"asked":"` + second + `","silent":["` + first + `"]}`: "✅ main: 120 ms with cp.cloudflare.com; www.gstatic.com did not answer through it",
+		`{"result":"failed","tag":"s1","silent":["` + first + `","` + second + `"]}`:                     "❌ main: does not work (no answer; tried www.gstatic.com, cp.cloudflare.com)",
+		`{"result":"failed","tag":"s1"}`:     "❌ main: does not work (no answer)",
+		`{"result":"not_tested","tag":"s1"}`: "⚠️ main: not tested (the router has no network)",
+	} {
+		require.Equal(t, want, lines(checkLinks, server)[0], server)
+	}
 	// a list of one URL
 	one := []string{"https://cp.cloudflare.com/generate_204"}
-	require.Equal(t, []string{"✅ main: 120 ms", "✅ direct (without a proxy): 120 ms"}, lines(one))
-	require.Equal(t, []string{
-		"❌ main: does not work (An error occurred in the delay test; tried cp.cloudflare.com)",
-		"❌ direct (without a proxy): does not work (An error occurred in the delay test; tried cp.cloudflare.com)",
-	}, lines(one, "main-out", "direct-out"))
+	require.Equal(t, []string{"✅ main: 120 ms", "✅ direct (without a proxy): 120 ms"}, lines(one, passed))
+	require.Equal(t, "❌ direct (without a proxy): does not work (An error occurred in the delay test; tried cp.cloudflare.com)", lines(one, passed, "direct-out")[1])
 }
 
 func TestMedianOf(t *testing.T) {

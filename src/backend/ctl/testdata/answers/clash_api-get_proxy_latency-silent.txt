@@ -1,11 +1,10 @@
 $ podkop clash_api get_proxy_latency own-2-out 5000
-# a server that does not answer
+# a server that does not answer; a round of its rule was begun
 exit 0
 --- stdout
 {
-  "message": "An error occurred in the delay test",
-  "silent": [
-    "https://check.example/generate_204",
-    "https://cp.cloudflare.com/generate_204"
-  ]
+  "result": "failed",
+  "tag": "own-2-out",
+  "round": true,
+  "message": "no answer"
 }

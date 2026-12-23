@@ -226,11 +226,15 @@ type Instance interface {
 	// AdoptSelections takes over the choices kept under the old tags of renamed selectors.
 	AdoptSelections(selectors map[string]string, members map[string]string)
 	// Outbounds lists the outbounds as the Clash API does; TestOutbound, TestGroup and Choose are a
-	// test of one, a round of a URL test and the choice of a selector (outbounds.go).
+	// test of one with a URL, a round of a URL test and the choice of a selector (outbounds.go).
 	Outbounds() ([]byte, error)
 	// OutboundStates is where the groups send what goes through them now and what the URL tests
 	// last found of each outbound (rules.go).
 	OutboundStates(tags []string) (map[string]engine.OutboundState, error)
+	// TestServer tests a server as its URL test does, ExtraRound has a URL test at rest make a round
+	// within its limit (servertest.go).
+	TestServer(tag string, links []string, probed time.Time) (engine.ServerTest, error)
+	ExtraRound(tag string, repeat bool) bool
 	TestOutbound(tag string, link string, wait time.Duration) (uint16, error)
 	TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error)
 	Choose(selector string, member string) error

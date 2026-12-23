@@ -156,9 +156,11 @@ func lossOf(tag string) *badjson.JSONObject {
 }
 
 // TestOutbound tests an outbound with a URL ("": the engine's own) for at most wait and returns
-// its delay in milliseconds. The result is kept, as the Clash API keeps it: the groups that hold
-// the outbound choose again by it, but the delay of a server that is the median of several rounds
-// stays, which one test is not. A test the end of the instance cut is no result.
+// its delay in milliseconds: one question of the test of what goes without a proxy, which asks all
+// the check URLs at once (a server is tested by TestServer). The result is kept as the Clash API
+// keeps it: the groups that hold the outbound choose again by it, but the delay of an outbound that
+// is the median of several rounds stays, which one test is not. A test the end of the instance cut
+// is no result.
 func (i *Instance) TestOutbound(tag string, link string, wait time.Duration) (uint16, error) {
 	if !i.enter() {
 		return 0, ErrClosed

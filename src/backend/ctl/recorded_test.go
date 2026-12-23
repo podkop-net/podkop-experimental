@@ -228,9 +228,9 @@ func TestRecordedAnswers(t *testing.T) {
 			`"direct-out":{"type":"Direct","name":"direct-out","udp":true,"history":[]}}}`))
 	})
 	clash.HandleFunc("GET /proxies/{tag}/delay", func(writer http.ResponseWriter, request *http.Request) {
-		if request.PathValue("tag") == "own-2-out" {
-			writer.WriteHeader(http.StatusServiceUnavailable)
-			writer.Write([]byte(`{"message":"An error occurred in the delay test"}`))
+		if answer, found := map[string]string{"own-2-out": `{"result":"failed","tag":"own-2-out","round":true}`, "slow-out": `{"result":"not_finished","tag":"slow-out"}`,
+			"offline-out": `{"result":"not_tested","tag":"offline-out"}`, "gone-out": `{"result":"unknown"}`}[request.PathValue("tag")]; found {
+			writer.Write([]byte(answer))
 			return
 		}
 		writer.Write([]byte(`{"delay":118}`))
@@ -394,8 +394,11 @@ func TestRecordedAnswers(t *testing.T) {
 
 	// the dashboard: the outbounds of sing-box, their delays, the choice of a selector
 	r.record("clash_api-get_proxies", "the outbounds of sing-box with podkop_tags and podkop_tests of the backend", running, "clash_api", "get_proxies")
-	r.record("clash_api-get_proxy_latency", "a server that answers its delay test (the check URLs of the configuration that runs)", running, "clash_api", "get_proxy_latency", "own-1-out", "5000")
-	r.record("clash_api-get_proxy_latency-silent", "a server that does not answer", running, "clash_api", "get_proxy_latency", "own-2-out", "5000")
+	r.record("clash_api-get_proxy_latency", "a server that answers the test its URL test makes of it", running, "clash_api", "get_proxy_latency", "own-1-out", "5000")
+	r.record("clash_api-get_proxy_latency-silent", "a server that does not answer; a round of its rule was begun", running, "clash_api", "get_proxy_latency", "own-2-out", "5000")
+	r.record("clash_api-get_proxy_latency-not_finished", "a server that is silent for longer than a call of the page may take", running, "clash_api", "get_proxy_latency", "slow-out", "5000")
+	r.record("clash_api-get_proxy_latency-not_tested", "a server while the router has no network", running, "clash_api", "get_proxy_latency", "offline-out", "5000")
+	r.record("clash_api-get_proxy_latency-unknown", "a server that is not there any more", running, "clash_api", "get_proxy_latency", "gone-out", "5000")
 	r.record("clash_api-get_group_latency", "a round of the URL test of a rule's selector", running, "clash_api", "get_group_latency", "main-out", "12000")
 	r.record("clash_api-set_group_proxy", "the choice of a selector", running, "clash_api", "set_group_proxy", "main-out", "own-1-out")
 	r.record("clash_api-set_group_proxy-no-group", "a group the API does not know", running, "clash_api", "set_group_proxy", "other-out", "own-1-out")
