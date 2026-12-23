@@ -265,8 +265,9 @@ func (i *Instance) TestGroup(ctx context.Context, tag string, wait time.Duration
 // unreached tells that a round of a group could test nothing, as there is no network. Where the routes
 // are in another table than the main one the engine sees no network for good, and a member that passed a
 // test since proves it wrong: the group judges that at the test of one of them, the one that passed last
-// (urltestgroup.TestMember). With no result at all there is nothing to lose, and the round is made: it
-// may be the one that finds the way.
+// (urltestgroup.TestMember). That test is not waited for: a member that has just died takes longer than
+// the whole answer may, and the round, which begins at once, waits for a test it finds under way. With no
+// result at all there is nothing to lose, and the round is made: it may be the one that finds the way.
 func (i *Instance) unreached(ctx context.Context, manager adapter.OutboundManager, members adapter.OutboundGroup) bool {
 	if !i.networkPaused() {
 		return false
@@ -283,7 +284,9 @@ func (i *Instance) unreached(ctx context.Context, manager adapter.OutboundManage
 			last, at = tag, passed.Time
 		}
 	}
-	return last != "" && urltestgroup.TestMember(ctx, manager, last, true).Result == urltestgroup.MemberNotTested
+	over, cancel := context.WithCancel(ctx)
+	cancel()
+	return last != "" && urltestgroup.TestMember(over, manager, last, true).Result == urltestgroup.MemberNotTested
 }
 
 // Choose gives a selector its choice, which the cache file keeps.

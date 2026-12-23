@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -417,4 +418,30 @@ func TestTestGroupWithoutANetwork(t *testing.T) {
 	delays, err = fixture.instance.TestGroup(context.Background(), "tested-urltest-out", 10*time.Second)
 	require.NoError(t, err)
 	require.Len(t, delays, 2)
+}
+
+// Where the routes are in another table the member that passed last may be the one that has just died: the
+// round does not wait for the test of it, which takes longer than the page waits for the whole answer. The
+// other members were not tested then, and the page had no result at all.
+func TestTestGroupWithoutANetworkOfADeadMember(t *testing.T) {
+	fixture := newTested(t, "1h")
+	service.FromContext[pause.Manager](fixture.instance.ctx).NetworkPause()
+	// one request never gets an answer: the first that comes, which is of that member when it is waited for,
+	// and of either when the round begins beside it
+	var first atomic.Bool
+	over := make(chan struct{})
+	defer close(over)
+	fixture.access.Lock()
+	hang := func() {
+		if first.CompareAndSwap(false, true) {
+			<-over
+		}
+	}
+	fixture.hold["/a"], fixture.hold["/b"] = hang, hang
+	fixture.access.Unlock()
+	history.storage.StoreURLTestHistory("tested one", &adapter.URLTestHistory{Time: time.Now(), Delay: 7})
+	delays, err := fixture.instance.TestGroup(context.Background(), "tested-urltest-out", 5*time.Second)
+	require.NoError(t, err)
+	require.True(t, first.Load())
+	require.NotEmpty(t, delays)
 }
