@@ -41,8 +41,9 @@ export function createServerWindow({
   servers,
   actions,
 }: ServerWindowDeps) {
-  // the server it was last opened for; body is what it shows now, if it is the window on the page
-  let of: { rule: string; tag: string } | undefined;
+  // the server it was last opened for, by the name it had last; body is what it shows now, if it is the
+  // window on the page
+  let of: { rule: string; tag: string; name: string } | undefined;
   let body: HTMLElement | undefined;
   let draw = createKeyedDrawing();
   let shown = '';
@@ -159,16 +160,18 @@ export function createServerWindow({
     controls[last - end].focus();
   }
 
+  // (also when the rule does not have the server any more: a question that took the place of the window
+  // waits for it to come back, and would stay on the page for good)
   function show() {
     if (!of) return;
     const view = read(of.rule, of.tag);
-    if (typeof view === 'string') return;
+    if (typeof view !== 'string') of.name = view.server.displayName;
     draw = createKeyedDrawing();
     shown = '';
     body = E('div');
     // a title that is not in an array goes in as HTML, and the name may come from a subscription
     ui.showModal(
-      [view.server.displayName],
+      [of.name],
       [
         E('div', { class: 'pdk-server-window', keydown: keepInside }, [
           body,
@@ -189,7 +192,7 @@ export function createServerWindow({
 
   return {
     open(rule: string, tag: string) {
-      of = { rule, tag };
+      of = { rule, tag, name: tag };
       draft = {};
       show();
     },

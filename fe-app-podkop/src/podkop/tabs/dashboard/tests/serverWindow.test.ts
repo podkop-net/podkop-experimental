@@ -339,6 +339,23 @@ describe('the window of a server', () => {
     expect(window.isOpen()).toBe(true);
     expect(dom.modal.textContent).toContain('VLESS · 7 ms');
   });
+
+  it('comes back in the place of a question also when the server is gone: the question would stay for good', () => {
+    const { window, input } = setup();
+    window.open('main', 'a');
+    ui.showModal('Server check', [E('p', {}, ['a question'])]);
+    input.sections = [{ ...input.sections[0], outbounds: [outbound('b')] }];
+    window.update();
+    window.reopen();
+    expect(window.isOpen()).toBe(true);
+    expect(dom.modal.textContent).not.toContain('a question');
+    expect(dom.modal.textContent).toContain('Server a');
+    expect(dom.modal.textContent).toContain(
+      'This server is no longer in the rule: its list has changed.',
+    );
+    dom.escape();
+    expect(dom.shown()).toBe(false);
+  });
 });
 
 describe('the choice by hand in the window', () => {

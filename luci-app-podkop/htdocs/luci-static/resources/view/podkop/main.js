@@ -6758,12 +6758,12 @@ function createServerWindow({
   function show() {
     if (!of) return;
     const view = read(of.rule, of.tag);
-    if (typeof view === "string") return;
+    if (typeof view !== "string") of.name = view.server.displayName;
     draw2 = createKeyedDrawing();
     shown = "";
     body = E("div");
     ui.showModal(
-      [view.server.displayName],
+      [of.name],
       [
         E("div", { class: "pdk-server-window", keydown: keepInside }, [
           body,
@@ -6783,7 +6783,7 @@ function createServerWindow({
   }
   return {
     open(rule, tag) {
-      of = { rule, tag };
+      of = { rule, tag, name: tag };
       draft = {};
       show();
     },

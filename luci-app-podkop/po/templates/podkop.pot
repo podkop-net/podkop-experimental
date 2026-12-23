@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:58+0000\n"
-"PO-Revision-Date: 2026-12-23 04:58+0000\n"
+"POT-Creation-Date: 2026-12-23 05:54+0000\n"
+"PO-Revision-Date: 2026-12-23 05:54+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -740,7 +740,7 @@ msgstr ""
 
 #: src/podkop/linkCheck.ts:195
 #: src/partials/modal/renderModal.ts:30
-#: src/podkop/tabs/dashboard/serverWindow.ts:179
+#: src/podkop/tabs/dashboard/serverWindow.ts:182
 msgid "Close"
 msgstr ""
 
@@ -989,8 +989,8 @@ msgstr ""
 msgid "Dont Touch My DHCP!"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
 #: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
+#: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
 msgid "Downlink"
 msgstr ""
 
@@ -1143,15 +1143,15 @@ msgstr ""
 msgid "Extra headers: %s"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/initController.ts:308
+#: src/podkop/tabs/diagnostic/initController.ts:345
+#: src/podkop/tabs/diagnostic/initController.ts:349
+#: src/podkop/tabs/diagnostic/showLog.ts:17
 #: src/podkop/tabs/dashboard/initController.ts:406
 #: src/podkop/tabs/dashboard/initController.ts:438
 #: src/podkop/tabs/dashboard/initController.ts:473
 #: src/podkop/tabs/dashboard/initController.ts:488
 #: src/podkop/tabs/dashboard/initController.ts:632
-#: src/podkop/tabs/diagnostic/initController.ts:308
-#: src/podkop/tabs/diagnostic/initController.ts:345
-#: src/podkop/tabs/diagnostic/initController.ts:349
-#: src/podkop/tabs/diagnostic/showLog.ts:17
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:460
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:743
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:775
@@ -1412,8 +1412,8 @@ msgstr ""
 msgid "Invalid IPv6 address"
 msgstr ""
 
-#: src/validators/validateOutboundJson.ts:9
 #: src/podkop/sources.ts:479
+#: src/validators/validateOutboundJson.ts:9
 msgid "Invalid JSON format"
 msgstr ""
 
@@ -2672,8 +2672,8 @@ msgstr ""
 msgid "Specify a local IP address to be excluded from routing"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderStatus.ts:30
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69
+#: src/podkop/tabs/dashboard/partials/renderStatus.ts:30
 msgid "Start podkop"
 msgstr ""
 
@@ -3738,8 +3738,8 @@ msgstr ""
 msgid "Update the subscriptions"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
 #: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
+#: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
 msgid "Uplink"
 msgstr ""
 
