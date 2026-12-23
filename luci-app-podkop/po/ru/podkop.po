@@ -359,8 +359,8 @@ msgstr "Нужен outbound sing-box: {\"type\": \"vless\", …}"
 msgid "Another section is being checked."
 msgstr "Сейчас проверяется другая секция."
 
-msgid "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it."
-msgstr "Сейчас отвечает другой ваш сервер: %s. Подключение через него есть среди обходов ниже. Оно ещё не проверялось; новая проверка этого сервера его попробует."
+msgid "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it, unless the two have the same address."
+msgstr "Сейчас отвечает другой ваш сервер: %s. Подключение через него есть среди обходов ниже. Оно ещё не проверялось; новая проверка этого сервера его попробует, если адреса у серверов разные."
 
 msgid "Another User-Agent"
 msgstr "Другой User-Agent"
@@ -401,8 +401,8 @@ msgstr "В «Запрашивать как» значение, которого 
 msgid "Asked as: %s"
 msgstr "Запрашивается как: %s"
 
-msgid "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it."
-msgstr "Их спрашивают только об именах, которых нет в списках правил: по порядку списка или сначала самый быстрый — как выбрано ниже. Строку можно перетащить за ручку."
+msgid "Asked for every name that goes directly, one of the lists too, and for the names of a rule with “Resolve real IP for routing”: in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it."
+msgstr "Их спрашивают обо всех именах, которые идут напрямую, в том числе из списков, и об именах правил с «Разрешением реальных IP-адресов»: по порядку списка или сначала самый быстрый — как выбрано ниже. Строку можно перетащить за ручку."
 
 msgid "asking…"
 msgstr "спрашиваю…"
@@ -2975,8 +2975,8 @@ msgstr "TTL должен быть целым числом секунд"
 msgid "TTL value cannot be empty"
 msgstr "Значение TTL не может быть пустым"
 
-msgid "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
-msgstr "Включите, если «Проверить» пишет у этих серверов «нет TLS»: некоторые сети отбрасывают начало TLS-соединения, если оно не разбито на мелкие части. Действует только на серверы с TLS поверх TCP, к которым роутер подключается напрямую. Собственный finalmask сервера и обход, выбранный на дашборде, сохраняются"
+msgid "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
+msgstr "Включите, если «Проверить» пишет у этих серверов, что поможет нарезка приветствия: некоторые сети отбрасывают начало TLS-соединения, если оно не разбито на мелкие части. Действует только на серверы с TLS поверх TCP, к которым роутер подключается напрямую. Собственный finalmask сервера и обход, выбранный на дашборде, сохраняются"
 
 msgid "Two lists are being downloaded for the page: wait for them"
 msgstr "Для страницы уже загружаются два списка: дождитесь их"

@@ -234,7 +234,7 @@ function otherLine(notes: Podkop.VerdictNote[], others?: OtherServers): string {
   if (!others?.count || notes.includes('relay_silent')) return '';
   return others.way
     ? _(
-        'Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it.',
+        'Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it, unless the two have the same address.',
       ).format(others.way.name)
     : _(
         'This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again.',

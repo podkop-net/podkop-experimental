@@ -3,7 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import * as constants from '../../constants';
 import { cacheNote } from '../tabs/dashboard/helpers/statusLine';
-import { FakeSection, loadView, type Settings, type View } from './viewHarness';
+import {
+  FakeSection,
+  loadView,
+  VIEWS,
+  type Settings,
+  type View,
+} from './viewHarness';
 
 // The tab Settings (view/podkop/settings.js): four inner tabs, and what a save leaves in the file.
 
@@ -253,6 +259,14 @@ describe('the texts of Settings', () => {
     const { section } = open();
     const { keylist } = section.lookup('rule_dns_server');
     expect(keylist).toContain('77.88.8.8');
+  });
+
+  // the names of a rule that goes directly, or resolves the real address, reach these servers too
+  it('do not tell that the DNS servers never get a name of the lists', () => {
+    const view = readFileSync(join(VIEWS, 'settings.js'), 'utf8');
+    expect(view).toContain(
+      'Asked for every name that goes directly, one of the lists too, and for the names of a rule with “Resolve real IP for routing”',
+    );
   });
 
   it('tell what the checks cost where their interval is chosen', () => {

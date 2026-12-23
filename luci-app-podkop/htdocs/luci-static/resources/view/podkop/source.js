@@ -1911,7 +1911,7 @@ function createSourceContent(section) {
     "hello_cut",
     _("Cut the TLS hello of its servers"),
     _(
-      "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
+      "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
     ),
   );
   o.modalonly = true;

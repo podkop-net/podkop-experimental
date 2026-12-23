@@ -809,8 +809,8 @@
     ]
   },
   {
-    "call": "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it.",
-    "key": "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it.",
+    "call": "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it, unless the two have the same address.",
+    "key": "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it, unless the two have the same address.",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:236"
     ]
@@ -909,8 +909,8 @@
     ]
   },
   {
-    "call": "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
-    "key": "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
+    "call": "Asked for every name that goes directly, one of the lists too, and for the names of a rule with “Resolve real IP for routing”: in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
+    "key": "Asked for every name that goes directly, one of the lists too, and for the names of a rule with “Resolve real IP for routing”: in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:64"
     ]
@@ -7078,8 +7078,8 @@
     ]
   },
   {
-    "call": "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
-    "key": "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
+    "call": "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
+    "key": "Turn on when “Check server” says of these servers that cutting the hello helps: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1913"
     ]

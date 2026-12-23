@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FakeNode, loadView, toArray } from './viewHarness';
+import { verdictLines } from '../tabs/dashboard/helpers/verdictText';
 
 // The window of a subscription (view/podkop/source.js) against LuCI's form and uci.
 
@@ -628,5 +629,22 @@ describe('a text that is no link of a server', () => {
         'vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443#A',
       ),
     ).toBe(true);
+  });
+});
+
+describe('the switch that cuts the TLS hello', () => {
+  // it named the verdict "no TLS"; with a working server on another host the same fault is "no path"
+  it('is tied to what the check says of the cut', async () => {
+    const { section } = await sourceWindow({});
+    const about = 'cutting the hello helps';
+    expect(section.lookup('hello_cut').description).toContain(about);
+    for (const block of ['hellodrop', 'pathblock'] as const)
+      expect(
+        verdictLines({
+          block,
+          source: 'active',
+          notes: ['hello_drop', 'cut_passes'],
+        } as never).join(' '),
+      ).toContain(about);
   });
 });

@@ -62,7 +62,7 @@ function programServer() {
 // rows of a rule are.
 function dnsServersTable(section) {
   const description = _(
-    "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
+    "Asked for every name that goes directly, one of the lists too, and for the names of a rule with “Resolve real IP for routing”: in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
   );
   const o = section.taboption(
     "dns",
