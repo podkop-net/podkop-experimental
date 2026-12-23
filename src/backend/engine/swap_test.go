@@ -310,7 +310,12 @@ func TestSwapForgetsWhatTheOldOutboundDid(t *testing.T) {
 
 	// a big flow closed, and another that stays open
 	server.bytes.Store(big)
-	detectClient(t, mixedPort, big).Close()
+	closed := detectClient(t, mixedPort, big)
+	require.Eventually(t, func() bool { // the client can have the last bytes before they are counted
+		conns := openOf(t, instance)
+		return len(conns) == 1 && conns[0].Down >= big
+	}, 5*time.Second, 10*time.Millisecond)
+	closed.Close()
 	server.cut()
 	require.Eventually(t, func() bool { return !flowsOf(t, instance)["a"].LastBigAt.IsZero() }, 5*time.Second, 10*time.Millisecond)
 	held := detectClient(t, mixedPort, big)
