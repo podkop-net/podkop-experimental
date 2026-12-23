@@ -1494,7 +1494,7 @@ func TestExitUDPTest(t *testing.T) {
 	for _, outbound := range config.Outbounds {
 		if outbound["type"] == "urltest" {
 			tests++
-			require.Equal(t, []any{"1.1.1.1:53", "8.8.8.8:53"}, outbound["udp_test"], outbound["tag"])
+			require.Equal(t, []any{"77.88.8.8:53", "1.1.1.1:53", "8.8.8.8:53"}, outbound["udp_test"], outbound["tag"])
 		}
 	}
 	require.GreaterOrEqual(t, tests, 2, "the servers of the rule and the servers of its fallback")

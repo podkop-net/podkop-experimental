@@ -224,6 +224,7 @@
       "tolerance": 50,
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
       "udp_test": [
+        "77.88.8.8:53",
         "1.1.1.1:53",
         "8.8.8.8:53"
       ]
@@ -268,6 +269,7 @@
       "tolerance": 50,
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
       "udp_test": [
+        "77.88.8.8:53",
         "1.1.1.1:53",
         "8.8.8.8:53"
       ]
@@ -297,6 +299,7 @@
       ],
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
       "udp_test": [
+        "77.88.8.8:53",
         "1.1.1.1:53",
         "8.8.8.8:53"
       ]
@@ -333,6 +336,7 @@
       ],
       "download_url": "https://speed.cloudflare.com/__down?bytes=65536",
       "udp_test": [
+        "77.88.8.8:53",
         "1.1.1.1:53",
         "8.8.8.8:53"
       ]

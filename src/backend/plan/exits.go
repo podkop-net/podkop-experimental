@@ -331,10 +331,12 @@ func (b *builder) addURLTest(tag string, members []string, fallbacks []string, u
 	return group
 }
 
-// udpTestServers are the DNS servers the engine asks over UDP through a server to tell
-// whether its UDP gets through (podkop-engine r31, urltest udp_test): two public ones that
-// answer from everywhere, so that one of them out of reach of a server is not its UDP down.
-var udpTestServers = []string{"1.1.1.1:53", "8.8.8.8:53"}
+// udpTestServers are the DNS servers the engine asks over UDP through a server to tell whether its
+// UDP gets through (podkop-engine r31, urltest udp_test): any answer does, and all are asked in
+// each round. The first is of Yandex, the bootstrap DNS server of the settings by default: a server
+// whose exit is inside Russia may not reach the other two over UDP, and its UDP is not down for
+// that. The first is also the one a server is asked that carries packets to one address alone.
+var udpTestServers = []string{model.DefaultBootstrapDNSServer + ":53", "1.1.1.1:53", "8.8.8.8:53"}
 
 // setChoice gives a URL test of a rule its choice: of the test of its servers the server choice, of
 // the one of the servers of all its fallbacks the fallback choice. Fastest goes as before; loss and

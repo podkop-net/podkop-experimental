@@ -122,9 +122,10 @@ import (
 //     written to every server that connects with a uTLS fingerprint, and as the list cipher to
 //     every SSH server, unless its outbound JSON says it itself (builder.orderCiphers). The
 //     default writes nothing, and so does 'chacha20_first' of 0.8.25 to 0.8.28 (0.8.29).
-// 22. Every URL test has udp_test (podkop-engine r31): the engine asks 1.1.1.1 and 8.8.8.8 a
-//     DNS question over UDP through a server whose UDP flows get no answer, and the choice for
-//     UDP passes over a server that fails it while its TCP works. Without it the UDP of a rule
+// 22. Every URL test has udp_test (podkop-engine r31): the engine asks 77.88.8.8 (since 0.8.29,
+//     for a server whose exit is inside Russia), 1.1.1.1 and 8.8.8.8 a DNS question over UDP
+//     through a server whose UDP flows get no answer, and the choice for UDP passes over a
+//     server that fails it while its TCP works. Without it the UDP of a rule
 //     (QUIC, calls, games) stayed on such a server for as long as it was the choice for TCP.
 // 23. A rule may have check URLs of its own (check_url, 0.8.25), in place of those of the
 //     settings: a server that answers the common check and does not reach the sites of the
