@@ -22,6 +22,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -420,9 +421,10 @@ type Supervisor struct {
 	dnsSeen      string
 	keepTold     string
 	// finishFailures are the tries of finish that failed in a row, finishAt when the regular check
-	// tries again
+	// tries again, finishSeen what the kernel counted of the table after the last of them
 	finishFailures int
 	finishAt       time.Time
+	finishSeen     firewall.Fingerprint
 	// dnsTaken tells that the backend has the DNS of the LAN (DNSTaken), read by the watch of
 	// dnsmasq from its own goroutine
 	dnsTaken atomic.Bool
@@ -1158,12 +1160,13 @@ func (s *Supervisor) notFinished(current *running, err error) {
 // finish tries again what could not be set up around the sing-box that runs (running.unfinished): all
 // of it, as at a start. The regular check tries first within checkInterval and then after 1, 2, 4, 8 and
 // every 10 minutes (downloadBackoff, as an apply of taken lists is tried again): what the kernel
-// refused it mostly refuses again, and setting the whole table up costs with every set of it. asked is
-// a try whatever that says: the network or fw4 changed, a rule set brought another list. It tells
-// whether everything is set up since.
+// refused it mostly refuses again, and setting the whole table up costs with every set of it. A table
+// that is not what the last try left (tableMoved) is a try at its next look: with the table gone nothing
+// takes the FakeIP traffic. asked is a try whatever that says: the network or fw4 changed, a rule set
+// brought another list. It tells whether everything is set up since.
 func (s *Supervisor) finish(asked bool) bool {
 	current := s.current
-	if current == nil || current.unfinished == nil || !asked && time.Now().Before(s.finishAt) {
+	if current == nil || current.unfinished == nil || !asked && time.Now().Before(s.finishAt) && !s.tableMoved() {
 		return false
 	}
 	before := current.unfinished.Error()
@@ -1190,7 +1193,17 @@ func (s *Supervisor) finish(asked bool) bool {
 func (s *Supervisor) finishFailed() time.Time {
 	s.finishFailures++
 	s.finishAt = time.Now().Add(downloadBackoff(s.finishFailures))
+	s.finishSeen, _ = s.options.System.FirewallCount()
 	return s.finishAt
+}
+
+// tableMoved tells that the kernel counts another firewall table than after the last try of finish: it
+// went, came back or was changed, and what kept podkop from setting it up may have ended with that (a
+// program that held it, whose table goes with it).
+func (s *Supervisor) tableMoved() bool {
+	now, err := s.options.System.FirewallCount()
+	seen := s.finishSeen
+	return err == nil && (now.Present != seen.Present || now.Table != seen.Table || !maps.Equal(now.Chains, seen.Chains))
 }
 
 // tellAgain makes the last result again after what is around sing-box changed with no apply: applied,

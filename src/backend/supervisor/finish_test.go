@@ -234,3 +234,36 @@ func TestFinishAfterUnreadableSettings(t *testing.T) {
 	settings("one.lab.example", "60")
 	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
 }
+
+// While the check waits for its next try, a table that went is a try at its next look, as is one that came
+// back: it is not left away for ten minutes, with nothing that takes the FakeIP traffic. A table that is not
+// there and cannot be made is not tried at every look.
+func TestCheckFinishesAGoneTableAtOnce(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	s.keepDataplane()
+	system.firewallFails = 1000
+	s.refreshFirewall()
+	for range 5 {
+		s.finishAt = time.Now()
+		s.keepDataplane()
+	}
+	system.take()
+	s.keepDataplane()
+	require.Empty(t, system.take(), "nothing changed")
+
+	for _, gone := range []bool{true, false, true} {
+		system.firewallGone = gone
+		s.keepDataplane()
+		require.Equal(t, []string{"routing", "firewall"}, system.take(), "gone: %v", gone)
+		s.keepDataplane()
+		require.Empty(t, system.take(), "gone: %v, still", gone)
+	}
+
+	system.firewallGone, system.firewallFails = false, 0
+	s.keepDataplane()
+	require.Nil(t, s.current.unfinished)
+	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}
