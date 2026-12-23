@@ -1,0 +1,317 @@
+import type { Podkop } from '../../../types';
+
+// What the dashboard knows of the rules, and what it tests itself. The backend tells the state of
+// each rule from its memory (the method rules) and tests nothing for it; two kinds of rules are
+// tested by nobody but the page (lab record of the backend, 2026-12-23):
+//
+//   - a rule of one server without a fallback has no URL test: there is nothing to choose;
+//   - a rule nothing went through for 30 minutes rests: the engine checks its servers no more, and a
+//     server chosen by hand lets the URL test rest too, as its connections pass it by. Its servers
+//     may be those of a rule in use, whose tests tell of them, but it stays on the one it had.
+//
+// So while the tab is open and seen, the page tests such a rule itself, at most once a rule and check
+// interval, one test at a time. First a round of the rule (a request through every server of it):
+// what it found is then in rules. After that, as long as its server in use answers, that server
+// alone: a round of 48 servers once a minute is what the engine lets the rule rest for. When the one
+// server does not answer, a round again, as others may. A round is over in 12 s, and a dead server over
+// QUIC takes longer to give up: the engine keeps its old result then. When that is the one in use, it
+// is tested alone after the round, and what the page found is what it shows.
+
+// the last test of a rule by the page. The engine keeps no result of a single test for a server of a
+// URL test, so the page keeps it: tag, and delay (0 for no answer)
+export interface OwnTest {
+  at: number;
+  // a round of the rule was made since the tab opened
+  round: boolean;
+  // the last test was a round
+  last?: 'round' | 'server';
+  tag?: string;
+  delay?: number;
+}
+
+export type OwnTests = Map<string, OwnTest>;
+
+export interface DueTest {
+  rule: string;
+  kind: 'server' | 'round';
+  // the server to test, and the selector of the rule a round is asked for by
+  tag: string;
+  selector: string;
+  // the rule has a URL test: a server that does not answer calls for a round
+  group: boolean;
+}
+
+// dueTest is the next test the page has to make itself, if any. settled are the last states the
+// rules had with a result of its time.
+export function dueTest(
+  report: Podkop.RulesReport,
+  tests: OwnTests,
+  settled: Map<string, Podkop.RuleState>,
+  now: number,
+): DueTest | undefined {
+  const interval = report.interval_s ?? 0;
+  if (!interval) return undefined;
+  for (const rule of report.rules ?? []) {
+    // a rule that takes nothing has nothing to test for
+    if (rule.exit !== 'servers' || !rule.selector || rule.takes_nothing)
+      continue;
+    const own = tests.get(rule.rule);
+    const at = rule.now;
+    const test = (kind: DueTest['kind'], group = !!rule.mode): DueTest => ({
+      rule: rule.rule,
+      kind,
+      tag: at?.tag ?? '',
+      selector: rule.selector!,
+      group,
+    });
+    if (own && now - own.at < interval * 1000) {
+      // the round told nothing of the server in use, and it was not tested just before
+      if (
+        own.last === 'round' &&
+        own.tag !== at?.tag &&
+        rule.state === 'old' &&
+        at?.kind === 'server' &&
+        at.result === 'old'
+      )
+        return test('server', false);
+      continue;
+    }
+    if (!rule.mode) {
+      if (at?.kind !== 'server') continue;
+      if (
+        at.result === 'untested' ||
+        at.result === 'old' ||
+        (at.age_s ?? 0) >= interval
+      )
+        return test('server');
+      continue;
+    }
+    // its server in use failed a test another rule made, and others of its own answer: a rule at
+    // rest leaves such a server only after a round of its own
+    if (
+      (rule.state === 'answers' || rule.state === 'fallback') &&
+      !rule.pinned &&
+      at?.kind === 'server' &&
+      at.result === 'silent'
+    )
+      return test('round');
+    // (an untested one is in the first round of its URL test)
+    if (rule.state !== 'old') continue;
+    const passes =
+      own?.round &&
+      settled.get(rule.rule)?.state === 'answers' &&
+      at?.kind === 'server' &&
+      at.tier === 0;
+    return test(passes ? 'server' : 'round');
+  }
+  return undefined;
+}
+
+// ownResult is what the page found itself of the server in use of a rule whose results in the engine
+// are old: as good as a result of its URL test, for as long.
+function ownResult(
+  rule: Podkop.RuleState,
+  own: OwnTest | undefined,
+  freshFor: number,
+  now: number,
+): Podkop.RuleState | undefined {
+  if (own?.delay === undefined || !rule.now || own.tag !== rule.now.tag)
+    return undefined;
+  const age = Math.floor((now - own.at) / 1000);
+  if (age > freshFor) return undefined;
+  if (!own.delay) {
+    return {
+      ...rule,
+      state: rule.pinned && rule.servers?.answer ? 'pinned_silent' : 'silent',
+      now: { ...rule.now, result: 'silent', delay: undefined, age_s: age },
+    };
+  }
+  if (rule.now.tier !== 0) return undefined;
+  return {
+    ...rule,
+    state: 'answers',
+    now: { ...rule.now, result: 'answer', delay: own.delay, age_s: age },
+  };
+}
+
+// createRulesView keeps what the page shows of the rules. show() makes it of an answer of the
+// backend: a rule whose results have just gone old keeps its last state until the page has tested
+// it, as "does not answer" would else turn into "works" for the time of every test.
+export function createRulesView() {
+  const tests: OwnTests = new Map();
+  const settled = new Map<string, Podkop.RuleState>();
+  // when a rule was first seen with old results
+  const oldSince = new Map<string, number>();
+
+  return {
+    tests,
+    // a visit of the tab begins: its first test of a rule at rest is a round again
+    begin() {
+      tests.forEach((test) => (test.round = false));
+      settled.clear();
+      oldSince.clear();
+    },
+    due(report: Podkop.RulesReport, now: number) {
+      return dueTest(report, tests, settled, now);
+    },
+    show(report: Podkop.RulesReport, now: number): Podkop.RulesReport {
+      if (!report.rules) return report;
+      const rules = report.rules.map((rule) => {
+        if (rule.state !== 'old') {
+          oldSince.delete(rule.rule);
+          if (rule.state && rule.state !== 'untested')
+            settled.set(rule.rule, rule);
+          return rule;
+        }
+        const own = tests.get(rule.rule);
+        const found = ownResult(rule, own, report.fresh_s ?? 0, now);
+        if (found) {
+          oldSince.delete(rule.rule);
+          settled.set(rule.rule, found);
+          return found;
+        }
+        if (!oldSince.has(rule.rule)) oldSince.set(rule.rule, now);
+        const last = settled.get(rule.rule);
+        const tested = (own?.at ?? 0) > oldSince.get(rule.rule)!;
+        // (another server in use now: the last state is not of it)
+        return last && !tested && last.now?.tag === rule.now?.tag ? last : rule;
+      });
+      return { ...report, rules };
+    },
+  };
+}
+
+// The pace: with the verdicts of the servers every 15 s, and every 2 s while the page waits for
+// something that comes soon (podkop starts, a list is being downloaded, the first checks run, a router
+// that did not answer), as it does while a check of a server runs.
+export const RULES_IDLE_MS = 15000;
+export const RULES_BUSY_MS = 2000;
+
+// what the page read at once: the state of the rules, and what goes with it
+export interface RulesAnswer {
+  report: Podkop.RulesReport;
+  // the states of the subscriptions, asked while a rule has no server
+  subscriptions?: Podkop.SubscriptionState[];
+}
+
+export interface RulesShown {
+  // the last read got no answer: what is shown is of the one before, if any
+  failed: boolean;
+  // when the answer came
+  at: number;
+  answer?: RulesAnswer;
+}
+
+export interface RulesWatchOptions {
+  read: () => Promise<RulesAnswer | undefined>;
+  // a test of one server: its delay, 0 for no answer, undefined when the test was not made
+  testServer: (tag: string) => Promise<number | undefined>;
+  // a round of a rule by its selector; what it found is in the next answer
+  testRound: (selector: string) => Promise<unknown>;
+  // something is awaited: ask again soon
+  busy: (answer: RulesAnswer) => boolean;
+  show: (shown: RulesShown) => void;
+}
+
+// createRulesWatch asks for the state of the rules while the tab is open, tests what only the page
+// tests, and shows what it knows. A read that fails shows the last answer as it was.
+export function createRulesWatch(options: RulesWatchOptions) {
+  const view = createRulesView();
+  let running = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let asking = false;
+  let askAgain = false;
+  let testing = false;
+  // counts the visits of the tab: an answer of an earlier one is dropped
+  let visit = 0;
+  let shown: RulesShown = { failed: false, at: 0 };
+
+  function schedule(wait: number) {
+    clearTimeout(timer);
+    timer = setTimeout(ask, wait);
+  }
+
+  async function ask(): Promise<void> {
+    if (!running) return;
+    // the answer on its way may be of before what this call is for: once more after it
+    if (asking) {
+      askAgain = true;
+      return;
+    }
+    if (document.hidden) {
+      schedule(RULES_IDLE_MS);
+      return;
+    }
+    asking = true;
+    const current = visit;
+    const answer = await options.read().catch(() => undefined);
+    asking = false;
+    if (!running || current !== visit) {
+      askAgain = false;
+      if (running) schedule(0);
+      return;
+    }
+    const now = Date.now();
+    if (answer) {
+      const report = view.show(answer.report, now);
+      shown = { failed: false, at: now, answer: { ...answer, report } };
+    } else {
+      shown = { ...shown, failed: true };
+    }
+    options.show(shown);
+    if (askAgain) {
+      askAgain = false;
+      schedule(0);
+      return;
+    }
+    schedule(!answer || options.busy(answer) ? RULES_BUSY_MS : RULES_IDLE_MS);
+    if (answer) test(answer.report);
+  }
+
+  async function test(report: Podkop.RulesReport) {
+    if (testing) return;
+    const due = view.due(report, Date.now());
+    if (!due) return;
+    testing = true;
+    const current = visit;
+    let delay: number | undefined;
+    let round = due.kind === 'round';
+    if (due.kind === 'server')
+      delay = await options.testServer(due.tag).catch(() => undefined);
+    if (due.group && !delay) {
+      if (running && current === visit) {
+        round = true;
+        await options.testRound(due.selector).catch(() => undefined);
+      }
+    }
+    testing = false;
+    if (!running || current !== visit) return;
+    view.tests.set(due.rule, {
+      at: Date.now(),
+      round: round || !!view.tests.get(due.rule)?.round,
+      last: round ? 'round' : 'server',
+      ...(delay === undefined ? {} : { tag: due.tag, delay }),
+    });
+    // what it found, and then the next test
+    ask();
+  }
+
+  return {
+    start() {
+      running = true;
+      visit++;
+      askAgain = false;
+      shown = { failed: false, at: 0 };
+      view.begin();
+      schedule(0);
+    },
+    stop() {
+      running = false;
+      visit++;
+      clearTimeout(timer);
+      timer = undefined;
+    },
+    // after a press, or when something else tells that the state changed
+    refresh: ask,
+  };
+}

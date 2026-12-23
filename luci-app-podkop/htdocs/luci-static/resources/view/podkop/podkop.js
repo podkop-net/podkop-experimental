@@ -322,16 +322,39 @@ const EntryPoint = {
     // Render dashboard content
     dashboard.createDashboardContent(dashboardSection);
 
-    // The window of a source or a rule, from its tab
-    const openWindow = (tab, grid, name) => {
+    const openTab = (tab) => {
       const link = document.querySelector(
         'ul.cbi-tabmenu li[data-tab="' + tab + '"] a',
       );
       if (link) {
         link.click();
       }
+    };
+
+    // The window of a source or a rule, from its tab
+    const openWindow = (tab, grid, name) => {
+      openTab(tab);
       return grid.renderMoreOptionsModal(name);
     };
+
+    // What the buttons of the dashboard do on the other tabs. (The bundle of an older version the
+    // browser may still hold has no such buttons.)
+    if (main.DashboardTab.setPageActions) {
+      main.DashboardTab.setPageActions({
+        openTab,
+        addServer: () => {
+          openTab("source");
+          return sourcesSection.handleAdd();
+        },
+        downloadFailure: (state) =>
+          source.failureText(
+            state.error_code,
+            state.error_args,
+            state.error,
+            state.attempts,
+          ),
+      });
+    }
 
     // A save by the user first checks what the backend would refuse the whole configuration
     // for: the rows of the rules that connect through a source that cannot be used, then

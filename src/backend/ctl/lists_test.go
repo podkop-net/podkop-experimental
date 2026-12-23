@@ -53,9 +53,7 @@ var aclUncalled = map[string]string{
 }
 
 // aclAhead are the methods of the backend the ACL grants before the page calls them.
-var aclAhead = map[string]string{
-	"podkop rules": "the dashboard of 0.8.29 asks it; its front end is a change of its own",
-}
+var aclAhead = map[string]string{}
 
 // pageLuCICalls are the calls of ubus the page makes through LuCI's own modules: the text of the
 // call in a view, and the method of ubus LuCI asks.

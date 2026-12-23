@@ -1,12 +1,25 @@
 import { onMount, preserveScrollForPage } from '../../../helpers';
-import { prettyBytes } from '../../../helpers/prettyBytes';
 import { CustomPodkopMethods, PodkopShellMethods } from '../../methods';
 import { latencyMembers } from '../../methods/custom/ruleTiles';
 import { logger, store, StoreType } from '../../services';
-import { renderBitTorrent, renderSections, renderWidget } from './partials';
+import {
+  renderBitTorrent,
+  renderRates,
+  renderSections,
+  renderStatus,
+} from './partials';
 import { bitTorrentTable } from './helpers/bitTorrentTable';
-import { fetchServicesInfo } from '../../fetchers';
-import { cacheRow, servicesStale, statsWidgets } from './helpers/statsWidgets';
+import { ratesOf } from './helpers/rates';
+import { createRulesWatch, type RulesAnswer } from './helpers/rulesWatch';
+import {
+  downloading,
+  statusLine,
+  type StatusButton,
+  type StatusView,
+} from './helpers/statusLine';
+import { pageActions } from './pageActions';
+import { showLog } from '../diagnostic/showLog';
+import { getConfigModel } from '../../methods/custom/getConfigModel';
 import {
   canCheck,
   CHECK_QUEUE_LIMIT,
@@ -36,46 +49,40 @@ import {
   type CureOptionKind,
 } from './helpers/verdictText';
 import { showToast } from '../../../helpers/showToast';
+import { APPLY_DEADLINE_MS } from '../../applyBar';
 import type { Podkop } from '../../types';
 
 // Fetchers
 
+// The servers of the rules, from the Clash API: a read that fails leaves the last ones on the page (the
+// line above says that the router did not answer).
 async function fetchDashboardSections() {
-  const prev = store.get().sectionsWidget;
-
-  store.set({
-    sectionsWidget: {
-      ...prev,
-      failed: false,
-    },
-  });
-
   const { data, success } = await CustomPodkopMethods.getDashboardSections();
 
   if (!success) {
     logger.error('[DASHBOARD]', 'fetchDashboardSections: failed to fetch');
   }
+  if (!mounted) return;
 
+  const last = store.get().sectionsWidget;
   store.set({
     sectionsWidget: {
       latencyFetching: false,
       loading: false,
-      failed: !success,
-      data,
+      failed: !success && !last.data.length,
+      data: success ? data : last.data,
     },
   });
 }
 
-// The numbers of the dashboard come from the running backend: the method stats of its
-// object on ubus, asked every 2 s while the tab is open and the page visible (the first two
-// a second apart, for the first rates). The page used to read two websockets of the Clash
-// API, one of which sent the whole list of the connections every second (141 KB/s at 300
-// connections), and which a page of LuCI served over https cannot open.
+// The traffic now comes from the running backend: the method stats of its object on ubus, asked
+// every 2 s while the tab is open and the page visible (the first two a second apart, for the
+// first rate). The page used to read two websockets of the Clash API, one of which sent the whole
+// list of the connections every second (141 KB/s at 300 connections), and which a page of LuCI
+// served over https cannot open.
 const STATS_MS = 2000;
 let statsTimers: ReturnType<typeof setTimeout>[] = [];
 let lastStats: Podkop.Stats | undefined;
-let servicesRead = 0;
-let backendStats: (() => Promise<Podkop.Stats | number>) | undefined;
 
 async function fetchStats() {
   if (document.hidden) {
@@ -83,33 +90,14 @@ async function fetchStats() {
     lastStats = undefined;
     return;
   }
-  backendStats ??= rpc.declare<Podkop.Stats | number>({
-    object: 'podkop',
-    method: 'stats',
-    nobatch: true,
-  });
-  let current: Podkop.Stats | undefined;
-  try {
-    const reply = await backendStats();
-    current = typeof reply === 'object' && reply !== null ? reply : undefined;
-  } catch {
-    // no object podkop: the backend does not run
-  }
+  const current = await CustomPodkopMethods.getStats();
   if (!mounted) return;
-  store.set(statsWidgets(current, lastStats));
+  store.set({ ratesWidget: { rates: ratesOf(current, lastStats) } });
   lastStats = current;
-  if (
-    servicesStale(
-      current,
-      store.get().servicesInfoWidget,
-      servicesRead,
-      Date.now(),
-    )
-  ) {
-    // the backend came up or went away since the services were read: the grid with them
-    servicesRead = Date.now();
-    await Promise.all([fetchServicesInfo(), fetchDashboardSections()]);
-  }
+  const status = store.get().rulesWidget.answer?.report.status;
+  // the backend came up or went away since the rules were read (an update, a restart)
+  if (status && Boolean(status.running) !== Boolean(current?.running))
+    rulesWatch.refresh();
 }
 
 function startStats() {
@@ -128,6 +116,53 @@ function stopStats() {
   statsTimers = [];
   lastStats = undefined;
 }
+
+// The state of the rules (helpers/rulesWatch.ts). The states of the subscriptions are asked with it
+// while a rule has no server: they tell whether its list is on its way.
+async function readRules(): Promise<RulesAnswer | undefined> {
+  const report = await CustomPodkopMethods.getRules();
+  if (!report) return undefined;
+  if (!report.rules?.some((rule) => rule.state === 'no_servers'))
+    return { report };
+  const states = await PodkopShellMethods.subscriptionStatus();
+  return {
+    report,
+    subscriptions:
+      states.success && Array.isArray(states.data) ? states.data : [],
+  };
+}
+
+// after a press of Start the state comes in a moment: asked every 2 s for as long as the bar of an
+// apply waits for one (applyBar.ts), and no longer than podkop needs
+let startAsked = 0;
+
+function awaitsRules(answer: RulesAnswer): boolean {
+  const { status, rules } = answer.report;
+  if (status.running || status.last) startAsked = 0;
+  if (Date.now() - startAsked < APPLY_DEADLINE_MS) return true;
+  return (
+    // podkop starts
+    (status.backend !== false && !status.running && !status.last) ||
+    // the first round of the servers of a rule runs (one without a URL test waits for the page's
+    // own test, after which the rules are read anyway)
+    !!rules?.some((rule) => rule.state === 'untested' && rule.mode) ||
+    downloading(answer)
+  );
+}
+
+const rulesWatch = createRulesWatch({
+  read: readRules,
+  testServer: async (tag) => {
+    const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
+    // (an account that may only read is not let to test: that is no answer of the server)
+    return reply.success && reply.data && typeof reply.data === 'object'
+      ? Number(reply.data.delay) || 0
+      : undefined;
+  },
+  testRound: (selector) => PodkopShellMethods.getClashApiGroupLatency(selector),
+  busy: awaitsRules,
+  show: (shown) => store.set({ rulesWidget: shown }),
+});
 
 // The table of BitTorrent comes from the method bittorrent of the backend, which reads the
 // router's counters of the connections every 5 s (btstats.PollEvery): asked as often.
@@ -793,7 +828,81 @@ function handleShowVerdict(outbound: Podkop.Outbound) {
 
 async function handleChooseOutbound(selector: string, tag: string) {
   await PodkopShellMethods.setClashApiGroupProxy(selector, tag);
+  rulesWatch.refresh();
   await fetchDashboardSections();
+}
+
+// handleAutomatic gives a rule back to its URL test, whatever server was chosen by hand. The tag of the
+// URL test is with the servers: a tag is not made of the name of the rule.
+async function handleAutomatic(rule: Podkop.RuleState) {
+  const reply = await PodkopShellMethods.getClashApiProxies();
+  const test = reply.success
+    ? reply.data.podkop_tags?.rules?.[rule.rule]?.test
+    : undefined;
+  if (!test || !rule.selector) {
+    showToast(_('Failed to execute!'), 'error', 5000);
+    return;
+  }
+  await handleChooseOutbound(rule.selector, test);
+}
+
+async function handleStart() {
+  startAsked = Date.now();
+  await PodkopShellMethods.start();
+  await rulesWatch.refresh();
+}
+
+// handleUpdate starts the downloads of these subscriptions; how they go is in the line and on the
+// tab Servers
+async function handleUpdate(sources: string[]) {
+  const replies = await Promise.all(
+    sources.map((name) => PodkopShellMethods.subscriptionUpdateStart(name)),
+  );
+  if (replies.some((reply) => !reply.success)) {
+    showToast(_('Failed to execute!'), 'error', 5000);
+  } else {
+    showToast(_('The subscriptions are being updated'), 'success');
+  }
+  await rulesWatch.refresh();
+}
+
+// pressStatus does what a button of the line says; the button is off while it runs
+async function pressStatus(
+  name: StatusButton,
+  button: HTMLButtonElement,
+  view: StatusView,
+) {
+  const action = (): unknown => {
+    switch (name) {
+      case 'again':
+        return rulesWatch.refresh();
+      case 'start':
+        return handleStart();
+      case 'log':
+        return showLog();
+      case 'settings':
+        return pageActions().openTab('settings');
+      case 'servers':
+        return pageActions().addServer();
+      case 'rules':
+        return pageActions().openTab('section');
+      case 'diagnostics':
+        return pageActions().openTab('diagnostic');
+      case 'network':
+        window.location.href = L.url('admin/network/network');
+        return;
+      case 'update':
+        return handleUpdate(view.update ?? []);
+      case 'automatic':
+        return view.rule && handleAutomatic(view.rule);
+    }
+  };
+  button.disabled = true;
+  try {
+    await action();
+  } finally {
+    button.disabled = false;
+  }
 }
 
 // proxyLatency is the delay of one server a test of the Clash API found, 0 when it got no answer
@@ -856,6 +965,7 @@ async function handleTestGroupLatency(tag: string, members: string[] = []) {
     Object.assign(results, await latencyEach(members));
   }
   keepLatencyNow(results);
+  rulesWatch.refresh();
   await fetchDashboardSections();
 
   store.set({
@@ -875,6 +985,7 @@ async function handleTestProxyLatency(tag: string) {
   });
 
   keepLatencyNow({ [tag]: await proxyLatency(tag) });
+  rulesWatch.refresh();
   await fetchDashboardSections();
 
   store.set({
@@ -956,160 +1067,55 @@ async function renderSectionsWidget() {
   });
 }
 
-async function renderBandwidthWidget() {
-  logger.debug('[DASHBOARD]', 'renderBandwidthWidget');
-  const traffic = store.get().bandwidthWidget;
+// The line of the state. It is drawn again only when it says something else: the ages of the
+// answer change every time, and a rebuild takes the focus and the pointer from its buttons.
+let drawnStatus = '';
 
-  const container = document.getElementById('dashboard-widget-traffic');
-
-  if (traffic.loading || traffic.failed) {
-    const renderedWidget = renderWidget({
-      loading: traffic.loading,
-      failed: traffic.failed,
-      title: '',
-      items: [],
-    });
-
-    return container!.replaceChildren(renderedWidget);
-  }
-
-  const renderedWidget = renderWidget({
-    loading: traffic.loading,
-    failed: traffic.failed,
-    title: _('Traffic'),
-    items: [
-      { key: _('Uplink'), value: `${prettyBytes(traffic.data.up)}/s` },
-      { key: _('Downlink'), value: `${prettyBytes(traffic.data.down)}/s` },
-    ],
+function readStatusView(): StatusView | undefined {
+  const { rulesWidget } = store.get();
+  if (!rulesWidget.answer && !rulesWidget.failed) return undefined;
+  return statusLine({
+    ...rulesWidget,
+    now: Date.now(),
+    model: pageModel,
+    settings: (uci.get('podkop', 'settings') ?? {}) as Podkop.ConfigSettings,
+    downloadFailure: pageActions().downloadFailure,
   });
-
-  container!.replaceChildren(renderedWidget);
 }
 
-async function renderTrafficTotalWidget() {
-  logger.debug('[DASHBOARD]', 'renderTrafficTotalWidget');
-  const trafficTotalWidget = store.get().trafficTotalWidget;
-
-  const container = document.getElementById('dashboard-widget-traffic-total');
-
-  if (trafficTotalWidget.loading || trafficTotalWidget.failed) {
-    const renderedWidget = renderWidget({
-      loading: trafficTotalWidget.loading,
-      failed: trafficTotalWidget.failed,
-      title: '',
-      items: [],
-    });
-
-    return container!.replaceChildren(renderedWidget);
-  }
-
-  const renderedWidget = renderWidget({
-    loading: trafficTotalWidget.loading,
-    failed: trafficTotalWidget.failed,
-    title: _('Traffic Total'),
-    items: [
-      {
-        key: _('Uplink'),
-        value: String(prettyBytes(trafficTotalWidget.data.uploadTotal)),
-      },
-      {
-        key: _('Downlink'),
-        value: String(prettyBytes(trafficTotalWidget.data.downloadTotal)),
-      },
-    ],
-  });
-
-  container!.replaceChildren(renderedWidget);
+function renderStatusWidget() {
+  const container = document.getElementById('dashboard-status-line');
+  if (!container) return;
+  const view = readStatusView();
+  const drawn = JSON.stringify(view) ?? '';
+  if (drawn === drawnStatus && container.firstChild) return;
+  drawnStatus = drawn;
+  keepFocus(container, () =>
+    container.replaceChildren(
+      renderStatus(
+        view,
+        (name, button) => pressStatus(name, button, view!),
+        store.get().ratesWidget.rates,
+      ),
+    ),
+  );
+  // the last known blocks stay when the router does not answer: greyed, with the time of the answer
+  document
+    .getElementById('dashboard-status')
+    ?.classList.toggle(
+      'pdk_dashboard-page--stale',
+      view?.kind === 'silent-router',
+    );
 }
 
-async function renderSystemInfoWidget() {
-  logger.debug('[DASHBOARD]', 'renderSystemInfoWidget');
-  const systemInfoWidget = store.get().systemInfoWidget;
-
-  const container = document.getElementById('dashboard-widget-system-info');
-
-  if (systemInfoWidget.loading || systemInfoWidget.failed) {
-    const renderedWidget = renderWidget({
-      loading: systemInfoWidget.loading,
-      failed: systemInfoWidget.failed,
-      title: '',
-      items: [],
-    });
-
-    return container!.replaceChildren(renderedWidget);
-  }
-
-  const renderedWidget = renderWidget({
-    loading: systemInfoWidget.loading,
-    failed: systemInfoWidget.failed,
-    title: _('System info'),
-    items: [
-      {
-        key: _('Active Connections'),
-        value: String(systemInfoWidget.data.connections),
-      },
-      {
-        key: _('Memory Usage'),
-        value: String(prettyBytes(systemInfoWidget.data.memory)),
-      },
-    ],
-  });
-
-  container!.replaceChildren(renderedWidget);
+function renderRatesWidget() {
+  document
+    .getElementById('podkop-status-rates')
+    ?.replaceChildren(...renderRates(store.get().ratesWidget.rates));
 }
 
-async function renderServicesInfoWidget() {
-  logger.debug('[DASHBOARD]', 'renderServicesInfoWidget');
-  const servicesInfoWidget = store.get().servicesInfoWidget;
-
-  const container = document.getElementById('dashboard-widget-service-info');
-
-  if (servicesInfoWidget.loading || servicesInfoWidget.failed) {
-    const renderedWidget = renderWidget({
-      loading: servicesInfoWidget.loading,
-      failed: servicesInfoWidget.failed,
-      title: '',
-      items: [],
-    });
-
-    return container!.replaceChildren(renderedWidget);
-  }
-
-  const cache = cacheRow(servicesInfoWidget.data.cache);
-  const renderedWidget = renderWidget({
-    loading: servicesInfoWidget.loading,
-    failed: servicesInfoWidget.failed,
-    title: _('Services info'),
-    items: [
-      // the process of podkop, sing-box inside it, and whether the router starts it
-      {
-        key: _('Podkop'),
-        value: servicesInfoWidget.data.singbox
-          ? _('✔ Running')
-          : _('✘ Stopped'),
-        attributes: {
-          class: servicesInfoWidget.data.singbox
-            ? 'pdk_dashboard-page__widgets-section__item__row--success'
-            : 'pdk_dashboard-page__widgets-section__item__row--error',
-        },
-      },
-      {
-        key: _('Autostart'),
-        value: servicesInfoWidget.data.podkop
-          ? _('✔ Enabled')
-          : _('✘ Disabled'),
-        attributes: {
-          class: servicesInfoWidget.data.podkop
-            ? 'pdk_dashboard-page__widgets-section__item__row--success'
-            : 'pdk_dashboard-page__widgets-section__item__row--error',
-        },
-      },
-      ...(cache ? [cache] : []),
-    ],
-  });
-
-  container!.replaceChildren(renderedWidget);
-}
+// the rules, the sources and the rows of the settings as the page has them
+let pageModel: Podkop.ConfigModel = { rules: [], sources: [], members: [] };
 
 async function onStoreUpdate(
   next: StoreType,
@@ -1127,20 +1133,17 @@ async function onStoreUpdate(
     renderSectionsWidget();
   }
 
-  if (diff.bandwidthWidget) {
-    renderBandwidthWidget();
+  if (diff.rulesWidget) {
+    renderStatusWidget();
+    const runs = (state: StoreType) =>
+      !!state.rulesWidget.answer?.report.status.running;
+    // podkop came up while the page was open: its servers with it
+    if (prev.rulesWidget.answer && runs(next) && !runs(prev))
+      fetchDashboardSections();
   }
 
-  if (diff.trafficTotalWidget) {
-    renderTrafficTotalWidget();
-  }
-
-  if (diff.systemInfoWidget) {
-    renderSystemInfoWidget();
-  }
-
-  if (diff.servicesInfoWidget) {
-    renderServicesInfoWidget();
+  if (diff.ratesWidget) {
+    renderRatesWidget();
   }
 
   if (diff.bitTorrentWidget) {
@@ -1168,13 +1171,13 @@ async function onPageMount() {
   // The chips may come before the grid, the grid then draws them
   fetchDetect();
 
-  // Initial sections fetch
-  await fetchDashboardSections();
-  await fetchServicesInfo();
-  servicesRead = Date.now();
+  pageModel = await getConfigModel();
   // the tab may have been left while the answers came
   if (!mounted) return;
+  drawnStatus = '';
+  rulesWatch.start();
   startStats();
+  await fetchDashboardSections();
 }
 
 function onPageUnmount() {
@@ -1183,15 +1186,15 @@ function onPageUnmount() {
   store.unsubscribe(onStoreUpdate);
   // Clear store
   store.reset([
-    'bandwidthWidget',
-    'trafficTotalWidget',
-    'systemInfoWidget',
-    'servicesInfoWidget',
+    'rulesWidget',
+    'ratesWidget',
     'sectionsWidget',
     'latencyNow',
     'detectWidget',
     'bitTorrentWidget',
   ]);
+  rulesWatch.stop();
+  startAsked = 0;
   stopStats();
   stopDetect();
 }

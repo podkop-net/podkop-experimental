@@ -1,0 +1,308 @@
+import { describe, expect, it } from 'vitest';
+import {
+  cacheNote,
+  downloading,
+  statusLine,
+  type StatusInput,
+} from '../helpers/statusLine';
+import type { Podkop } from '../../../types';
+import { model, recorded } from './recorded';
+
+const NOW = new Date(2026, 11, 22, 14, 0, 0).getTime();
+
+function line(report: Podkop.RulesReport | undefined, change = {}) {
+  const input: StatusInput = {
+    answer: report && { report },
+    failed: false,
+    at: NOW,
+    now: NOW,
+    model: model(),
+    settings: {},
+    ...change,
+  };
+  return statusLine(input);
+}
+
+const noServers = (subscription: Partial<Podkop.SubscriptionState>) => ({
+  answer: {
+    report: recorded('no servers'),
+    subscriptions: [{ name: 'many', servers: 0, usable: 0, ...subscription }],
+  },
+});
+
+describe('statusLine, of the answers recorded from the backend', () => {
+  it('says nothing before the first answer', () => {
+    expect(line(undefined)).toBeUndefined();
+  });
+
+  it.each([
+    ['fine', 'fine', 'success', 'podkop works, no rule reports a failure'],
+    [
+      'other exits',
+      'fine',
+      'success',
+      'podkop works, no rule reports a failure',
+    ],
+    ['pinned', 'fine', 'success', 'podkop works, no rule reports a failure'],
+    ['some silent', 'some-silent', 'error', 'No server of the rule b answers'],
+    [
+      'all silent',
+      'all-silent',
+      'error',
+      'No server answers in any of the 2 rules',
+    ],
+    ['block', 'all-silent', 'error', 'No server of the rule a answers'],
+    [
+      'fallback',
+      'fallback',
+      'warning',
+      'a goes through its fallback (Spare: socks1): its own servers do not answer',
+    ],
+    [
+      'directly',
+      'fallback',
+      'warning',
+      'a goes directly, as its fallback says: its own servers do not answer',
+    ],
+    [
+      'pinned silent',
+      'pinned-silent',
+      'error',
+      'a goes only through Own: vless2, chosen by hand, and it does not answer',
+    ],
+    // (b is silent, a goes through its fallback: the worse of the two is told)
+    ['100 servers', 'some-silent', 'error', 'No server of the rule b answers'],
+    ['untested', 'untested', 'notice', 'Checking the servers'],
+    ['starting', 'starting', 'notice', 'podkop is starting'],
+    [
+      'stopped',
+      'stopped',
+      'error',
+      'podkop is stopped: the sites of the lists open directly',
+    ],
+    [
+      'refused',
+      'refused',
+      'error',
+      'podkop does not route anything: the settings cannot be used',
+    ],
+    [
+      'retrying',
+      'retrying',
+      'error',
+      // 58 s after 14:00
+      'podkop could not start, the next try is at 14:00',
+    ],
+    [
+      'no internet',
+      'no-internet',
+      'error',
+      'The router has no internet connection (no default route)',
+    ],
+  ])('%s: %s', (answer, kind, tone, title) => {
+    const view = line(recorded(answer));
+    expect(view?.title).toBe(title);
+    expect(view?.kind).toBe(kind);
+    expect(view?.tone).toBe(tone);
+  });
+
+  it('names the reason of the backend for settings it refused, and offers no Start', () => {
+    const view = line(recorded('refused'));
+    expect(view?.text).toContain('the mixed proxies have the same port');
+    // the title has said it
+    expect(view?.text).not.toContain('cannot be used');
+    expect(view?.buttons).toEqual(['settings', 'log']);
+    expect(line(recorded('stopped'))?.buttons).toEqual(['start', 'log']);
+  });
+
+  it('keeps the state of the rules when the last changes were refused, and is not green', () => {
+    const view = line(recorded('changes refused'));
+    expect(view?.kind).toBe('fine');
+    expect(view?.tone).toBe('warning');
+    expect(view?.notes[0].text).toContain(
+      'podkop runs with the previous settings',
+    );
+    expect(view?.notes[0].text).toContain('the same port');
+    expect(view?.notes[0].text).not.toContain('cannot be used');
+  });
+
+  it('names a rule nothing goes through as not checked, and stays green', () => {
+    const view = line(recorded('old'));
+    expect(view?.kind).toBe('fine');
+    expect(view?.tone).toBe('success');
+    // 25 s before 14:00
+    expect(view?.notes.map((note) => note.text)).toEqual([
+      'Not checked lately: a (since 13:59)',
+    ]);
+  });
+
+  it('gives the way back for a pinned server that does not answer, with the others that do', () => {
+    const view = line(recorded('pinned silent'));
+    expect(view?.buttons).toEqual(['automatic', 'diagnostics']);
+    expect(view?.rule?.selector).toBe('a-out');
+    expect(view?.text).toBe('Other servers of the rule that answer: 1');
+    // results that are old count for nothing
+    const old = recorded('pinned silent');
+    old.rules![0].servers = {
+      all: 2,
+      answer: 0,
+      silent: 1,
+      old: 1,
+      untested: 0,
+    };
+    expect(line(old)?.text).toBeUndefined();
+  });
+
+  it('tells a stopped podkop with Dont Touch My DHCP! that names are not resolved', () => {
+    const view = line(recorded('stopped'), {
+      settings: { dont_touch_dhcp: '1' },
+    });
+    expect(view?.title).toContain('resolves no names');
+    expect(view?.title).not.toContain('open directly');
+  });
+
+  it('keeps the time of the last answer when the router does not answer', () => {
+    const view = line(recorded('fine'), {
+      failed: true,
+      at: NOW - 60000,
+    });
+    expect(view?.kind).toBe('silent-router');
+    expect(view?.text).toBe('What is below is of 13:59');
+    expect(view?.buttons).toEqual(['again']);
+    expect(line(undefined, { failed: true })?.text).toBeUndefined();
+  });
+});
+
+describe('no internet connection', () => {
+  it('needs both: no default route, and no answer of now', () => {
+    const works = recorded('fine');
+    works.uplink = false;
+    expect(line(works)?.kind).toBe('fine');
+    const old = recorded('old');
+    old.uplink = false;
+    expect(line(old)?.kind).toBe('no-internet');
+  });
+
+  it('is not told when netifd did not answer', () => {
+    const report = recorded('no internet');
+    delete report.uplink;
+    expect(line(report)?.kind).toBe('all-silent');
+  });
+});
+
+describe('a rule that takes nothing', () => {
+  it('does not count among the rules whose servers are silent', () => {
+    const report = recorded('some silent');
+    report.rules![0].takes_nothing = 'no_list';
+    // the one rule left is silent: all of them are
+    expect(line(report)?.kind).toBe('all-silent');
+  });
+});
+
+describe('no server yet', () => {
+  it('asks for one while no source is filled', () => {
+    const view = line(recorded('empty'), { model: model({ sources: [] }) });
+    expect(view?.title).toBe(
+      'No server yet. Paste a subscription address or a server link',
+    );
+    expect(view?.tone).toBe('notice');
+    expect(view?.buttons).toEqual(['servers']);
+  });
+
+  it('names the rules when the servers are there and the rules are off', () => {
+    const view = line(recorded('empty'), {
+      model: model({ rules: [{ '.name': 'a', enabled: '0' }] }),
+    });
+    expect(view?.title).toBe('No rule is on');
+    expect(view?.buttons).toEqual(['rules']);
+  });
+
+  it('names the rules that are on and have no server', () => {
+    const view = line(recorded('empty'), { model: model({ members: [] }) });
+    expect(view?.title).toBe('The rules that are on name no server yet');
+    expect(line(recorded('empty'))?.title).toBe(
+      'The rules that run have no server yet',
+    );
+  });
+});
+
+describe('a rule without servers', () => {
+  it('waits without a colour while the first download has not come', () => {
+    for (const state of [{}, { busy: true }, { busy: true, error: 'x' }]) {
+      const view = line(undefined, noServers(state));
+      expect(view?.title).toBe('The list of servers is being downloaded');
+      expect(view?.tone).toBe('notice');
+      expect(downloading(noServers(state).answer)).toBe(true);
+    }
+  });
+
+  it('names the subscription that was not downloaded, why, and the way to try again', () => {
+    const failed = noServers({ attempted: 'x', error: 'HTTP 404' });
+    const view = line(undefined, {
+      ...failed,
+      downloadFailure: () => 'The provider has no subscription here',
+    });
+    expect(view?.title).toBe('The subscription Many was not downloaded');
+    expect(view?.text).toBe('The provider has no subscription here');
+    expect(view?.tone).toBe('error');
+    expect(view?.update).toEqual(['many']);
+    expect(downloading(failed.answer)).toBe(false);
+  });
+
+  it('says so of a list that came and names none', () => {
+    const view = line(undefined, noServers({ attempted: 'x', changed: 'x' }));
+    expect(view?.title).toBe('No servers now: b');
+  });
+});
+
+describe('several rules', () => {
+  it('lists the rules on a dead server chosen by hand', () => {
+    const report = recorded('pinned silent');
+    report.rules!.push({ ...report.rules![0], rule: 'b', name: 'b' });
+    const view = line(report);
+    expect(view?.title).toContain('2 rules go only through a server chosen');
+    expect(view?.title).toContain('a, b');
+    // the way back is on each block: one button cannot tell which rule it is for
+    expect(view?.buttons).toEqual(['diagnostics']);
+  });
+
+  it('counts the silent ones among all of them', () => {
+    const report = recorded('some silent');
+    report.rules!.push({ ...report.rules![1], rule: 'c', name: 'c' });
+    expect(line(report)?.title).toBe('No server answers in 2 of 3 rules: b, c');
+  });
+});
+
+describe('what is told besides the state', () => {
+  it('tells that podkop will not start after a reboot', () => {
+    const report = recorded('fine');
+    report.status.enabled = 0;
+    const view = line(report);
+    expect(view?.tone).toBe('warning');
+    expect(view?.notes[0].text).toContain('will not start after a reboot');
+    // an error stays an error
+    const silent = recorded('all silent');
+    silent.status.enabled = 0;
+    expect(line(silent)?.tone).toBe('error');
+  });
+
+  it('tells a cache file that is not on flash', () => {
+    expect(cacheNote(undefined)).toBeUndefined();
+    expect(cacheNote({})).toBeUndefined();
+    const moved = cacheNote({
+      moved: '/tmp/sing-box-0/cache-1a2b.db',
+      reason: 'read-only file system',
+      ram: '/var/run/podkop/cache.db',
+    });
+    expect(moved?.text).toContain('The cache file is in RAM');
+    expect(moved?.title).toBe(
+      '/tmp/sing-box-0/cache-1a2b.db: read-only file system',
+    );
+    const none = cacheNote({ unopened: 'no space left on device' });
+    expect(none?.text).toContain('There is no cache file');
+    expect(none?.title).toBe('no space left on device');
+    const ram = cacheNote({ ram: '/var/run/podkop/cache.db' });
+    expect(ram?.title).toMatch(/^\/var\/run\/podkop\/cache\.db: /);
+    expect(ram?.title).toContain('Cache File Path');
+  });
+});

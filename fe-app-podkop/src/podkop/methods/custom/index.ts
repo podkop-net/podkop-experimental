@@ -5,6 +5,8 @@ import { getClashApiSecret } from './getClashApiSecret';
 import { getSingBoxFeatures } from './getSingBoxFeatures';
 import { getCommunityLists } from './getCommunityLists';
 import { forceDetect, getVerdicts } from './getVerdicts';
+import { getRules } from './getRules';
+import { getStats } from './getStats';
 import { clearCure, dropStaleCures, setCure, suggestMask } from './cures';
 
 export const CustomPodkopMethods = {
@@ -15,6 +17,8 @@ export const CustomPodkopMethods = {
   getClashApiSecret,
   getSingBoxFeatures,
   getCommunityLists,
+  getRules,
+  getStats,
   getVerdicts,
   forceDetect,
   setCure,

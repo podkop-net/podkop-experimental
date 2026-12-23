@@ -16,6 +16,8 @@ type HtmlAttributes<T extends HtmlTag = 'div'> = Partial<
     disabled?: boolean | string | null;
     title?: string | null;
     'aria-live'?: string;
+    'aria-expanded'?: string;
+    'aria-controls'?: string;
   }
 > & { [key: `data-${string}`]: string };
 
@@ -66,6 +68,8 @@ declare global {
       sessionid: string;
       ubuspath: string;
     };
+    // the address of a page of LuCI by its path
+    url: (...parts: string[]) => string;
   };
 
   const ui = {

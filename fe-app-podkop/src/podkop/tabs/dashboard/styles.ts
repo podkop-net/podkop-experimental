@@ -34,56 +34,99 @@ export const styles = `
     }
 }
 
-/* The columns of the grids go by the width the dashboard has, not the window's (a theme with a
-   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
-   first rule stays for a browser without min() and max(), which drops the second when it reads
-   it. The four widgets are never three and one: under the width of four they are two a row (the
-   last term is half a row while the dashboard is under 630 px, and nothing from there on). */
-.pdk_dashboard-page__widgets-section {
-    margin-top: 10px;
-    display: grid;
-    grid-template-columns: repeat(var(--dashboard-grid-columns), minmax(0, 1fr));
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(150px, calc((100% - 30px) / 4), min(calc((100% - 10px) / 2), calc((630px - 100%) * 99999)))), 1fr));
-    grid-gap: 10px;
-}
-
-.pdk_dashboard-page__widgets-section > div {
+/* The line of the state. The text keeps the colour of the page's text on the page's ground, the border
+   and the icon tell the state: the warning colours of the themes are too pale to read (1.6:1 on white in
+   Bootstrap, measured). It is no alert-message of LuCI: Argon fills .success and .warning whatever a page
+   says (!important), and makes an alert-message a box of 20rem in the middle of the screen. */
+#podkop-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+    max-width: 100%;
     min-width: 0;
-}
-
-.pdk_dashboard-page__widgets-section__item {
-    border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
-    border-radius: 4px;
+    margin: 10px 0 0;
     padding: 10px;
-    min-width: 0;
-    height: 100%;
     box-sizing: border-box;
+    border: 2px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
+    border-radius: 4px;
+    /* (Argon sets the lines of a form's row far apart) */
+    line-height: 1.4;
+    --status-color: var(--primary-color-high, dodgerblue);
+}
+
+#podkop-status.pdk_dashboard-page__status--success {
+    --status-color: var(--success-color-medium, green);
+}
+
+#podkop-status.pdk_dashboard-page__status--warning {
+    --status-color: var(--warn-color-medium, orange);
+}
+
+#podkop-status.pdk_dashboard-page__status--error {
+    --status-color: var(--error-color-medium, red);
+}
+
+#podkop-status:not(.skeleton) {
+    border-color: var(--status-color);
+}
+
+.pdk_dashboard-page__status__icon {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    color: var(--status-color);
+}
+
+.pdk_dashboard-page__status__icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.pdk_dashboard-page__status__text {
+    flex: 1 1 14em;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__widgets-section__item__title {}
-
-.pdk_dashboard-page__widgets-section__item__row {}
-
-.pdk_dashboard-page__widgets-section__item__row--success .pdk_dashboard-page__widgets-section__item__row__value {
-    color: var(--success-color-medium, green);
+.pdk_dashboard-page__status__note {
+    margin-top: 4px;
 }
 
-.pdk_dashboard-page__widgets-section__item__row--error .pdk_dashboard-page__widgets-section__item__row__value {
-    color: var(--error-color-medium, red);
+.pdk_dashboard-page__status__note--warning {
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-color-medium, orange);
 }
 
-/* the cache file in RAM: a tint, as for a pinned server (the warn colour of the light theme is
-   too pale for text) */
-.pdk_dashboard-page__widgets-section__item__row--warning .pdk_dashboard-page__widgets-section__item__row__value {
-    padding: 0 4px;
-    border-radius: 4px;
-    background: rgba(240, 160, 0, 0.22);
+.pdk_dashboard-page__status__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
 }
 
-.pdk_dashboard-page__widgets-section__item__row__key {}
+/* (cbi-button without btn: the plain btn of Argon has pale words, 2.6:1) */
+.pdk_dashboard-page__status__buttons .cbi-button {
+    margin: 0;
+}
 
-.pdk_dashboard-page__widgets-section__item__row__value {}
+/* (tabular figures: the rates change every 2 s, and the line must not shake) */
+.pdk_dashboard-page__status__rates {
+    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* the router did not answer: what is below the line is of the last answer */
+.pdk_dashboard-page--stale > :not(#dashboard-status-line) {
+    opacity: 0.55;
+}
+
+/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
+   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
+   first rule stays for a browser without min() and max(), which drops the second when it reads
+   it. */
 
 .pdk_dashboard-page__bittorrent {
     margin-top: 10px;

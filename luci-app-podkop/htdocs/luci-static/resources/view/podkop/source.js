@@ -1935,6 +1935,7 @@ function createSourceContent(section) {
 
 const EntryPoint = {
   createSourceContent,
+  failureText,
   sourceRemoved,
   sourceWaiting,
 };

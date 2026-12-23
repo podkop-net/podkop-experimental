@@ -11,7 +11,11 @@ import {
   renderRunAction,
   renderSystemInfo,
 } from './partials';
-import { PodkopShellMethods, RemoteFakeIPMethods } from '../../methods';
+import {
+  CustomPodkopMethods,
+  PodkopShellMethods,
+  RemoteFakeIPMethods,
+} from '../../methods';
 import { fetchServicesInfo } from '../../fetchers';
 import { normalizeCompiledVersion } from '../../../helpers/normalizeCompiledVersion';
 import { renderModal } from '../../../partials';
@@ -22,6 +26,8 @@ import { runSectionsCheck } from './checks/runSectionsCheck';
 import { getPodkopVersionRow } from './helpers/getPodkopVersionRow';
 import { getLatestRelease } from '../../../helpers/getLatestRelease';
 import { fillInLateOutbounds, lateCheckId } from './lateOutbounds';
+import { showLog } from './showLog';
+import { statsRows } from './helpers/statsRows';
 
 async function fetchSystemInfo() {
   // the latest release is asked of GitHub by the browser, not by the router, and kept for the
@@ -53,6 +59,18 @@ async function fetchSystemInfo() {
       },
     });
   }
+}
+
+// The traffic since podkop started, its connections and its memory, while the tab is open: at the
+// pace of the verdicts of the dashboard, as nothing here changes faster than a reader looks.
+const STATS_MS = 15000;
+let statsTimer: ReturnType<typeof setInterval> | undefined;
+
+async function fetchStats() {
+  if (document.hidden) return;
+  const stats = await CustomPodkopMethods.getStats();
+  if (!mounted) return;
+  store.set({ diagnosticsStats: { stats } });
 }
 
 function renderDiagnosticsChecks() {
@@ -283,17 +301,7 @@ async function handleViewLogs() {
   });
 
   try {
-    const viewLogs = await PodkopShellMethods.checkLogs();
-
-    if (viewLogs.success) {
-      ui.showModal(
-        _('View logs'),
-        renderModal(viewLogs.data as string, 'view_logs'),
-      );
-    } else {
-      logger.error('[DIAGNOSTIC]', 'handleViewLogs - e', viewLogs);
-      showToast(_('Failed to execute!'), 'error');
-    }
+    await showLog();
   } catch (e) {
     logger.error('[DIAGNOSTIC]', 'handleViewLogs - e', e);
     showToast(_('Failed to execute!'), 'error');
@@ -470,6 +478,7 @@ function renderDiagnosticSystemInfoWidget() {
         key: 'Device',
         value: diagnosticsSystemInfo.device_model,
       },
+      ...statsRows(store.get().diagnosticsStats.stats),
     ],
   });
 
@@ -496,7 +505,7 @@ async function onStoreUpdate(
     renderDiagnosticAvailableActionsWidget();
   }
 
-  if (diff.diagnosticsSystemInfo) {
+  if (diff.diagnosticsSystemInfo || diff.diagnosticsStats) {
     renderDiagnosticSystemInfoWidget();
   }
 }
@@ -566,15 +575,20 @@ function onPageMount() {
 
   // Initial system info fetch
   fetchSystemInfo();
+
+  fetchStats();
+  statsTimer = setInterval(fetchStats, STATS_MS);
 }
 
 function onPageUnmount() {
   mounted = false;
+  clearInterval(statsTimer);
   // Remove old listener
   store.unsubscribe(onStoreUpdate);
 
   // Clear store
   store.reset([
+    'diagnosticsStats',
     'diagnosticsActions',
     'diagnosticsSystemInfo',
     'diagnosticsChecks',

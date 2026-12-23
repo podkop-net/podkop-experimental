@@ -1,5 +1,6 @@
 import { Podkop } from '../types';
 import { initialDiagnosticStore } from '../tabs/diagnostic/diagnostic.store';
+import type { RulesShown } from '../tabs/dashboard/helpers/rulesWatch';
 
 function jsonStableStringify<T, V>(obj: T): string {
   return JSON.stringify(obj, (_, value) => {
@@ -161,21 +162,11 @@ export interface StoreType {
     current: string;
     all: string[];
   };
-  bandwidthWidget: {
-    loading: boolean;
-    failed: boolean;
-    data: { up: number; down: number };
-  };
-  trafficTotalWidget: {
-    loading: boolean;
-    failed: boolean;
-    data: { downloadTotal: number; uploadTotal: number };
-  };
-  systemInfoWidget: {
-    loading: boolean;
-    failed: boolean;
-    data: { connections: number; memory: number };
-  };
+  // the state of the rules, as the last answer of the backend told it (helpers/rulesWatch.ts of the
+  // dashboard); no answer before the first
+  rulesWidget: RulesShown;
+  // the traffic now, bytes a second; none before the second answer or while podkop does not run
+  ratesWidget: { rates?: { up: number; down: number } };
   servicesInfoWidget: {
     loading: boolean;
     failed: boolean;
@@ -213,6 +204,8 @@ export interface StoreType {
     viewLogs: { loading: boolean };
     showSingBoxConfig: { loading: boolean };
   };
+  // the traffic, connections and memory of podkop; none while it does not run
+  diagnosticsStats: { stats?: Podkop.Stats };
   diagnosticsSystemInfo: {
     loading: boolean;
     podkop_version: string;
@@ -229,21 +222,8 @@ const initialStore: StoreType = {
     current: '',
     all: [],
   },
-  bandwidthWidget: {
-    loading: true,
-    failed: false,
-    data: { up: 0, down: 0 },
-  },
-  trafficTotalWidget: {
-    loading: true,
-    failed: false,
-    data: { downloadTotal: 0, uploadTotal: 0 },
-  },
-  systemInfoWidget: {
-    loading: true,
-    failed: false,
-    data: { connections: 0, memory: 0 },
-  },
+  rulesWidget: { failed: false, at: 0 },
+  ratesWidget: {},
   servicesInfoWidget: {
     loading: true,
     failed: false,

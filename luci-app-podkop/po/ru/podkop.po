@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 07:00+0000\n"
-"PO-Revision-Date: 2026-12-16 07:00+0000\n"
+"POT-Creation-Date: 2026-12-23 00:27+0000\n"
+"PO-Revision-Date: 2026-12-23 00:27+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -47,6 +47,12 @@ msgstr "%d из %d, первые %d из %d"
 msgid "%d probes"
 msgstr "проб: %d"
 
+msgid "%d rules go only through a server chosen by hand that does not answer: %s"
+msgstr "Правила идут только через сервер, выбранный вручную, и он не отвечает (таких правил: %d): %s"
+
+msgid "%d rules go through a fallback: %s"
+msgstr "Через запасной идут правила (%d): %s"
+
 msgid "%d s"
 msgstr "%d с"
 
@@ -65,6 +71,9 @@ msgstr "%s (нет в этой сборке)"
 msgid "%s (off)"
 msgstr "%s (выключено)"
 
+msgid "%s (since %s)"
+msgstr "%s (с %s)"
+
 msgid "%s (the rule is deleted)"
 msgstr "%s (удалено)"
 
@@ -76,6 +85,21 @@ msgstr "%s в %s"
 
 msgid "%s belongs to the connection: podkop sets it itself"
 msgstr "%s относится к самому соединению: podkop задаёт его сам"
+
+msgid "%s goes directly, as its fallback says: it has no servers now"
+msgstr "%s: трафик идёт напрямую, так задано в запасных, потому что серверов сейчас нет"
+
+msgid "%s goes directly, as its fallback says: its own servers do not answer"
+msgstr "%s: трафик идёт напрямую, так задано в запасных, потому что свои серверы не отвечают"
+
+msgid "%s goes only through %s, chosen by hand, and it does not answer"
+msgstr "%s: трафик идёт только через «%s», этот сервер выбран вручную и не отвечает"
+
+msgid "%s goes through its fallback (%s): it has no servers now"
+msgstr "%s: трафик идёт через запасной (%s), потому что своих серверов сейчас нет"
+
+msgid "%s goes through its fallback (%s): its own servers do not answer"
+msgstr "%s: трафик идёт через запасной (%s), потому что свои серверы не отвечают"
 
 msgid "%s in %s s"
 msgstr "%s за %s с"
@@ -143,29 +167,8 @@ msgstr "~: проверок пока мало"
 msgid "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"
 msgstr "⚠️ /tmp и /var находятся в ОЗУ: после перезагрузки или отключения питания имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор, сделанный на дашборде, теряются. Во флеш-памяти они сохраняются. Podkop 0.8.8–0.8.24 записывали этот путь, когда переносили настройки podkop 0.7"
 
-msgid "⚠ In RAM by the settings: lost at every reboot"
-msgstr "⚠ В ОЗУ по настройкам: теряется при каждой перезагрузке"
-
-msgid "⚠ In RAM: FakeIP addresses and choices are kept until a reboot"
-msgstr "⚠ В ОЗУ: адреса FakeIP и выбор серверов хранятся до перезагрузки"
-
 msgid "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen"
 msgstr "⚠️ Это правило выключено или удалено: BitTorrent идёт как остальной трафик, пока правило не включат или не выберут другое"
-
-msgid "✔ Enabled"
-msgstr "✔ Включено"
-
-msgid "✔ Running"
-msgstr "✔ Работает"
-
-msgid "✘ Disabled"
-msgstr "✘ Отключено"
-
-msgid "✘ None: the lists, FakeIP addresses and choices are lost at every start"
-msgstr "✘ Нет: списки, адреса FakeIP и выбор серверов теряются при каждом запуске"
-
-msgid "✘ Stopped"
-msgstr "✘ Остановлен"
 
 msgid "0 of %d, check the words"
 msgstr "0 из %d, проверьте слова"
@@ -238,6 +241,9 @@ msgstr "Целая конфигурация sing-box"
 
 msgid "Active Connections"
 msgstr "Активные соединения"
+
+msgid "Add a server"
+msgstr "Добавить сервер"
 
 msgid "Additional marking rules found"
 msgstr "Найдены дополнительные правила маркировки"
@@ -356,9 +362,6 @@ msgstr "Автоматически"
 msgid "Automatically: as the provider advises, otherwise once a day"
 msgstr "Автоматически: как советует провайдер, иначе раз в день"
 
-msgid "Autostart"
-msgstr "Автозапуск"
-
 msgid "Available actions"
 msgstr "Доступные действия"
 
@@ -410,9 +413,6 @@ msgstr "обход: нарезка приветствия"
 msgid "bypass: record fragment"
 msgstr "обход: дробление записи"
 
-msgid "Cache file"
-msgstr "Файл кэша"
-
 msgid "Cache File Path"
 msgstr "Путь к файлу кэша"
 
@@ -457,6 +457,9 @@ msgstr "Проверено только что"
 
 msgid "Checking now…"
 msgstr "Идёт проверка…"
+
+msgid "Checking the servers"
+msgstr "Серверы проверяются"
 
 msgid "Checking, please wait"
 msgstr "Проверяем, пожалуйста подождите"
@@ -526,9 +529,6 @@ msgstr "Копировать"
 
 msgid "Copy all links"
 msgstr "Копировать все ссылки"
-
-msgid "Currently unavailable"
-msgstr "Временно недоступно"
 
 msgid "Custom URL"
 msgstr "Своя ссылка"
@@ -1133,6 +1133,9 @@ msgstr "нет ни method:password@сервер, ни base64 этой стро�
 msgid "Network Interface"
 msgstr "Сетевой интерфейс"
 
+msgid "Network interfaces"
+msgstr "Сетевые интерфейсы"
+
 msgid "New connections through this server may hang for a couple of minutes after the check starts."
 msgstr "Новые соединения через этот сервер могут подвисать на пару минут после начала проверки."
 
@@ -1208,14 +1211,32 @@ msgstr "нет ответа"
 msgid "No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic"
 msgstr "Правило для BitTorrent в настройках не выбрано: BitTorrent идёт как остальной трафик"
 
+msgid "No rule is on"
+msgstr "Ни одно правило не включено"
+
 msgid "No rule yet: press Add"
 msgstr "Правил пока нет: нажмите «Добавить»"
 
 msgid "no secure connection in %d s"
 msgstr "нет защищённого соединения за %d с"
 
+msgid "No server answers in %d of %d rules: %s"
+msgstr "Серверы не отвечают в правилах (%d из %d): %s"
+
+msgid "No server answers in any of the %d rules"
+msgstr "Ни в одном правиле серверы не отвечают (правил: %d)"
+
 msgid "no server gave its address"
 msgstr "ни один сервер не дал адрес"
+
+msgid "No server of the rule %s answers"
+msgstr "В правиле %s не отвечает ни один сервер"
+
+msgid "No server yet. Paste a subscription address or a server link"
+msgstr "Серверов пока нет. Вставьте адрес подписки или ссылку на сервер"
+
+msgid "No servers now: %s"
+msgstr "Сейчас нет серверов: %s"
 
 msgid "No servers: the rule does nothing"
 msgstr "Нет серверов: правило не действует"
@@ -1231,6 +1252,9 @@ msgstr "Ни одно имя из белого списка не сняло ли
 
 msgid "Not applied %s: %s"
 msgstr "Не применено %s: %s"
+
+msgid "Not checked lately: %s"
+msgstr "Давно не проверялись: %s"
 
 msgid "Not copied: show the links and copy them by hand"
 msgstr "Не скопировано: покажите ссылки и скопируйте их вручную"
@@ -1334,6 +1358,12 @@ msgstr "Только то, что берёт podkop"
 msgid "Only when the provider asks for them: one a line, as Name: value. A key of the provider goes here, not in User-Agent: the global check hides the values, and they go to the host of the subscription address only. The device identifier (x-hwid, x-device-…), the address of the client (X-Forwarded-For…) and the headers of the connection (Host, Connection, Accept-Encoding…) are the router's own and are not set here"
 msgstr "Только если их требует провайдер: по одному в строке, в виде Имя: значение. Ключ провайдера — сюда, а не в User-Agent: глобальная проверка скрывает значения, и уходят они только на хост адреса подписки. Идентификатор устройства (x-hwid, x-device-…), адрес клиента (X-Forwarded-For…) и заголовки самого соединения (Host, Connection, Accept-Encoding…) у роутера свои и здесь не задаются"
 
+msgid "Open the rules"
+msgstr "Открыть правила"
+
+msgid "Open the settings"
+msgstr "Открыть настройки"
+
 msgid "Operation timed out"
 msgstr "Время ожидания истекло"
 
@@ -1342,6 +1372,9 @@ msgstr "Изменились параметры: %s"
 
 msgid "Other DNS records of the names of the lists"
 msgstr "Другие записи DNS для имён из списков"
+
+msgid "Other servers of the rule that answer: %d"
+msgstr "Другие серверы правила отвечают: %d"
 
 msgid "Outbound Configuration"
 msgstr "Конфигурация исходящего соединения"
@@ -1394,11 +1427,17 @@ msgstr "Узнано пиров: %d (прочитано ответов трек�
 msgid "Pending"
 msgstr "Ожидает запуска"
 
-msgid "Podkop"
-msgstr "Podkop"
+msgid "podkop could not start"
+msgstr "podkop не запустился"
+
+msgid "podkop could not start, the next try is at %s"
+msgstr "podkop не запустился, следующая попытка в %s"
 
 msgid "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs"
 msgstr "podkop не сообщил за %d с, применены ли настройки: см. Диагностика → Посмотреть логи"
+
+msgid "podkop does not route anything: the settings cannot be used"
+msgstr "podkop ничего не маршрутизирует: настройки не подходят"
 
 msgid "podkop is not running: start it to load the list"
 msgstr "podkop не запущен: запустите его, чтобы загрузить список"
@@ -1409,14 +1448,35 @@ msgstr "Podkop не запущен."
 msgid "Podkop is running"
 msgstr "Podkop работает"
 
+msgid "podkop is starting"
+msgstr "podkop запускается"
+
+msgid "podkop is stopped: a network whose DNS is sent to 127.0.0.42 resolves no names"
+msgstr "podkop остановлен: если DNS сети направлен на 127.0.0.42, имена не разрешаются"
+
+msgid "podkop is stopped: the sites of the lists open directly"
+msgstr "podkop остановлен: сайты из списков открываются напрямую"
+
+msgid "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date"
+msgstr "Сам podkop работает. Либо нет интернета, либо серверы заблокированы или устарели"
+
 msgid "Podkop listens for the DNS of the LAN and the transparent proxy"
 msgstr "Podkop принимает DNS-запросы локальной сети и соединения прозрачного прокси"
+
+msgid "podkop runs with the previous settings: the last changes were refused. %s"
+msgstr "podkop работает на прежних настройках: последние изменения не приняты. %s"
 
 msgid "Podkop Settings"
 msgstr "Настройки podkop"
 
 msgid "Podkop will not modify your DHCP configuration"
 msgstr "Podkop не будет изменять вашу конфигурацию DHCP."
+
+msgid "podkop will not start after a reboot (autostart is off)"
+msgstr "После перезагрузки podkop не запустится (автозапуск выключен)"
+
+msgid "podkop works, no rule reports a failure"
+msgstr "podkop работает, сбоев в правилах нет"
 
 msgid "podkop: its own name and version; most providers send it a list of links. Some providers give the servers only to the apps they name: Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three and takes only the servers: the provider's rules, DNS and groups are not used, and a server the provider connects through another one is noted and connected directly. The router still sends its own device identifier (HWID) and keeps its own place among the devices of the subscription. Downloading the list shows what the provider sends"
 msgstr "podkop — его собственное название и версия; на него большинство провайдеров присылает список ссылок. Некоторые провайдеры отдают серверы только названным ими приложениям: Happ и INCY могут получить ссылки или Xray JSON, sing-box (SFA) — sing-box JSON. podkop читает все три и берёт только серверы: правила, DNS и группы провайдера не используются, а сервер, который провайдер подключает через другой, отмечается и подключается напрямую. Роутер по-прежнему отправляет свой идентификатор устройства (HWID) и занимает своё место среди устройств подписки. «Скачать список» покажет, что присылает провайдер"
@@ -1634,9 +1694,6 @@ msgstr "Серверов: %d"
 msgid "Servers: %d, usable: %d"
 msgstr "Серверов: %d, годных: %d"
 
-msgid "Services info"
-msgstr "Информация о сервисах"
-
 msgid "Set the password too, or clear the user name"
 msgstr "Укажите и пароль — или очистите имя"
 
@@ -1666,6 +1723,9 @@ msgstr "Показать ссылки"
 
 msgid "Show sing-box config"
 msgstr "Показать sing-box конфигурацию"
+
+msgid "Show the log"
+msgstr "Показать лог"
 
 msgid "simplest"
 msgstr "проще всего"
@@ -1735,9 +1795,6 @@ msgstr "Поддержка"
 
 msgid "Supported"
 msgstr "Поддерживаются"
-
-msgid "System info"
-msgstr "Системная информация"
 
 msgid "System information"
 msgstr "Системная информация"
@@ -1811,6 +1868,9 @@ msgstr "Биты 0x100000, 0x200000 и 0x400000 заняты метками podk
 msgid "The bits 0x3F00 are the mask of mwan3"
 msgstr "Биты 0x3F00 заняты маской mwan3"
 
+msgid "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
+msgstr "Файл кэша в оперативной памяти: адреса FakeIP и выбор серверов хранятся до перезагрузки"
+
 msgid "the certificate is not valid by the router's clock: check the clock"
 msgstr "сертификат не действует по часам роутера: проверьте часы"
 
@@ -1828,6 +1888,9 @@ msgstr "соединение отклонено"
 
 msgid "the connection is reset"
 msgstr "соединение сброшено"
+
+msgid "The connections of such a rule are refused"
+msgstr "Соединения такого правила отклоняются"
 
 msgid "The deleted source was used by the rules: %s. Their rows show it as deleted: choose another source there"
 msgstr "Удалённый источник использовался в правилах: %s. Их строки показывают его как удалённый: выберите там другой источник"
@@ -1927,6 +1990,9 @@ msgstr "Список больше %s МиБ"
 
 msgid "The list is not downloaded yet"
 msgstr "Список ещё не загружен"
+
+msgid "The list of servers is being downloaded"
+msgstr "Список серверов скачивается"
 
 msgid "The mark of the connections for pbr or the router's own routing rules (not the bits of mwan3, 0x3F00, nor those of podkop). Empty: no mark"
 msgstr "Метка соединений для pbr или собственных правил маршрутизации роутера (не биты mwan3, 0x3F00, и не биты podkop). Пусто: без метки"
@@ -2048,6 +2114,9 @@ msgstr "Настоящий IP сайта узнаётся через DNS-сер�
 msgid "The router did not answer"
 msgstr "Роутер не ответил"
 
+msgid "The router did not answer: this page shows nothing current"
+msgstr "Роутер не ответил: свежих данных на странице нет"
+
 msgid "The router does not count the bytes of connections (net.netfilter.nf_conntrack_acct is 0)"
 msgstr "Роутер не считает байты соединений (net.netfilter.nf_conntrack_acct = 0)"
 
@@ -2062,6 +2131,9 @@ msgstr "Роутер загружает список…"
 
 msgid "The router downloads the list… %s s"
 msgstr "Роутер загружает список… %s с"
+
+msgid "The router has no internet connection (no default route)"
+msgstr "У роутера нет выхода в интернет (нет маршрута по умолчанию)"
 
 msgid "The router knows no DNS server of the provider now."
 msgstr "Роутер сейчас не знает ни одного DNS-сервера провайдера."
@@ -2083,6 +2155,12 @@ msgstr "Правило для BitTorrent"
 
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr "Правило берёт трафик только этих устройств: адреса и подсети IPv4 или IPv6. Остальные устройства идут дальше, к правилам ниже, а если ни одно их не берёт — напрямую. Ответы DNS для всех одинаковы. Закрепите за устройством постоянный адрес (статическая аренда DHCP). Адреса IPv6 важны только при «Трафик IPv6: Через podkop». На смешанный прокси не действует."
+
+msgid "The rules that are on name no server yet"
+msgstr "Во включённых правилах пока не выбран ни один сервер"
+
+msgid "The rules that run have no server yet"
+msgstr "В работающих настройках у правил пока нет серверов"
 
 msgid "The search is still running; its result did not come in time."
 msgstr "Поиск ещё идёт; результат не пришёл вовремя."
@@ -2144,6 +2222,9 @@ msgstr "Настройки не сохранены. Движок роутера 
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr "Настройки не сохранены. Эти строки подключаются через источник, который нельзя использовать:"
 
+msgid "The settings put the cache file in RAM: it is lost at every reboot"
+msgstr "По настройкам файл кэша лежит в оперативной памяти и теряется при каждой перезагрузке"
+
 msgid "The source %s is deleted: choose another one"
 msgstr "Источник %s удалён: выберите другой"
 
@@ -2156,8 +2237,14 @@ msgstr "Источник %s, через который идёт подключе
 msgid "The source %s to connect through is not filled"
 msgstr "Источник %s, через который идёт подключение, не заполнен"
 
+msgid "The subscription %s was not downloaded"
+msgstr "Подписка %s не скачана"
+
 msgid "The subscription server does not answer"
 msgstr "Сервер подписки не отвечает"
+
+msgid "The subscriptions are being updated"
+msgstr "Подписки обновляются"
 
 msgid "The test download went through in full."
 msgstr "Проверочная загрузка прошла полностью."
@@ -2197,6 +2284,9 @@ msgstr "Пустое значение"
 
 msgid "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only"
 msgstr "Веб-панель sing-box, открывается с устройств, выбранных ниже; без неё API панели доступен только с самого роутера"
+
+msgid "There is no cache file: the lists, FakeIP addresses and choices are lost at every start"
+msgstr "Файла кэша нет: списки, адреса FakeIP и выбор серверов теряются при каждом запуске"
 
 msgid "There is no way to the provider to try"
 msgstr "Нет ни одного пути к провайдеру"
@@ -2306,6 +2396,9 @@ msgstr "Обходы удалены."
 msgid "Troubleshooting"
 msgstr "Устранение неполадок"
 
+msgid "Try again"
+msgstr "Повторить"
+
 msgid "TTL must be a whole number of seconds"
 msgstr "TTL должен быть целым числом секунд"
 
@@ -2356,6 +2449,9 @@ msgstr "Интервал обновления"
 
 msgid "Update now"
 msgstr "Обновить сейчас"
+
+msgid "Update the subscriptions"
+msgstr "Обновить подписки"
 
 msgid "Uplink"
 msgstr "Исходящий"
@@ -2446,6 +2542,9 @@ msgstr "Что изменилось: переименовано %d, другой
 
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr "Что делать с трафиком BitTorrent-клиентов, который взял бы podkop (полностью маршрутизированные IP-адреса, адреса из списков). Мимо podkop: напрямую в интернет, и роутер может ускорять его (flow offloading). Блокировать: отбрасывать. Через серверы правила: например, на серверы без лимита трафика"
+
+msgid "What is below is of %s"
+msgstr "Ниже то, что было в %s"
 
 msgid "Where to block BitTorrent"
 msgstr "Где блокировать BitTorrent"

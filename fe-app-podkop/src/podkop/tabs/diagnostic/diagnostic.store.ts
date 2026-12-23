@@ -10,7 +10,9 @@ export const initialDiagnosticStore: Pick<
   | 'diagnosticsRunAction'
   | 'diagnosticsActions'
   | 'diagnosticsSystemInfo'
+  | 'diagnosticsStats'
 > = {
+  diagnosticsStats: {},
   diagnosticsSystemInfo: {
     loading: true,
     podkop_version: 'loading',

@@ -987,6 +987,7 @@ var Podkop;
     AvailableMethods2["GROUP_CHECK"] = "group_check";
     AvailableMethods2["COMMUNITY_LISTS"] = "community_lists";
     AvailableMethods2["OUTBOUND_CHECK_STATE"] = "outbound_check_state";
+    AvailableMethods2["RULES"] = "rules";
   })(AvailableMethods = Podkop2.AvailableMethods || (Podkop2.AvailableMethods = {}));
   let AvailableClashAPIMethods;
   ((AvailableClashAPIMethods2) => {
@@ -1021,6 +1022,9 @@ var PodkopShellMethods = {
     [label]
   ),
   getStatus: async () => callBaseMethod(Podkop.AvailableMethods.GET_STATUS),
+  // the state of the rules by the command of the program, which says also that no backend runs
+  // (the running one is asked by the method rules, methods/custom/getRules)
+  rules: async () => callBaseMethod(Podkop.AvailableMethods.RULES),
   checkSingBox: async () => callBaseMethod(
     Podkop.AvailableMethods.CHECK_SING_BOX
   ),
@@ -1929,14 +1933,14 @@ async function getDashboardSections() {
   }
   const proxies = clashProxies.data.proxies ?? {};
   const tags = clashProxies.data.podkop_tags;
-  const running = rules.filter(
+  const running2 = rules.filter(
     (rule) => rule.enabled !== "0" && ruleExit(rule, sources, members) === "servers"
   );
   const used = usedTags(
     proxies,
-    running.map((rule) => ruleOutbounds(rule[".name"], tags).selector)
+    running2.map((rule) => ruleOutbounds(rule[".name"], tags).selector)
   );
-  const data = running.map((rule) => {
+  const data = running2.map((rule) => {
     const name = rule[".name"];
     const code = ruleOutbounds(name, tags).selector;
     const selector = proxies[code];
@@ -2127,6 +2131,41 @@ async function forceDetect(tag, cancel = false) {
   return void 0;
 }
 
+// src/podkop/methods/custom/getRules.ts
+var backendRules;
+var isReport = (reply) => typeof reply === "object" && reply !== null && typeof reply.status === "object";
+async function getRules() {
+  backendRules ?? (backendRules = rpc.declare({
+    object: "podkop",
+    method: "rules",
+    nobatch: true
+  }));
+  try {
+    const reply2 = await backendRules();
+    if (isReport(reply2)) return reply2;
+  } catch (err) {
+    if (!/^RPC call to /.test(err?.message ?? "")) return void 0;
+  }
+  const reply = await PodkopShellMethods.rules();
+  return reply.success && isReport(reply.data) ? reply.data : void 0;
+}
+
+// src/podkop/methods/custom/getStats.ts
+var backendStats;
+async function getStats() {
+  backendStats ?? (backendStats = rpc.declare({
+    object: "podkop",
+    method: "stats",
+    nobatch: true
+  }));
+  try {
+    const reply = await backendStats();
+    return typeof reply === "object" && reply !== null ? reply : void 0;
+  } catch {
+    return void 0;
+  }
+}
+
 // src/podkop/methods/custom/cures.ts
 var backendSetCure;
 var backendClearCure;
@@ -2216,6 +2255,8 @@ var CustomPodkopMethods = {
   getClashApiSecret,
   getSingBoxFeatures,
   getCommunityLists,
+  getRules,
+  getStats,
   getVerdicts,
   forceDetect,
   setCure,
@@ -2484,6 +2525,7 @@ var DIAGNOSTICS_CHECKS_MAP = {
 
 // src/podkop/tabs/diagnostic/diagnostic.store.ts
 var initialDiagnosticStore = {
+  diagnosticsStats: {},
   diagnosticsSystemInfo: {
     loading: true,
     podkop_version: "loading",
@@ -2703,21 +2745,8 @@ var initialStore = {
     current: "",
     all: []
   },
-  bandwidthWidget: {
-    loading: true,
-    failed: false,
-    data: { up: 0, down: 0 }
-  },
-  trafficTotalWidget: {
-    loading: true,
-    failed: false,
-    data: { downloadTotal: 0, uploadTotal: 0 }
-  },
-  systemInfoWidget: {
-    loading: true,
-    failed: false,
-    data: { connections: 0, memory: 0 }
-  },
+  rulesWidget: { failed: false, at: 0 },
+  ratesWidget: {},
   servicesInfoWidget: {
     loading: true,
     failed: false,
@@ -3884,65 +3913,279 @@ function renderSections(props) {
   return renderDefaultState(props);
 }
 
-// src/podkop/tabs/dashboard/partials/renderWidget.ts
-function renderFailedState2() {
+// src/icons/renderCircleAlertIcon24.ts
+function renderCircleAlertIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      width: "24",
+      height: "24",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-alert-icon lucide-circle-alert"
+    },
+    [
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      }),
+      svgEl("line", {
+        x1: "12",
+        y1: "8",
+        x2: "12",
+        y2: "12"
+      }),
+      svgEl("line", {
+        x1: "12",
+        y1: "16",
+        x2: "12.01",
+        y2: "16"
+      })
+    ]
+  );
+}
+
+// src/icons/renderCircleCheckIcon24.ts
+function renderCircleCheckIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      width: "24",
+      height: "24",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-check-icon lucide-circle-check"
+    },
+    [
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      }),
+      svgEl("path", {
+        d: "M9 12l2 2 4-4"
+      })
+    ]
+  );
+}
+
+// src/icons/renderCircleXIcon24.ts
+function renderCircleXIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      width: "24",
+      height: "24",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-x-icon lucide-circle-x"
+    },
+    [
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      }),
+      svgEl("path", {
+        d: "M15 9L9 15"
+      }),
+      svgEl("path", {
+        d: "M9 9L15 15"
+      })
+    ]
+  );
+}
+
+// src/icons/renderTriangleAlertIcon24.ts
+function renderTriangleAlertIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-triangle-alert-icon lucide-triangle-alert"
+    },
+    [
+      svgEl("path", {
+        d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+      }),
+      svgEl("path", { d: "M12 9v4" }),
+      svgEl("path", { d: "M12 17h.01" })
+    ]
+  );
+}
+
+// src/icons/renderLoaderCircleIcon24.ts
+function renderLoaderCircleIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-loader-circle rotate"
+    },
+    [
+      svgEl("path", {
+        d: "M21 12a9 9 0 1 1-6.219-8.56"
+      }),
+      svgEl("animateTransform", {
+        attributeName: "transform",
+        attributeType: "XML",
+        type: "rotate",
+        from: "0 12 12",
+        to: "360 12 12",
+        dur: "1s",
+        repeatCount: "indefinite"
+      })
+    ]
+  );
+}
+
+// src/helpers/prettyBytes.ts
+function prettyBytes(n) {
+  const UNITS = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+  if (n < 1e3) {
+    return n + " B";
+  }
+  const exponent = Math.min(Math.floor(Math.log10(n) / 3), UNITS.length - 1);
+  n = Number((n / Math.pow(1e3, exponent)).toPrecision(3));
+  const unit = UNITS[exponent];
+  return n + " " + unit;
+}
+
+// src/podkop/tabs/dashboard/partials/renderStatus.ts
+var icon = ({ tone, kind }) => {
+  switch (tone) {
+    case "success":
+      return renderCircleCheckIcon24();
+    case "notice":
+      return kind === "empty" ? renderCircleAlertIcon24() : renderLoaderCircleIcon24();
+    case "warning":
+      return renderTriangleAlertIcon24();
+    case "error":
+      return renderCircleXIcon24();
+  }
+};
+function buttonText(name) {
+  switch (name) {
+    case "again":
+      return _("Try again");
+    case "start":
+      return _("Start podkop");
+    case "log":
+      return _("Show the log");
+    case "settings":
+      return _("Open the settings");
+    case "servers":
+      return _("Add a server");
+    case "rules":
+      return _("Open the rules");
+    case "network":
+      return _("Network interfaces");
+    case "update":
+      return _("Update the subscriptions");
+    case "automatic":
+      return _("Back to automatic choice");
+    case "diagnostics":
+      return _("Diagnostics");
+  }
+}
+function renderRates(rates) {
+  if (!rates) return [];
+  const line = (key, value) => E("div", {}, [`${key}: ${prettyBytes(value)}/s`]);
+  return [line(_("Downlink"), rates.down), line(_("Uplink"), rates.up)];
+}
+function renderStatus(view, press, rates) {
+  if (!view) {
+    return E("div", {
+      id: "podkop-status",
+      class: "pdk_dashboard-page__status skeleton",
+      style: "min-height: 60px"
+    });
+  }
   return E(
     "div",
     {
-      id: "",
-      style: "min-height: 78px",
-      class: "pdk_dashboard-page__widgets-section__item centered"
+      id: "podkop-status",
+      class: `pdk_dashboard-page__status pdk_dashboard-page__status--${view.tone}`,
+      role: "status",
+      "data-kind": view.kind
     },
-    _("Currently unavailable")
-  );
-}
-function renderLoadingState2() {
-  return E(
-    "div",
-    {
-      id: "",
-      style: "min-height: 78px",
-      class: "pdk_dashboard-page__widgets-section__item skeleton"
-    },
-    ""
-  );
-}
-function renderDefaultState2({ title, items }) {
-  return E("div", { class: "pdk_dashboard-page__widgets-section__item" }, [
-    E("b", { class: "pdk_dashboard-page__widgets-section__item__title" }, [
-      title
-    ]),
-    ...items.map(
-      (item) => E(
+    [
+      E("div", { class: "pdk_dashboard-page__status__icon" }, [icon(view)]),
+      E("div", { class: "pdk_dashboard-page__status__text" }, [
+        E("b", {}, [view.title]),
+        ...view.text ? [E("div", {}, [view.text])] : [],
+        ...view.notes.map(
+          (note) => E(
+            "div",
+            {
+              class: `pdk_dashboard-page__status__note${note.warning ? " pdk_dashboard-page__status__note--warning" : ""}`,
+              title: note.title ?? null
+            },
+            [note.text]
+          )
+        ),
+        ...view.buttons.length ? [
+          E(
+            "div",
+            { class: "pdk_dashboard-page__status__buttons" },
+            view.buttons.map(
+              (name) => E(
+                "button",
+                {
+                  class: "cbi-button pdk_dashboard-page__status__button",
+                  type: "button",
+                  "data-button": name,
+                  click: (event) => press(name, event.currentTarget)
+                },
+                [buttonText(name)]
+              )
+            )
+          )
+        ] : []
+      ]),
+      E(
         "div",
         {
-          class: `pdk_dashboard-page__widgets-section__item__row ${item?.attributes?.class || ""}`,
-          ...item?.attributes?.title ? { title: item.attributes.title } : {}
+          id: "podkop-status-rates",
+          class: "pdk_dashboard-page__status__rates"
         },
-        [
-          E(
-            "span",
-            { class: "pdk_dashboard-page__widgets-section__item__row__key" },
-            [`${item.key}: `]
-          ),
-          E(
-            "span",
-            { class: "pdk_dashboard-page__widgets-section__item__row__value" },
-            [item.value]
-          )
-        ]
+        renderRates(rates)
       )
-    )
-  ]);
-}
-function renderWidget(props) {
-  if (props.loading) {
-    return renderLoadingState2();
-  }
-  if (props.failed) {
-    return renderFailedState2();
-  }
-  return renderDefaultState2(props);
+    ]
+  );
 }
 
 // src/podkop/tabs/dashboard/partials/renderBitTorrent.ts
@@ -4101,28 +4344,10 @@ function render() {
       class: "pdk_dashboard-page"
     },
     [
-      // Widgets section
-      E("div", { class: "pdk_dashboard-page__widgets-section" }, [
-        E(
-          "div",
-          { id: "dashboard-widget-traffic" },
-          renderWidget({ loading: true, failed: false, title: "", items: [] })
-        ),
-        E(
-          "div",
-          { id: "dashboard-widget-traffic-total" },
-          renderWidget({ loading: true, failed: false, title: "", items: [] })
-        ),
-        E(
-          "div",
-          { id: "dashboard-widget-system-info" },
-          renderWidget({ loading: true, failed: false, title: "", items: [] })
-        ),
-        E(
-          "div",
-          { id: "dashboard-widget-service-info" },
-          renderWidget({ loading: true, failed: false, title: "", items: [] })
-        )
+      // whether podkop does its work, and the traffic now
+      E("div", { id: "dashboard-status-line" }, [
+        renderStatus(void 0, () => {
+        })
       ]),
       // BitTorrent, while it does not go as the other traffic
       E("div", { id: "dashboard-bittorrent" }, renderBitTorrent(void 0)),
@@ -4148,18 +4373,6 @@ function render() {
       )
     ]
   );
-}
-
-// src/helpers/prettyBytes.ts
-function prettyBytes(n) {
-  const UNITS = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-  if (n < 1e3) {
-    return n + " B";
-  }
-  const exponent = Math.min(Math.floor(Math.log10(n) / 3), UNITS.length - 1);
-  n = Number((n / Math.pow(1e3, exponent)).toPrecision(3));
-  const unit = UNITS[exponent];
-  return n + " " + unit;
 }
 
 // src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts
@@ -4364,152 +4577,1031 @@ function bitTorrentTable(report) {
   };
 }
 
-// src/podkop/fetchers/fetchServicesInfo.ts
-async function fetchServicesInfo() {
-  const [podkop, singbox] = await Promise.all([
-    PodkopShellMethods.getStatus(),
-    PodkopShellMethods.getSingBoxStatus()
-  ]);
-  if (!podkop.success || !singbox.success) {
-    store.set({
-      servicesInfoWidget: {
-        loading: false,
-        failed: true,
-        data: { singbox: 0, podkop: 0 }
-      }
-    });
-  }
-  if (podkop.success && singbox.success) {
-    store.set({
-      servicesInfoWidget: {
-        loading: false,
-        failed: false,
-        data: {
-          singbox: singbox.data.running,
-          podkop: podkop.data.enabled,
-          cache: podkop.data.cache
-        }
-      }
-    });
-  }
+// src/podkop/tabs/dashboard/helpers/rates.ts
+function ratesOf(current, previous) {
+  if (!current?.running || !previous?.running) return void 0;
+  const seconds = (current.at - previous.at) / 1e3;
+  const rate = (now, before) => seconds > 0 && now >= before ? Math.round((now - before) / seconds) : 0;
+  return {
+    up: rate(current.up, previous.up),
+    down: rate(current.down, previous.down)
+  };
 }
 
-// src/podkop/tabs/dashboard/helpers/statsWidgets.ts
-function statsWidgets(current, previous) {
-  if (!current?.running) {
+// src/podkop/tabs/dashboard/helpers/rulesWatch.ts
+function dueTest(report, tests, settled, now) {
+  const interval = report.interval_s ?? 0;
+  if (!interval) return void 0;
+  for (const rule of report.rules ?? []) {
+    if (rule.exit !== "servers" || !rule.selector || rule.takes_nothing)
+      continue;
+    const own = tests.get(rule.rule);
+    const at = rule.now;
+    const test = (kind, group = !!rule.mode) => ({
+      rule: rule.rule,
+      kind,
+      tag: at?.tag ?? "",
+      selector: rule.selector,
+      group
+    });
+    if (own && now - own.at < interval * 1e3) {
+      if (own.last === "round" && own.tag !== at?.tag && rule.state === "old" && at?.kind === "server" && at.result === "old")
+        return test("server", false);
+      continue;
+    }
+    if (!rule.mode) {
+      if (at?.kind !== "server") continue;
+      if (at.result === "untested" || at.result === "old" || (at.age_s ?? 0) >= interval)
+        return test("server");
+      continue;
+    }
+    if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server" && at.result === "silent")
+      return test("round");
+    if (rule.state !== "old") continue;
+    const passes = own?.round && settled.get(rule.rule)?.state === "answers" && at?.kind === "server" && at.tier === 0;
+    return test(passes ? "server" : "round");
+  }
+  return void 0;
+}
+function ownResult(rule, own, freshFor, now) {
+  if (own?.delay === void 0 || !rule.now || own.tag !== rule.now.tag)
+    return void 0;
+  const age = Math.floor((now - own.at) / 1e3);
+  if (age > freshFor) return void 0;
+  if (!own.delay) {
     return {
-      bandwidthWidget: {
-        loading: false,
-        failed: true,
-        data: { up: 0, down: 0 }
-      },
-      trafficTotalWidget: {
-        loading: false,
-        failed: true,
-        data: { downloadTotal: 0, uploadTotal: 0 }
-      },
-      systemInfoWidget: {
-        loading: false,
-        failed: true,
-        data: { connections: 0, memory: 0 }
-      }
+      ...rule,
+      state: rule.pinned && rule.servers?.answer ? "pinned_silent" : "silent",
+      now: { ...rule.now, result: "silent", delay: void 0, age_s: age }
     };
   }
-  const widgets = {
-    trafficTotalWidget: {
-      loading: false,
-      failed: false,
-      data: { downloadTotal: current.down, uploadTotal: current.up }
+  if (rule.now.tier !== 0) return void 0;
+  return {
+    ...rule,
+    state: "answers",
+    now: { ...rule.now, result: "answer", delay: own.delay, age_s: age }
+  };
+}
+function createRulesView() {
+  const tests = /* @__PURE__ */ new Map();
+  const settled = /* @__PURE__ */ new Map();
+  const oldSince = /* @__PURE__ */ new Map();
+  return {
+    tests,
+    // a visit of the tab begins: its first test of a rule at rest is a round again
+    begin() {
+      tests.forEach((test) => test.round = false);
+      settled.clear();
+      oldSince.clear();
     },
-    systemInfoWidget: {
-      loading: false,
-      failed: false,
-      data: { connections: current.connections, memory: current.memory }
+    due(report, now) {
+      return dueTest(report, tests, settled, now);
+    },
+    show(report, now) {
+      if (!report.rules) return report;
+      const rules = report.rules.map((rule) => {
+        if (rule.state !== "old") {
+          oldSince.delete(rule.rule);
+          if (rule.state && rule.state !== "untested")
+            settled.set(rule.rule, rule);
+          return rule;
+        }
+        const own = tests.get(rule.rule);
+        const found = ownResult(rule, own, report.fresh_s ?? 0, now);
+        if (found) {
+          oldSince.delete(rule.rule);
+          settled.set(rule.rule, found);
+          return found;
+        }
+        if (!oldSince.has(rule.rule)) oldSince.set(rule.rule, now);
+        const last = settled.get(rule.rule);
+        const tested = (own?.at ?? 0) > oldSince.get(rule.rule);
+        return last && !tested && last.now?.tag === rule.now?.tag ? last : rule;
+      });
+      return { ...report, rules };
     }
   };
-  if (previous?.running) {
-    const seconds = (current.at - previous.at) / 1e3;
-    const rate = (now, before) => seconds > 0 && now >= before ? Math.round((now - before) / seconds) : 0;
-    widgets.bandwidthWidget = {
-      loading: false,
-      failed: false,
-      data: {
-        up: rate(current.up, previous.up),
-        down: rate(current.down, previous.down)
+}
+var RULES_IDLE_MS = 15e3;
+var RULES_BUSY_MS = 2e3;
+function createRulesWatch(options) {
+  const view = createRulesView();
+  let running2 = false;
+  let timer;
+  let asking = false;
+  let askAgain = false;
+  let testing = false;
+  let visit = 0;
+  let shown = { failed: false, at: 0 };
+  function schedule(wait) {
+    clearTimeout(timer);
+    timer = setTimeout(ask2, wait);
+  }
+  async function ask2() {
+    if (!running2) return;
+    if (asking) {
+      askAgain = true;
+      return;
+    }
+    if (document.hidden) {
+      schedule(RULES_IDLE_MS);
+      return;
+    }
+    asking = true;
+    const current = visit;
+    const answer = await options.read().catch(() => void 0);
+    asking = false;
+    if (!running2 || current !== visit) {
+      askAgain = false;
+      if (running2) schedule(0);
+      return;
+    }
+    const now = Date.now();
+    if (answer) {
+      const report = view.show(answer.report, now);
+      shown = { failed: false, at: now, answer: { ...answer, report } };
+    } else {
+      shown = { ...shown, failed: true };
+    }
+    options.show(shown);
+    if (askAgain) {
+      askAgain = false;
+      schedule(0);
+      return;
+    }
+    schedule(!answer || options.busy(answer) ? RULES_BUSY_MS : RULES_IDLE_MS);
+    if (answer) test(answer.report);
+  }
+  async function test(report) {
+    if (testing) return;
+    const due = view.due(report, Date.now());
+    if (!due) return;
+    testing = true;
+    const current = visit;
+    let delay;
+    let round = due.kind === "round";
+    if (due.kind === "server")
+      delay = await options.testServer(due.tag).catch(() => void 0);
+    if (due.group && !delay) {
+      if (running2 && current === visit) {
+        round = true;
+        await options.testRound(due.selector).catch(() => void 0);
       }
+    }
+    testing = false;
+    if (!running2 || current !== visit) return;
+    view.tests.set(due.rule, {
+      at: Date.now(),
+      round: round || !!view.tests.get(due.rule)?.round,
+      last: round ? "round" : "server",
+      ...delay === void 0 ? {} : { tag: due.tag, delay }
+    });
+    ask2();
+  }
+  return {
+    start() {
+      running2 = true;
+      visit++;
+      askAgain = false;
+      shown = { failed: false, at: 0 };
+      view.begin();
+      schedule(0);
+    },
+    stop() {
+      running2 = false;
+      visit++;
+      clearTimeout(timer);
+      timer = void 0;
+    },
+    // after a press, or when something else tells that the state changed
+    refresh: ask2
+  };
+}
+
+// src/podkop/tabs/dashboard/helpers/clock.ts
+var DAY_AFTER_MS = 20 * 3600 * 1e3;
+function clockAt(time, now) {
+  const date = new Date(time);
+  const two = (n) => String(n).padStart(2, "0");
+  const clock = `${two(date.getHours())}:${two(date.getMinutes())}`;
+  return Math.abs(now - time) < DAY_AFTER_MS ? clock : `${two(date.getDate())}.${two(date.getMonth() + 1)} ${clock}`;
+}
+
+// src/podkop/tabs/dashboard/helpers/statusLine.ts
+var names = (rules) => rules.map((rule) => rule.name).join(", ");
+function subscriptionsOf(rule, model) {
+  const rows = model.members.filter((row) => row.section === rule);
+  return model.sources.filter(
+    (source) => source.type === "subscription" && sourceFilled(source) && rows.some((row) => row.source === source[".name"])
+  ).map((source) => source[".name"]);
+}
+function downloading(answer) {
+  if (!(answer.report.rules ?? []).some((rule) => rule.state === "no_servers"))
+    return false;
+  return (answer.subscriptions ?? []).some(
+    (state) => state.busy || !state.attempted && !state.changed
+  );
+}
+function reason(message) {
+  return message.replace(
+    /^the settings cannot be used(, nothing is changed)?: /,
+    ""
+  );
+}
+function notRunning(input, report) {
+  const last = report.status.last;
+  switch (last?.code) {
+    case "refused":
+      return {
+        kind: "refused",
+        tone: "error",
+        title: _("podkop does not route anything: the settings cannot be used"),
+        text: reason(last.message),
+        buttons: ["settings", "log"]
+      };
+    case "retrying":
+      return {
+        kind: "retrying",
+        tone: "error",
+        title: _("podkop could not start, the next try is at %s").format(
+          clockAt(input.at + (report.retry_in_s ?? 0) * 1e3, input.now)
+        ),
+        text: last.message,
+        buttons: ["log"]
+      };
+    case "stuck":
+      return {
+        kind: "retrying",
+        tone: "error",
+        title: _("podkop could not start"),
+        text: last.message,
+        buttons: ["log"]
+      };
+    case "empty":
+      return empty(input.model);
+  }
+  return {
+    kind: "starting",
+    tone: "notice",
+    title: _("podkop is starting"),
+    buttons: []
+  };
+}
+function empty({ rules, sources, members }) {
+  const state = (title, button) => ({
+    kind: "empty",
+    tone: "notice",
+    title,
+    buttons: [button]
+  });
+  if (!sources.some(sourceFilled)) {
+    return state(
+      _("No server yet. Paste a subscription address or a server link"),
+      "servers"
+    );
+  }
+  if (!rules.some((rule) => rule.enabled !== "0"))
+    return state(_("No rule is on"), "rules");
+  return state(
+    rules.some(
+      (rule) => rule.enabled !== "0" && ruleExit(rule, sources, members)
+    ) ? _("The rules that run have no server yet") : _("The rules that are on name no server yet"),
+    "rules"
+  );
+}
+function stopped(input) {
+  return {
+    kind: "stopped",
+    tone: "error",
+    title: input.settings.dont_touch_dhcp === "1" ? _(
+      "podkop is stopped: a network whose DNS is sent to 127.0.0.42 resolves no names"
+    ) : _("podkop is stopped: the sites of the lists open directly"),
+    buttons: ["start", "log"]
+  };
+}
+function pinnedSilent(input, report, rules) {
+  if (rules.length > 1) {
+    return {
+      kind: "pinned-silent",
+      tone: "error",
+      title: _(
+        "%d rules go only through a server chosen by hand that does not answer: %s"
+      ).format(rules.length, names(rules)),
+      buttons: ["diagnostics"]
     };
   }
-  return widgets;
+  const [rule] = rules;
+  const others = rule.servers?.answer ?? 0;
+  return {
+    kind: "pinned-silent",
+    tone: "error",
+    title: _(
+      "%s goes only through %s, chosen by hand, and it does not answer"
+    ).format(rule.name, serverName(rule.now?.tag ?? "", input.model, report)),
+    // (of the answers of now only: old ones say nothing)
+    text: others ? _("Other servers of the rule that answer: %d").format(others) : void 0,
+    buttons: ["automatic", "diagnostics"],
+    rule
+  };
 }
-var SERVICES_REFRESH_MS = 1e4;
-function servicesStale(current, shown, lastRead, now) {
-  if (shown.loading || now - lastRead < SERVICES_REFRESH_MS) return false;
-  return Boolean(current?.running) !== Boolean(shown.data.singbox);
+function noServers(input, rules) {
+  const states = input.answer?.subscriptions ?? [];
+  const wanted = rules.flatMap(
+    (rule) => subscriptionsOf(rule.rule, input.model)
+  );
+  const own = states.filter((state) => wanted.includes(state.name));
+  const failed = own.filter((state) => state.error && !state.busy);
+  if (failed.length) {
+    const [state] = failed;
+    const source = input.model.sources.find(
+      (item) => item[".name"] === state.name
+    );
+    return {
+      kind: "no-servers",
+      tone: "error",
+      title: _("The subscription %s was not downloaded").format(
+        source ? sourceLabel(source) : state.name
+      ),
+      text: input.downloadFailure?.(state) || state.error,
+      buttons: ["update", "diagnostics"],
+      update: failed.map((item) => item.name)
+    };
+  }
+  if (own.some((state) => state.busy || !state.attempted && !state.changed))
+    return {
+      kind: "no-servers",
+      tone: "notice",
+      title: _("The list of servers is being downloaded"),
+      buttons: []
+    };
+  return {
+    kind: "no-servers",
+    tone: "error",
+    title: _("No servers now: %s").format(names(rules)),
+    text: _("The connections of such a rule are refused"),
+    buttons: wanted.length ? ["update", "diagnostics"] : ["diagnostics"],
+    update: wanted
+  };
 }
-function cacheRow(cache) {
+function serverName(tag, model, report) {
+  if (tag === "direct-out") return _("Directly");
+  if (tag === "block") return _("Block");
+  return serverDisplayName(tag, model.sources, {
+    outbounds: report.tags ?? {}
+  });
+}
+function throughFallback(input, report, rules) {
+  const state = (title) => ({
+    kind: "fallback",
+    tone: "warning",
+    title,
+    buttons: ["diagnostics"]
+  });
+  if (rules.length > 1)
+    return state(
+      _("%d rules go through a fallback: %s").format(
+        rules.length,
+        names(rules)
+      )
+    );
+  const [rule] = rules;
+  const now = rule.now;
+  const none = !rule.servers?.all;
+  if (now?.kind === "direct") {
+    return state(
+      (none ? _("%s goes directly, as its fallback says: it has no servers now") : _(
+        "%s goes directly, as its fallback says: its own servers do not answer"
+      )).format(rule.name)
+    );
+  }
+  return state(
+    (none ? _("%s goes through its fallback (%s): it has no servers now") : _("%s goes through its fallback (%s): its own servers do not answer")).format(rule.name, serverName(now?.tag ?? "", input.model, report))
+  );
+}
+function running(input, report) {
+  const rules = (report.rules ?? []).filter(
+    (rule) => rule.exit === "servers" && !rule.takes_nothing
+  );
+  const of = (state) => rules.filter((rule) => rule.state === state);
+  const silent = of("silent");
+  const pinned = of("pinned_silent");
+  const none = of("no_servers");
+  const fallback = of("fallback");
+  if (report.uplink === false && !rules.some((rule) => rule.now?.result === "answer")) {
+    return {
+      kind: "no-internet",
+      tone: "error",
+      title: _("The router has no internet connection (no default route)"),
+      buttons: ["network"]
+    };
+  }
+  if (rules.length && silent.length === rules.length) {
+    const subscriptions = input.model.sources.filter(
+      (source) => source.type === "subscription" && sourceFilled(source)
+    );
+    return {
+      kind: "all-silent",
+      tone: "error",
+      title: rules.length > 1 ? _("No server answers in any of the %d rules").format(rules.length) : _("No server of the rule %s answers").format(rules[0].name),
+      text: _(
+        "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date"
+      ),
+      buttons: subscriptions.length ? ["update", "diagnostics"] : ["diagnostics"],
+      update: subscriptions.map((source) => source[".name"])
+    };
+  }
+  if (pinned.length) return pinnedSilent(input, report, pinned);
+  if (silent.length) {
+    return {
+      kind: "some-silent",
+      tone: "error",
+      title: silent.length > 1 ? _("No server answers in %d of %d rules: %s").format(
+        silent.length,
+        rules.length,
+        names(silent)
+      ) : _("No server of the rule %s answers").format(silent[0].name),
+      buttons: ["diagnostics"]
+    };
+  }
+  if (none.length) return noServers(input, none);
+  if (fallback.length) return throughFallback(input, report, fallback);
+  if (of("untested").length) {
+    return {
+      kind: "untested",
+      tone: "notice",
+      title: _("Checking the servers"),
+      buttons: []
+    };
+  }
+  return {
+    kind: "fine",
+    tone: "success",
+    title: _("podkop works, no rule reports a failure"),
+    buttons: []
+  };
+}
+function notesOf(input, report) {
+  const notes = [];
+  const { status } = report;
+  if (status.running && status.last && !status.last.ok) {
+    notes.push({
+      text: _(
+        "podkop runs with the previous settings: the last changes were refused. %s"
+      ).format(reason(status.last.message)),
+      warning: true
+    });
+  }
+  const old = (report.rules ?? []).filter(
+    (rule) => rule.state === "old" && !rule.takes_nothing
+  );
+  if (old.length) {
+    notes.push({
+      text: _("Not checked lately: %s").format(
+        old.map(
+          (rule) => rule.now?.age_s === void 0 ? rule.name : _("%s (since %s)").format(
+            rule.name,
+            clockAt(input.at - rule.now.age_s * 1e3, input.now)
+          )
+        ).join(", ")
+      )
+    });
+  }
+  notes.push(...autostartNote(status));
+  const cache = cacheNote(status.cache);
+  if (cache) notes.push(cache);
+  return notes;
+}
+function autostartNote(status) {
+  if (status.enabled !== 0) return [];
+  return [
+    {
+      text: _("podkop will not start after a reboot (autostart is off)"),
+      warning: true
+    }
+  ];
+}
+function cacheNote(cache) {
   if (cache?.unopened) {
     return {
-      key: _("Cache file"),
-      value: _(
-        "\u2718 None: the lists, FakeIP addresses and choices are lost at every start"
+      text: _(
+        "There is no cache file: the lists, FakeIP addresses and choices are lost at every start"
       ),
-      attributes: {
-        class: "pdk_dashboard-page__widgets-section__item__row--error",
-        title: cache.unopened
-      }
+      title: cache.unopened,
+      warning: true
     };
   }
   if (cache?.moved) {
     return {
-      key: _("Cache file"),
-      value: _(
-        "\u26A0 In RAM: FakeIP addresses and choices are kept until a reboot"
+      text: _(
+        "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
       ),
-      attributes: {
-        class: "pdk_dashboard-page__widgets-section__item__row--warning",
-        title: cache.reason ? `${cache.moved}: ${cache.reason}` : cache.moved
-      }
+      title: cache.reason ? `${cache.moved}: ${cache.reason}` : cache.moved,
+      warning: true
     };
   }
   if (cache?.ram) {
     return {
-      key: _("Cache file"),
-      value: _("\u26A0 In RAM by the settings: lost at every reboot"),
-      attributes: {
-        class: "pdk_dashboard-page__widgets-section__item__row--warning",
-        title: `${cache.ram}: ${_(
-          "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
-        )}`
-      }
+      text: _(
+        "The settings put the cache file in RAM: it is lost at every reboot"
+      ),
+      title: `${cache.ram}: ${_(
+        "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
+      )}`,
+      warning: true
     };
   }
   return void 0;
 }
-
-// src/podkop/tabs/dashboard/helpers/keepFocus.ts
-var CONTROLS = [
-  "pdk_dashboard-page__outbound-grid__item__block",
-  "pdk_dashboard-page__outbound-grid__item__check-button",
-  "dashboard-sections-grid-item-check-problems",
-  "dashboard-sections-grid-item-check-cancel",
-  "dashboard-sections-grid-item-test-latency"
-];
-function placeOf(element) {
-  return JSON.stringify([
-    element.closest("[data-section]")?.getAttribute("data-section") ?? null,
-    element.closest("[data-tag]")?.getAttribute("data-tag") ?? null
-  ]);
+function statusLine(input) {
+  if (input.failed) {
+    return {
+      kind: "silent-router",
+      tone: "error",
+      title: _("The router did not answer: this page shows nothing current"),
+      text: input.answer ? _("What is below is of %s").format(clockAt(input.at, input.now)) : void 0,
+      buttons: ["again"],
+      notes: []
+    };
+  }
+  const report = input.answer?.report;
+  if (!report) return void 0;
+  if (report.status.backend === false)
+    return { ...stopped(input), notes: autostartNote(report.status) };
+  const state = report.status.running ? running(input, report) : notRunning(input, report);
+  const notes = notesOf(input, report);
+  const warned = notes.some((note) => note.warning);
+  const tone = warned && state.tone === "success" ? "warning" : state.tone;
+  return { ...state, tone, notes };
 }
-function keepFocus(container, rebuild) {
-  const focused = document.activeElement;
-  const control = focused && container.contains(focused) ? CONTROLS.find((name) => focused.classList.contains(name)) : void 0;
-  const place = control ? placeOf(focused) : "";
-  rebuild();
-  if (!control) return;
-  const same = Array.from(container.getElementsByClassName(control)).find(
-    (element) => placeOf(element) === place
+
+// src/podkop/tabs/dashboard/pageActions.ts
+function openTab(tab) {
+  document.querySelector(`ul.cbi-tabmenu li[data-tab="${tab}"] a`)?.click();
+}
+var actions = { openTab, addServer: () => openTab("source") };
+function setPageActions(own) {
+  actions = { ...actions, ...own };
+}
+var pageActions = () => actions;
+
+// src/partials/button/styles.ts
+var styles = `
+.pdk-partial-button {
+    text-align: center;
+}
+
+.pdk-partial-button--with-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pdk-partial-button--loading {
+}
+
+.pdk-partial-button--disabled {
+}
+
+.pdk-partial-button__icon {
+    margin-right: 5px;
+}
+
+.pdk-partial-button__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pdk-partial-button__icon svg {
+    width: 16px;
+    height: 16px;
+}
+`;
+
+// src/partials/modal/styles.ts
+var styles2 = `
+
+.pdk-partial-modal__body {}
+
+.pdk-partial-modal__content {
+    max-height: 70vh;
+    overflow: scroll;
+    border-radius: 4px;
+}
+
+.pdk-partial-modal__footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.pdk-partial-modal__footer button {
+    margin-left: 10px;
+}
+`;
+
+// src/icons/renderCircleSlashIcon24.ts
+function renderCircleSlashIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      width: "24",
+      height: "24",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-slash-icon lucide-circle-slash"
+    },
+    [
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      }),
+      svgEl("line", {
+        x1: "9",
+        y1: "15",
+        x2: "15",
+        y2: "9"
+      })
+    ]
   );
-  if (same && !same.disabled) same.focus({ preventScroll: true });
+}
+
+// src/icons/renderCheckIcon24.ts
+function renderCheckIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-check-icon lucide-check"
+    },
+    [
+      svgEl("path", {
+        d: "M20 6 9 17l-5-5"
+      })
+    ]
+  );
+}
+
+// src/icons/renderXIcon24.ts
+function renderXIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-x-icon lucide-x"
+    },
+    [svgEl("path", { d: "M18 6 6 18" }), svgEl("path", { d: "m6 6 12 12" })]
+  );
+}
+
+// src/icons/renderPauseIcon24.ts
+function renderPauseIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-pause-icon lucide-pause"
+    },
+    [
+      svgEl("rect", {
+        x: "14",
+        y: "3",
+        width: "5",
+        height: "18",
+        rx: "1"
+      }),
+      svgEl("rect", {
+        x: "5",
+        y: "3",
+        width: "5",
+        height: "18",
+        rx: "1"
+      })
+    ]
+  );
+}
+
+// src/icons/renderPlayIcon24.ts
+function renderPlayIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-play-icon lucide-play"
+    },
+    [
+      svgEl("path", {
+        d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+      })
+    ]
+  );
+}
+
+// src/icons/renderRotateCcwIcon24.ts
+function renderRotateCcwIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-rotate-ccw-icon lucide-rotate-ccw"
+    },
+    [
+      svgEl("path", {
+        d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+      }),
+      svgEl("path", {
+        d: "M3 3v5h5"
+      })
+    ]
+  );
+}
+
+// src/icons/renderCircleStopIcon24.ts
+function renderCircleStopIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-stop-icon lucide-circle-stop"
+    },
+    [
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      }),
+      svgEl("rect", {
+        x: "9",
+        y: "9",
+        width: "6",
+        height: "6",
+        rx: "1"
+      })
+    ]
+  );
+}
+
+// src/icons/renderCirclePlayIcon24.ts
+function renderCirclePlayIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-play-icon lucide-circle-play"
+    },
+    [
+      svgEl("path", {
+        d: "M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"
+      }),
+      svgEl("circle", {
+        cx: "12",
+        cy: "12",
+        r: "10"
+      })
+    ]
+  );
+}
+
+// src/icons/renderCircleCheckBigIcon24.ts
+function renderCircleCheckBigIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-circle-check-big-icon lucide-circle-check-big"
+    },
+    [
+      svgEl("path", {
+        d: "M21.801 10A10 10 0 1 1 17 3.335"
+      }),
+      svgEl("path", {
+        d: "m9 11 3 3L22 4"
+      })
+    ]
+  );
+}
+
+// src/icons/renderSquareChartGanttIcon24.ts
+function renderSquareChartGanttIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-square-chart-gantt-icon lucide-square-chart-gantt"
+    },
+    [
+      svgEl("rect", {
+        width: "18",
+        height: "18",
+        x: "3",
+        y: "3",
+        rx: "2"
+      }),
+      svgEl("path", { d: "M9 8h7" }),
+      svgEl("path", { d: "M8 12h6" }),
+      svgEl("path", { d: "M11 16h5" })
+    ]
+  );
+}
+
+// src/icons/renderCogIcon24.ts
+function renderCogIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-cog-icon lucide-cog"
+    },
+    [
+      svgEl("path", { d: "M11 10.27 7 3.34" }),
+      svgEl("path", { d: "m11 13.73-4 6.93" }),
+      svgEl("path", { d: "M12 22v-2" }),
+      svgEl("path", { d: "M12 2v2" }),
+      svgEl("path", { d: "M14 12h8" }),
+      svgEl("path", { d: "m17 20.66-1-1.73" }),
+      svgEl("path", { d: "m17 3.34-1 1.73" }),
+      svgEl("path", { d: "M2 12h2" }),
+      svgEl("path", { d: "m20.66 17-1.73-1" }),
+      svgEl("path", { d: "m20.66 7-1.73 1" }),
+      svgEl("path", { d: "m3.34 17 1.73-1" }),
+      svgEl("path", { d: "m3.34 7 1.73 1" }),
+      svgEl("circle", { cx: "12", cy: "12", r: "2" }),
+      svgEl("circle", { cx: "12", cy: "12", r: "8" })
+    ]
+  );
+}
+
+// src/icons/renderSearchIcon24.ts
+function renderSearchIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-search-icon lucide-search"
+    },
+    [
+      svgEl("path", { d: "m21 21-4.34-4.34" }),
+      svgEl("circle", { cx: "11", cy: "11", r: "8" })
+    ]
+  );
+}
+
+// src/icons/renderBookOpenTextIcon24.ts
+function renderBookOpenTextIcon24() {
+  const NS = "http://www.w3.org/2000/svg";
+  return svgEl(
+    "svg",
+    {
+      xmlns: NS,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      class: "lucide lucide-book-open-text-icon lucide-book-open-text"
+    },
+    [
+      svgEl("path", { d: "M12 7v14" }),
+      svgEl("path", { d: "M16 12h2" }),
+      svgEl("path", { d: "M16 8h2" }),
+      svgEl("path", {
+        d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"
+      }),
+      svgEl("path", { d: "M6 12h2" }),
+      svgEl("path", { d: "M6 8h2" })
+    ]
+  );
+}
+
+// src/partials/button/renderButton.ts
+function renderButton({
+  classNames = [],
+  disabled,
+  loading,
+  onClick,
+  text,
+  icon: icon2
+}) {
+  const hasIcon = !!loading || !!icon2;
+  function getWrappedIcon() {
+    const iconWrap = E("span", {
+      class: "pdk-partial-button__icon"
+    });
+    if (loading) {
+      iconWrap.appendChild(renderLoaderCircleIcon24());
+      return iconWrap;
+    }
+    if (icon2) {
+      iconWrap.appendChild(icon2());
+      return iconWrap;
+    }
+    return iconWrap;
+  }
+  function getClass() {
+    return [
+      "btn",
+      "pdk-partial-button",
+      ...insertIf(Boolean(disabled), ["pdk-partial-button--disabled"]),
+      ...insertIf(Boolean(loading), ["pdk-partial-button--loading"]),
+      ...insertIf(Boolean(hasIcon), ["pdk-partial-button--with-icon"]),
+      ...classNames
+    ].filter(Boolean).join(" ");
+  }
+  function getDisabled() {
+    if (loading || disabled) {
+      return true;
+    }
+    return void 0;
+  }
+  return E(
+    "button",
+    { class: getClass(), disabled: getDisabled(), click: onClick },
+    [...insertIf(hasIcon, [getWrappedIcon()]), E("span", {}, [text])]
+  );
 }
 
 // src/helpers/showToast.ts
@@ -4531,61 +5623,462 @@ function showToast(message, type, duration = 3e3) {
   }, duration);
 }
 
+// src/helpers/copyToClipboard.ts
+function copyToClipboard(text) {
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand("copy");
+    showToast(_("Successfully copied!"), "success");
+  } catch (_err) {
+    showToast(_("Failed to copy!"), "error");
+    console.error("copyToClipboard - e", _err);
+  }
+  document.body.removeChild(textarea);
+}
+
+// src/partials/modal/renderModal.ts
+function renderModal(text, name) {
+  const renderedCode = E("code", {}, [text]);
+  const shown = () => renderedCode.textContent ?? text;
+  return E(
+    "div",
+    { class: "pdk-partial-modal__body" },
+    E("div", {}, [
+      E("pre", { class: "pdk-partial-modal__content" }, renderedCode),
+      E("div", { class: "pdk-partial-modal__footer" }, [
+        renderButton({
+          classNames: ["cbi-button-apply"],
+          text: _("Download"),
+          onClick: () => downloadAsTxt(shown(), name)
+        }),
+        renderButton({
+          classNames: ["cbi-button-apply"],
+          text: _("Copy"),
+          onClick: () => copyToClipboard(` \`\`\`${name} 
+ ${shown()}  
+ \`\`\``)
+        }),
+        renderButton({
+          classNames: ["cbi-button-remove"],
+          text: _("Close"),
+          onClick: ui.hideModal
+        })
+      ])
+    ])
+  );
+}
+
+// src/partials/index.ts
+var PartialStyles = `
+${styles}
+${styles2}
+`;
+
+// src/podkop/tabs/diagnostic/showLog.ts
+async function showLog() {
+  const reply = await PodkopShellMethods.checkLogs();
+  if (reply.success) {
+    ui.showModal(
+      _("View logs"),
+      renderModal(reply.data, "view_logs")
+    );
+  } else {
+    logger.error("[DIAGNOSTIC]", "showLog", reply);
+    showToast(_("Failed to execute!"), "error");
+  }
+}
+
+// src/podkop/tabs/dashboard/helpers/keepFocus.ts
+var CONTROLS = [
+  "pdk_dashboard-page__status__button",
+  "pdk_dashboard-page__outbound-grid__item__block",
+  "pdk_dashboard-page__outbound-grid__item__check-button",
+  "dashboard-sections-grid-item-check-problems",
+  "dashboard-sections-grid-item-check-cancel",
+  "dashboard-sections-grid-item-test-latency"
+];
+function placeOf(element) {
+  return JSON.stringify([
+    element.closest("[data-button]")?.getAttribute("data-button") ?? null,
+    element.closest("[data-section]")?.getAttribute("data-section") ?? null,
+    element.closest("[data-tag]")?.getAttribute("data-tag") ?? null
+  ]);
+}
+function keepFocus(container, rebuild) {
+  const focused = document.activeElement;
+  const control = focused && container.contains(focused) ? CONTROLS.find((name) => focused.classList.contains(name)) : void 0;
+  const place = control ? placeOf(focused) : "";
+  rebuild();
+  if (!control) return;
+  const same = Array.from(container.getElementsByClassName(control)).find(
+    (element) => placeOf(element) === place
+  );
+  if (same && !same.disabled) same.focus({ preventScroll: true });
+}
+
+// src/helpers/luciText.ts
+var luciText = (key) => _(key);
+
+// src/podkop/applyBar.ts
+var APPLY_POLL_MS = 1e3;
+var APPLY_DEADLINE_MS = 6e4;
+var STALE_MS = 2 * APPLY_DEADLINE_MS;
+var BEFORE_MS = 3e3;
+var RECORD_KEY = "podkop-apply";
+function countChanges(changes) {
+  const count = { podkop: 0, other: 0 };
+  if (!changes || typeof changes !== "object") return count;
+  for (const [config, list] of Object.entries(changes)) {
+    const n = Array.isArray(list) ? list.length : 0;
+    if (config === "podkop") count.podkop += n;
+    else count.other += n;
+  }
+  return count;
+}
+function tellsResult(status) {
+  return !!status && typeof status === "object" && typeof status.backend === "boolean";
+}
+function newRecord(fresh, known, now) {
+  const status = tellsResult(fresh) ? fresh : tellsResult(known) ? known : null;
+  if (!status) return null;
+  return {
+    started: now,
+    base: status.last_at || null,
+    backend: !!status.backend
+  };
+}
+function judge(record, status, now) {
+  if (status?.backend && status.last && status.last_at && status.last_at !== record.base) {
+    return {
+      kind: status.last.ok ? "applied" : "refused",
+      at: status.last_at,
+      message: status.last.message
+    };
+  }
+  if (status?.backend === false && !record.backend) return { kind: "stopped" };
+  if (now - record.started >= APPLY_DEADLINE_MS) {
+    return { kind: status?.backend === false ? "stopped" : "unknown" };
+  }
+  return void 0;
+}
+function parseRecord(text, now) {
+  if (!text) return null;
+  try {
+    const value = JSON.parse(text);
+    if (!value || typeof value.started !== "number" || value.base !== null && typeof value.base !== "string" || typeof value.backend !== "boolean" || Math.abs(now - value.started) > STALE_MS) {
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+}
+function clockOf(at) {
+  const time = Date.parse(at ?? "");
+  if (isNaN(time)) return at ?? "";
+  const date = new Date(time);
+  const two = (n) => String(n).padStart(2, "0");
+  return two(date.getHours()) + ":" + two(date.getMinutes());
+}
+function barView(state) {
+  if (state.waiting) {
+    return { kind: "waiting", text: _("Applying the settings\u2026"), buttons: [] };
+  }
+  if (state.changes.podkop > 0) {
+    let text = _("Changes saved but not applied: %d").format(
+      state.changes.podkop
+    );
+    if (state.changes.other > 0) {
+      text += " " + _("(and %d on other pages: the buttons take them too)").format(
+        state.changes.other
+      );
+    }
+    return { kind: "pending", text, buttons: ["apply", "show", "revert"] };
+  }
+  const result = state.result;
+  if (!result) return { kind: "none", text: "", buttons: [] };
+  switch (result.kind) {
+    case "applied":
+      return {
+        kind: "applied",
+        text: _("Applied %s: %s").format(clockOf(result.at), result.message),
+        buttons: ["dismiss"]
+      };
+    case "refused":
+      return {
+        kind: "refused",
+        text: _("Not applied %s: %s").format(
+          clockOf(result.at),
+          result.message
+        ),
+        buttons: ["dismiss"]
+      };
+    case "stopped":
+      return {
+        kind: "stopped",
+        text: _(
+          "Saved. podkop does not run: the settings take effect when it starts"
+        ),
+        buttons: ["dismiss"]
+      };
+    default:
+      return {
+        kind: "unknown",
+        text: _(
+          "podkop did not tell within %d s whether it applied the settings: see Diagnostics \u2192 View logs"
+        ).format(APPLY_DEADLINE_MS / 1e3),
+        buttons: ["dismiss"]
+      };
+  }
+}
+var BAR_CLASSES = {
+  none: "",
+  pending: "warning",
+  waiting: "notice spinning",
+  applied: "success",
+  refused: "danger error",
+  unknown: "warning",
+  stopped: "warning"
+};
+function wrapApply(target, before) {
+  if (target.podkopWrapped || typeof target.apply !== "function") return;
+  const original = target.apply;
+  let starting = false;
+  target.apply = function(checked) {
+    if (starting) return;
+    starting = true;
+    const self = this || target;
+    const go = () => {
+      starting = false;
+      return original.call(self, checked);
+    };
+    let first;
+    try {
+      first = Promise.resolve(before());
+    } catch (err) {
+      first = Promise.reject(err);
+    }
+    first.then(go, go);
+  };
+  target.podkopWrapped = true;
+}
+function readRecord() {
+  try {
+    return parseRecord(sessionStorage.getItem(RECORD_KEY), Date.now());
+  } catch {
+    return null;
+  }
+}
+function writeRecord(record) {
+  try {
+    if (record) sessionStorage.setItem(RECORD_KEY, JSON.stringify(record));
+    else sessionStorage.removeItem(RECORD_KEY);
+  } catch {
+  }
+}
+async function readStatus() {
+  const reply = await PodkopShellMethods.getStatus();
+  return reply.success && reply.data && typeof reply.data === "object" ? reply.data : null;
+}
+function luciChanges() {
+  return ui.changes;
+}
+function createApplyBar(options) {
+  const bar = E("div", {
+    id: "podkop-apply-bar",
+    class: "alert-message",
+    role: "status",
+    "aria-live": "polite",
+    style: "display: none"
+  });
+  const state = {
+    changes: { podkop: 0, other: 0 },
+    waiting: false
+  };
+  let known = null;
+  let applying = false;
+  let following = false;
+  let changesAsked = 0;
+  const button = (label, classes, action) => {
+    const element = E("button", {
+      class: "btn cbi-button " + classes,
+      type: "button"
+    });
+    element.textContent = label;
+    element.addEventListener("click", (event) => {
+      element.disabled = true;
+      Promise.resolve().then(() => action(event)).catch((err) => logger.warn("[APPLY]", err)).finally(() => {
+        element.disabled = false;
+      });
+    });
+    return element;
+  };
+  const actions2 = {
+    apply: () => button(
+      luciText("Save & Apply"),
+      "cbi-button-apply important",
+      options.saveApply
+    ),
+    show: () => button(
+      _("Show"),
+      "cbi-button-neutral",
+      () => uci.changes().then((changes) => {
+        const changesUI2 = luciChanges();
+        changesUI2?.renderChangeIndicator(changes);
+        changesUI2?.displayChanges();
+      })
+    ),
+    revert: () => button(
+      luciText("Revert"),
+      "cbi-button-reset",
+      () => luciChanges()?.revert()
+    ),
+    dismiss: () => button(luciText("Dismiss"), "cbi-button-neutral", () => {
+      state.result = void 0;
+      writeRecord(null);
+      render3();
+    })
+  };
+  const render3 = () => {
+    const view = barView(state);
+    bar.className = ["alert-message", BAR_CLASSES[view.kind]].join(" ").trim();
+    bar.setAttribute("data-kind", view.kind);
+    bar.style.display = view.kind === "none" ? "none" : "";
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+    if (view.kind === "none") return;
+    const text = E("p", { class: "podkop-apply-text" });
+    text.textContent = view.text;
+    bar.appendChild(text);
+    if (view.buttons.length) {
+      bar.appendChild(
+        E(
+          "div",
+          { class: "podkop-apply-actions" },
+          view.buttons.map((name) => actions2[name]())
+        )
+      );
+    }
+  };
+  const refreshChanges = () => {
+    const asked = ++changesAsked;
+    Promise.resolve(uci.changes()).then((changes) => {
+      if (asked !== changesAsked) return;
+      state.changes = countChanges(changes);
+      render3();
+    }).catch((err) => logger.warn("[APPLY]", "uci changes:", err));
+  };
+  const show = (record2, result) => {
+    state.waiting = false;
+    state.result = result;
+    writeRecord(applying ? { ...record2, result } : null);
+    render3();
+    refreshChanges();
+  };
+  const follow = async (record2) => {
+    if (following) return;
+    following = true;
+    try {
+      for (; ; ) {
+        let status = null;
+        try {
+          status = await readStatus();
+        } catch (err) {
+          logger.warn("[APPLY]", "get_status:", err);
+        }
+        const result = judge(record2, status, Date.now());
+        if (result) {
+          show(record2, result);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, APPLY_POLL_MS));
+      }
+    } finally {
+      following = false;
+    }
+  };
+  const before = async () => {
+    const changesUI2 = luciChanges();
+    changesUI2?.displayStatus?.(
+      "notice spinning",
+      E("p", {}, [luciText("Starting configuration apply\u2026")])
+    );
+    let changes = null;
+    let fresh = null;
+    try {
+      [changes, fresh] = await withTimeout(
+        Promise.all([
+          Promise.resolve(uci.changes()).catch(() => null),
+          readStatus().catch(() => null)
+        ]),
+        BEFORE_MS,
+        "apply bar: the reads before an apply"
+      );
+    } catch (err) {
+      logger.warn("[APPLY]", err);
+    }
+    if (changes && countChanges(changes).podkop === 0) return;
+    const record2 = newRecord(fresh, known, Date.now());
+    if (!record2) return;
+    applying = true;
+    writeRecord(record2);
+    state.waiting = true;
+    state.result = void 0;
+    render3();
+    follow(record2);
+  };
+  const changesUI = luciChanges();
+  if (changesUI) wrapApply(changesUI, before);
+  document.addEventListener("uci-loaded", refreshChanges);
+  refreshChanges();
+  const record = readRecord();
+  if (record?.result) {
+    show(record, record.result);
+  } else if (record) {
+    state.waiting = true;
+    render3();
+    follow(record);
+  }
+  readStatus().then((status) => {
+    known = status;
+  }).catch(() => void 0);
+  return bar;
+}
+
 // src/podkop/tabs/dashboard/initController.ts
 async function fetchDashboardSections() {
-  const prev = store.get().sectionsWidget;
-  store.set({
-    sectionsWidget: {
-      ...prev,
-      failed: false
-    }
-  });
   const { data, success } = await CustomPodkopMethods.getDashboardSections();
   if (!success) {
     logger.error("[DASHBOARD]", "fetchDashboardSections: failed to fetch");
   }
+  if (!mounted) return;
+  const last = store.get().sectionsWidget;
   store.set({
     sectionsWidget: {
       latencyFetching: false,
       loading: false,
-      failed: !success,
-      data
+      failed: !success && !last.data.length,
+      data: success ? data : last.data
     }
   });
 }
 var STATS_MS = 2e3;
 var statsTimers = [];
 var lastStats;
-var servicesRead = 0;
-var backendStats;
 async function fetchStats() {
   if (document.hidden) {
     lastStats = void 0;
     return;
   }
-  backendStats ?? (backendStats = rpc.declare({
-    object: "podkop",
-    method: "stats",
-    nobatch: true
-  }));
-  let current;
-  try {
-    const reply = await backendStats();
-    current = typeof reply === "object" && reply !== null ? reply : void 0;
-  } catch {
-  }
+  const current = await CustomPodkopMethods.getStats();
   if (!mounted) return;
-  store.set(statsWidgets(current, lastStats));
+  store.set({ ratesWidget: { rates: ratesOf(current, lastStats) } });
   lastStats = current;
-  if (servicesStale(
-    current,
-    store.get().servicesInfoWidget,
-    servicesRead,
-    Date.now()
-  )) {
-    servicesRead = Date.now();
-    await Promise.all([fetchServicesInfo(), fetchDashboardSections()]);
-  }
+  const status = store.get().rulesWidget.answer?.report.status;
+  if (status && Boolean(status.running) !== Boolean(current?.running))
+    rulesWatch.refresh();
 }
 function startStats() {
   stopStats();
@@ -4602,6 +6095,39 @@ function stopStats() {
   statsTimers = [];
   lastStats = void 0;
 }
+async function readRules() {
+  const report = await CustomPodkopMethods.getRules();
+  if (!report) return void 0;
+  if (!report.rules?.some((rule) => rule.state === "no_servers"))
+    return { report };
+  const states = await PodkopShellMethods.subscriptionStatus();
+  return {
+    report,
+    subscriptions: states.success && Array.isArray(states.data) ? states.data : []
+  };
+}
+var startAsked = 0;
+function awaitsRules(answer) {
+  const { status, rules } = answer.report;
+  if (status.running || status.last) startAsked = 0;
+  if (Date.now() - startAsked < APPLY_DEADLINE_MS) return true;
+  return (
+    // podkop starts
+    status.backend !== false && !status.running && !status.last || // the first round of the servers of a rule runs (one without a URL test waits for the page's
+    // own test, after which the rules are read anyway)
+    !!rules?.some((rule) => rule.state === "untested" && rule.mode) || downloading(answer)
+  );
+}
+var rulesWatch = createRulesWatch({
+  read: readRules,
+  testServer: async (tag) => {
+    const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
+    return reply.success && reply.data && typeof reply.data === "object" ? Number(reply.data.delay) || 0 : void 0;
+  },
+  testRound: (selector) => PodkopShellMethods.getClashApiGroupLatency(selector),
+  busy: awaitsRules,
+  show: (shown) => store.set({ rulesWidget: shown })
+});
 var BITTORRENT_MS = 5e3;
 var backendBitTorrent;
 async function fetchBitTorrent() {
@@ -5130,7 +6656,66 @@ function handleShowVerdict(outbound) {
 }
 async function handleChooseOutbound(selector, tag) {
   await PodkopShellMethods.setClashApiGroupProxy(selector, tag);
+  rulesWatch.refresh();
   await fetchDashboardSections();
+}
+async function handleAutomatic(rule) {
+  const reply = await PodkopShellMethods.getClashApiProxies();
+  const test = reply.success ? reply.data.podkop_tags?.rules?.[rule.rule]?.test : void 0;
+  if (!test || !rule.selector) {
+    showToast(_("Failed to execute!"), "error", 5e3);
+    return;
+  }
+  await handleChooseOutbound(rule.selector, test);
+}
+async function handleStart() {
+  startAsked = Date.now();
+  await PodkopShellMethods.start();
+  await rulesWatch.refresh();
+}
+async function handleUpdate(sources) {
+  const replies = await Promise.all(
+    sources.map((name) => PodkopShellMethods.subscriptionUpdateStart(name))
+  );
+  if (replies.some((reply) => !reply.success)) {
+    showToast(_("Failed to execute!"), "error", 5e3);
+  } else {
+    showToast(_("The subscriptions are being updated"), "success");
+  }
+  await rulesWatch.refresh();
+}
+async function pressStatus(name, button, view) {
+  const action = () => {
+    switch (name) {
+      case "again":
+        return rulesWatch.refresh();
+      case "start":
+        return handleStart();
+      case "log":
+        return showLog();
+      case "settings":
+        return pageActions().openTab("settings");
+      case "servers":
+        return pageActions().addServer();
+      case "rules":
+        return pageActions().openTab("section");
+      case "diagnostics":
+        return pageActions().openTab("diagnostic");
+      case "network":
+        window.location.href = L.url("admin/network/network");
+        return;
+      case "update":
+        return handleUpdate(view.update ?? []);
+      case "automatic":
+        return view.rule && handleAutomatic(view.rule);
+    }
+  };
+  button.disabled = true;
+  try {
+    await action();
+  } finally {
+    button.disabled = false;
+  }
 }
 async function proxyLatency(tag) {
   const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
@@ -5174,6 +6759,7 @@ async function handleTestGroupLatency(tag, members = []) {
     Object.assign(results, await latencyEach(members));
   }
   keepLatencyNow(results);
+  rulesWatch.refresh();
   await fetchDashboardSections();
   store.set({
     sectionsWidget: {
@@ -5190,6 +6776,7 @@ async function handleTestProxyLatency(tag) {
     }
   });
   keepLatencyNow({ [tag]: await proxyLatency(tag) });
+  rulesWatch.refresh();
   await fetchDashboardSections();
   store.set({
     sectionsWidget: {
@@ -5261,144 +6848,56 @@ async function renderSectionsWidget() {
     );
   });
 }
-async function renderBandwidthWidget() {
-  logger.debug("[DASHBOARD]", "renderBandwidthWidget");
-  const traffic = store.get().bandwidthWidget;
-  const container = document.getElementById("dashboard-widget-traffic");
-  if (traffic.loading || traffic.failed) {
-    const renderedWidget2 = renderWidget({
-      loading: traffic.loading,
-      failed: traffic.failed,
-      title: "",
-      items: []
-    });
-    return container.replaceChildren(renderedWidget2);
-  }
-  const renderedWidget = renderWidget({
-    loading: traffic.loading,
-    failed: traffic.failed,
-    title: _("Traffic"),
-    items: [
-      { key: _("Uplink"), value: `${prettyBytes(traffic.data.up)}/s` },
-      { key: _("Downlink"), value: `${prettyBytes(traffic.data.down)}/s` }
-    ]
+var drawnStatus = "";
+function readStatusView() {
+  const { rulesWidget } = store.get();
+  if (!rulesWidget.answer && !rulesWidget.failed) return void 0;
+  return statusLine({
+    ...rulesWidget,
+    now: Date.now(),
+    model: pageModel,
+    settings: uci.get("podkop", "settings") ?? {},
+    downloadFailure: pageActions().downloadFailure
   });
-  container.replaceChildren(renderedWidget);
 }
-async function renderTrafficTotalWidget() {
-  logger.debug("[DASHBOARD]", "renderTrafficTotalWidget");
-  const trafficTotalWidget = store.get().trafficTotalWidget;
-  const container = document.getElementById("dashboard-widget-traffic-total");
-  if (trafficTotalWidget.loading || trafficTotalWidget.failed) {
-    const renderedWidget2 = renderWidget({
-      loading: trafficTotalWidget.loading,
-      failed: trafficTotalWidget.failed,
-      title: "",
-      items: []
-    });
-    return container.replaceChildren(renderedWidget2);
-  }
-  const renderedWidget = renderWidget({
-    loading: trafficTotalWidget.loading,
-    failed: trafficTotalWidget.failed,
-    title: _("Traffic Total"),
-    items: [
-      {
-        key: _("Uplink"),
-        value: String(prettyBytes(trafficTotalWidget.data.uploadTotal))
-      },
-      {
-        key: _("Downlink"),
-        value: String(prettyBytes(trafficTotalWidget.data.downloadTotal))
-      }
-    ]
-  });
-  container.replaceChildren(renderedWidget);
+function renderStatusWidget() {
+  const container = document.getElementById("dashboard-status-line");
+  if (!container) return;
+  const view = readStatusView();
+  const drawn = JSON.stringify(view) ?? "";
+  if (drawn === drawnStatus && container.firstChild) return;
+  drawnStatus = drawn;
+  keepFocus(
+    container,
+    () => container.replaceChildren(
+      renderStatus(
+        view,
+        (name, button) => pressStatus(name, button, view),
+        store.get().ratesWidget.rates
+      )
+    )
+  );
+  document.getElementById("dashboard-status")?.classList.toggle(
+    "pdk_dashboard-page--stale",
+    view?.kind === "silent-router"
+  );
 }
-async function renderSystemInfoWidget() {
-  logger.debug("[DASHBOARD]", "renderSystemInfoWidget");
-  const systemInfoWidget = store.get().systemInfoWidget;
-  const container = document.getElementById("dashboard-widget-system-info");
-  if (systemInfoWidget.loading || systemInfoWidget.failed) {
-    const renderedWidget2 = renderWidget({
-      loading: systemInfoWidget.loading,
-      failed: systemInfoWidget.failed,
-      title: "",
-      items: []
-    });
-    return container.replaceChildren(renderedWidget2);
-  }
-  const renderedWidget = renderWidget({
-    loading: systemInfoWidget.loading,
-    failed: systemInfoWidget.failed,
-    title: _("System info"),
-    items: [
-      {
-        key: _("Active Connections"),
-        value: String(systemInfoWidget.data.connections)
-      },
-      {
-        key: _("Memory Usage"),
-        value: String(prettyBytes(systemInfoWidget.data.memory))
-      }
-    ]
-  });
-  container.replaceChildren(renderedWidget);
+function renderRatesWidget() {
+  document.getElementById("podkop-status-rates")?.replaceChildren(...renderRates(store.get().ratesWidget.rates));
 }
-async function renderServicesInfoWidget() {
-  logger.debug("[DASHBOARD]", "renderServicesInfoWidget");
-  const servicesInfoWidget = store.get().servicesInfoWidget;
-  const container = document.getElementById("dashboard-widget-service-info");
-  if (servicesInfoWidget.loading || servicesInfoWidget.failed) {
-    const renderedWidget2 = renderWidget({
-      loading: servicesInfoWidget.loading,
-      failed: servicesInfoWidget.failed,
-      title: "",
-      items: []
-    });
-    return container.replaceChildren(renderedWidget2);
-  }
-  const cache = cacheRow(servicesInfoWidget.data.cache);
-  const renderedWidget = renderWidget({
-    loading: servicesInfoWidget.loading,
-    failed: servicesInfoWidget.failed,
-    title: _("Services info"),
-    items: [
-      // the process of podkop, sing-box inside it, and whether the router starts it
-      {
-        key: _("Podkop"),
-        value: servicesInfoWidget.data.singbox ? _("\u2714 Running") : _("\u2718 Stopped"),
-        attributes: {
-          class: servicesInfoWidget.data.singbox ? "pdk_dashboard-page__widgets-section__item__row--success" : "pdk_dashboard-page__widgets-section__item__row--error"
-        }
-      },
-      {
-        key: _("Autostart"),
-        value: servicesInfoWidget.data.podkop ? _("\u2714 Enabled") : _("\u2718 Disabled"),
-        attributes: {
-          class: servicesInfoWidget.data.podkop ? "pdk_dashboard-page__widgets-section__item__row--success" : "pdk_dashboard-page__widgets-section__item__row--error"
-        }
-      },
-      ...cache ? [cache] : []
-    ]
-  });
-  container.replaceChildren(renderedWidget);
-}
+var pageModel = { rules: [], sources: [], members: [] };
 async function onStoreUpdate(next, prev, diff) {
   if (diff.sectionsWidget || diff.latencyNow || diff.detectWidget && !next.sectionsWidget.loading && !next.sectionsWidget.failed) {
     renderSectionsWidget();
   }
-  if (diff.bandwidthWidget) {
-    renderBandwidthWidget();
+  if (diff.rulesWidget) {
+    renderStatusWidget();
+    const runs = (state) => !!state.rulesWidget.answer?.report.status.running;
+    if (prev.rulesWidget.answer && runs(next) && !runs(prev))
+      fetchDashboardSections();
   }
-  if (diff.trafficTotalWidget) {
-    renderTrafficTotalWidget();
-  }
-  if (diff.systemInfoWidget) {
-    renderSystemInfoWidget();
-  }
-  if (diff.servicesInfoWidget) {
-    renderServicesInfoWidget();
+  if (diff.ratesWidget) {
+    renderRatesWidget();
   }
   if (diff.bitTorrentWidget) {
     renderBitTorrentWidget();
@@ -5412,25 +6911,26 @@ async function onPageMount() {
   mounted = true;
   store.subscribe(onStoreUpdate);
   fetchDetect();
-  await fetchDashboardSections();
-  await fetchServicesInfo();
-  servicesRead = Date.now();
+  pageModel = await getConfigModel();
   if (!mounted) return;
+  drawnStatus = "";
+  rulesWatch.start();
   startStats();
+  await fetchDashboardSections();
 }
 function onPageUnmount() {
   mounted = false;
   store.unsubscribe(onStoreUpdate);
   store.reset([
-    "bandwidthWidget",
-    "trafficTotalWidget",
-    "systemInfoWidget",
-    "servicesInfoWidget",
+    "rulesWidget",
+    "ratesWidget",
     "sectionsWidget",
     "latencyNow",
     "detectWidget",
     "bitTorrentWidget"
   ]);
+  rulesWatch.stop();
+  startAsked = 0;
   stopStats();
   stopDetect();
 }
@@ -5471,7 +6971,7 @@ async function initController() {
 }
 
 // src/podkop/tabs/dashboard/styles.ts
-var styles = `
+var styles3 = `
 /* The field that holds the dashboard takes the whole width of its option's row, whatever its
    content asks, and no more. LuCI puts the field in an <output> in the row (.cbi-value), and most
    themes (bootstrap, openwrt2020, argon, aurora) lay the row out as a flex line, where an item is
@@ -5506,56 +7006,99 @@ var styles = `
     }
 }
 
-/* The columns of the grids go by the width the dashboard has, not the window's (a theme with a
-   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
-   first rule stays for a browser without min() and max(), which drops the second when it reads
-   it. The four widgets are never three and one: under the width of four they are two a row (the
-   last term is half a row while the dashboard is under 630 px, and nothing from there on). */
-.pdk_dashboard-page__widgets-section {
-    margin-top: 10px;
-    display: grid;
-    grid-template-columns: repeat(var(--dashboard-grid-columns), minmax(0, 1fr));
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(150px, calc((100% - 30px) / 4), min(calc((100% - 10px) / 2), calc((630px - 100%) * 99999)))), 1fr));
-    grid-gap: 10px;
-}
-
-.pdk_dashboard-page__widgets-section > div {
+/* The line of the state. The text keeps the colour of the page's text on the page's ground, the border
+   and the icon tell the state: the warning colours of the themes are too pale to read (1.6:1 on white in
+   Bootstrap, measured). It is no alert-message of LuCI: Argon fills .success and .warning whatever a page
+   says (!important), and makes an alert-message a box of 20rem in the middle of the screen. */
+#podkop-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+    max-width: 100%;
     min-width: 0;
-}
-
-.pdk_dashboard-page__widgets-section__item {
-    border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
-    border-radius: 4px;
+    margin: 10px 0 0;
     padding: 10px;
-    min-width: 0;
-    height: 100%;
     box-sizing: border-box;
+    border: 2px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
+    border-radius: 4px;
+    /* (Argon sets the lines of a form's row far apart) */
+    line-height: 1.4;
+    --status-color: var(--primary-color-high, dodgerblue);
+}
+
+#podkop-status.pdk_dashboard-page__status--success {
+    --status-color: var(--success-color-medium, green);
+}
+
+#podkop-status.pdk_dashboard-page__status--warning {
+    --status-color: var(--warn-color-medium, orange);
+}
+
+#podkop-status.pdk_dashboard-page__status--error {
+    --status-color: var(--error-color-medium, red);
+}
+
+#podkop-status:not(.skeleton) {
+    border-color: var(--status-color);
+}
+
+.pdk_dashboard-page__status__icon {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    color: var(--status-color);
+}
+
+.pdk_dashboard-page__status__icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.pdk_dashboard-page__status__text {
+    flex: 1 1 14em;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__widgets-section__item__title {}
-
-.pdk_dashboard-page__widgets-section__item__row {}
-
-.pdk_dashboard-page__widgets-section__item__row--success .pdk_dashboard-page__widgets-section__item__row__value {
-    color: var(--success-color-medium, green);
+.pdk_dashboard-page__status__note {
+    margin-top: 4px;
 }
 
-.pdk_dashboard-page__widgets-section__item__row--error .pdk_dashboard-page__widgets-section__item__row__value {
-    color: var(--error-color-medium, red);
+.pdk_dashboard-page__status__note--warning {
+    padding-left: 8px;
+    border-left: 3px solid var(--warn-color-medium, orange);
 }
 
-/* the cache file in RAM: a tint, as for a pinned server (the warn colour of the light theme is
-   too pale for text) */
-.pdk_dashboard-page__widgets-section__item__row--warning .pdk_dashboard-page__widgets-section__item__row__value {
-    padding: 0 4px;
-    border-radius: 4px;
-    background: rgba(240, 160, 0, 0.22);
+.pdk_dashboard-page__status__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
 }
 
-.pdk_dashboard-page__widgets-section__item__row__key {}
+/* (cbi-button without btn: the plain btn of Argon has pale words, 2.6:1) */
+.pdk_dashboard-page__status__buttons .cbi-button {
+    margin: 0;
+}
 
-.pdk_dashboard-page__widgets-section__item__row__value {}
+/* (tabular figures: the rates change every 2 s, and the line must not shake) */
+.pdk_dashboard-page__status__rates {
+    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* the router did not answer: what is below the line is of the last answer */
+.pdk_dashboard-page--stale > :not(#dashboard-status-line) {
+    opacity: 0.55;
+}
+
+/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
+   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
+   first rule stays for a browser without min() and max(), which drops the second when it reads
+   it. */
 
 .pdk_dashboard-page__bittorrent {
     margin-top: 10px;
@@ -6036,7 +7579,8 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
 var DashboardTab = {
   render,
   initController,
-  styles
+  setPageActions,
+  styles: styles3
 };
 
 // src/podkop/tabs/diagnostic/renderDiagnostic.ts
@@ -6092,19 +7636,19 @@ function getMeta({ allGood, atLeastOneGood }) {
 }
 
 // src/podkop/tabs/diagnostic/checks/runDnsCheck.ts
-function serverName(server) {
+function serverName2(server) {
   if (server.type !== "provider") return `${server.server} [${server.type}]`;
   return server.providers?.length ? _("The provider's DNS: %s").format(server.providers.join(", ")) : _("The provider's DNS: the router knows none now");
 }
 function serverItem(server, key) {
   if (server.status)
-    return { state: "success", key, value: serverName(server) };
+    return { state: "success", key, value: serverName2(server) };
   if (!server.refusal)
-    return { state: "error", key, value: serverName(server) };
+    return { state: "error", key, value: serverName2(server) };
   return {
     state: "warning",
     key,
-    value: `${serverName(server)} \u2014 ${_("replies %s").format(server.refusal)}`
+    value: `${serverName2(server)} \u2014 ${_("replies %s").format(server.refusal)}`
   };
 }
 function dnsServerItems(servers, mode) {
@@ -6119,16 +7663,16 @@ function dnsServerItems(servers, mode) {
     )
   );
 }
-function bootstrapItems(servers, names, resolved) {
+function bootstrapItems(servers, names2, resolved) {
   if (servers.length === 0) {
     return [];
   }
   const sources = servers.map((server) => {
-    if (server.status) return serverName(server);
+    if (server.status) return serverName2(server);
     const note = server.refusal ? _("replies %s").format(server.refusal) : _("no reply");
-    return `${serverName(server)} (${note})`;
+    return `${serverName2(server)} (${note})`;
   });
-  const unresolved = names.filter((name) => !name.addresses?.length);
+  const unresolved = names2.filter((name) => !name.addresses?.length);
   return [
     {
       state: resolved ? "success" : "error",
@@ -6139,7 +7683,7 @@ function bootstrapItems(servers, names, resolved) {
       state: "error",
       key: name.name,
       value: name.by >= 0 && servers[name.by] ? _("no address: %s replies %s").format(
-        serverName(servers[name.by]),
+        serverName2(servers[name.by]),
         name.refusal ?? ""
       ) : _("no server gave its address")
     }))
@@ -6245,10 +7789,10 @@ async function runSingBoxCheck() {
     throw new Error("Podkop checks failed");
   }
   const data = singBoxChecks.data;
-  const running = Boolean(data.sing_box_process_running);
+  const running2 = Boolean(data.sing_box_process_running);
   const listening = Boolean(data.sing_box_ports_listening);
-  const allGood = running && listening;
-  const atLeastOneGood = running || listening;
+  const allGood = running2 && listening;
+  const atLeastOneGood = running2 || listening;
   const { state, description } = getMeta({ atLeastOneGood, allGood });
   updateCheckStore({
     order,
@@ -6258,7 +7802,7 @@ async function runSingBoxCheck() {
     state,
     items: [
       {
-        state: running ? "success" : "error",
+        state: running2 ? "success" : "error",
         key: _("Podkop is running"),
         value: ""
       },
@@ -6271,7 +7815,7 @@ async function runSingBoxCheck() {
       }
     ]
   });
-  if (!running) {
+  if (!running2) {
     throw new Error("Podkop checks failed");
   }
 }
@@ -6405,679 +7949,6 @@ async function runFakeIPCheck(label) {
     ]
   });
 }
-
-// src/partials/button/styles.ts
-var styles2 = `
-.pdk-partial-button {
-    text-align: center;
-}
-
-.pdk-partial-button--with-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pdk-partial-button--loading {
-}
-
-.pdk-partial-button--disabled {
-}
-
-.pdk-partial-button__icon {
-    margin-right: 5px;
-}
-
-.pdk-partial-button__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pdk-partial-button__icon svg {
-    width: 16px;
-    height: 16px;
-}
-`;
-
-// src/partials/modal/styles.ts
-var styles3 = `
-
-.pdk-partial-modal__body {}
-
-.pdk-partial-modal__content {
-    max-height: 70vh;
-    overflow: scroll;
-    border-radius: 4px;
-}
-
-.pdk-partial-modal__footer {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.pdk-partial-modal__footer button {
-    margin-left: 10px;
-}
-`;
-
-// src/icons/renderLoaderCircleIcon24.ts
-function renderLoaderCircleIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-loader-circle rotate"
-    },
-    [
-      svgEl("path", {
-        d: "M21 12a9 9 0 1 1-6.219-8.56"
-      }),
-      svgEl("animateTransform", {
-        attributeName: "transform",
-        attributeType: "XML",
-        type: "rotate",
-        from: "0 12 12",
-        to: "360 12 12",
-        dur: "1s",
-        repeatCount: "indefinite"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleAlertIcon24.ts
-function renderCircleAlertIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      width: "24",
-      height: "24",
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-alert-icon lucide-circle-alert"
-    },
-    [
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      }),
-      svgEl("line", {
-        x1: "12",
-        y1: "8",
-        x2: "12",
-        y2: "12"
-      }),
-      svgEl("line", {
-        x1: "12",
-        y1: "16",
-        x2: "12.01",
-        y2: "16"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleCheckIcon24.ts
-function renderCircleCheckIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      width: "24",
-      height: "24",
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-check-icon lucide-circle-check"
-    },
-    [
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      }),
-      svgEl("path", {
-        d: "M9 12l2 2 4-4"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleSlashIcon24.ts
-function renderCircleSlashIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      width: "24",
-      height: "24",
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-slash-icon lucide-circle-slash"
-    },
-    [
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      }),
-      svgEl("line", {
-        x1: "9",
-        y1: "15",
-        x2: "15",
-        y2: "9"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleXIcon24.ts
-function renderCircleXIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      width: "24",
-      height: "24",
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-x-icon lucide-circle-x"
-    },
-    [
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      }),
-      svgEl("path", {
-        d: "M15 9L9 15"
-      }),
-      svgEl("path", {
-        d: "M9 9L15 15"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCheckIcon24.ts
-function renderCheckIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-check-icon lucide-check"
-    },
-    [
-      svgEl("path", {
-        d: "M20 6 9 17l-5-5"
-      })
-    ]
-  );
-}
-
-// src/icons/renderXIcon24.ts
-function renderXIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-x-icon lucide-x"
-    },
-    [svgEl("path", { d: "M18 6 6 18" }), svgEl("path", { d: "m6 6 12 12" })]
-  );
-}
-
-// src/icons/renderTriangleAlertIcon24.ts
-function renderTriangleAlertIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-triangle-alert-icon lucide-triangle-alert"
-    },
-    [
-      svgEl("path", {
-        d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
-      }),
-      svgEl("path", { d: "M12 9v4" }),
-      svgEl("path", { d: "M12 17h.01" })
-    ]
-  );
-}
-
-// src/icons/renderPauseIcon24.ts
-function renderPauseIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-pause-icon lucide-pause"
-    },
-    [
-      svgEl("rect", {
-        x: "14",
-        y: "3",
-        width: "5",
-        height: "18",
-        rx: "1"
-      }),
-      svgEl("rect", {
-        x: "5",
-        y: "3",
-        width: "5",
-        height: "18",
-        rx: "1"
-      })
-    ]
-  );
-}
-
-// src/icons/renderPlayIcon24.ts
-function renderPlayIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-play-icon lucide-play"
-    },
-    [
-      svgEl("path", {
-        d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
-      })
-    ]
-  );
-}
-
-// src/icons/renderRotateCcwIcon24.ts
-function renderRotateCcwIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-rotate-ccw-icon lucide-rotate-ccw"
-    },
-    [
-      svgEl("path", {
-        d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
-      }),
-      svgEl("path", {
-        d: "M3 3v5h5"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleStopIcon24.ts
-function renderCircleStopIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-stop-icon lucide-circle-stop"
-    },
-    [
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      }),
-      svgEl("rect", {
-        x: "9",
-        y: "9",
-        width: "6",
-        height: "6",
-        rx: "1"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCirclePlayIcon24.ts
-function renderCirclePlayIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-play-icon lucide-circle-play"
-    },
-    [
-      svgEl("path", {
-        d: "M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"
-      }),
-      svgEl("circle", {
-        cx: "12",
-        cy: "12",
-        r: "10"
-      })
-    ]
-  );
-}
-
-// src/icons/renderCircleCheckBigIcon24.ts
-function renderCircleCheckBigIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-circle-check-big-icon lucide-circle-check-big"
-    },
-    [
-      svgEl("path", {
-        d: "M21.801 10A10 10 0 1 1 17 3.335"
-      }),
-      svgEl("path", {
-        d: "m9 11 3 3L22 4"
-      })
-    ]
-  );
-}
-
-// src/icons/renderSquareChartGanttIcon24.ts
-function renderSquareChartGanttIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-square-chart-gantt-icon lucide-square-chart-gantt"
-    },
-    [
-      svgEl("rect", {
-        width: "18",
-        height: "18",
-        x: "3",
-        y: "3",
-        rx: "2"
-      }),
-      svgEl("path", { d: "M9 8h7" }),
-      svgEl("path", { d: "M8 12h6" }),
-      svgEl("path", { d: "M11 16h5" })
-    ]
-  );
-}
-
-// src/icons/renderCogIcon24.ts
-function renderCogIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-cog-icon lucide-cog"
-    },
-    [
-      svgEl("path", { d: "M11 10.27 7 3.34" }),
-      svgEl("path", { d: "m11 13.73-4 6.93" }),
-      svgEl("path", { d: "M12 22v-2" }),
-      svgEl("path", { d: "M12 2v2" }),
-      svgEl("path", { d: "M14 12h8" }),
-      svgEl("path", { d: "m17 20.66-1-1.73" }),
-      svgEl("path", { d: "m17 3.34-1 1.73" }),
-      svgEl("path", { d: "M2 12h2" }),
-      svgEl("path", { d: "m20.66 17-1.73-1" }),
-      svgEl("path", { d: "m20.66 7-1.73 1" }),
-      svgEl("path", { d: "m3.34 17 1.73-1" }),
-      svgEl("path", { d: "m3.34 7 1.73 1" }),
-      svgEl("circle", { cx: "12", cy: "12", r: "2" }),
-      svgEl("circle", { cx: "12", cy: "12", r: "8" })
-    ]
-  );
-}
-
-// src/icons/renderSearchIcon24.ts
-function renderSearchIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-search-icon lucide-search"
-    },
-    [
-      svgEl("path", { d: "m21 21-4.34-4.34" }),
-      svgEl("circle", { cx: "11", cy: "11", r: "8" })
-    ]
-  );
-}
-
-// src/icons/renderBookOpenTextIcon24.ts
-function renderBookOpenTextIcon24() {
-  const NS = "http://www.w3.org/2000/svg";
-  return svgEl(
-    "svg",
-    {
-      xmlns: NS,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      "stroke-width": "2",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      class: "lucide lucide-book-open-text-icon lucide-book-open-text"
-    },
-    [
-      svgEl("path", { d: "M12 7v14" }),
-      svgEl("path", { d: "M16 12h2" }),
-      svgEl("path", { d: "M16 8h2" }),
-      svgEl("path", {
-        d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"
-      }),
-      svgEl("path", { d: "M6 12h2" }),
-      svgEl("path", { d: "M6 8h2" })
-    ]
-  );
-}
-
-// src/partials/button/renderButton.ts
-function renderButton({
-  classNames = [],
-  disabled,
-  loading,
-  onClick,
-  text,
-  icon
-}) {
-  const hasIcon = !!loading || !!icon;
-  function getWrappedIcon() {
-    const iconWrap = E("span", {
-      class: "pdk-partial-button__icon"
-    });
-    if (loading) {
-      iconWrap.appendChild(renderLoaderCircleIcon24());
-      return iconWrap;
-    }
-    if (icon) {
-      iconWrap.appendChild(icon());
-      return iconWrap;
-    }
-    return iconWrap;
-  }
-  function getClass() {
-    return [
-      "btn",
-      "pdk-partial-button",
-      ...insertIf(Boolean(disabled), ["pdk-partial-button--disabled"]),
-      ...insertIf(Boolean(loading), ["pdk-partial-button--loading"]),
-      ...insertIf(Boolean(hasIcon), ["pdk-partial-button--with-icon"]),
-      ...classNames
-    ].filter(Boolean).join(" ");
-  }
-  function getDisabled() {
-    if (loading || disabled) {
-      return true;
-    }
-    return void 0;
-  }
-  return E(
-    "button",
-    { class: getClass(), disabled: getDisabled(), click: onClick },
-    [...insertIf(hasIcon, [getWrappedIcon()]), E("span", {}, [text])]
-  );
-}
-
-// src/helpers/copyToClipboard.ts
-function copyToClipboard(text) {
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  document.body.appendChild(textarea);
-  textarea.select();
-  try {
-    document.execCommand("copy");
-    showToast(_("Successfully copied!"), "success");
-  } catch (_err) {
-    showToast(_("Failed to copy!"), "error");
-    console.error("copyToClipboard - e", _err);
-  }
-  document.body.removeChild(textarea);
-}
-
-// src/partials/modal/renderModal.ts
-function renderModal(text, name) {
-  const renderedCode = E("code", {}, [text]);
-  const shown = () => renderedCode.textContent ?? text;
-  return E(
-    "div",
-    { class: "pdk-partial-modal__body" },
-    E("div", {}, [
-      E("pre", { class: "pdk-partial-modal__content" }, renderedCode),
-      E("div", { class: "pdk-partial-modal__footer" }, [
-        renderButton({
-          classNames: ["cbi-button-apply"],
-          text: _("Download"),
-          onClick: () => downloadAsTxt(shown(), name)
-        }),
-        renderButton({
-          classNames: ["cbi-button-apply"],
-          text: _("Copy"),
-          onClick: () => copyToClipboard(` \`\`\`${name} 
- ${shown()}  
- \`\`\``)
-        }),
-        renderButton({
-          classNames: ["cbi-button-remove"],
-          text: _("Close"),
-          onClick: ui.hideModal
-        })
-      ])
-    ])
-  );
-}
-
-// src/partials/index.ts
-var PartialStyles = `
-${styles2}
-${styles3}
-`;
 
 // src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts
 function renderAvailableActions({
@@ -7227,7 +8098,7 @@ function renderCheckSummary(items) {
   });
   return E("div", { class: "pdk_diagnostic_alert__summary" }, renderedItems);
 }
-function renderLoadingState3(props) {
+function renderLoadingState2(props) {
   const iconWrap = E("span", { class: "pdk_diagnostic_alert__icon" });
   iconWrap.appendChild(renderLoaderCircleIcon24());
   return E(
@@ -7324,7 +8195,7 @@ function renderSkippedState(props) {
 }
 function renderCheckSection(props) {
   if (props.state === "loading") {
-    return renderLoadingState3(props);
+    return renderLoadingState2(props);
   }
   if (props.state === "warning") {
     return renderWarningState(props);
@@ -7399,6 +8270,36 @@ function renderSystemInfo({ items }) {
       );
     })
   ]);
+}
+
+// src/podkop/fetchers/fetchServicesInfo.ts
+async function fetchServicesInfo() {
+  const [podkop, singbox] = await Promise.all([
+    PodkopShellMethods.getStatus(),
+    PodkopShellMethods.getSingBoxStatus()
+  ]);
+  if (!podkop.success || !singbox.success) {
+    store.set({
+      servicesInfoWidget: {
+        loading: false,
+        failed: true,
+        data: { singbox: 0, podkop: 0 }
+      }
+    });
+  }
+  if (podkop.success && singbox.success) {
+    store.set({
+      servicesInfoWidget: {
+        loading: false,
+        failed: false,
+        data: {
+          singbox: singbox.data.running,
+          podkop: podkop.data.enabled,
+          cache: podkop.data.cache
+        }
+      }
+    });
+  }
 }
 
 // src/helpers/normalizeCompiledVersion.ts
@@ -7759,6 +8660,19 @@ async function fillInLateOutbounds(code, report, id, ask2, wait = (ms) => new Pr
   return text;
 }
 
+// src/podkop/tabs/diagnostic/helpers/statsRows.ts
+function statsRows(stats) {
+  if (!stats?.running) return [];
+  return [
+    { key: _("Memory Usage"), value: prettyBytes(stats.memory) },
+    { key: _("Active Connections"), value: String(stats.connections) },
+    {
+      key: _("Traffic Total"),
+      value: `${_("Downlink")} ${prettyBytes(stats.down)}, ${_("Uplink")} ${prettyBytes(stats.up)}`
+    }
+  ];
+}
+
 // src/podkop/tabs/diagnostic/initController.ts
 async function fetchSystemInfo() {
   const [systemInfo, latest] = await Promise.all([
@@ -7786,6 +8700,14 @@ async function fetchSystemInfo() {
       }
     });
   }
+}
+var STATS_MS2 = 15e3;
+var statsTimer;
+async function fetchStats2() {
+  if (document.hidden) return;
+  const stats = await CustomPodkopMethods.getStats();
+  if (!mounted2) return;
+  store.set({ diagnosticsStats: { stats } });
 }
 function renderDiagnosticsChecks() {
   logger.debug("[DIAGNOSTIC]", "renderDiagnosticsChecks");
@@ -7858,7 +8780,7 @@ async function handleStop() {
     store.reset(["diagnosticsChecks"]);
   }
 }
-async function handleStart() {
+async function handleStart2() {
   const diagnosticsActions = store.get().diagnosticsActions;
   store.set({
     diagnosticsActions: {
@@ -7988,16 +8910,7 @@ async function handleViewLogs() {
     }
   });
   try {
-    const viewLogs = await PodkopShellMethods.checkLogs();
-    if (viewLogs.success) {
-      ui.showModal(
-        _("View logs"),
-        renderModal(viewLogs.data, "view_logs")
-      );
-    } else {
-      logger.error("[DIAGNOSTIC]", "handleViewLogs - e", viewLogs);
-      showToast(_("Failed to execute!"), "error");
-    }
+    await showLog();
   } catch (e) {
     logger.error("[DIAGNOSTIC]", "handleViewLogs - e", e);
     showToast(_("Failed to execute!"), "error");
@@ -8083,7 +8996,7 @@ function renderDiagnosticAvailableActionsWidget() {
     start: {
       loading: diagnosticsActions.start.loading,
       visible: !singBoxRunning,
-      onClick: handleStart,
+      onClick: handleStart2,
       disabled: atLeastOneServiceCommandLoading
     },
     stop: {
@@ -8149,7 +9062,8 @@ function renderDiagnosticSystemInfoWidget() {
       {
         key: "Device",
         value: diagnosticsSystemInfo.device_model
-      }
+      },
+      ...statsRows(store.get().diagnosticsStats.stats)
     ]
   });
   return preserveScrollForPage(() => {
@@ -8167,7 +9081,7 @@ async function onStoreUpdate2(next, prev, diff) {
   if (diff.diagnosticsActions || diff.servicesInfoWidget) {
     renderDiagnosticAvailableActionsWidget();
   }
-  if (diff.diagnosticsSystemInfo) {
+  if (diff.diagnosticsSystemInfo || diff.diagnosticsStats) {
     renderDiagnosticSystemInfoWidget();
   }
 }
@@ -8210,11 +9124,15 @@ function onPageMount2() {
   renderWikiDisclaimerWidget();
   fetchServicesInfo();
   fetchSystemInfo();
+  fetchStats2();
+  statsTimer = setInterval(fetchStats2, STATS_MS2);
 }
 function onPageUnmount2() {
   mounted2 = false;
+  clearInterval(statsTimer);
   store.unsubscribe(onStoreUpdate2);
   store.reset([
+    "diagnosticsStats",
     "diagnosticsActions",
     "diagnosticsSystemInfo",
     "diagnosticsChecks",
@@ -8627,334 +9545,6 @@ function showLinkProblems(problems, show) {
       show: show ? () => show(problem.section) : void 0
     }))
   );
-}
-
-// src/helpers/luciText.ts
-var luciText = (key) => _(key);
-
-// src/podkop/applyBar.ts
-var APPLY_POLL_MS = 1e3;
-var APPLY_DEADLINE_MS = 6e4;
-var STALE_MS = 2 * APPLY_DEADLINE_MS;
-var BEFORE_MS = 3e3;
-var RECORD_KEY = "podkop-apply";
-function countChanges(changes) {
-  const count = { podkop: 0, other: 0 };
-  if (!changes || typeof changes !== "object") return count;
-  for (const [config, list] of Object.entries(changes)) {
-    const n = Array.isArray(list) ? list.length : 0;
-    if (config === "podkop") count.podkop += n;
-    else count.other += n;
-  }
-  return count;
-}
-function tellsResult(status) {
-  return !!status && typeof status === "object" && typeof status.backend === "boolean";
-}
-function newRecord(fresh, known, now) {
-  const status = tellsResult(fresh) ? fresh : tellsResult(known) ? known : null;
-  if (!status) return null;
-  return {
-    started: now,
-    base: status.last_at || null,
-    backend: !!status.backend
-  };
-}
-function judge(record, status, now) {
-  if (status?.backend && status.last && status.last_at && status.last_at !== record.base) {
-    return {
-      kind: status.last.ok ? "applied" : "refused",
-      at: status.last_at,
-      message: status.last.message
-    };
-  }
-  if (status?.backend === false && !record.backend) return { kind: "stopped" };
-  if (now - record.started >= APPLY_DEADLINE_MS) {
-    return { kind: status?.backend === false ? "stopped" : "unknown" };
-  }
-  return void 0;
-}
-function parseRecord(text, now) {
-  if (!text) return null;
-  try {
-    const value = JSON.parse(text);
-    if (!value || typeof value.started !== "number" || value.base !== null && typeof value.base !== "string" || typeof value.backend !== "boolean" || Math.abs(now - value.started) > STALE_MS) {
-      return null;
-    }
-    return value;
-  } catch {
-    return null;
-  }
-}
-function clockOf(at) {
-  const time = Date.parse(at ?? "");
-  if (isNaN(time)) return at ?? "";
-  const date = new Date(time);
-  const two = (n) => String(n).padStart(2, "0");
-  return two(date.getHours()) + ":" + two(date.getMinutes());
-}
-function barView(state) {
-  if (state.waiting) {
-    return { kind: "waiting", text: _("Applying the settings\u2026"), buttons: [] };
-  }
-  if (state.changes.podkop > 0) {
-    let text = _("Changes saved but not applied: %d").format(
-      state.changes.podkop
-    );
-    if (state.changes.other > 0) {
-      text += " " + _("(and %d on other pages: the buttons take them too)").format(
-        state.changes.other
-      );
-    }
-    return { kind: "pending", text, buttons: ["apply", "show", "revert"] };
-  }
-  const result = state.result;
-  if (!result) return { kind: "none", text: "", buttons: [] };
-  switch (result.kind) {
-    case "applied":
-      return {
-        kind: "applied",
-        text: _("Applied %s: %s").format(clockOf(result.at), result.message),
-        buttons: ["dismiss"]
-      };
-    case "refused":
-      return {
-        kind: "refused",
-        text: _("Not applied %s: %s").format(
-          clockOf(result.at),
-          result.message
-        ),
-        buttons: ["dismiss"]
-      };
-    case "stopped":
-      return {
-        kind: "stopped",
-        text: _(
-          "Saved. podkop does not run: the settings take effect when it starts"
-        ),
-        buttons: ["dismiss"]
-      };
-    default:
-      return {
-        kind: "unknown",
-        text: _(
-          "podkop did not tell within %d s whether it applied the settings: see Diagnostics \u2192 View logs"
-        ).format(APPLY_DEADLINE_MS / 1e3),
-        buttons: ["dismiss"]
-      };
-  }
-}
-var BAR_CLASSES = {
-  none: "",
-  pending: "warning",
-  waiting: "notice spinning",
-  applied: "success",
-  refused: "danger error",
-  unknown: "warning",
-  stopped: "warning"
-};
-function wrapApply(target, before) {
-  if (target.podkopWrapped || typeof target.apply !== "function") return;
-  const original = target.apply;
-  let starting = false;
-  target.apply = function(checked) {
-    if (starting) return;
-    starting = true;
-    const self = this || target;
-    const go = () => {
-      starting = false;
-      return original.call(self, checked);
-    };
-    let first;
-    try {
-      first = Promise.resolve(before());
-    } catch (err) {
-      first = Promise.reject(err);
-    }
-    first.then(go, go);
-  };
-  target.podkopWrapped = true;
-}
-function readRecord() {
-  try {
-    return parseRecord(sessionStorage.getItem(RECORD_KEY), Date.now());
-  } catch {
-    return null;
-  }
-}
-function writeRecord(record) {
-  try {
-    if (record) sessionStorage.setItem(RECORD_KEY, JSON.stringify(record));
-    else sessionStorage.removeItem(RECORD_KEY);
-  } catch {
-  }
-}
-async function readStatus() {
-  const reply = await PodkopShellMethods.getStatus();
-  return reply.success && reply.data && typeof reply.data === "object" ? reply.data : null;
-}
-function luciChanges() {
-  return ui.changes;
-}
-function createApplyBar(options) {
-  const bar = E("div", {
-    id: "podkop-apply-bar",
-    class: "alert-message",
-    role: "status",
-    "aria-live": "polite",
-    style: "display: none"
-  });
-  const state = {
-    changes: { podkop: 0, other: 0 },
-    waiting: false
-  };
-  let known = null;
-  let applying = false;
-  let following = false;
-  let changesAsked = 0;
-  const button = (label, classes, action) => {
-    const element = E("button", {
-      class: "btn cbi-button " + classes,
-      type: "button"
-    });
-    element.textContent = label;
-    element.addEventListener("click", (event) => {
-      element.disabled = true;
-      Promise.resolve().then(() => action(event)).catch((err) => logger.warn("[APPLY]", err)).finally(() => {
-        element.disabled = false;
-      });
-    });
-    return element;
-  };
-  const actions = {
-    apply: () => button(
-      luciText("Save & Apply"),
-      "cbi-button-apply important",
-      options.saveApply
-    ),
-    show: () => button(
-      _("Show"),
-      "cbi-button-neutral",
-      () => uci.changes().then((changes) => {
-        const changesUI2 = luciChanges();
-        changesUI2?.renderChangeIndicator(changes);
-        changesUI2?.displayChanges();
-      })
-    ),
-    revert: () => button(
-      luciText("Revert"),
-      "cbi-button-reset",
-      () => luciChanges()?.revert()
-    ),
-    dismiss: () => button(luciText("Dismiss"), "cbi-button-neutral", () => {
-      state.result = void 0;
-      writeRecord(null);
-      render3();
-    })
-  };
-  const render3 = () => {
-    const view = barView(state);
-    bar.className = ["alert-message", BAR_CLASSES[view.kind]].join(" ").trim();
-    bar.setAttribute("data-kind", view.kind);
-    bar.style.display = view.kind === "none" ? "none" : "";
-    while (bar.firstChild) bar.removeChild(bar.firstChild);
-    if (view.kind === "none") return;
-    const text = E("p", { class: "podkop-apply-text" });
-    text.textContent = view.text;
-    bar.appendChild(text);
-    if (view.buttons.length) {
-      bar.appendChild(
-        E(
-          "div",
-          { class: "podkop-apply-actions" },
-          view.buttons.map((name) => actions[name]())
-        )
-      );
-    }
-  };
-  const refreshChanges = () => {
-    const asked = ++changesAsked;
-    Promise.resolve(uci.changes()).then((changes) => {
-      if (asked !== changesAsked) return;
-      state.changes = countChanges(changes);
-      render3();
-    }).catch((err) => logger.warn("[APPLY]", "uci changes:", err));
-  };
-  const show = (record2, result) => {
-    state.waiting = false;
-    state.result = result;
-    writeRecord(applying ? { ...record2, result } : null);
-    render3();
-    refreshChanges();
-  };
-  const follow = async (record2) => {
-    if (following) return;
-    following = true;
-    try {
-      for (; ; ) {
-        let status = null;
-        try {
-          status = await readStatus();
-        } catch (err) {
-          logger.warn("[APPLY]", "get_status:", err);
-        }
-        const result = judge(record2, status, Date.now());
-        if (result) {
-          show(record2, result);
-          return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, APPLY_POLL_MS));
-      }
-    } finally {
-      following = false;
-    }
-  };
-  const before = async () => {
-    const changesUI2 = luciChanges();
-    changesUI2?.displayStatus?.(
-      "notice spinning",
-      E("p", {}, [luciText("Starting configuration apply\u2026")])
-    );
-    let changes = null;
-    let fresh = null;
-    try {
-      [changes, fresh] = await withTimeout(
-        Promise.all([
-          Promise.resolve(uci.changes()).catch(() => null),
-          readStatus().catch(() => null)
-        ]),
-        BEFORE_MS,
-        "apply bar: the reads before an apply"
-      );
-    } catch (err) {
-      logger.warn("[APPLY]", err);
-    }
-    if (changes && countChanges(changes).podkop === 0) return;
-    const record2 = newRecord(fresh, known, Date.now());
-    if (!record2) return;
-    applying = true;
-    writeRecord(record2);
-    state.waiting = true;
-    state.result = void 0;
-    render3();
-    follow(record2);
-  };
-  const changesUI = luciChanges();
-  if (changesUI) wrapApply(changesUI, before);
-  document.addEventListener("uci-loaded", refreshChanges);
-  refreshChanges();
-  const record = readRecord();
-  if (record?.result) {
-    show(record, record.result);
-  } else if (record) {
-    state.waiting = true;
-    render3();
-    follow(record);
-  }
-  readStatus().then((status) => {
-    known = status;
-  }).catch(() => void 0);
-  return bar;
 }
 
 // src/podkop/versionBar.ts

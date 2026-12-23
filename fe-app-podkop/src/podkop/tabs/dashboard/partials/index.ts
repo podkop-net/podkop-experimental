@@ -1,3 +1,3 @@
 export * from './renderSections';
-export * from './renderWidget';
+export * from './renderStatus';
 export * from './renderBitTorrent';

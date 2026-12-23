@@ -24,6 +24,10 @@ export const PodkopShellMethods = {
     ),
   getStatus: async () =>
     callBaseMethod<Podkop.GetStatus>(Podkop.AvailableMethods.GET_STATUS),
+  // the state of the rules by the command of the program, which says also that no backend runs
+  // (the running one is asked by the method rules, methods/custom/getRules)
+  rules: async () =>
+    callBaseMethod<Podkop.RulesReport>(Podkop.AvailableMethods.RULES),
   checkSingBox: async () =>
     callBaseMethod<Podkop.SingBoxCheckResult>(
       Podkop.AvailableMethods.CHECK_SING_BOX,

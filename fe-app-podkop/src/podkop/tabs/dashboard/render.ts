@@ -1,4 +1,4 @@
-import { renderBitTorrent, renderSections, renderWidget } from './partials';
+import { renderBitTorrent, renderSections, renderStatus } from './partials';
 
 export function render() {
   return E(
@@ -8,28 +8,9 @@ export function render() {
       class: 'pdk_dashboard-page',
     },
     [
-      // Widgets section
-      E('div', { class: 'pdk_dashboard-page__widgets-section' }, [
-        E(
-          'div',
-          { id: 'dashboard-widget-traffic' },
-          renderWidget({ loading: true, failed: false, title: '', items: [] }),
-        ),
-        E(
-          'div',
-          { id: 'dashboard-widget-traffic-total' },
-          renderWidget({ loading: true, failed: false, title: '', items: [] }),
-        ),
-        E(
-          'div',
-          { id: 'dashboard-widget-system-info' },
-          renderWidget({ loading: true, failed: false, title: '', items: [] }),
-        ),
-        E(
-          'div',
-          { id: 'dashboard-widget-service-info' },
-          renderWidget({ loading: true, failed: false, title: '', items: [] }),
-        ),
+      // whether podkop does its work, and the traffic now
+      E('div', { id: 'dashboard-status-line' }, [
+        renderStatus(undefined, () => {}),
       ]),
       // BitTorrent, while it does not go as the other traffic
       E('div', { id: 'dashboard-bittorrent' }, renderBitTorrent(undefined)),

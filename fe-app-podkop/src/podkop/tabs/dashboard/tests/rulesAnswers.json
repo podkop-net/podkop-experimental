@@ -1,0 +1,1424 @@
+{
+  "100 servers": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "server",
+            "servers": {
+              "age_s": 8,
+              "all": 1,
+              "answer": 1,
+              "old": 0,
+              "silent": 0,
+              "untested": 0
+            }
+          },
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 8,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 1
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 6,
+          "all": 100,
+          "answer": 0,
+          "old": 0,
+          "silent": 100,
+          "untested": 0
+        },
+        "state": "fallback"
+      },
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "b",
+        "now": {
+          "age_s": 8,
+          "kind": "server",
+          "result": "silent",
+          "tag": "many: server 0",
+          "tier": 0
+        },
+        "rule": "b",
+        "selector": "b-out",
+        "servers": {
+          "age_s": 6,
+          "all": 100,
+          "answer": 0,
+          "old": 0,
+          "silent": 100,
+          "untested": 0
+        },
+        "state": "silent"
+      },
+      {
+        "exit": "servers",
+        "name": "c",
+        "now": {
+          "age_s": 8,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "c",
+        "selector": "c-out",
+        "servers": {
+          "age_s": 8,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 168 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:19:18.385Z",
+      "running": true,
+      "since": "2026-12-22T21:19:18.385Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "many: server 0": {
+        "server": "server 0",
+        "source": "many"
+      },
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "all silent": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "kind": "server",
+          "result": "silent",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 1,
+          "untested": 0
+        },
+        "state": "silent"
+      },
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "b",
+        "now": {
+          "age_s": 5,
+          "kind": "server",
+          "result": "silent",
+          "tag": "dead: http1",
+          "tier": 0
+        },
+        "rule": "b",
+        "selector": "b-out",
+        "servers": {
+          "age_s": 5,
+          "all": 2,
+          "answer": 0,
+          "old": 0,
+          "silent": 2,
+          "untested": 0
+        },
+        "state": "silent"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 145 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:11:58.098Z",
+      "running": true,
+      "since": "2026-12-22T21:11:58.098Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "dead: http1": {
+        "server": "http1",
+        "source": "dead"
+      },
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "block": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "block"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "kind": "block",
+          "tag": "block",
+          "tier": 1
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 3,
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 1,
+          "untested": 0
+        },
+        "state": "silent"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 134 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:41.752Z",
+      "running": true,
+      "since": "2026-12-22T21:12:41.752Z",
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "changes refused": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 3,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 3,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "refused",
+        "message": "the settings cannot be used, nothing is changed: rules a and b: the mixed proxies have the same port 2080",
+        "ok": false
+      },
+      "last_at": "2026-12-22T21:13:19.912Z",
+      "running": true,
+      "since": "2026-12-22T21:13:18.640Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "directly": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "servers",
+            "servers": {
+              "age_s": 1,
+              "all": 2,
+              "answer": 0,
+              "old": 0,
+              "silent": 2,
+              "untested": 0
+            }
+          },
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 3,
+          "delay": 1,
+          "kind": "direct",
+          "result": "answer",
+          "tag": "direct-out",
+          "tier": 2
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 3,
+          "all": 2,
+          "answer": 0,
+          "old": 0,
+          "silent": 2,
+          "untested": 0
+        },
+        "state": "fallback"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 142 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:25.604Z",
+      "running": true,
+      "since": "2026-12-22T21:12:25.604Z",
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "empty": {
+    "rules": [],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "empty",
+        "message": "no rule has a server yet: the router is left alone until a source is filled",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:13:12.145Z",
+      "running": false,
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "fallback": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "servers",
+            "servers": {
+              "age_s": 0,
+              "all": 2,
+              "answer": 1,
+              "old": 0,
+              "silent": 1,
+              "untested": 0
+            }
+          },
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "delay": 2,
+          "kind": "server",
+          "result": "answer",
+          "tag": "spare: socks1",
+          "tier": 1
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 2,
+          "answer": 0,
+          "old": 0,
+          "silent": 2,
+          "untested": 0
+        },
+        "state": "fallback"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 142 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:25.604Z",
+      "running": true,
+      "since": "2026-12-22T21:12:25.604Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "spare: socks1": {
+        "server": "socks1",
+        "source": "spare"
+      }
+    },
+    "uplink": true
+  },
+  "fine": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "server",
+            "servers": {
+              "age_s": 1,
+              "all": 1,
+              "answer": 1,
+              "old": 0,
+              "silent": 0,
+              "untested": 0
+            }
+          },
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own: vless1",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 2,
+          "answer": 2,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      },
+      {
+        "exit": "servers",
+        "name": "b",
+        "now": {
+          "age_s": 1,
+          "delay": 4,
+          "kind": "server",
+          "result": "answer",
+          "tag": "spare",
+          "tier": 0
+        },
+        "rule": "b",
+        "selector": "b-out",
+        "servers": {
+          "age_s": 1,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 150 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:11:26.549Z",
+      "running": true,
+      "since": "2026-12-22T21:11:26.549Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own: vless1": {
+        "server": "vless1",
+        "source": "own"
+      },
+      "spare": {
+        "source": "spare"
+      }
+    },
+    "uplink": true
+  },
+  "no internet": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "kind": "server",
+          "result": "silent",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 1,
+          "untested": 0
+        },
+        "state": "silent"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 127 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:15:33.063Z",
+      "running": true,
+      "since": "2026-12-22T21:15:33.063Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": false
+  },
+  "no servers": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      },
+      {
+        "exit": "servers",
+        "name": "b",
+        "rule": "b",
+        "selector": "b-out",
+        "servers": {
+          "all": 0,
+          "answer": 0,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "no_servers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 139 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:52.059Z",
+      "running": true,
+      "since": "2026-12-22T21:12:52.059Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "old": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "direct",
+            "result": "old"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 25,
+          "delay": 1,
+          "kind": "server",
+          "result": "old",
+          "tag": "own: vless1",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 25,
+          "all": 2,
+          "answer": 0,
+          "old": 2,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "old"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 140 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:11:31.759Z",
+      "running": true,
+      "since": "2026-12-22T21:11:31.759Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own: vless1": {
+        "server": "vless1",
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "other exits": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      },
+      {
+        "exit": "direct",
+        "name": "d",
+        "rule": "d"
+      },
+      {
+        "exit": "block",
+        "name": "x",
+        "rule": "x"
+      },
+      {
+        "exit": "servers",
+        "name": "nolist",
+        "now": {
+          "age_s": 0,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "nolist",
+        "selector": "nolist-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers",
+        "takes_nothing": "no_list"
+      },
+      {
+        "exit": "servers",
+        "name": "dev",
+        "now": {
+          "age_s": 0,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "dev",
+        "selector": "dev-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 130 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:13:07.567Z",
+      "running": true,
+      "since": "2026-12-22T21:13:07.567Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "pinned": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own: vless2",
+          "tier": 0
+        },
+        "pinned": true,
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 2,
+          "answer": 2,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 134 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:48.873Z",
+      "running": true,
+      "since": "2026-12-22T21:12:48.873Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own: vless2": {
+        "server": "vless2",
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "pinned silent": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "kind": "server",
+          "result": "silent",
+          "tag": "own: vless2",
+          "tier": 0
+        },
+        "pinned": true,
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 2,
+          "answer": 1,
+          "old": 0,
+          "silent": 1,
+          "untested": 0
+        },
+        "state": "pinned_silent"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 134 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:48.873Z",
+      "running": true,
+      "since": "2026-12-22T21:12:48.873Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own: vless2": {
+        "server": "vless2",
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "refused": {
+    "rules": [],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "refused",
+        "message": "the settings cannot be used: rules a and b: the mixed proxies have the same port 2080",
+        "ok": false
+      },
+      "last_at": "2026-12-22T21:13:14.131Z",
+      "running": false,
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "retrying": {
+    "retry_in_s": 58,
+    "rules": [],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "retrying",
+        "message": "start sing-box: start inbound: start inbound/tproxy[tproxy-in]: listen tcp 127.0.0.1:1602: bind: address already in use",
+        "ok": false
+      },
+      "last_at": "2026-12-22T21:14:23.300Z",
+      "running": false,
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "some silent": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "age_s": 0,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 0,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers"
+      },
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "b",
+        "now": {
+          "age_s": 1,
+          "kind": "server",
+          "result": "silent",
+          "tag": "dead: http1",
+          "tier": 0
+        },
+        "rule": "b",
+        "selector": "b-out",
+        "servers": {
+          "age_s": 1,
+          "all": 2,
+          "answer": 0,
+          "old": 0,
+          "silent": 2,
+          "untested": 0
+        },
+        "state": "silent"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 145 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:11:58.098Z",
+      "running": true,
+      "since": "2026-12-22T21:11:58.098Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "dead: http1": {
+        "server": "http1",
+        "source": "dead"
+      },
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "ssh": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "notices": [
+      {
+        "code": "ssh_no_host_key",
+        "source": "box"
+      }
+    ],
+    "rules": [
+      {
+        "exit": "servers",
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 3,
+          "answer": 1,
+          "old": 0,
+          "silent": 2,
+          "untested": 0
+        },
+        "state": "answers"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 132 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:18:40.672Z",
+      "running": true,
+      "since": "2026-12-22T21:18:40.672Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "starting": {
+    "rules": [],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "running": false,
+      "status": "enabled"
+    },
+    "uplink": true
+  },
+  "stopped": {
+    "status": {
+      "backend": false,
+      "enabled": 1,
+      "running": false,
+      "status": "enabled"
+    }
+  },
+  "udp direct": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 3,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own: http1",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 2,
+          "answer": 2,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers",
+        "udp": {
+          "cause": "tcp_only",
+          "code": "direct",
+          "warning": true
+        }
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 136 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:16:26.087Z",
+      "running": true,
+      "since": "2026-12-22T21:16:26.087Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own: http1": {
+        "server": "http1",
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "udp direct, no quic": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 2,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers",
+        "udp": {
+          "cause": "tcp_only",
+          "code": "direct",
+          "quic_refused": true,
+          "warning": true
+        }
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 141 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:17:42.036Z",
+      "running": true,
+      "since": "2026-12-22T21:17:42.036Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "udp fallback": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "fallbacks": [
+          {
+            "kind": "server",
+            "servers": {
+              "age_s": 1,
+              "all": 1,
+              "answer": 1,
+              "old": 0,
+              "silent": 0,
+              "untested": 0
+            }
+          },
+          {
+            "kind": "direct",
+            "result": "answer"
+          }
+        ],
+        "mode": "fastest",
+        "name": "a",
+        "now": {
+          "age_s": 1,
+          "delay": 1,
+          "kind": "server",
+          "result": "answer",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "age_s": 1,
+          "all": 1,
+          "answer": 1,
+          "old": 0,
+          "silent": 0,
+          "untested": 0
+        },
+        "state": "answers",
+        "udp": {
+          "cause": "tcp_only",
+          "code": "fallback",
+          "server": "spare",
+          "warning": false
+        }
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 138 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:16:46.108Z",
+      "running": true,
+      "since": "2026-12-22T21:16:46.108Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      },
+      "spare": {
+        "source": "spare"
+      }
+    },
+    "uplink": true
+  },
+  "udp lost": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "kind": "server",
+          "result": "untested",
+          "tag": "ss via tls",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 0,
+          "untested": 1
+        },
+        "state": "untested",
+        "udp": {
+          "code": "lost",
+          "lost": {
+            "server": "ss via tls",
+            "through": "tls"
+          },
+          "warning": true
+        }
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 131 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:16:54.499Z",
+      "running": true,
+      "since": "2026-12-22T21:16:54.499Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "ss via tls": {
+        "source": "ss",
+        "via": "tls"
+      },
+      "tls": {
+        "source": "tls"
+      }
+    },
+    "uplink": true
+  },
+  "udp refused": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "kind": "server",
+          "result": "untested",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 0,
+          "untested": 1
+        },
+        "state": "untested",
+        "udp": {
+          "cause": "tcp_only",
+          "code": "refused",
+          "warning": false
+        }
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 141 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:17:48.181Z",
+      "running": true,
+      "since": "2026-12-22T21:17:48.181Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  },
+  "untested": {
+    "fresh_s": 25,
+    "interval_s": 10,
+    "rules": [
+      {
+        "exit": "servers",
+        "name": "a",
+        "now": {
+          "kind": "server",
+          "result": "untested",
+          "tag": "own",
+          "tier": 0
+        },
+        "rule": "a",
+        "selector": "a-out",
+        "servers": {
+          "all": 1,
+          "answer": 0,
+          "old": 0,
+          "silent": 0,
+          "untested": 1
+        },
+        "state": "untested"
+      }
+    ],
+    "status": {
+      "backend": true,
+      "enabled": 1,
+      "last": {
+        "code": "started",
+        "message": "started in 130 ms",
+        "ok": true
+      },
+      "last_at": "2026-12-22T21:12:57.337Z",
+      "running": true,
+      "since": "2026-12-22T21:12:57.337Z",
+      "status": "enabled"
+    },
+    "tags": {
+      "own": {
+        "source": "own"
+      }
+    },
+    "uplink": true
+  }
+}

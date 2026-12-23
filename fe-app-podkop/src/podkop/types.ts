@@ -100,6 +100,7 @@ export namespace Podkop {
     GROUP_CHECK = 'group_check',
     COMMUNITY_LISTS = 'community_lists',
     OUTBOUND_CHECK_STATE = 'outbound_check_state',
+    RULES = 'rules',
   }
 
   // the community lists a rule can take (community_lists): the names built into the backend and
@@ -443,6 +444,11 @@ export namespace Podkop {
     via?: string;
   }
 
+  // the "config settings" block, as far as the page reads it
+  export interface ConfigSettings {
+    dont_touch_dhcp?: string;
+  }
+
   // the rules, sources and rows of the settings
   export interface ConfigModel {
     rules: ConfigRule[];
@@ -702,7 +708,8 @@ export namespace Podkop {
     backend?: boolean;
     running?: boolean;
     since?: string;
-    last?: { ok: boolean; message: string };
+    // (code: 0.8.29 on, the word of the message, which may change)
+    last?: { ok: boolean; code?: LastCode; message: string };
     last_at?: string;
     // 0.8.25 on, while sing-box runs: where its cache file keeps what it saves when that is not
     // where the settings put it (engine r31 moves it to RAM when the file cannot be opened or
@@ -711,11 +718,114 @@ export namespace Podkop {
     cache?: GetStatusCache;
   }
 
+  export type LastCode =
+    // ok; empty: no rule names a source with servers, nothing runs
+    | 'started'
+    | 'applied'
+    | 'empty'
+    // the settings were refused: nothing runs, or what ran before goes on; returned: the new
+    // configuration did not come up, the one before runs again
+    | 'refused'
+    | 'returned'
+    // the start failed: tried again (retry_in_s of rules), or not by itself
+    | 'retrying'
+    | 'stuck';
+
   export interface GetStatusCache {
     moved?: string;
     reason?: string;
     unopened?: string;
     ram?: string;
+  }
+
+  // the answer of the method rules (api.RulesState of the backend): where the traffic of each rule
+  // that is on goes now, and how many of its servers answered their last check. Nothing is tested
+  // for it; times are ages in seconds, by the clock of the router
+  export interface RulesReport {
+    // get_status of the same moment; all there is when no backend runs
+    status: GetStatus;
+    // how often the servers of a rule in use are checked, and the age from which a result tells
+    // nothing of now
+    interval_s?: number;
+    fresh_s?: number;
+    // in how many seconds a start that failed is tried again (last.code retrying)
+    retry_in_s?: number;
+    // an interface is up with a default route; absent when netifd did not answer
+    uplink?: boolean;
+    rules?: RuleState[];
+    notices?: RuleNotice[];
+    // what the tags named in the answer are (Tags.outbounds)
+    tags?: Record<string, TagOf>;
+  }
+
+  // something to know of a source, by its section
+  export interface RuleNotice {
+    code: 'ssh_no_host_key';
+    source: string;
+  }
+
+  // what the last check of a server or a fallback came to; old: longer ago than fresh_s
+  export type RuleResult = 'answer' | 'silent' | 'old' | 'untested';
+
+  export interface RuleState {
+    // the section of the rule and its name
+    rule: string;
+    name: string;
+    // none: no row of it names a filled source. What follows takes_nothing is there for servers
+    exit: 'servers' | 'direct' | 'block' | 'none';
+    takes_nothing?: 'no_list' | 'no_device';
+    selector?: string;
+    state?:
+      | 'answers'
+      | 'fallback'
+      | 'silent'
+      // the server chosen by hand does not answer, and not every other is silent
+      | 'pinned_silent'
+      | 'no_servers'
+      | 'old'
+      | 'untested';
+    now?: RuleNow;
+    pinned?: boolean;
+    // absent for a rule without a URL test (one server, no fallback): only the page checks it
+    mode?: 'fastest' | 'loss' | 'balance';
+    balance?: { tag: string; devices: number }[];
+    servers?: RuleServers;
+    fallbacks?: {
+      kind: 'server' | 'servers' | 'pool' | 'direct' | 'block';
+      servers?: RuleServers;
+      result?: RuleResult;
+      age_s?: number;
+    }[];
+    udp?: RuleUDP;
+  }
+
+  // what a rule goes through; tier: 0 a server of its own, n the nth of fallbacks
+  export interface RuleNow {
+    tag: string;
+    kind: 'server' | 'direct' | 'block';
+    tier: number;
+    result?: RuleResult;
+    delay?: number;
+    age_s?: number;
+  }
+
+  export interface RuleServers {
+    all: number;
+    answer: number;
+    silent: number;
+    old: number;
+    untested: number;
+    age_s?: number;
+  }
+
+  // the UDP of a rule that does not go where its TCP does, or does not get through
+  export interface RuleUDP {
+    code: 'direct' | 'fallback' | 'refused' | 'lost' | 'failed';
+    warning: boolean;
+    cause?: 'tcp_only' | 'answering_tcp_only' | 'failed';
+    server?: string;
+    lost?: { server: string; through: string };
+    quic_refused?: boolean;
   }
 
   export interface GetSingBoxStatus {
