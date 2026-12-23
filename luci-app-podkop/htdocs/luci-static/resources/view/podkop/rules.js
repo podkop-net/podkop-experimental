@@ -6,7 +6,8 @@
 "require view.podkop.main as main";
 
 // The tab Rules: which sites go through which servers. A rule ("config section") is a row of
-// the list, edited in a window with the tabs Main, Servers, Fallback and Extra. Its servers
+// the list, edited in a window: Main (the name and the lists), Servers (the rows and how one of them
+// is chosen), Fallback, Devices (whom the rule is for) and Extra. Its servers
 // and fallbacks are rows of their own ("config member", anonymous, in the order of the file),
 // each naming a source of the tab Servers (or direct, or block), the words and the protocols its
 // servers are chosen by, and the source its connections go through.
@@ -271,15 +272,20 @@ function listsLines(grid, section_id) {
   return lines;
 }
 
-// What the fully routed IPs of the window have against its devices: those that are not among them.
-// LuCI checks a list by the entry being typed only, so the items already there are checked here,
-// where both lists are seen.
-// (stored: the values the window opened with, before its fields are drawn)
-function devicesProblem(section, section_id, stored) {
-  const value = (option) =>
+// The value a field of the window has: what it holds, or (stored) what the window opened with, before
+// its fields are drawn
+function windowValue(section, section_id, stored) {
+  return (option) =>
     stored
       ? section.cfgvalue(section_id, option)
       : section.formvalue(section_id, option);
+}
+
+// What the fully routed IPs of the window have against its devices: those that are not among them.
+// LuCI checks a list by the entry being typed only, so the items already there are checked here,
+// where both lists are seen.
+function devicesProblem(section, section_id, stored) {
+  const value = windowValue(section, section_id, stored);
   const { devices } = main.ruleDevices({ only_devices: value("only_devices") });
   const outside = main.routedOutside(devices, value("fully_routed_ips"));
   if (!outside.length) {
@@ -290,27 +296,59 @@ function devicesProblem(section, section_id, stored) {
   ).format(outside.join(", "));
 }
 
-function devicesNote(problem) {
-  return E("div", { class: "pdk-devices-note cbi-value-description" }, [
-    E("strong", {}, [problem]),
-  ]);
+// The devices of a rule are no list: without a list, and without another way that brings it traffic (a
+// device taken whole, the mixed proxy, BitTorrent), it takes nothing (the planner: onlyByLists)
+function nothingTaken(section, section_id, stored) {
+  const value = windowValue(section, section_id, stored);
+  const filled = (option) => L.toArray(value(option)).length > 0;
+  const own = (kind) => {
+    const type = value("user_" + kind + "_list_type");
+    return type === "text"
+      ? main.parseValueList(String(value("user_" + kind + "s_text") || ""))
+          .length > 0
+      : type === "dynamic" && filled("user_" + kind + "s");
+  };
+  if (
+    !filled("only_devices") ||
+    filled("fully_routed_ips") ||
+    value("mixed_proxy_enabled") === "1" ||
+    filled("community_lists") ||
+    own("domain") ||
+    own("subnet") ||
+    filled("_domain_links") ||
+    filled("_subnet_links") ||
+    (uci.get("podkop", "settings", "bittorrent") === "section" &&
+      uci.get("podkop", "settings", "bittorrent_section") === section_id)
+  ) {
+    return null;
+  }
+  return _(
+    "This rule takes nothing: it has no list. Choose lists on the tab Main, or put the devices in Fully Routed IPs",
+  );
 }
 
-// The problem of devicesProblem shown under the field "Only for devices" while the window is open
-function showDevicesProblem(option, section_id) {
-  const frame = option.map.findElement(
-    "id",
-    "cbi-podkop-" + section_id + "-only_devices",
-  );
-  const field = frame ? frame.querySelector(".cbi-value-field") : null;
+// The notes under the field "Only for devices", as the window is now (stored: as it opens)
+function drawDevicesNotes(section, section_id, frame, stored) {
+  const field =
+    frame && frame.querySelector
+      ? frame.querySelector(".cbi-value-field")
+      : null;
   if (!field) {
     return;
   }
   field.querySelectorAll(".pdk-devices-note").forEach((node) => node.remove());
-  const problem = devicesProblem(option.section, section_id);
-  if (problem) {
-    field.appendChild(devicesNote(problem));
-  }
+  [
+    devicesProblem(section, section_id, stored),
+    nothingTaken(section, section_id, stored),
+  ]
+    .filter(Boolean)
+    .forEach((note) =>
+      field.appendChild(
+        E("div", { class: "pdk-devices-note cbi-value-description" }, [
+          E("strong", {}, [note]),
+        ]),
+      ),
+    );
 }
 
 // A rule added on the page gets a row of the servers: the first source that is filled, else the
@@ -817,6 +855,7 @@ function createRulesContent(
   if (singBoxFeatures.includes("urltest.fallbacks")) {
     section.tab("fallback", _("Fallback"));
   }
+  section.tab("devices", _("Devices"));
   section.tab("extra", _("Extra"));
 
   // the columns of the list
@@ -1153,46 +1192,166 @@ function createRulesContent(
     "https://example.com/subnets.srs",
   );
 
-  o = section.taboption(
-    "main",
-    form.DynamicList,
-    "fully_routed_ips",
-    _("Fully Routed IPs"),
+  // the tabs Servers and Fallback: rows of their own
+  rowsTable(
+    section,
+    "servers",
+    "_servers",
+    "server",
     _(
-      "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide",
+      "The rule uses the servers of these rows; how one is chosen is set below. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL below",
     ),
+    _("No servers: the rule does nothing"),
   );
-  o.modalonly = true;
-  o.placeholder = _("192.168.1.2 or 192.168.1.0/24");
-  o.rmempty = true;
-  o.validate = function (section_id, value) {
-    if (!value || value.length === 0) {
-      return true;
-    }
-    const validation = main.validateSubnet4(value);
-    if (!validation.valid) {
-      return validation.message;
-    }
-    const { devices } = main.ruleDevices({
-      only_devices: this.section.formvalue(section_id, "only_devices"),
-    });
-    if (
-      devices.length &&
-      !devices.some((device) => main.subnetContains(device, value))
-    ) {
-      return _(
-        "%s is not among the devices of “Only for devices”: the rule would never take it",
-      ).format(value);
-    }
-    return true;
-  };
-  o.onchange = function (ev, section_id) {
-    showDevicesProblem(this, section_id);
-  };
+  if (singBoxFeatures.includes("urltest.modes")) {
+    // how the rule chooses among its servers (podkop-engine urltest modes)
+    o = section.taboption(
+      "servers",
+      form.ListValue,
+      "server_choice",
+      _("Server choice"),
+      _(
+        "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap",
+      ),
+    );
+    o.modalonly = true;
+    o.value("fastest", _("Fastest"));
+    o.value("loss", _("Fastest, avoiding loss"));
+    o.value("balance", _("Balance between the best"));
+    o.default = "fastest";
+    o.rmempty = true;
 
-  // the rule only for some devices: the source of its route rule (the backend's plan/devices.go)
+    o = section.taboption(
+      "servers",
+      form.Value,
+      "loss_check_interval",
+      _("Loss check interval, minutes"),
+      _(
+        "How often the servers the rule may use are checked for loss: four or five servers, 256 KB each. More often means more traffic: 300–380 MB a day at 5 minutes",
+      ),
+    );
+    o.modalonly = true;
+    o.placeholder = "30";
+    o.datatype = "and(uinteger,range(5,1440))";
+    o.rmempty = true;
+    o.retain = true;
+    o.depends("server_choice", "loss");
+    o.depends("server_choice", "balance");
+    o.depends("fallback_choice", "loss");
+    o.depends("fallback_choice", "balance");
+
+    o = section.taboption(
+      "servers",
+      form.Value,
+      "loss_threshold",
+      _("Leave out servers with loss above, %"),
+      _(
+        "A server losing more than this, beyond the loss every server shows, gets no devices",
+      ),
+    );
+    o.modalonly = true;
+    o.placeholder = "1";
+    o.datatype = "and(ufloat,range(0.1,50))";
+    o.rmempty = true;
+    o.retain = true;
+    o.depends("server_choice", "balance");
+    o.depends("fallback_choice", "balance");
+
+    // check URLs of the rule's own (the backend makes the servers of such a rule outbounds of
+    // their own, checked apart from the same servers in other rules)
+    o = section.taboption(
+      "servers",
+      form.DynamicList,
+      "check_url",
+      _("Server check URLs of this rule"),
+      _(
+        "Empty: the pages of the settings. For a rule whose sites a server may fail to reach while it answers the common check: its servers are then checked with these pages, apart from the other rules. Best is a page of one of the rule's sites that answers quickly",
+      ),
+    );
+    o.modalonly = true;
+    o.placeholder = "https://example.com/generate_204";
+    o.rmempty = true;
+    o.validate = function (section_id, value) {
+      if (!value || value.length === 0) {
+        return true;
+      }
+
+      // a page of a site of the rule: its host may be an address, or a name under any top-level
+      // domain (the backend takes any http or https URL with a host)
+      let url = null;
+      try {
+        url = new URL(value);
+      } catch (e) {
+        url = null;
+      }
+      if (
+        !url ||
+        (url.protocol !== "http:" && url.protocol !== "https:") ||
+        !url.hostname ||
+        /\s/.test(value)
+      ) {
+        return _("Invalid URL format");
+      }
+      // the check asks the name as it is written: a name in another script (a site under .рф)
+      // is written in its ASCII form, which the browser tells
+      if (/[^\x00-\x7f]/.test(value)) {
+        return _("Write the name in its ASCII form: %s").format(url.href);
+      }
+
+      return true;
+    };
+  }
+
+  if (singBoxFeatures.includes("urltest.fallbacks")) {
+    rowsTable(
+      section,
+      "fallback",
+      "_fallbacks",
+      "fallback",
+      _(
+        "Used while no server of the rule answers, as the choice below says. Directly here: blocked sites do not open, and the provider sees the addresses.",
+      ),
+      _("No fallbacks"),
+    );
+
+    // how the rule chooses among its fallbacks: each row in its turn, or the servers of all the
+    // rows as one, by the modes of the engine (the planner: fallbackTiers)
+    o = section.taboption(
+      "fallback",
+      form.ListValue,
+      "fallback_choice",
+      _("Fallback choice"),
+      _(
+        "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says",
+      ),
+    );
+    o.modalonly = true;
+    // "in order" is the absence of the option: LuCI writes a default that is not empty at the first
+    // Save of the window, and every rule would have a change nobody made
+    o.value("", _("In order"));
+    o.value("fastest", _("Fastest"));
+    if (singBoxFeatures.includes("urltest.modes")) {
+      o.value("loss", _("Fastest, avoiding loss"));
+      o.value("balance", _("Balance between the best"));
+    }
+    o.default = "";
+    o.rmempty = true;
+    o.load = function (section_id) {
+      const choice = uci.get("podkop", section_id, "fallback_choice");
+      return choice === "order" ? "" : choice;
+    };
+    // written in the settings by its name, it stays: a Save changes only what the user does
+    o.remove = function (section_id) {
+      return uci.get("podkop", section_id, "fallback_choice") === "order"
+        ? null
+        : uci.unset("podkop", section_id, "fallback_choice");
+    };
+  }
+
+  // the tab Devices: whom the rule is for (the source of its route rule, the backend's
+  // plan/devices.go), and the devices it takes whole
   o = section.taboption(
-    "main",
+    "devices",
     form.DynamicList,
     "only_devices",
     _("Only for devices"),
@@ -1203,9 +1362,8 @@ function createRulesContent(
   o.modalonly = true;
   o.rmempty = true;
   o.placeholder = _("192.168.1.50 or 192.168.1.0/24");
-  main
-    .hostChoices(hostHints, routerMacs)
-    .forEach(([address, label]) => o.value(address, label));
+  const hosts = main.hostChoices(hostHints, routerMacs);
+  hosts.forEach(([address, label]) => o.value(address, label));
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
@@ -1228,11 +1386,8 @@ function createRulesContent(
       (base ? base.call(this, section_id) : "")
     );
   };
-  o.onchange = function (ev, section_id) {
-    showDevicesProblem(this, section_id);
-  };
-  // the note is there when the window opens too: the lists may disagree already (a hand edit),
-  // and the window is not saved then
+  // the notes are there when the window opens too: the lists may disagree already (a hand edit), and
+  // the window is not saved then. They follow the fields of every tab.
   o.render = function (option_index, section_id, in_table) {
     return Promise.resolve(
       form.DynamicList.prototype.render.call(
@@ -1242,68 +1397,56 @@ function createRulesContent(
         in_table,
       ),
     ).then((frame) => {
-      const problem = devicesProblem(this.section, section_id, true);
-      const field =
-        problem && frame && frame.querySelector
-          ? frame.querySelector(".cbi-value-field")
-          : null;
-      if (field) {
-        field.appendChild(devicesNote(problem));
+      drawDevicesNotes(this.section, section_id, frame, true);
+      const map = this.map;
+      if (map.root && !map.pdkDevicesNotes) {
+        map.pdkDevicesNotes = true;
+        map.root.addEventListener("widget-change", () =>
+          drawDevicesNotes(
+            this.section,
+            section_id,
+            map.findElement("id", "cbi-podkop-" + section_id + "-only_devices"),
+          ),
+        );
       }
       return frame;
     });
   };
-  // the tabs Servers and Fallback: rows of their own
-  rowsTable(
-    section,
-    "servers",
-    "_servers",
-    "server",
+
+  o = section.taboption(
+    "devices",
+    form.DynamicList,
+    "fully_routed_ips",
+    _("Fully Routed IPs"),
     _(
-      "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)",
+      "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide",
     ),
-    _("No servers: the rule does nothing"),
   );
-  if (singBoxFeatures.includes("urltest.fallbacks")) {
-    rowsTable(
-      section,
-      "fallback",
-      "_fallbacks",
-      "fallback",
-      _(
-        "Used while no server of the rule answers, as the choice below says. Directly here: blocked sites do not open, and the provider sees the addresses.",
-      ),
-      _("No fallbacks"),
-    );
-
-    // how the rule chooses among its fallbacks: each row in its turn, or the servers of all the
-    // rows as one, by the modes of the engine (the planner: fallbackTiers)
-    o = section.taboption(
-      "fallback",
-      form.ListValue,
-      "fallback_choice",
-      _("Fallback choice"),
-      _(
-        "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks",
-      ),
-    );
-    o.modalonly = true;
-    // "in order" is the absence of the option: LuCI writes a default that is not empty at the first
-    // Save of the window, and every rule would have a change nobody made
-    o.value("", _("In order"));
-    o.value("fastest", _("Fastest"));
-    if (singBoxFeatures.includes("urltest.modes")) {
-      o.value("loss", _("Fastest, avoiding loss"));
-      o.value("balance", _("Balance between the best"));
+  o.modalonly = true;
+  o.placeholder = _("192.168.1.2 or 192.168.1.0/24");
+  hosts.forEach(([address, label]) => o.value(address, label));
+  o.rmempty = true;
+  o.validate = function (section_id, value) {
+    if (!value || value.length === 0) {
+      return true;
     }
-    o.default = "";
-    o.rmempty = true;
-    o.load = function (section_id) {
-      const choice = uci.get("podkop", section_id, "fallback_choice");
-      return choice === "order" ? "" : choice;
-    };
-  }
-
+    const validation = main.validateSubnet4(value);
+    if (!validation.valid) {
+      return validation.message;
+    }
+    const { devices } = main.ruleDevices({
+      only_devices: this.section.formvalue(section_id, "only_devices"),
+    });
+    if (
+      devices.length &&
+      !devices.some((device) => main.subnetContains(device, value))
+    ) {
+      return _(
+        "%s is not among the devices of “Only for devices”: the rule would never take it",
+      ).format(value);
+    }
+    return true;
+  };
   // the tab Extra
   o = section.taboption(
     "extra",
@@ -1450,103 +1593,6 @@ function createRulesContent(
   o.modalonly = true;
   o.default = "0";
   o.rmempty = false;
-
-  if (!singBoxFeatures.includes("urltest.modes")) return;
-
-  // how the rule chooses among its servers (podkop-engine urltest modes)
-  o = section.taboption(
-    "extra",
-    form.ListValue,
-    "server_choice",
-    _("Server choice"),
-    _(
-      "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap",
-    ),
-  );
-  o.modalonly = true;
-  o.value("fastest", _("Fastest"));
-  o.value("loss", _("Fastest, avoiding loss"));
-  o.value("balance", _("Balance between the best"));
-  o.default = "fastest";
-  o.rmempty = true;
-
-  // check URLs of the rule's own (the backend makes the servers of such a rule outbounds of
-  // their own, checked apart from the same servers in other rules)
-  o = section.taboption(
-    "extra",
-    form.DynamicList,
-    "check_url",
-    _("Server check URLs of this rule"),
-    _(
-      "Empty: the pages of the settings. For a rule whose sites a server may fail to reach while it answers the common check: its servers are then checked with these pages, apart from the other rules. Best is a page of one of the rule's sites that answers quickly",
-    ),
-  );
-  o.modalonly = true;
-  o.placeholder = "https://example.com/generate_204";
-  o.rmempty = true;
-  o.validate = function (section_id, value) {
-    if (!value || value.length === 0) {
-      return true;
-    }
-
-    // a page of a site of the rule: its host may be an address, or a name under any top-level
-    // domain (the backend takes any http or https URL with a host)
-    let url = null;
-    try {
-      url = new URL(value);
-    } catch (e) {
-      url = null;
-    }
-    if (
-      !url ||
-      (url.protocol !== "http:" && url.protocol !== "https:") ||
-      !url.hostname ||
-      /\s/.test(value)
-    ) {
-      return _("Invalid URL format");
-    }
-    // the check asks the name as it is written: a name in another script (a site under .рф)
-    // is written in its ASCII form, which the browser tells
-    if (/[^\x00-\x7f]/.test(value)) {
-      return _("Write the name in its ASCII form: %s").format(url.href);
-    }
-
-    return true;
-  };
-
-  o = section.taboption(
-    "extra",
-    form.Value,
-    "loss_check_interval",
-    _("Loss check interval, minutes"),
-    _(
-      "How often the servers the rule may use are checked for loss: four or five servers, 256 KB each. More often means more traffic: 300–380 MB a day at 5 minutes",
-    ),
-  );
-  o.modalonly = true;
-  o.placeholder = "30";
-  o.datatype = "and(uinteger,range(5,1440))";
-  o.rmempty = true;
-  o.depends("server_choice", "loss");
-  o.depends("server_choice", "balance");
-  o.depends("fallback_choice", "loss");
-  o.depends("fallback_choice", "balance");
-
-  o = section.taboption(
-    "extra",
-    form.Value,
-    "loss_threshold",
-    _("Leave out servers with loss above, %"),
-    _(
-      "A server losing more than this, beyond the loss every server shows, gets no devices",
-    ),
-  );
-  o.modalonly = true;
-  o.placeholder = "1";
-  o.datatype = "and(ufloat,range(0.1,50))";
-  o.rmempty = true;
-  o.depends("server_choice", "balance");
-  o.depends("fallback_choice", "balance");
 }
 
 const EntryPoint = {

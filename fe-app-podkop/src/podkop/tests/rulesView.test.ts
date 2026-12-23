@@ -25,57 +25,196 @@ function drawnField() {
   return { field, frame };
 }
 
-async function ruleWindow(settings: Record<string, unknown> = CONFLICT) {
-  const view = loadView('rules.js', { rule1: settings });
+async function ruleWindow(
+  settings: Record<string, unknown> = CONFLICT,
+  more: Record<string, Record<string, unknown>> = {},
+) {
+  const view = loadView('rules.js', {
+    rule1: { '.type': 'section', ...settings },
+    ...more,
+  });
   view.exports.createRulesContent(view.section, [], null, []);
   await view.section.loadOptions('rule1');
+  // the window holds what it opened with
+  view.section.children.forEach((option) => {
+    option.window.rule1 = option.cfgvalue('rule1');
+  });
   const devices = view.section.lookup('only_devices');
   const fully = view.section.lookup('fully_routed_ips');
-  // the window holds what it opened with
-  devices.window.rule1 = devices.cfgvalue('rule1');
-  fully.window.rule1 = fully.cfgvalue('rule1');
   const drawn = drawnField();
   view.map.elements['cbi-podkop-rule1-only_devices'] = drawn.frame;
-  return { ...view, devices, fully, drawn };
+  const root = new FakeNode('div');
+  view.map.root = root;
+  view.form.DynamicList.prototype.render = () => Promise.resolve(drawn.frame);
+  expect(await devices.call('render', 0, 'rule1', false)).toBe(drawn.frame);
+  // a change of any field of the window
+  const change = (option: string, value: unknown) => {
+    view.section.lookup(option).window.rule1 = value;
+    root.emit('widget-change');
+  };
+  return { ...view, devices, fully, drawn, change };
 }
 
 const notes = (field: FakeNode) => field.querySelectorAll('.pdk-devices-note');
 
 describe('the devices of a rule in its window', () => {
   it('tells the stored conflict when the window opens', async () => {
-    const { form, devices, drawn } = await ruleWindow();
-    form.DynamicList.prototype.render = () => Promise.resolve(drawn.frame);
-    expect(await devices.call('render', 0, 'rule1', false)).toBe(drawn.frame);
+    const { drawn } = await ruleWindow();
     expect(notes(drawn.field)).toHaveLength(1);
     expect(drawn.field.textContent).toContain(NOTE);
   });
 
   it('draws no note when the lists agree', async () => {
-    const { form, devices, drawn } = await ruleWindow({
+    const { drawn } = await ruleWindow({
       ...CONFLICT,
       only_devices: ['192.168.1.0/24'],
     });
-    form.DynamicList.prototype.render = () => Promise.resolve(drawn.frame);
-    await devices.call('render', 0, 'rule1', false);
     expect(notes(drawn.field)).toHaveLength(0);
   });
 
   // the window asks its fields before a Save (windowSave.ts), and this field answers for both lists
   it('is no valid field while the lists disagree, with the reason', async () => {
-    const { devices, fully, drawn } = await ruleWindow();
+    const { devices, drawn, change } = await ruleWindow();
     expect(devices.call('isValid', 'rule1')).toBe(false);
     expect(devices.call('getValidationError', 'rule1')).toContain(NOTE);
-    fully.call('onchange', null, 'rule1');
-    expect(notes(drawn.field)).toHaveLength(1);
-    fully.window.rule1 = ['192.168.1.10'];
-    fully.call('onchange', null, 'rule1');
+    change('fully_routed_ips', ['192.168.1.10']);
     expect(notes(drawn.field)).toHaveLength(0);
     expect(devices.call('isValid', 'rule1')).toBe(true);
     expect(devices.call('getValidationError', 'rule1')).toBe('');
+    change('fully_routed_ips', ['192.168.1.10', '192.168.1.20']);
+    expect(notes(drawn.field)).toHaveLength(1);
+  });
+
+  // devices are no list: such a rule takes nothing, unless something else brings it traffic
+  describe('without a list', () => {
+    const NOTHING = 'This rule takes nothing: it has no list.';
+    const ONLY = { only_devices: ['192.168.1.10'] };
+
+    it('says that it takes nothing, until a field of any tab changes that', async () => {
+      const { drawn, change, devices } = await ruleWindow(ONLY);
+      expect(drawn.field.textContent).toContain(NOTHING);
+      // a rule that waits for its list may be saved
+      expect(devices.call('isValid', 'rule1')).toBe(true);
+      const cures: [string, unknown, unknown][] = [
+        ['community_lists', ['youtube'], []],
+        ['_domain_links', ['https://a.example/x.srs'], []],
+        ['_subnet_links', ['/etc/nets.lst'], []],
+        ['fully_routed_ips', ['192.168.1.10'], []],
+        ['mixed_proxy_enabled', '1', '0'],
+      ];
+      cures.forEach(([option, value, back]) => {
+        change(option, value);
+        expect(drawn.field.textContent).not.toContain(NOTHING);
+        change(option, back);
+        expect(drawn.field.textContent).toContain(NOTHING);
+      });
+      change('user_domains', ['a.example']);
+      expect(drawn.field.textContent).toContain(NOTHING);
+      change('user_domain_list_type', 'dynamic');
+      expect(drawn.field.textContent).not.toContain(NOTHING);
+      change('user_domain_list_type', 'text');
+      change('user_domains_text', '// only a comment');
+      expect(drawn.field.textContent).toContain(NOTHING);
+      change('user_domains_text', 'a.example // a site');
+      expect(drawn.field.textContent).not.toContain(NOTHING);
+      change('only_devices', []);
+      change('user_domains_text', '');
+      expect(drawn.field.textContent).not.toContain(NOTHING);
+    });
+
+    it('is right as the rule BitTorrent goes through', async () => {
+      const bitTorrent = (rule: string) => ({
+        settings: {
+          '.type': 'settings',
+          bittorrent: 'section',
+          bittorrent_section: rule,
+        },
+      });
+      const own = await ruleWindow(ONLY, bitTorrent('rule1'));
+      expect(notes(own.drawn.field)).toHaveLength(0);
+      const other = await ruleWindow(ONLY, bitTorrent('rule2'));
+      expect(notes(other.drawn.field)).toHaveLength(1);
+    });
   });
 });
 
-describe('the choices of Only for devices', () => {
+// The tabs of the window: what is changed together stands together
+describe('the tabs of the window', () => {
+  const tabs = (features: string[]) => {
+    const view = loadView('rules.js', { rule1: { '.type': 'section' } });
+    const declared: string[] = [];
+    view.section.tab = (...args: unknown[]) => {
+      declared.push(args[0] as string);
+    };
+    view.exports.createRulesContent(view.section, features, null, []);
+    const on: Record<string, string[]> = {};
+    view.section.children.forEach((option) => {
+      if (option.tab) (on[option.tab as string] ??= []).push(option.option);
+    });
+    // LuCI removes at a Save the value of a field that is not on the page: each has a tab
+    expect(Object.keys(on).filter((tab) => !declared.includes(tab))).toEqual(
+      [],
+    );
+    return { on, declared, view };
+  };
+
+  it('has the choice of a server under the servers, and the devices on a tab of their own', () => {
+    const { on, declared } = tabs(['urltest.fallbacks', 'urltest.modes']);
+    expect(declared).toEqual([
+      'main',
+      'servers',
+      'fallback',
+      'devices',
+      'extra',
+    ]);
+    expect(on).toEqual({
+      main: [
+        'label',
+        'community_lists',
+        'user_domain_list_type',
+        'user_domains',
+        'user_domains_text',
+        '_domain_links',
+        'user_subnet_list_type',
+        'user_subnets',
+        'user_subnets_text',
+        '_subnet_links',
+      ],
+      servers: [
+        '_servers',
+        'server_choice',
+        'loss_check_interval',
+        'loss_threshold',
+        'check_url',
+      ],
+      fallback: ['_fallbacks', 'fallback_choice'],
+      devices: ['only_devices', 'fully_routed_ips'],
+      extra: [
+        'mixed_proxy_enabled',
+        'mixed_proxy_port',
+        'mixed_proxy_username',
+        'mixed_proxy_password',
+        'resolve_real_ip_for_routing',
+      ],
+    });
+  });
+
+  it('offers only what the engine has', () => {
+    const { on, declared } = tabs([]);
+    expect(declared).toEqual(['main', 'servers', 'devices', 'extra']);
+    expect(on.servers).toEqual(['_servers']);
+  });
+
+  // the loss fields hang on the choices of two tabs: hidden, they keep what they had
+  it('keeps the values of the loss checks while the choice does not use them', () => {
+    const { view } = tabs(['urltest.fallbacks', 'urltest.modes']);
+    for (const name of ['loss_check_interval', 'loss_threshold']) {
+      expect(view.section.lookup(name).retain).toBe(true);
+    }
+  });
+});
+
+describe('the devices offered to Only for devices and Fully Routed IPs', () => {
   it("are the devices the router knows, not the router's own addresses", () => {
     const view = loadView('rules.js', { rule1: { '.type': 'section' } });
     const hints = {
@@ -89,9 +228,10 @@ describe('the choices of Only for devices', () => {
       'D4:5F:AA:00:00:01',
       'D4:5F:AA:00:00:02',
     ]);
-    expect(view.section.lookup('only_devices').keylist).toEqual([
-      '192.168.1.50',
-    ]);
+    for (const field of ['only_devices', 'fully_routed_ips']) {
+      expect(view.section.lookup(field).keylist).toEqual(['192.168.1.50']);
+      expect(view.section.lookup(field).vallist).toEqual(['192.168.1.50 (tv)']);
+    }
   });
 });
 
@@ -510,6 +650,17 @@ describe('the choice among the fallbacks', () => {
     expect(loaded('order')).toBe('');
     expect(loaded('loss')).toBe('loss');
     expect(loaded()).toBeUndefined();
+  });
+
+  // LuCI removes a field that is empty at a Save
+  it('leaves "order" of the settings as it is, and takes another choice back', () => {
+    const removed = (choice: string) => {
+      const view = rule(MODES, { fallback_choice: choice });
+      view.section.lookup('fallback_choice').call('remove', 'rule1');
+      return view.uci.get('podkop', 'rule1', 'fallback_choice');
+    };
+    expect(removed('order')).toBe('order');
+    expect(removed('loss')).toBeUndefined();
   });
 
   it('offers what the engine has', () => {

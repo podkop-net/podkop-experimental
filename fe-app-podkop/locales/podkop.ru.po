@@ -614,6 +614,9 @@ msgstr "Определить по вставленному"
 msgid "Detect: the type follows the pasted text"
 msgstr "Определить: тип выбирается по вставленному тексту"
 
+msgid "Devices"
+msgstr "Устройства"
+
 msgid "Devices with no other sign of a client: connections confirmed as BitTorrent: %d, devices told by them: %d"
 msgstr "Устройства без других признаков клиента: подтверждено соединений BitTorrent: %d, распознано устройств: %d"
 
@@ -971,8 +974,8 @@ msgstr "Всего"
 msgid "In order"
 msgstr "По порядку"
 
-msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks"
-msgstr "По порядку: строка используется, пока не отвечает ни одна строка выше. Остальные режимы выбирают среди серверов всех строк вместе, а «Напрямую» или «Блокировать» берётся последней. Потери проверяются, только пока правило идёт через запасные"
+msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says"
+msgstr "По порядку: строка используется, пока не отвечает ни одна строка выше. Остальные режимы выбирают среди серверов всех строк вместе, а «Напрямую» или «Блокировать» берётся последней. Потери проверяются, только пока правило идёт через запасные; как часто, задаётся на вкладке «Серверы»"
 
 msgid "In the balance: %d devices"
 msgstr "В балансировке, устройств: %d"
@@ -2345,8 +2348,8 @@ msgstr "Правило сейчас не работает."
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr "Правило берёт трафик только этих устройств: адреса и подсети IPv4 или IPv6. Остальные устройства идут дальше, к правилам ниже, а если ни одно их не берёт — напрямую. Ответы DNS для всех одинаковы. Закрепите за устройством постоянный адрес (статическая аренда DHCP). Адреса IPv6 важны только при «Трафик IPv6: Через podkop». На смешанный прокси не действует."
 
-msgid "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)"
-msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся на вкладке «Доп. настройки». Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите адресом проверки страницу одного из сайтов правила («Доп. настройки»)"
+msgid "The rule uses the servers of these rows; how one is chosen is set below. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL below"
+msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся ниже. Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите ниже адресом проверки страницу одного из сайтов правила"
 
 msgid "The rule will go directly even if its sites do not open this way. Open connections of the rule will break once."
 msgstr "Правило будет идти напрямую, даже если его сайты так не открываются. Открытые соединения правила один раз оборвутся."
@@ -2536,6 +2539,9 @@ msgstr "Эта страница (версия %s) новее бэкенда (в�
 
 msgid "This page (version %s) is older than the backend (version %s): reload it without the cache"
 msgstr "Эта страница (версия %s) старее бэкенда (версия %s): перезагрузите её без кэша"
+
+msgid "This rule takes nothing: it has no list. Choose lists on the tab Main, or put the devices in Fully Routed IPs"
+msgstr "Это правило ничего не берёт: у него нет списков. Выберите списки на вкладке «Основное» или впишите устройства в поле «Полностью маршрутизированные IP-адреса»"
 
 msgid "This server does not answer now: the rule's sites will stop opening."
 msgstr "Сейчас этот сервер не отвечает: сайты правила перестанут открываться."
