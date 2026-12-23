@@ -210,10 +210,18 @@ export class FakeOption {
   window: Record<string, unknown> = {};
   subsection?: FakeSection;
 
-  constructor(section: FakeSection, option: string, title?: unknown) {
+  description?: unknown;
+
+  constructor(
+    section: FakeSection,
+    option: string,
+    title?: unknown,
+    description?: unknown,
+  ) {
     this.section = section;
     this.map = section.map;
     this.option = option;
+    this.description = description;
     if (typeof title === 'function')
       this.subsection = new FakeSection(this.map);
   }

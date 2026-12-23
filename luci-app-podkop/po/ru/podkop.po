@@ -197,6 +197,12 @@ msgstr "0 из %d, проверьте слова"
 msgid "0 of %d, check the words and the protocols"
 msgstr "0 из %d, проверьте слова и протоколы"
 
+msgid "192.168.1.2 or 192.168.1.0/24"
+msgstr "192.168.1.2 или 192.168.1.0/24"
+
+msgid "192.168.1.50 or 192.168.1.0/24"
+msgstr "192.168.1.50 или 192.168.1.0/24"
+
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr "Проверка сейчас невозможна: этот адрес недавно проверялся или уже стоит в очереди, либо очередь заполнена. Повторите через %d с."
 
@@ -356,8 +362,8 @@ msgstr "В «Запрашивать как» значение, которого 
 msgid "Asked as: %s"
 msgstr "Запрашивается как: %s"
 
-msgid "Asked in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it."
-msgstr "Опрашиваются по порядку списка или сначала самый быстрый — как выбрано ниже. Строку можно перетащить за ручку."
+msgid "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it."
+msgstr "Их спрашивают только об именах, которых нет в списках правил: по порядку списка или сначала самый быстрый — как выбрано ниже. Строку можно перетащить за ручку."
 
 msgid "asking…"
 msgstr "спрашиваю…"
@@ -382,6 +388,9 @@ msgstr "Не больше 255 символов"
 
 msgid "At most 64 characters"
 msgstr "Не больше 64 символов"
+
+msgid "At one minute the checks of one server take about 30 MB of traffic a day, those of 50 servers about 1.5 GB. On a line with a data cap choose 5 minutes: a fifth of that"
+msgstr "При проверке раз в минуту один сервер расходует около 30 МБ трафика в сутки, 50 серверов — около 1,5 ГБ. На канале с лимитом трафика выберите 5 минут: это впятеро меньше"
 
 msgid "Automatically"
 msgstr "Автоматически"
@@ -695,6 +704,9 @@ msgstr "Резолвер доменов"
 msgid "Domains by link"
 msgstr "Домены по ссылке"
 
+msgid "Domains list"
+msgstr "Список доменов"
+
 msgid "done in %s s"
 msgstr "готово за %s с"
 
@@ -769,6 +781,9 @@ msgstr "Каждые 12 часов"
 
 msgid "Every 20 minutes"
 msgstr "Каждые 20 минут"
+
+msgid "Every 3 days"
+msgstr "Каждые 3 дня"
 
 msgid "Every 3 hours"
 msgstr "Каждые 3 часа"
@@ -1024,6 +1039,9 @@ msgstr "IP-адрес :: не допускается"
 
 msgid "IP address 0.0.0.0 is not allowed"
 msgstr "IP-адрес 0.0.0.0 не допускается"
+
+msgid "IP or subnet"
+msgstr "IP или подсеть"
 
 msgid "IPv4 and IPv6: the device chooses"
 msgstr "IPv4 и IPv6: выбирает устройство"
@@ -1484,6 +1502,9 @@ msgstr "Только латинские буквы, цифры, пробелы �
 msgid "Only what podkop takes"
 msgstr "Только то, что берёт podkop"
 
+msgid "Open the guide"
+msgstr "Открыть руководство"
+
 msgid "Open the rules"
 msgstr "Открыть правила"
 
@@ -1838,6 +1859,9 @@ msgstr "серверов: %d, ещё не проверялись"
 msgid "Servers: %d, usable: %d"
 msgstr "Серверов: %d, годных: %d"
 
+msgid "Service list"
+msgstr "Список сервисов"
+
 msgid "Set the password too, or clear the user name"
 msgstr "Укажите и пароль — или очистите имя"
 
@@ -2048,8 +2072,8 @@ msgstr "Удалённый источник использовался в пра
 msgid "The devices behind these interfaces go through podkop"
 msgstr "Через podkop идут устройства за этими интерфейсами"
 
-msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router"
-msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
+msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router"
+msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника» на вкладке «Сеть». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
 
 msgid "The download is lost: podkop restarted, or it ended long ago. Download the list again"
 msgstr "Загрузка потеряна: podkop перезапускался или она закончилась давно. Нажмите «Скачать список» ещё раз"
@@ -2737,9 +2761,6 @@ msgstr "через %s"
 
 msgid "View logs"
 msgstr "Посмотреть логи"
-
-msgid "Visit Wiki"
-msgstr "Перейти в wiki"
 
 msgid "Waiting for a link"
 msgstr "Ждёт ссылку"

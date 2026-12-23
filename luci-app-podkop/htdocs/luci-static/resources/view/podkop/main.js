@@ -2293,17 +2293,12 @@ var DOMAIN_LIST_OPTIONS = {
   cloudfront: "CloudFront ASN",
   google_meet: "Google Meet"
 };
-var UPDATE_INTERVAL_OPTIONS = {
-  "1h": "Every hour",
-  "3h": "Every 3 hours",
-  "12h": "Every 12 hours",
-  "1d": "Every day",
-  "3d": "Every 3 days"
-};
 var DNS_SERVER_OPTIONS = {
   "1.1.1.1": "1.1.1.1 (Cloudflare)",
   "8.8.8.8": "8.8.8.8 (Google)",
   "9.9.9.9": "9.9.9.9 (Quad9)",
+  // the server the settings of a fresh install name; it answers UDP, DoT and DoH by its address
+  "77.88.8.8": "77.88.8.8 (Yandex)",
   "dns.adguard-dns.com": "dns.adguard-dns.com (AdGuard Default)",
   "unfiltered.adguard-dns.com": "unfiltered.adguard-dns.com (AdGuard Unfiltered)",
   "family.adguard-dns.com": "family.adguard-dns.com (AdGuard Family)"
@@ -9155,6 +9150,12 @@ function normalizeCompiledVersion(version) {
   return version;
 }
 
+// src/podkop/tabs/diagnostic/helpers/troubleshootingUrl.ts
+function troubleshootingUrl() {
+  const guide = "https://github.com/podkop-net/podkop-experimental/blob/main/docs/";
+  return document.documentElement.lang.startsWith("ru") ? guide + "GUIDE.ru.md#\u0435\u0441\u043B\u0438-\u0447\u0442\u043E-\u0442\u043E-\u043D\u0435-\u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442" : guide + "GUIDE.md#when-something-does-not-work";
+}
+
 // src/podkop/tabs/diagnostic/partials/renderWikiDisclaimer.ts
 function renderWikiDisclaimer(kind) {
   const iconWrap = E("span", {
@@ -9180,12 +9181,8 @@ function renderWikiDisclaimer(kind) {
     ]),
     renderButton({
       classNames: ["cbi-button-save"],
-      text: _("Visit Wiki"),
-      onClick: () => window.open(
-        "https://podkop.net/docs/troubleshooting/?utm_source=podkop",
-        "_blank",
-        "noopener,noreferrer"
-      )
+      text: _("Open the guide"),
+      onClick: () => window.open(troubleshootingUrl(), "_blank", "noopener,noreferrer")
     })
   ]);
 }
@@ -10891,7 +10888,6 @@ return baseclass.extend({
   STATUS_COLORS,
   TabService,
   TabServiceInstance,
-  UPDATE_INTERVAL_OPTIONS,
   URLTEST_DOWNLOAD_URL_OPTIONS,
   agentPreset,
   asList,

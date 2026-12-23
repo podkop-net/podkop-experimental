@@ -1,6 +1,7 @@
 import { renderBookOpenTextIcon24 } from '../../../../icons';
 import { renderButton } from '../../../../partials';
 import { insertIf } from '../../../../helpers';
+import { troubleshootingUrl } from '../helpers/troubleshootingUrl';
 
 export function renderWikiDisclaimer(kind: 'default' | 'error' | 'warning') {
   const iconWrap = E('span', {
@@ -28,13 +29,9 @@ export function renderWikiDisclaimer(kind: 'default' | 'error' | 'warning') {
     ]),
     renderButton({
       classNames: ['cbi-button-save'],
-      text: _('Visit Wiki'),
+      text: _('Open the guide'),
       onClick: () =>
-        window.open(
-          'https://podkop.net/docs/troubleshooting/?utm_source=podkop',
-          '_blank',
-          'noopener,noreferrer',
-        ),
+        window.open(troubleshootingUrl(), '_blank', 'noopener,noreferrer'),
     }),
   ]);
 }

@@ -876,7 +876,7 @@ function createRulesContent(
       ' <a href="https://github.com/itdoginfo/allow-domains" target="_blank" rel="noopener noreferrer">github.com/itdoginfo/allow-domains</a>',
   );
   o.modalonly = true;
-  o.placeholder = "Service list";
+  o.placeholder = _("Service list");
   // the names of the community lists, as the lists call themselves, in every language (as
   // upstream's page shows them): through _() the list "Block" took the translation of the
   // action Block ("Блокировать"), the only name that met a msgid of its own. Those of the
@@ -995,7 +995,7 @@ function createRulesContent(
     ),
   );
   o.modalonly = true;
-  o.placeholder = "Domains list";
+  o.placeholder = _("Domains list");
   o.depends("user_domain_list_type", "dynamic");
   o.rmempty = false;
   o.validate = function (section_id, value) {
@@ -1073,7 +1073,7 @@ function createRulesContent(
     ),
   );
   o.modalonly = true;
-  o.placeholder = "IP or subnet";
+  o.placeholder = _("IP or subnet");
   o.depends("user_subnet_list_type", "dynamic");
   o.rmempty = false;
   o.validate = function (section_id, value) {
@@ -1138,7 +1138,7 @@ function createRulesContent(
     ),
   );
   o.modalonly = true;
-  o.placeholder = "192.168.1.2 or 192.168.1.0/24";
+  o.placeholder = _("192.168.1.2 or 192.168.1.0/24");
   o.rmempty = true;
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
@@ -1177,7 +1177,7 @@ function createRulesContent(
   );
   o.modalonly = true;
   o.rmempty = true;
-  o.placeholder = "192.168.1.50 or 192.168.1.0/24";
+  o.placeholder = _("192.168.1.50 or 192.168.1.0/24");
   main
     .hostChoices(hostHints, routerMacs)
     .forEach(([address, label]) => o.value(address, label));

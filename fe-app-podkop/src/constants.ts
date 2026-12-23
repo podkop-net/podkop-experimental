@@ -59,18 +59,12 @@ export const DOMAIN_LIST_OPTIONS = {
   google_meet: 'Google Meet',
 };
 
-export const UPDATE_INTERVAL_OPTIONS = {
-  '1h': 'Every hour',
-  '3h': 'Every 3 hours',
-  '12h': 'Every 12 hours',
-  '1d': 'Every day',
-  '3d': 'Every 3 days',
-};
-
 export const DNS_SERVER_OPTIONS = {
   '1.1.1.1': '1.1.1.1 (Cloudflare)',
   '8.8.8.8': '8.8.8.8 (Google)',
   '9.9.9.9': '9.9.9.9 (Quad9)',
+  // the server the settings of a fresh install name; it answers UDP, DoT and DoH by its address
+  '77.88.8.8': '77.88.8.8 (Yandex)',
   'dns.adguard-dns.com': 'dns.adguard-dns.com (AdGuard Default)',
   'unfiltered.adguard-dns.com':
     'unfiltered.adguard-dns.com (AdGuard Unfiltered)',

@@ -61,6 +61,9 @@ function programServer() {
 // The DNS servers in their order, a row each, dragged by the handle to another place, as the
 // rows of a rule are.
 function dnsServersTable(section) {
+  const description = _(
+    "Asked only for names outside the lists of the rules, in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
+  );
   const o = section.taboption(
     "dns",
     form.SectionValue,
@@ -68,9 +71,7 @@ function dnsServersTable(section) {
     form.TableSection,
     "dns_server",
     _("DNS servers"),
-    _(
-      "Asked in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
-    ),
+    description,
   );
   const table = o.subsection;
   table.anonymous = true;
@@ -126,9 +127,7 @@ function dnsServersTable(section) {
       form.TableSection.prototype.load.apply(this, arguments),
       providerDNS().then((servers) => {
         table.description =
-          _(
-            "Asked in the order of the list or the fastest first, as chosen below. Drag a row by its handle to move it.",
-          ) +
+          description +
           " " +
           (servers.length
             ? _("The provider's DNS now: %s.").format(servers.join(", "))
@@ -341,7 +340,7 @@ function networkTab(section) {
     _("Routing Excluded IPs"),
     _("Specify a local IP address to be excluded from routing"),
   );
-  o.placeholder = "IP";
+  o.placeholder = "192.168.1.3";
   o.rmempty = true;
   o.validate = function (section_id, value) {
     // Optional
@@ -430,6 +429,9 @@ function checksTab(section, singBoxFeatures) {
     form.ListValue,
     "urltest_check_interval",
     _("Server check interval"),
+    _(
+      "At one minute the checks of one server take about 30 MB of traffic a day, those of 50 servers about 1.5 GB. On a line with a data cap choose 5 minutes: a fifth of that",
+    ),
   );
   o.renderWidget = function (section_id, option_index, cfgvalue) {
     this.keylist = [];
@@ -665,9 +667,11 @@ function advancedTab(section, singBoxFeatures) {
       "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own",
     ),
   );
-  Object.entries(main.UPDATE_INTERVAL_OPTIONS).forEach(([key, label]) => {
-    o.value(key, _(label));
-  });
+  o.value("1h", _("Every hour"));
+  o.value("3h", _("Every 3 hours"));
+  o.value("12h", _("Every 12 hours"));
+  o.value("1d", _("Every day"));
+  o.value("3d", _("Every 3 days"));
   o.default = "1d";
   o.rmempty = false;
 
@@ -691,7 +695,7 @@ function advancedTab(section, singBoxFeatures) {
     "yacd_interfaces",
     _("YACD Network Interfaces"),
     _(
-      "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
+      "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router",
     ),
   );
   o.depends("enable_yacd", "1");

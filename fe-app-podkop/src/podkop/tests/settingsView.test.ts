@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { FakeSection, loadView, type Settings, type View } from './viewHarness';
 
@@ -241,5 +243,34 @@ describe('the settings for the protocols', () => {
     expect(field.load('settings')).toBe('aes_first');
     field.remove('settings');
     expect(uci.values.settings).toEqual({ '.type': 'settings' });
+  });
+});
+
+describe('the texts of Settings', () => {
+  it('offer the DNS server of a fresh install among the others', () => {
+    const { section } = open();
+    const { keylist } = section.lookup('rule_dns_server');
+    expect(keylist).toContain('77.88.8.8');
+  });
+
+  it('tell what the checks cost where their interval is chosen', () => {
+    const { section } = open();
+    expect(section.lookup('urltest_check_interval').description).toMatch(
+      /30 MB .* a day/,
+    );
+  });
+
+  it('name every update interval, in Russian too', () => {
+    const { section } = open();
+    const field = section.lookup('update_interval');
+    expect(field.keylist).toEqual(['1h', '3h', '12h', '1d', '3d']);
+    // (a label that is only in a constant is not found for the catalogue)
+    const catalogue = readFileSync(
+      join(__dirname, '..', '..', '..', 'locales', 'podkop.ru.po'),
+      'utf8',
+    );
+    (field.vallist as string[]).forEach((label) =>
+      expect(catalogue).toContain(`msgid "${label}"`),
+    );
   });
 });
