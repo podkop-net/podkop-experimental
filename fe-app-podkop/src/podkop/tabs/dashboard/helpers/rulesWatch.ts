@@ -316,6 +316,9 @@ export function createRulesWatch(options: RulesWatchOptions) {
     }
     const now = Date.now();
     if (answer) {
+      // the page was hidden, or the router silent, for longer than a result counts: what was known of
+      // the rules is as old, like at the first look
+      if (now - shown.at > (answer.report.fresh_s ?? 0) * 1000) view.begin();
       const report = view.show(answer.report, now);
       shown = {
         failed: false,
@@ -364,8 +367,14 @@ export function createRulesWatch(options: RulesWatchOptions) {
     ask();
   }
 
+  // a page that comes back from the background asks at once: its line may be of an hour ago
+  function onVisibility() {
+    if (!document.hidden) ask();
+  }
+
   return {
     start() {
+      if (!running) document.addEventListener('visibilitychange', onVisibility);
       running = true;
       visit++;
       askAgain = false;
@@ -374,6 +383,8 @@ export function createRulesWatch(options: RulesWatchOptions) {
       schedule(0);
     },
     stop() {
+      if (running)
+        document.removeEventListener('visibilitychange', onVisibility);
       running = false;
       visit++;
       clearTimeout(timer);

@@ -10,7 +10,18 @@ import {
 import type { Podkop } from '../../../types';
 import { recorded } from './recorded';
 
-const page = { hidden: false };
+const seen = new Set<() => void>();
+const page = {
+  hidden: false,
+  addEventListener: (_: string, listener: () => void) => seen.add(listener),
+  removeEventListener: (_: string, listener: () => void) =>
+    seen.delete(listener),
+};
+// the tab of the browser goes to the background and comes back
+const hide = (hidden: boolean) => {
+  page.hidden = hidden;
+  seen.forEach((listener) => listener());
+};
 
 const none = () => ({ tests: new Map(), settled: new Map() });
 
@@ -346,6 +357,44 @@ describe('createRulesWatch', () => {
     watch.stop();
     await vi.advanceTimersByTimeAsync(5 * RULES_IDLE_MS);
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks at once when the page comes back from the background, and only while the tab is open', async () => {
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(0);
+    hide(true);
+    await vi.advanceTimersByTimeAsync(4 * RULES_IDLE_MS + 1000);
+    expect(read).toHaveBeenCalledTimes(1);
+    hide(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(read).toHaveBeenCalledTimes(2);
+    // and then at the ordinary pace: one timer runs, not two
+    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
+    expect(read).toHaveBeenCalledTimes(3);
+    watch.stop();
+    hide(false);
+    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(seen.size).toBe(0);
+  });
+
+  it('does not hold what it knew before a long time in the background', async () => {
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown[0].answer?.report.rules![0].state).toBe('answers');
+    hide(true);
+    // longer than a result counts (25 s there); the rule rests meanwhile
+    answer = recorded('old');
+    await vi.advanceTimersByTimeAsync(60000);
+    testRound.mockImplementationOnce(() => new Promise(() => undefined));
+    hide(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown).toHaveLength(2);
+    expect(shown[1].answer?.report.rules![0].state).toBe('old');
+    expect(shown[1].checking).toBe(true);
+    watch.stop();
   });
 
   it('asks once more when a press comes while an answer is on its way', async () => {

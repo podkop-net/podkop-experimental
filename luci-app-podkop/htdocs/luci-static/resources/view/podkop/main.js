@@ -4971,6 +4971,7 @@ function createRulesWatch(options) {
     }
     const now = Date.now();
     if (answer) {
+      if (now - shown.at > (answer.report.fresh_s ?? 0) * 1e3) view.begin();
       const report = view.show(answer.report, now);
       shown = {
         failed: false,
@@ -5016,8 +5017,12 @@ function createRulesWatch(options) {
     });
     ask2();
   }
+  function onVisibility() {
+    if (!document.hidden) ask2();
+  }
   return {
     start() {
+      if (!running2) document.addEventListener("visibilitychange", onVisibility);
       running2 = true;
       visit++;
       askAgain = false;
@@ -5026,6 +5031,8 @@ function createRulesWatch(options) {
       schedule(0);
     },
     stop() {
+      if (running2)
+        document.removeEventListener("visibilitychange", onVisibility);
       running2 = false;
       visit++;
       clearTimeout(timer2);
