@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 00:27+0000\n"
-"PO-Revision-Date: 2026-12-23 00:27+0000\n"
+"POT-Creation-Date: 2026-12-23 00:28+0000\n"
+"PO-Revision-Date: 2026-12-23 00:28+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -188,12 +188,6 @@ msgstr "0 из %d, проверьте слова и протоколы"
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr "Проверка сейчас невозможна: этот адрес недавно проверялся или уже стоит в очереди, либо очередь заполнена. Повторите через %d с."
 
-msgid "A client set up without DHT, uTP and peer exchange, with encryption required, shows the router no sign of BitTorrent. With this on, a device that opens connections to many new addresses on uncommon ports at once has its new connections checked through sing-box; when three of them turn out to be BitTorrent, the device is taken as running a client and the connections it opened before are closed. Not found: a download whose tracker names about 20 peers or fewer. An I2P router is taken for BitTorrent. Connections under the check are not offloaded"
-msgstr "Клиент, настроенный без DHT, uTP и обмена пирами, с обязательным шифрованием, не даёт роутеру ни одного признака BitTorrent. С этой настройкой у устройства, которое разом открывает соединения ко многим новым адресам на необычных портах, новые соединения проверяются через sing-box; когда три из них оказываются BitTorrent, считается, что на устройстве работает клиент, а соединения, открытые им раньше, закрываются. Не находит: раздачи, где трекер называет около 20 пиров и меньше. I2P принимается за BitTorrent. Проверяемые соединения не ускоряются (flow offloading)"
-
-msgid "A domain is resolved to its real IP before the rule is chosen, so that the lists of subnets match"
-msgstr "Домен превращается в настоящий IP до выбора правила, чтобы срабатывали списки подсетей"
-
 msgid "A dynamic key of Outline: it is loaded as a subscription"
 msgstr "Динамический ключ Outline: загружается как подписка"
 
@@ -275,8 +269,8 @@ msgstr "после перезагрузки имена из списков по�
 msgid "all"
 msgstr "все"
 
-msgid "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's"
-msgstr "Весь трафик IPv4 этих устройств сети идёт по этому правилу (адреса IPv4; их IPv6 идёт мимо podkop). Адрес самого роутера забирает TCP и UDP, которые программа роутера отправляет с этого адреса (bind в ZeroTier), если этот адрес не стоит на интерфейсе, через который уходит трафик: собственный адрес на loopback, а не адрес WAN"
+msgid "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide"
+msgstr "Весь трафик IPv4 этих устройств идёт по этому правилу, а не только сайты из списков; их IPv6 идёт мимо podkop. Для программы на самом роутере (ZeroTier) укажите отдельный адрес, к которому она привязана, а не адрес WAN: см. руководство"
 
 msgid "Also check the clock of the router."
 msgstr "Также проверьте часы роутера."
@@ -386,6 +380,9 @@ msgstr "Балансировка между лучшими"
 msgid "balance, servers: %d"
 msgstr "балансировка, серверов: %d"
 
+msgid "before @ a UUID and a password are needed: uuid:password@server"
+msgstr "перед @ должны стоять UUID и пароль: uuid:пароль@сервер"
+
 msgid "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is"
 msgstr "Перед подключением с отпечатком uTLS из ссылки сначала пробуется этот отпечаток без ключа X25519MLKEM768, затем firefox; первый, который принимают сервер и сеть, запоминается и перепроверяется раз в сутки. Отключено: отпечаток из ссылки отправляется как есть"
 
@@ -397,6 +394,9 @@ msgstr "лучший из %s"
 
 msgid "BitTorrent"
 msgstr "BitTorrent"
+
+msgid "BitTorrent goes through the servers of this rule"
+msgstr "BitTorrent пойдёт через серверы этого правила"
 
 msgid "Block"
 msgstr "Блокировать"
@@ -492,7 +492,7 @@ msgid "checks"
 msgstr "проверки"
 
 msgid "Checks failed"
-msgstr "Проверки не выполнены"
+msgstr "Проверки не пройдены"
 
 msgid "Checks passed"
 msgstr "Проверки пройдены"
@@ -668,6 +668,9 @@ msgstr "Не использовать для загрузки списков и 
 msgid "does nothing yet: no row of it names a source with servers"
 msgstr "пока ничего не делает: в его строках нет источника с серверами"
 
+msgid "Domain names separated by commas, spaces or new lines"
+msgstr "Домены через запятую, пробел или с новой строки"
+
 msgid "Domain Resolver"
 msgstr "Резолвер доменов"
 
@@ -695,20 +698,26 @@ msgstr "Ссылка для проверки загрузки"
 msgid "Download the list"
 msgstr "Скачать список"
 
+msgid "Download the list now. If that fails, the list in use stays"
+msgstr "Скачать список сейчас. Если не получится, останется прежний"
+
 msgid "Downloaded after Save & Apply"
 msgstr "Загрузится после «Сохранить и применить»"
 
 msgid "Dynamic List"
 msgstr "Динамический список"
 
+msgid "Each rule asks this server through the server it uses now, the same way its traffic goes. Exceptions: a rule with only Directly asks the DNS servers above, and a rule that blocks gives no record. UDP works only through servers that carry UDP"
+msgstr "Каждое правило спрашивает этот DNS-сервер через свой текущий сервер — тем же путём, каким идёт его трафик. Исключения: правило только с «Напрямую» спрашивает DNS-серверы выше, а «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
+
 msgid "Empty: the name in the settings"
-msgstr "Пусто: имя из настроек"
+msgstr "Пусто: внутреннее имя правила, например main"
 
 msgid "Empty: the name is made from the address, the link or the interface"
 msgstr "Пусто: имя берётся из адреса, ссылки или интерфейса"
 
-msgid "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL"
-msgstr "Пусто: адреса из настроек, одна проверка для серверов всех правил. Если адреса указаны, серверы этого правила проверяются по ним, отдельно от тех же серверов в других правилах: для правила, до сайтов которого сервер может не доставать, хотя на общую проверку отвечает. Лучший адрес — быстро отвечающая страница одного из сайтов правила"
+msgid "Empty: the pages of the settings. For a rule whose sites a server may fail to reach while it answers the common check: its servers are then checked with these pages, apart from the other rules. Best is a page of one of the rule's sites that answers quickly"
+msgstr "Пусто: страницы из настроек. Для правила, чьи сайты через сервер могут не открываться, хотя общую проверку он проходит: серверы правила тогда проверяются этими страницами, отдельно от других правил. Лучше всего — быстро отвечающая страница одного из сайтов правила"
 
 msgid "Enable autostart"
 msgstr "Включить автостарт"
@@ -728,20 +737,11 @@ msgstr "Включено"
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr "Введите имя из белого списка или нажмите «Подобрать маску»."
 
-msgid "Enter complete outbound configuration in JSON format"
-msgstr "Введите полную конфигурацию исходящего соединения в формате JSON"
-
-msgid "Enter domain names separated by commas, spaces, or newlines. You can add comments using //"
-msgstr "Введите доменные имена, разделяя их запятыми, пробелами или переносами строк. Вы можете добавлять комментарии, используя //"
-
 msgid "Enter domain names without protocols, e.g. example.com or sub.example.com"
 msgstr "Введите доменные имена без протоколов, например example.com или sub.example.com"
 
 msgid "Enter subnets in CIDR notation (e.g. 103.21.244.0/22 or 2001:67c:4e8::/48) or single IP addresses"
 msgstr "Введите подсети в нотации CIDR (например, 103.21.244.0/22 или 2001:67c:4e8::/48) или отдельные IP-адреса"
-
-msgid "Enter subnets in CIDR notation or single IP addresses, separated by commas, spaces, or newlines. You can add comments using //"
-msgstr "Введите подсети в нотации CIDR или отдельные IP-адреса через запятую, пробел или с новой строки. Комментарии начинаются с //"
 
 msgid "Every 1 minute"
 msgstr "Каждую минуту"
@@ -833,14 +833,17 @@ msgstr "Самый быстрый"
 msgid "Fastest, avoiding loss"
 msgstr "Самый быстрый с учётом потерь"
 
-msgid "Fastest: by the delay of the server check. Avoid loss: the delay is weighed by the loss that downloads of 256 KB through the servers count, and a faster server is checked with 1 MB before the switch. Balance: the devices are spread over the best servers by their address, a device keeps its server, servers with loss are left out. Loss checks download about 50 MB a day per rule at the interval of 30 minutes"
-msgstr "Самый быстрый: по задержке проверки серверов. С учётом потерь: задержка взвешивается потерями, которые насчитывают скачивания по 256 КБ через серверы, а более быстрый сервер перед переключением проверяется скачиванием 1 МБ. Балансировка: устройства распределяются между лучшими серверами по своему адресу, устройство остаётся на своём сервере, серверы с потерями исключаются. Проверки потерь скачивают около 50 МБ в сутки на правило при интервале 30 минут"
+msgid "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap"
+msgstr "Самый быстрый: наименьшая задержка. С учётом потерь: задержка и потери пакетов вместе. Балансировка: устройства распределяются между лучшими серверами, каждое остаётся на своём. Проверка потерь скачивает 50–65 МБ в сутки на правило (раз в 30 минут) — учтите это при лимите трафика"
 
 msgid "Find a mask"
 msgstr "Подобрать маску"
 
 msgid "Find clients that hide"
 msgstr "Искать клиенты, которые прячутся"
+
+msgid "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent"
+msgstr "Находит клиенты, настроенные не выдавать себя (без DHT, uTP и обмена пирами, только с шифрованием). Если устройство разом открывает соединения ко многим новым адресам, podkop проверяет их и после трёх соединений BitTorrent закрывает прежние соединения устройства. Проверяемые соединения не ускоряются (flow offloading). Небольшие раздачи (до 20 пиров) не находит, роутер I2P принимает за BitTorrent"
 
 msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint."
 msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку."
@@ -850,9 +853,6 @@ msgstr "Отпечаток %s не проходит или зависает пр
 
 msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings."
 msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку. Включите uTLS-fallback в настройках."
-
-msgid "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept"
-msgstr "Для сети, которая отбрасывает TLS-приветствие этих серверов целиком («нет TLS», нет ответа): приветствие уходит мелкими записями, двумя TCP-кусками, как его режет finalmask в Xray. Только серверы с TLS поверх TCP, к которым подключаются напрямую; собственный finalmask сервера и лечение, выбранное для сервера на панели, сохраняются"
 
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr "Только для HTTP/3: «Отключить QUIC» в настройках (для всех правил)."
@@ -902,8 +902,14 @@ msgstr "Заголовок %d"
 msgid "Hide links"
 msgstr "Скрыть ссылки"
 
-msgid "How often the servers the rule may use are checked for loss: four servers, 256 KB each. The traffic grows as the interval shrinks: about 300 MB a day at 5 minutes"
-msgstr "Как часто проверяются на потери серверы, которые может выбрать правило: четыре сервера по 256 КБ. Трафик растёт с уменьшением интервала: около 300 МБ в сутки при 5 минутах"
+msgid "How many seconds devices remember podkop's address for a site of the lists (default: 60)"
+msgstr "Сколько секунд устройства помнят адрес podkop для сайта из списков (по умолчанию 60)"
+
+msgid "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own"
+msgstr "Как часто заново скачиваются списки доменов и подсетей. У подписки интервал свой"
+
+msgid "How often the servers the rule may use are checked for loss: four or five servers, 256 KB each. More often means more traffic: 300–380 MB a day at 5 minutes"
+msgstr "Как часто проверяются потери у серверов, которые правило может использовать: четыре-пять серверов, по 256 КБ. Чаще — больше трафика: 300–380 МБ в сутки при 5 минутах"
 
 msgid "How the DNS servers are asked"
 msgstr "Как опрашивать DNS-серверы"
@@ -927,7 +933,7 @@ msgid "In order"
 msgstr "По порядку"
 
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks"
-msgstr "По порядку: строка берётся, только пока не отвечает ничто до неё. Остальные режимы выбирают среди серверов всех строк вместе, а «Напрямую» или «Блокировать» берётся последней. Потери проверяются, только пока правило идёт через запасные"
+msgstr "По порядку: строка используется, пока не отвечает ни одна строка выше. Остальные режимы выбирают среди серверов всех строк вместе, а «Напрямую» или «Блокировать» берётся последней. Потери проверяются, только пока правило идёт через запасные"
 
 msgid "In the balance: %d devices"
 msgstr "В балансировке, устройств: %d"
@@ -1007,9 +1013,6 @@ msgstr "Обнаружены проблемы"
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr "Отсюда не подключается, а через другой ваш сервер рукопожатие проходит. Сервер включён; путь режет провайдер либо сервер не принимает вашу сеть."
 
-msgid "Its servers carry the BitTorrent traffic podkop takes"
-msgstr "Его серверы несут трафик BitTorrent, который берёт podkop"
-
 msgid "just now"
 msgstr "только что"
 
@@ -1055,9 +1058,6 @@ msgstr "Частота обновления списков"
 msgid "Lists"
 msgstr "Списки"
 
-msgid "Lists and subscriptions download directly first, then through the servers of the rules, those that brought them before first. Mark a source that should not carry them: a subscription with little traffic, a test one kept as the last reserve, a tunnel to a closed network, a local helper"
-msgstr "Списки и подписки загружаются сначала напрямую, затем через серверы правил — первыми те, через которые они приходили раньше. Отметьте источник, через который их загружать не нужно: подписку с малым лимитом трафика, тестовую подписку в дальнем резерве, туннель в закрытую сеть, локальный помощник"
-
 msgid "lists by link: %d"
 msgstr "списки по ссылке: %d"
 
@@ -1090,6 +1090,9 @@ msgstr "Вручную"
 
 msgid "mark %s"
 msgstr "метка %s"
+
+msgid "Mark a source that should not carry them: a subscription with little traffic, a test one kept as the last reserve, a tunnel to a closed network, a local helper. podkop downloads directly first, then through the servers of the rules, those that brought a list before first"
+msgstr "Отметьте источник, через который их качать не нужно: подписку с небольшим трафиком, тестовую на крайний случай, туннель в закрытую сеть, локальную программу. podkop сначала скачивает напрямую, потом через серверы правил, начиная с тех, через которые уже получалось"
 
 msgid "Mask as a whitelisted site"
 msgstr "Маскировка под сайт из белого списка"
@@ -1150,6 +1153,9 @@ msgstr "Имя содержит"
 
 msgid "Name does not contain"
 msgstr "Имя не содержит"
+
+msgid "Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart"
+msgstr "Укажите пользователя, от имени которого на роутере работает клиент (в пакетах OpenWrt: transmission, aria2), и весь трафик этого пользователя будет обрабатываться как BitTorrent по режиму выше: пойдёт мимо podkop (в том числе к адресам из списков), будет заблокирован или пойдёт через правило. Клиент, запущенный от root, отличить нельзя"
 
 msgid "Name: value is expected"
 msgstr "Нужно Имя: значение"
@@ -1364,9 +1370,6 @@ msgstr "Вкл."
 msgid "On the whole LAN"
 msgstr "Во всей локальной сети"
 
-msgid "One check for the servers of every rule. Each round tests every server with the next URL of the list; the delay of a server is the median of a full cycle, so one slow URL or one stray test does not change the server in use. A server is unavailable when two URLs do not answer through it. URLs of different companies are best. “Test latency” on the dashboard runs a round of this check; a server tested alone, there and in the global check, gets the first https:// URL of the list, and the next one when it does not answer. Without a proxy, Diagnostics and the global check ask all the https:// URLs at once and show their median"
-msgstr "Одна проверка для серверов всех правил. Каждый раунд проверяет все серверы следующей ссылкой списка; задержка сервера — медиана за полный круг, поэтому одна медленная ссылка или случайный выброс не меняют сервер. Сервер недоступен, если через него не ответили две ссылки. Лучше брать ссылки разных компаний. «Тестирование задержки» на дашборде запускает раунд этой проверки; сервер, проверяемый отдельно, — там и в глобальной проверке — получает первую ссылку https:// из списка, а если она не ответила — следующую. Без прокси диагностика и глобальная проверка запрашивают все ссылки https:// сразу и показывают их медиану"
-
 msgid "One DNS server is needed at least: change this one, or add another first."
 msgstr "Нужен хотя бы один DNS-сервер: измените этот или сначала добавьте другой."
 
@@ -1381,9 +1384,6 @@ msgstr "Один из этих серверов сейчас используе�
 
 msgid "One outbound is expected: {\"type\": \"vless\", …}"
 msgstr "Нужен один outbound: {\"type\": \"vless\", …}"
-
-msgid "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that only goes directly (the one row Directly, no fallbacks) asks the DNS servers above; one whose row Directly has fallbacks asks this server straight from the router while it goes directly. A rule that blocks answers with no record. UDP works only through servers that carry UDP"
-msgstr "Один публичный DNS-сервер для всех правил: каждое правило спрашивает его через сервер, которым пользуется сейчас, так что запрос идёт тем же путём, что и трафик этого имени. Правило, которое работает только напрямую (одна строка «Напрямую», без запасных), спрашивает DNS-серверы выше; правило со строкой «Напрямую» и запасными, пока работает напрямую, спрашивает этот сервер прямо с роутера. Правило «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
 
 msgid "One request passes, the requests after it do not. It looks like a limit of the server or the line."
 msgstr "Один запрос проходит, следующие за ним — нет. Похоже на ограничение сервера или линии."
@@ -1406,14 +1406,14 @@ msgstr "Только для: %s"
 msgid "Only Happ opens it. Paste the plain subscription address https://… from the account at your provider"
 msgstr "Её открывает только Happ. Вставьте обычный адрес подписки https://… из кабинета провайдера"
 
+msgid "Only if the provider asks for them: one a line, as Name: value. Put the provider's key here, not in User-Agent: the global check hides it here, and it goes only to the host of the subscription address. The device identifier (HWID), the client's address and the connection's own headers cannot be set"
+msgstr "Только если их требует провайдер: по одному в строке, в виде Имя: значение. Ключ провайдера пишите сюда, а не в User-Agent: здесь глобальная проверка его скрывает, и уходит он только на хост адреса подписки. Идентификатор устройства (HWID), адрес клиента и заголовки соединения задать нельзя"
+
 msgid "Only Latin letters, digits, spaces and the signs of the keyboard"
 msgstr "Только латинские буквы, цифры, пробелы и знаки клавиатуры"
 
 msgid "Only what podkop takes"
 msgstr "Только то, что берёт podkop"
-
-msgid "Only when the provider asks for them: one a line, as Name: value. A key of the provider goes here, not in User-Agent: the global check hides the values, and they go to the host of the subscription address only. The device identifier (x-hwid, x-device-…), the address of the client (X-Forwarded-For…) and the headers of the connection (Host, Connection, Accept-Encoding…) are the router's own and are not set here"
-msgstr "Только если их требует провайдер: по одному в строке, в виде Имя: значение. Ключ провайдера — сюда, а не в User-Agent: глобальная проверка скрывает значения, и уходят они только на хост адреса подписки. Идентификатор устройства (x-hwid, x-device-…), адрес клиента (X-Forwarded-For…) и заголовки самого соединения (Host, Connection, Accept-Encoding…) у роутера свои и здесь не задаются"
 
 msgid "Open the rules"
 msgstr "Открыть правила"
@@ -1459,6 +1459,9 @@ msgstr "Пакеты с адресов, которые не относятся �
 
 msgid "Packets: sent %d, received %d"
 msgstr "Пакетов: отправлено %d, получено %d"
+
+msgid "Pages requested through each server, one per round, to measure its delay. Use pages of different companies, so that one slow page does not change the choice. A server through which two of them do not answer counts as unavailable"
+msgstr "Страницы, которые podkop запрашивает через каждый сервер, чтобы измерить задержку, — по одной за проверку. Берите страницы разных компаний: тогда одна медленная не повлияет на выбор. Сервер, через который не ответили две страницы, считается недоступным"
 
 msgid "Past podkop"
 msgstr "Мимо podkop"
@@ -1520,6 +1523,9 @@ msgstr "podkop остановлен: сайты из списков открыв
 msgid "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date"
 msgstr "Сам podkop работает. Либо нет интернета, либо серверы заблокированы или устарели"
 
+msgid "podkop leaves dnsmasq alone. The lists of domains then work only if you send the network's DNS to 127.0.0.42 yourself, as the only server; while podkop is stopped, no name is resolved then"
+msgstr "podkop не трогает dnsmasq. Списки доменов тогда работают, только если вы сами направите DNS сети на 127.0.0.42, единственным сервером; пока podkop остановлен, имена не разрешаются"
+
 msgid "Podkop listens for the DNS of the LAN and the transparent proxy"
 msgstr "Podkop принимает DNS-запросы локальной сети и соединения прозрачного прокси"
 
@@ -1529,17 +1535,11 @@ msgstr "podkop работает на прежних настройках: пос
 msgid "Podkop Settings"
 msgstr "Настройки podkop"
 
-msgid "Podkop will not modify your DHCP configuration"
-msgstr "Podkop не будет изменять вашу конфигурацию DHCP."
-
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr "После перезагрузки podkop не запустится (автозапуск выключен)"
 
 msgid "podkop works, no rule reports a failure"
 msgstr "podkop работает, сбоев в правилах нет"
-
-msgid "podkop: its own name and version; most providers send it a list of links. Some providers give the servers only to the apps they name: Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three and takes only the servers: the provider's rules, DNS and groups are not used, and a server the provider connects through another one is noted and connected directly. The router still sends its own device identifier (HWID) and keeps its own place among the devices of the subscription. Downloading the list shows what the provider sends"
-msgstr "podkop — его собственное название и версия; на него большинство провайдеров присылает список ссылок. Некоторые провайдеры отдают серверы только названным ими приложениям: Happ и INCY могут получить ссылки или Xray JSON, sing-box (SFA) — sing-box JSON. podkop читает все три и берёт только серверы: правила, DNS и группы провайдера не используются, а сервер, который провайдер подключает через другой, отмечается и подключается напрямую. Роутер по-прежнему отправляет свой идентификатор устройства (HWID) и занимает своё место среди устройств подписки. «Скачать список» покажет, что присылает провайдер"
 
 msgid "Prefer IPv4: IPv6 only for a name without IPv4 (default)"
 msgstr "Предпочитать IPv4: IPv6 только для имени без IPv4 (по умолчанию)"
@@ -1661,29 +1661,8 @@ msgstr "защищённое соединение…"
 msgid "Select a predefined list for routing"
 msgstr "Выберите предопределенный список для маршрутизации"
 
-msgid "Select how often the domain or subnet lists are updated automatically. A list is downloaded directly first, then through the servers of the rules, those that brought it before first; a source marked “Do not use for downloading lists and subscriptions” never carries it"
-msgstr "Выберите частоту автоматического обновления списков доменов или подсетей. Список скачивается сначала напрямую, затем через серверы правил — первыми теми, через которые он уже приходил; источник с отметкой «Не использовать для загрузки списков и подписок» для этого не используется."
-
-msgid "Select or enter DNS server address"
-msgstr "Выберите или введите адрес DNS-сервера"
-
 msgid "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing"
 msgstr "Выберите или введите путь к файлу кеша: адреса FakeIP и скачанные списки. Изменяйте это, ТОЛЬКО если вы знаете, что делаете"
-
-msgid "Select the DNS protocol type for the domain resolver"
-msgstr "Выберите тип протокола DNS для резолвера доменов"
-
-msgid "Select the list type for adding custom domains"
-msgstr "Выберите тип списка для добавления пользовательских доменов"
-
-msgid "Select the list type for adding custom subnets"
-msgstr "Выберите тип списка для добавления пользовательских подсетей"
-
-msgid "Select the log level for sing-box"
-msgstr "Выберите уровень логов для sing-box"
-
-msgid "Select the network interface from which the traffic will originate"
-msgstr "Выберите сетевой интерфейс, с которого будет исходить трафик"
 
 msgid "Sent"
 msgstr "Отправлено"
@@ -1802,6 +1781,9 @@ msgstr "замедлен?"
 msgid "Some of the test connections were lost, the rest passed."
 msgstr "Часть проверочных подключений потерялась, остальные прошли."
 
+msgid "Some providers give the servers only to the apps they name. If the list is empty or a web page comes instead, choose another app and press “Download the list”. podkop takes the servers only: not the provider's rules, DNS or groups, and a server behind another one is connected to directly. The router takes a place of its own among the devices of the subscription"
+msgstr "Некоторые провайдеры отдают серверы только определённым приложениям. Если список пуст или вместо него приходит веб-страница, выберите другое приложение и нажмите «Скачать список». podkop берёт только серверы, без правил, DNS и групп провайдера; к серверу из цепочки подключается напрямую. Роутер занимает отдельное место среди устройств подписки"
+
 msgid "Some proxy links cannot be used"
 msgstr "Некоторые ссылки на прокси нельзя использовать"
 
@@ -1837,6 +1819,9 @@ msgstr "Остановить podkop"
 
 msgid "Subnets by link"
 msgstr "Подсети по ссылке"
+
+msgid "Subnets in CIDR notation or single IP addresses, separated by commas, spaces or new lines"
+msgstr "Подсети в формате CIDR или отдельные IP-адреса через запятую, пробел или с новой строки"
 
 msgid "Subscription"
 msgstr "Подписка"
@@ -1881,7 +1866,7 @@ msgid "TCP connects from here, but the server does not answer through another se
 msgstr "TCP отсюда подключается, но и через другой ваш сервер ответа нет, а он и сам может работать нестабильно. По одной такой попытке причину не определить."
 
 msgid "TCP connects, but TLS or the WebSocket/HTTP upgrade gets no answer."
-msgstr "TCP подключается, но TLS или обновление до WebSocket/HTTP остаётся без ответа."
+msgstr "TCP подключается, но на TLS или запрос WebSocket/HTTP ответа нет."
 
 msgid "TCP to peers"
 msgstr "TCP к пирам"
@@ -1899,7 +1884,7 @@ msgid "test failed"
 msgstr "тест не прошёл"
 
 msgid "Test latency"
-msgstr "Тестирование задержки"
+msgstr "Проверить задержку"
 
 msgid "Text List"
 msgstr "Текстовый список"
@@ -1910,8 +1895,8 @@ msgstr "Адрес не указан"
 msgid "The address is taken from the link that adds it to %s"
 msgstr "Адрес взят из ссылки «добавить в %s»"
 
-msgid "The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, type INCY in User-Agent"
-msgstr "Адрес взят из ссылки «добавить в INCY». Если провайдер отдаёт список только INCY, впишите INCY в User-Agent"
+msgid "The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, choose INCY in “Ask as”"
+msgstr "Адрес взят из ссылки «добавить в INCY». Если провайдер отдаёт список только INCY, выберите INCY в поле «Запрашивать как»"
 
 msgid "The address of the check did not answer, the server is not at fault."
 msgstr "Проверочный адрес не ответил, сервер здесь ни при чём."
@@ -1930,9 +1915,6 @@ msgstr "В ответе провайдера нет серверов"
 
 msgid "The answer of the provider to this User-Agent has no servers. In Ask as, choose another app or podkop"
 msgstr "В ответе провайдера на этот User-Agent нет серверов. Выберите в «Запрашивать как» другое приложение или podkop"
-
-msgid "the base64 of the link is no JSON"
-msgstr "в base64 ссылки не JSON"
 
 msgid "The bits 0x100000, 0x200000 and 0x400000 are the marks of podkop"
 msgstr "Биты 0x100000, 0x200000 и 0x400000 заняты метками podkop"
@@ -1967,8 +1949,8 @@ msgstr "Соединения такого правила отклоняются"
 msgid "The deleted source was used by the rules: %s. Their rows show it as deleted: choose another source there"
 msgstr "Удалённый источник использовался в правилах: %s. Их строки показывают его как удалённый: выберите там другой источник"
 
-msgid "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart"
-msgstr "Детектор видит устройства сети, а не программы самого роутера. Укажите пользователя, от имени которого на роутере работает клиент (в пакетах OpenWrt: transmission, aria2), и весь трафик этого пользователя будет обрабатываться как BitTorrent по режиму выше: пойдёт мимо podkop (в том числе к адресам из списков), будет заблокирован или пойдёт через правило. Клиент, запущенный от root, отличить нельзя"
+msgid "The devices behind these interfaces go through podkop"
+msgstr "Через podkop идут устройства за этими интерфейсами"
 
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
@@ -2009,9 +1991,6 @@ msgstr "сначала самый быстрый"
 msgid "The fastest first"
 msgstr "Сначала самый быстрый"
 
-msgid "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly works here only as the one row: with fallbacks the rule goes directly while the check passes directly, and through the fallbacks when it fails (set a page of one of the rule's sites as its check URL, tab Extra). Block works here only as the one row of a rule without fallbacks."
-msgstr "Из всех серверов этих строк выбирается самый быстрый. Слова фильтра через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» здесь работает только единственной строкой: с запасными правило идёт напрямую, пока проверка проходит напрямую, и через запасные, когда она не проходит (задайте адресом проверки страницу одного из сайтов правила, вкладка «Доп. настройки»). «Блокировать» здесь работает только единственной строкой правила без запасных."
-
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
 msgstr "Отпечаток из ссылки не проверялся: вместо него взят этот, поэтому настоящие соединения это могло не затронуть."
 
@@ -2027,9 +2006,6 @@ msgstr "Заголовки вместе длиннее %d байт"
 msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in 3 minutes."
 msgstr "Нарезанное на мелкие записи приветствие проверить не удалось: в тот момент к серверу не было соединения. Проверьте сервер ещё раз через 3 минуты."
 
-msgid "The interval between connectivity tests"
-msgstr "Интервал между тестами подключения"
-
 msgid "The JSON has no field type"
 msgstr "В JSON нет поля type"
 
@@ -2044,6 +2020,9 @@ msgstr "Последняя проба не смогла посчитать по�
 
 msgid "The last read of the connections failed: %s"
 msgstr "Последнее чтение соединений не удалось: %s"
+
+msgid "the link is damaged: copy it whole"
+msgstr "ссылка повреждена: скопируйте её целиком"
 
 msgid "The link was made by podkop from the provider's configuration: other apps may read it differently"
 msgstr "Ссылку составил podkop из конфигурации провайдера: другие приложения могут прочитать её иначе"
@@ -2195,9 +2174,6 @@ msgstr "Роутер не считает байты соединений (net.ne
 msgid "The router downloads the list of the address above to show it here, first directly, then through the working servers. It is taken after Save & Apply"
 msgstr "Роутер загружает список по адресу выше, чтобы показать его здесь: сначала напрямую, затем через работающие серверы. Применяется после «Сохранить и применить»"
 
-msgid "The router downloads the list of the saved address now and takes it, as at its time. When a list comes, the next download is counted from now; when the download fails, the list in use and the planned time stay"
-msgstr "Роутер сейчас скачивает список по сохранённому адресу и берёт его, как при плановом обновлении. Если список пришёл, следующее обновление считается от этого момента; если загрузка не удалась, остаются прежний список и плановое время"
-
 msgid "The router downloads the list…"
 msgstr "Роутер загружает список…"
 
@@ -2210,8 +2186,11 @@ msgstr "У роутера нет выхода в интернет (нет мар
 msgid "The router knows no DNS server of the provider now."
 msgstr "Роутер сейчас не знает ни одного DNS-сервера провайдера."
 
-msgid "The router seems to have no internet connection: the uplink check failed."
-msgstr "Похоже, у роутера нет связи с интернетом: проверка аплинка не прошла."
+msgid "The router looks up the address of a site of the lists itself (at the DNS servers of the settings), and the server connects to that address. Without it, the server looks the name up. Lists of subnets are matched the same either way"
+msgstr "Адрес сайта из списков узнаёт сам роутер (у DNS-серверов из настроек), и сервер подключается к этому адресу. Без этого имя разрешает сервер. На списки подсетей это не влияет"
+
+msgid "The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers."
+msgstr "Похоже, у роутера нет связи с интернетом: не отвечают ни 1.1.1.1, ни 8.8.8.8."
 
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr "Идентификатор устройства роутер отправляет сам: %s задать нельзя"
@@ -2230,6 +2209,9 @@ msgstr "Правило для BitTorrent"
 
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr "Правило берёт трафик только этих устройств: адреса и подсети IPv4 или IPv6. Остальные устройства идут дальше, к правилам ниже, а если ни одно их не берёт — напрямую. Ответы DNS для всех одинаковы. Закрепите за устройством постоянный адрес (статическая аренда DHCP). Адреса IPv6 важны только при «Трафик IPv6: Через podkop». На смешанный прокси не действует."
+
+msgid "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)"
+msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся на вкладке «Доп. настройки». Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите адресом проверки страницу одного из сайтов правила («Доп. настройки»)"
 
 msgid "The rules that are on name no server yet"
 msgstr "Во включённых правилах пока не выбран ни один сервер"
@@ -2357,9 +2339,6 @@ msgstr "Ссылка должна отдавать не меньше 64 КиБ �
 msgid "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why."
 msgstr "URL-тест этого сервера не прошёл, и соединения, открытые после этого, данных не получали. Нажмите «Проверить», чтобы узнать причину."
 
-msgid "the user must be a UUID and a password"
-msgstr "пользователь должен быть UUID и паролем"
-
 msgid "The User-Agent is chosen in Ask as"
 msgstr "User-Agent выбирается в «Запрашивать как»"
 
@@ -2447,9 +2426,6 @@ msgstr "Через серверы правила"
 msgid "through: %s"
 msgstr "через: %s"
 
-msgid "Time in seconds for DNS record caching (default: 60)"
-msgstr "Время в секундах для кэширования DNS записей (по умолчанию: 60)"
-
 msgid "Torrent clients on the router itself"
 msgstr "Торрент-клиенты на самом роутере"
 
@@ -2500,6 +2476,9 @@ msgstr "Включить uTLS-fallback (сменить отпечаток)"
 
 msgid "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one."
 msgstr "Включите uTLS-fallback в настройках; он меняет отпечаток для всех серверов, а не только для этого."
+
+msgid "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
+msgstr "Включите, если «Проверить» пишет у этих серверов «нет TLS»: некоторые сети отбрасывают начало TLS-соединения, если оно не разбито на мелкие части. Действует только на серверы с TLS поверх TCP, к которым роутер подключается напрямую. Собственный finalmask сервера и обход, выбранный на дашборде, сохраняются"
 
 msgid "Two lists are being downloaded for the page: wait for them"
 msgstr "Для страницы уже загружаются два списка: дождитесь их"
@@ -2607,13 +2586,13 @@ msgid "uTP connects turned to TCP (on a flow of the DHT): %d"
 msgstr "Подключения uTP, переведённые на TCP (в потоке DHT): %d"
 
 msgid "Valid"
-msgstr "Валидно"
+msgstr "Ошибок нет"
 
 msgid "Valid until %s (%s)"
 msgstr "Действует до %s (%s)"
 
 msgid "Validation errors:"
-msgstr "Ошибки валидации:"
+msgstr "Ошибки:"
 
 msgid "via %s"
 msgstr "через %s"
@@ -2699,5 +2678,5 @@ msgstr "Вашей учётной записи можно смотреть эт�
 msgid "Your account may view this page but may not start a search."
 msgstr "Вашей учётной записи можно смотреть эту страницу, но нельзя запускать поиск."
 
-msgid "Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered."
-msgstr "Ваша проверка только что. Для правила с несколькими серверами — раунд его проверки серверов, как их проводит группа: каждый сервер проверяется ссылкой раунда, а если она не ответила — следующей; число — медиана, по которой выбирает группа, с учётом этого раунда. Сервер, проверенный отдельно (правило с одним сервером или группа, занятая своим раундом), — один запрос по первой ответившей ссылке проверки серверов."
+msgid "Your test just now; the large number is the median of the last checks"
+msgstr "Ваша проверка сейчас; крупное число — медиана последних проверок"

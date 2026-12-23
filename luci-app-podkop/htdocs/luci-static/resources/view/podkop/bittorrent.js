@@ -39,15 +39,13 @@ function createBitTorrentContent(section) {
     form.ListValue,
     "bittorrent_section",
     _("The rule for BitTorrent"),
-    _("Its servers carry the BitTorrent traffic podkop takes"),
+    _("BitTorrent goes through the servers of this rule"),
   );
   // the rules are listed when the field is drawn: the settings are loaded then, not yet when the
   // form is made (the list was empty, 2026-11-15); a rule that is gone or switched off is shown
   // as such, and the one chosen has a warning under the field: with such a rule BitTorrent goes
   // as the other traffic, and only the log said so (the stand of 2026-11-18)
-  const ruleDescription = _(
-    "Its servers carry the BitTorrent traffic podkop takes",
-  );
+  const ruleDescription = _("BitTorrent goes through the servers of this rule");
   const ruleWarning = _(
     "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
   );
@@ -109,7 +107,7 @@ function createBitTorrentContent(section) {
     "bittorrent_lan_suspect",
     _("Find clients that hide"),
     _(
-      "A client set up without DHT, uTP and peer exchange, with encryption required, shows the router no sign of BitTorrent. With this on, a device that opens connections to many new addresses on uncommon ports at once has its new connections checked through sing-box; when three of them turn out to be BitTorrent, the device is taken as running a client and the connections it opened before are closed. Not found: a download whose tracker names about 20 peers or fewer. An I2P router is taken for BitTorrent. Connections under the check are not offloaded",
+      "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent",
     ),
   );
   o.default = "0";
@@ -124,7 +122,7 @@ function createBitTorrentContent(section) {
     "bittorrent_router_users",
     _("Torrent clients on the router itself"),
     _(
-      "The detector sees the devices of the LAN, not the programs of the router. Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
+      "Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
     ),
   );
   o.placeholder = "transmission";

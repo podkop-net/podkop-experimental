@@ -977,7 +977,6 @@ function createRulesContent(
     form.ListValue,
     "user_domain_list_type",
     _("User Domain List Type"),
-    _("Select the list type for adding custom domains"),
   );
   o.modalonly = true;
   o.value("disabled", _("Disabled"));
@@ -1012,9 +1011,7 @@ function createRulesContent(
     form.TextValue,
     "user_domains_text",
     _("User Domains List"),
-    _(
-      "Enter domain names separated by commas, spaces, or newlines. You can add comments using //",
-    ),
+    _("Domain names separated by commas, spaces or new lines"),
   );
   o.modalonly = true;
   o.placeholder =
@@ -1058,7 +1055,6 @@ function createRulesContent(
     form.ListValue,
     "user_subnet_list_type",
     _("User Subnet List Type"),
-    _("Select the list type for adding custom subnets"),
   );
   o.modalonly = true;
   o.value("disabled", _("Disabled"));
@@ -1094,7 +1090,7 @@ function createRulesContent(
     "user_subnets_text",
     _("User Subnets List"),
     _(
-      "Enter subnets in CIDR notation or single IP addresses, separated by commas, spaces, or newlines. You can add comments using //",
+      "Subnets in CIDR notation or single IP addresses, separated by commas, spaces or new lines",
     ),
   );
   o.modalonly = true;
@@ -1138,7 +1134,7 @@ function createRulesContent(
     "fully_routed_ips",
     _("Fully Routed IPs"),
     _(
-      "All the IPv4 traffic of these devices of the network goes by this rule (IPv4 addresses; their IPv6 goes past podkop). An address of the router itself takes the TCP and UDP a program of the router sends from it (bind in ZeroTier) when that address is not on the interface the traffic leaves by: an address of its own on the loopback, not the WAN's",
+      "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide",
     ),
   );
   o.modalonly = true;
@@ -1251,7 +1247,7 @@ function createRulesContent(
     "_servers",
     "server",
     _(
-      "The fastest of all the servers of these rows is used. Words of a filter go by commas; a word finds the start of a word of the name: “AI” finds “USA AI-1”, but not “Spain”. Directly works here only as the one row: with fallbacks the rule goes directly while the check passes directly, and through the fallbacks when it fails (set a page of one of the rule's sites as its check URL, tab Extra). Block works here only as the one row of a rule without fallbacks.",
+      "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)",
     ),
     _("No servers: the rule does nothing"),
   );
@@ -1435,7 +1431,7 @@ function createRulesContent(
     "resolve_real_ip_for_routing",
     _("Resolve real IP for routing"),
     _(
-      "A domain is resolved to its real IP before the rule is chosen, so that the lists of subnets match",
+      "The router looks up the address of a site of the lists itself (at the DNS servers of the settings), and the server connects to that address. Without it, the server looks the name up. Lists of subnets are matched the same either way",
     ),
   );
   o.modalonly = true;
@@ -1451,7 +1447,7 @@ function createRulesContent(
     "server_choice",
     _("Server choice"),
     _(
-      "Fastest: by the delay of the server check. Avoid loss: the delay is weighed by the loss that downloads of 256 KB through the servers count, and a faster server is checked with 1 MB before the switch. Balance: the devices are spread over the best servers by their address, a device keeps its server, servers with loss are left out. Loss checks download about 50 MB a day per rule at the interval of 30 minutes",
+      "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap",
     ),
   );
   o.modalonly = true;
@@ -1469,7 +1465,7 @@ function createRulesContent(
     "check_url",
     _("Server check URLs of this rule"),
     _(
-      "Empty: the URLs of the settings, one check for the servers of every rule. With URLs here the servers of this rule are checked with them, apart from the same servers in other rules: for a rule whose sites a server may fail to reach while it answers the common check. A page of a site of the rule that answers quickly is the best URL",
+      "Empty: the pages of the settings. For a rule whose sites a server may fail to reach while it answers the common check: its servers are then checked with these pages, apart from the other rules. Best is a page of one of the rule's sites that answers quickly",
     ),
   );
   o.modalonly = true;
@@ -1511,7 +1507,7 @@ function createRulesContent(
     "loss_check_interval",
     _("Loss check interval, minutes"),
     _(
-      "How often the servers the rule may use are checked for loss: four servers, 256 KB each. The traffic grows as the interval shrinks: about 300 MB a day at 5 minutes",
+      "How often the servers the rule may use are checked for loss: four or five servers, 256 KB each. More often means more traffic: 300–380 MB a day at 5 minutes",
     ),
   );
   o.modalonly = true;

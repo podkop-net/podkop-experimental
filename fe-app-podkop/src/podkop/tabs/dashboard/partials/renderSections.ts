@@ -45,7 +45,7 @@ export function renderLatencyNow(delay: number | undefined): unknown[] {
       {
         class: 'pdk_dashboard-page__outbound-grid__item__latency-now',
         title: _(
-          'Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered.',
+          'Your test just now; the large number is the median of the last checks',
         ),
       },
       [delay > 0 ? _('now %d ms').format(delay) : _('now: no answer')],

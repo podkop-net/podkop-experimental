@@ -334,7 +334,7 @@ function noteLine(
       return _('Also check the clock of the router.');
     case 'uplink_down':
       return _(
-        'The router seems to have no internet connection: the uplink check failed.',
+        'The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers.',
       );
     case 'dns_failed':
       return _('The address of the server could not be resolved by its name.');

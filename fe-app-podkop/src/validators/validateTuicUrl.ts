@@ -16,7 +16,10 @@ export function validateTuicUrl(url: string): ValidationResult {
   const user = server.user ?? '';
   const colon = user.indexOf(':');
   if (colon < 0 || !strictUUID(user.slice(0, colon))) {
-    return invalid('TUIC', _('the user must be a UUID and a password'));
+    return invalid(
+      'TUIC',
+      _('before @ a UUID and a password are needed: uuid:password@server'),
+    );
   }
   return valid();
 }

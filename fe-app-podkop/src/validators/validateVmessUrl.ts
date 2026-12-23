@@ -27,7 +27,7 @@ export function validateVmessUrl(url: string): ValidationResult {
   try {
     link = JSON.parse(decoded);
   } catch (_e) {
-    return invalid('VMess', _('the base64 of the link is no JSON'));
+    return invalid('VMess', _('the link is damaged: copy it whole'));
   }
   const text = (value: unknown) =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';

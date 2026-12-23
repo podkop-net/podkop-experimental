@@ -1533,7 +1533,7 @@ function createSourceContent(section) {
     "user_agent_preset",
     _("Ask as"),
     _(
-      "podkop: its own name and version; most providers send it a list of links. Some providers give the servers only to the apps they name: Happ and INCY may get links or Xray JSON, sing-box (SFA) gets sing-box JSON. podkop reads all three and takes only the servers: the provider's rules, DNS and groups are not used, and a server the provider connects through another one is noted and connected directly. The router still sends its own device identifier (HWID) and keeps its own place among the devices of the subscription. Downloading the list shows what the provider sends",
+      "Some providers give the servers only to the apps they name. If the list is empty or a web page comes instead, choose another app and press “Download the list”. podkop takes the servers only: not the provider's rules, DNS or groups, and a server behind another one is connected to directly. The router takes a place of its own among the devices of the subscription",
     ),
   );
   o.modalonly = true;
@@ -1612,7 +1612,7 @@ function createSourceContent(section) {
     "header",
     _("Extra headers"),
     _(
-      "Only when the provider asks for them: one a line, as Name: value. A key of the provider goes here, not in User-Agent: the global check hides the values, and they go to the host of the subscription address only. The device identifier (x-hwid, x-device-…), the address of the client (X-Forwarded-For…) and the headers of the connection (Host, Connection, Accept-Encoding…) are the router's own and are not set here",
+      "Only if the provider asks for them: one a line, as Name: value. Put the provider's key here, not in User-Agent: the global check hides it here, and it goes only to the host of the subscription address. The device identifier (HWID), the client's address and the connection's own headers cannot be set",
     ),
   );
   o.modalonly = true;
@@ -1672,7 +1672,7 @@ function createSourceContent(section) {
     "_update",
     _("Update now"),
     _(
-      "The router downloads the list of the saved address now and takes it, as at its time. When a list comes, the next download is counted from now; when the download fails, the list in use and the planned time stay",
+      "Download the list now. If that fails, the list in use stays",
     ),
   );
   o.modalonly = true;
@@ -1790,7 +1790,6 @@ function createSourceContent(section) {
     form.TextValue,
     "outbound_json",
     _("Outbound Configuration"),
-    _("Enter complete outbound configuration in JSON format"),
   );
   o.modalonly = true;
   o.depends("type", "json");
@@ -1854,7 +1853,6 @@ function createSourceContent(section) {
     form.ListValue,
     "domain_resolver_dns_type",
     _("DNS Protocol Type"),
-    _("Select the DNS protocol type for the domain resolver"),
   );
   o.modalonly = true;
   o.value("udp", _("UDP (Unprotected DNS)"));
@@ -1867,7 +1865,6 @@ function createSourceContent(section) {
     form.Value,
     "domain_resolver_dns_server",
     _("DNS Server"),
-    _("Select or enter DNS server address"),
   );
   o.modalonly = true;
   Object.entries(main.DNS_SERVER_OPTIONS).forEach(([key, label]) => {
@@ -1887,7 +1884,7 @@ function createSourceContent(section) {
     "skip_downloads",
     _("Do not use for downloading lists and subscriptions"),
     _(
-      "Lists and subscriptions download directly first, then through the servers of the rules, those that brought them before first. Mark a source that should not carry them: a subscription with little traffic, a test one kept as the last reserve, a tunnel to a closed network, a local helper",
+      "Mark a source that should not carry them: a subscription with little traffic, a test one kept as the last reserve, a tunnel to a closed network, a local helper. podkop downloads directly first, then through the servers of the rules, those that brought a list before first",
     ),
   );
   o.modalonly = true;
@@ -1900,7 +1897,7 @@ function createSourceContent(section) {
     "hello_cut",
     _("Cut the TLS hello of its servers"),
     _(
-      "For a network that drops the TLS hello of these servers whole (no TLS, no answer): the hello goes out in small records, in two TCP pieces, as Xray's finalmask cuts it. Only the servers with TLS over TCP reached directly; a finalmask a server has of its own and a treatment chosen for a server on the dashboard are kept",
+      "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay",
     ),
   );
   o.modalonly = true;

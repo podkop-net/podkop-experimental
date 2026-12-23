@@ -521,7 +521,7 @@ function validateVmessUrl(url) {
   try {
     link = JSON.parse(decoded2);
   } catch (_e) {
-    return invalid("VMess", _("the base64 of the link is no JSON"));
+    return invalid("VMess", _("the link is damaged: copy it whole"));
   }
   const text = (value) => typeof value === "string" || typeof value === "number" ? String(value) : "";
   if (!text(link.add)) return invalid("VMess", _("missing server address"));
@@ -541,7 +541,10 @@ function validateTuicUrl(url) {
   const user = server.user ?? "";
   const colon = user.indexOf(":");
   if (colon < 0 || !strictUUID(user.slice(0, colon))) {
-    return invalid("TUIC", _("the user must be a UUID and a password"));
+    return invalid(
+      "TUIC",
+      _("before @ a UUID and a password are needed: uuid:password@server")
+    );
   }
   return valid();
 }
@@ -1439,7 +1442,7 @@ function detectPasted(text) {
       // a provider whose page has a button for INCY may give the list to INCY only: the
       // field is the user's to fill, the page does not fill it
       note: wrapped.app === "INCY" ? _(
-        "The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, type INCY in User-Agent"
+        "The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, choose INCY in \u201CAsk as\u201D"
       ) : _("The address is taken from the link that adds it to %s").format(
         wrapped.app
       )
@@ -3711,7 +3714,7 @@ function noteLine(note, verdict) {
       return _("Also check the clock of the router.");
     case "uplink_down":
       return _(
-        "The router seems to have no internet connection: the uplink check failed."
+        "The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers."
       );
     case "dns_failed":
       return _("The address of the server could not be resolved by its name.");
@@ -4105,7 +4108,7 @@ function renderLatencyNow(delay) {
       {
         class: "pdk_dashboard-page__outbound-grid__item__latency-now",
         title: _(
-          "Your test just now. For a rule of several servers, a round of its server check, as the group makes them: each server with the URL of the round, the next one when it does not answer; the number is the median the group chooses by, with this round. A server tested alone (a rule of one server, or a group busy with its own round): one request with the first server check URL that answered."
+          "Your test just now; the large number is the median of the last checks"
         )
       },
       [delay > 0 ? _("now %d ms").format(delay) : _("now: no answer")]

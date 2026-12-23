@@ -236,7 +236,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     "rule_dns_server",
     _("DNS server through the rules: address"),
     _(
-      "One public DNS server for all the rules: each rule asks it through the server it uses now, so the question goes the way the traffic of the name does. A rule that only goes directly (the one row Directly, no fallbacks) asks the DNS servers above; one whose row Directly has fallbacks asks this server straight from the router while it goes directly. A rule that blocks answers with no record. UDP works only through servers that carry UDP",
+      "Each rule asks this server through the server it uses now, the same way its traffic goes. Exceptions: a rule with only Directly asks the DNS servers above, and a rule that blocks gives no record. UDP works only through servers that carry UDP",
     ),
   );
   Object.entries(main.DNS_SERVER_OPTIONS).forEach(([key, label]) => {
@@ -259,7 +259,9 @@ function createSettingsContent(section, singBoxFeatures = []) {
     form.Value,
     "dns_rewrite_ttl",
     _("DNS Rewrite TTL"),
-    _("Time in seconds for DNS record caching (default: 60)"),
+    _(
+      "How many seconds devices remember podkop's address for a site of the lists (default: 60)",
+    ),
   );
   o.default = "60";
   o.rmempty = false;
@@ -281,7 +283,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     widgets.DeviceSelect,
     "source_network_interfaces",
     _("Source Network Interface"),
-    _("Select the network interface from which the traffic will originate"),
+    _("The devices behind these interfaces go through podkop"),
   );
   o.default = "br-lan";
   o.multiple = true;
@@ -507,7 +509,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     "urltest_testing_url",
     _("Server check URLs"),
     _(
-      "One check for the servers of every rule. Each round tests every server with the next URL of the list; the delay of a server is the median of a full cycle, so one slow URL or one stray test does not change the server in use. A server is unavailable when two URLs do not answer through it. URLs of different companies are best. “Test latency” on the dashboard runs a round of this check; a server tested alone, there and in the global check, gets the first https:// URL of the list, and the next one when it does not answer. Without a proxy, Diagnostics and the global check ask all the https:// URLs at once and show their median",
+      "Pages requested through each server, one per round, to measure its delay. Use pages of different companies, so that one slow page does not change the choice. A server through which two of them do not answer counts as unavailable",
     ),
   );
   o.value(
@@ -556,7 +558,6 @@ function createSettingsContent(section, singBoxFeatures = []) {
     form.ListValue,
     "urltest_check_interval",
     _("Server check interval"),
-    _("The interval between connectivity tests"),
   );
   o.renderWidget = function (section_id, option_index, cfgvalue) {
     this.keylist = [];
@@ -656,7 +657,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     "update_interval",
     _("List Update Frequency"),
     _(
-      "Select how often the domain or subnet lists are updated automatically. A list is downloaded directly first, then through the servers of the rules, those that brought it before first; a source marked “Do not use for downloading lists and subscriptions” never carries it",
+      "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own",
     ),
   );
   Object.entries(main.UPDATE_INTERVAL_OPTIONS).forEach(([key, label]) => {
@@ -669,7 +670,9 @@ function createSettingsContent(section, singBoxFeatures = []) {
     form.Flag,
     "dont_touch_dhcp",
     _("Dont Touch My DHCP!"),
-    _("Podkop will not modify your DHCP configuration"),
+    _(
+      "podkop leaves dnsmasq alone. The lists of domains then work only if you send the network's DNS to 127.0.0.42 yourself, as the only server; while podkop is stopped, no name is resolved then",
+    ),
   );
   o.default = "0";
   o.rmempty = false;
@@ -736,12 +739,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     return true;
   };
 
-  o = section.option(
-    form.ListValue,
-    "log_level",
-    _("Log Level"),
-    _("Select the log level for sing-box"),
-  );
+  o = section.option(form.ListValue, "log_level", _("Log Level"));
   o.value("trace", "Trace");
   o.value("debug", "Debug");
   o.value("info", "Info");

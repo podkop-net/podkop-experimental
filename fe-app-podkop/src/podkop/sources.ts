@@ -435,7 +435,7 @@ export function detectPasted(text: string): PastedText {
       note:
         wrapped.app === 'INCY'
           ? _(
-              'The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, type INCY in User-Agent',
+              'The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, choose INCY in “Ask as”',
             )
           : _('The address is taken from the link that adds it to %s').format(
               wrapped.app,

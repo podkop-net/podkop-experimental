@@ -58,10 +58,10 @@ describe('detectPasted', () => {
     expect(unwrapSubscription('happ://add/not-an-address')).toBeNull();
   });
 
-  it('takes the address out of the link of INCY and tells of the User-Agent', () => {
+  it('takes the address out of the link of INCY and tells of the choice in Ask as', () => {
     const found = detectPasted(`incy://import/${encodeURIComponent(SUB_URL)}`);
     expect(found).toMatchObject({ kind: 'subscription', url: SUB_URL });
-    expect(found.note).toContain('User-Agent');
+    expect(found.note).toContain('choose INCY in “Ask as”');
     expect(unwrapSubscription(`INCY://import/${SUB_URL}`)).toEqual({
       url: SUB_URL,
       app: 'INCY',
