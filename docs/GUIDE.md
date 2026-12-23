@@ -9,7 +9,9 @@ but not applied". After Save & Apply the bar tells what the router did with them
 
 - "Applied 12:03: …": the new settings run.
 - "Applied in part 12:03, podkop tries again by itself. …": sing-box runs the new settings, but something
-  around it (the firewall, the routes, the DNS of the LAN) could not be set up.
+  around it (the firewall, the routes, the DNS of the LAN) could not be set up, or the file of a list could
+  not be written because `/tmp` is full. The bar says the same later, when podkop finds that one of these is
+  gone and cannot put it back.
 - "Not applied 12:03: …": the reason follows, and the settings of before stay in use.
 
 Most fields have a hint under them; this guide covers what the hints do not.
@@ -660,7 +662,8 @@ line that works. A rule with several servers or a fallback does not need this.
 
 The first line says whether podkop works ("podkop works, no rule reports a failure") or what is wrong,
 with a button for the next step. Below it each rule that is on has a closed block: how many of its
-servers answer and which way its traffic goes now. **Servers ▾** opens the list of the servers; the
+servers answer and which way its traffic goes now. When no server answers and the fallback **Directly** is in
+use, it says that the connections of the rule go directly. **Servers ▾** opens the list of the servers; the
 browser remembers which blocks you left open.
 
 - The servers are shown as tiles, in tiers: the fastest, then fallback 1, fallback 2 … The tile of the
@@ -706,7 +709,7 @@ The window can offer a **Treatment for this server**:
 |---|---|
 | limit (connections cut after about 16–20 KB) | a mask: a forged TLS hello of a whitelisted site goes first. **Find a mask** looks for a name that works on this server |
 | freeze | the TLS hello is split into two records, and the fingerprint stays |
-| no TLS (the hello gets no answer) | the TLS hello cut into small records, unless the check found that a cut one gets no answer either; or connecting through another server of yours that works, marked "not tried yet" |
+| no TLS (the hello gets no answer) | the TLS hello cut into small records, unless the check found that a cut one gets no answer either, or the hello is cut already; or connecting through another server of yours that works, marked "not tried yet" |
 | no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
 
 A treatment belongs to the server and survives a rename. Its tile has a mark, and **Remove treatment**
@@ -718,8 +721,8 @@ way is not tried again, and a relay that stops answering takes it down with no m
 treatment to see whether the server works directly again.
 
 A source can cut the hello of all its servers (Servers → a source → **Cut the TLS hello of its servers**).
-The cut acts only on a server reached directly, and never on ShadowTLS, whose server needs the hello in one
-piece.
+Turn it on when **Check server** says of them that cutting the hello helps. The cut acts only on a server
+reached directly, and never on ShadowTLS, whose server needs the hello in one piece.
 
 ## Diagnostics
 
@@ -730,8 +733,9 @@ piece.
   Two yellow answers are no fault of a server: "not tested: the router has no internet connection now",
   and "no answer yet, the test is not finished. Run the checks again in half a minute".
 - **Get global check** puts everything into one report, with keys and passwords masked. This is
-  the report to attach to an issue. The addresses of the LAN are not masked: the settings in it
-  show the devices of the rules, IPv6 ones too.
+  the report to attach to an issue. It takes 12 seconds or more; when you open another tab or a window
+  meanwhile, the report waits until you are back on this tab with no window open. The addresses of the
+  LAN are not masked: the settings in it show the devices of the rules, IPv6 ones too.
 - **View logs** and **Show sing-box config** show the log and the configuration that runs. The times of
   the log are those of the router's time zone.
 - **Memory Usage** is the memory of the whole podkop process, **Active Connections** and **Traffic Total**

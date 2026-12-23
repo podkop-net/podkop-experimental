@@ -73,20 +73,28 @@ The details are in
   **Back to automatic choice**.
 - **UDP that goes past the servers is told:** when no server of a rule carries UDP (SSH, Tor, HTTP) and its
   fallback is **Directly**, calls and games leave from your own address. The dashboard and the global check
-  have a line for it.
+  have a line for it. The dashboard also says so when no server answers at all and the connections go directly.
+- **The page open twice**, on a phone and a computer: a new rule or source no longer takes the name of one that
+  the other page has added since: the two could become one. The dashboard shows the rules the other page has
+  applied. The report of the global check waits until the window you have opened meanwhile is closed; it used to
+  take its place, and what was typed there was lost.
+- **The name of a server in the title of a window is only text.** The title took a name with HTML in it for HTML,
+  so a link or an outbound JSON made for it could run a script in the page when its source was opened.
 - **A window that is not saved says why:** the field, its tab and the reason. **Dismiss** leaves nothing behind.
   A file of WireGuard or a key of AmneziaVPN pasted as a link is told as what it is.
 - **A save no longer deletes hidden options:** 0.8.28 deleted, for example, the list of domains in the other
   form, or the addresses of the lists of masks. A DNS server typed in Settings is not lost when a window opens.
 - **A new rule below another one with the same list** is told, with a button that puts it above.
 - **"Applied in part"** is a result of its own: the new settings run, but the firewall, the routes or the DNS
-  could not be set up. podkop tries again by itself; 0.8.28 said "Applied", and only its log told the fault.
+  could not be set up, or the file of a list could not be written because `/tmp` is full. podkop tries again by
+  itself; 0.8.28 said "Applied", and only its log told the fault.
 - **ShadowTLS as a server by itself** is told: it needs another protocol connected through it. The cut of the
   hello is not used on it, because it breaks it.
 - **SSH without `host_key`** is marked: anyone on the way can pose as the server.
 - **Checks:** the UDP test asks 77.88.8.8 too, for servers inside Russia. "No internet" is said only after your
-  other servers were asked. NaiveProxy over QUIC is checked over QUIC. A DNS server that is silent is told
-  from a wrong name. An interval above 30 minutes no longer keeps sing-box from starting.
+  other servers were asked. The cut of the TLS hello is not offered for a server whose hello is cut already.
+  NaiveProxy over QUIC is checked over QUIC. A DNS server that is silent is told from a wrong name. An interval
+  above 30 minutes no longer keeps sing-box from starting.
 - **The clock without NTP** is set from the DoH servers of your list, and from 1.1.1.1 when there is none.
 - **install.sh** takes podkop-exp-full when your settings need it, tells in the last lines whether podkop runs
   with your settings, and keeps its output in `/tmp/podkop-install.log`.
