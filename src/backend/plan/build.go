@@ -11,6 +11,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"net/netip"
 	"os"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
@@ -172,6 +174,15 @@ type Options struct {
 	// (tor_unrestricted), "" when it takes it (engine.TorRestricted): the server of an outbound JSON
 	// refused for that is left out, in place of the whole configuration. None: it is not asked.
 	TorRestricted func(outbound []byte) string
+	// Refused tells why sing-box is known to refuse the server of a proxy link or of an outbound
+	// JSON, by its text in the settings; nil for one it takes, or that was not asked about. Such a
+	// server is left out (leftout.go) in place of the whole configuration being refused. The
+	// caller asks sing-box: it checks the configuration, and has it built again without what was
+	// refused (render.Refused). None: every server goes into the configuration.
+	Refused func(text string) *Refusal
+	// lostWays are the outbound JSONs of the sources that name an outbound the build before this
+	// one did not have (builder.lostWays)
+	lostWays map[string]lostWay
 }
 
 // CheckNames is a domain of names made up for checks: none of them exists, every one is
@@ -194,6 +205,8 @@ type Result struct {
 	FileOrder []string
 	// Warnings are for the log: what was skipped or could not be honoured.
 	Warnings []string
+	// Notices are what of it a user can do something about, for the page.
+	Notices []notice.Notice
 	// MissingCommunityLists are the community lists rules name that no release the backend
 	// knows has, left out of their rules: a release asked for later may bring them (the
 	// supervisor applies the settings again then).
@@ -484,7 +497,9 @@ func (b *builder) dataplane() dataplane.Intent {
 		if source.Type != "interface" || source.RoutingMark == "" {
 			continue
 		}
-		if mark, err := strconv.ParseUint(source.RoutingMark, 0, 32); err == nil && mark != 0 && !slices.Contains(result.OwnMarks, uint32(mark)) {
+		// one with the bits of podkop's marks leaves the source out (interfaceServers): the firewall
+		// must not take what has them for the source's own
+		if mark, err := strconv.ParseUint(source.RoutingMark, 0, 32); err == nil && mark != 0 && mark&(dataplane.ProxyMark|dataplane.RouterMark) == 0 && !slices.Contains(result.OwnMarks, uint32(mark)) {
 			result.OwnMarks = append(result.OwnMarks, uint32(mark))
 		}
 	}
@@ -527,6 +542,10 @@ func (b *builder) dataplane() dataplane.Intent {
 type Link struct {
 	// Section is the section of the settings the link is in: the rule whose server it is.
 	Section string
+	// Source is the source it is of; Subscription tells that it came with the list of a
+	// subscription, whose links were built by sing-box when the list was taken.
+	Source       string
+	Subscription bool
 	// Name is the name of the outbound: the section's, or with the number of the link in
 	// a group ("main-2", "main-fallback-1"); the tag of a server of a subscription.
 	Name string
@@ -578,8 +597,20 @@ type builder struct {
 
 	files     map[string]*object
 	fileOrder []string
-	warnings  []string
 	links     []Link
+	// what the settings ask for and the configuration does not have (leftout.go): the lines of the
+	// log, each once, and the notices; the sources that lost a server, and how many of each
+	warnings     []string
+	warned       map[string]bool
+	notices      []notice.Notice
+	leftServers  map[string]bool
+	leftOfSource map[string]int
+	// leftRules are the rules without a server they can use, and what becomes of them (tellRuleLeft)
+	leftRules map[string]notice.Code
+	// unverified are the servers whose certificate is not checked, by source; awaited the rules
+	// (their servers, their fallbacks) that wait for a subscription to be downloaded
+	unverified map[string]unverified
+	awaited    map[string]bool
 	// missingCommunity are the community lists left out of their rules (communityListURLs)
 	missingCommunity []string
 
@@ -626,7 +657,7 @@ type builder struct {
 	tagOf  map[string]string
 	tags   Tags
 	// the outbounds of outbound JSONs, which may name others (renameOldTags)
-	jsonOutbounds []*object
+	jsonOutbounds []jsonOutbound
 }
 
 // rule is a route or a DNS rule while it is built: later steps find it by its name to add
@@ -660,6 +691,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	b := &builder{config: config, facts: facts, options: options, experimental: new(object), files: make(map[string]*object),
 		subscriptionTags: make(map[string][]string), decoded: make(map[string]*object), sourceCache: make(map[string][]sourceServer), servers: make(map[string]bool), groups: make(map[string]bool),
 		swappable: make(map[string]bool), refused: make(map[string]bool), exits: make(map[string]RuleExit), takesNothing: make(map[string]string), otherTypesOf: make(map[string]*rule),
+		warned: make(map[string]bool), leftServers: make(map[string]bool), leftOfSource: make(map[string]int), unverified: make(map[string]unverified), awaited: make(map[string]bool), leftRules: make(map[string]notice.Code),
 		names: config.Names(), owners: make(map[string]string), tagOf: make(map[string]string),
 		tags: Tags{Rules: make(map[string]RuleTags), Outbounds: make(map[string]TagOf)}}
 	b.claimRuleTags()
@@ -700,6 +732,21 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 		dnsRules = append(dnsRules, entry.fields)
 	}
 	b.detoursToCheckCopies()
+	if lost := b.lostWays(); len(lost) > 0 {
+		// Again, without what has lost its way. Each round adds one at least, of the sources there
+		// are: a source once without its server names nothing any more, and a group once without a
+		// member does not name it again.
+		known := maps.Clone(options.lostWays)
+		if known == nil {
+			known = make(map[string]lostWay)
+		}
+		for source, way := range lost {
+			way.members = append(way.members, known[source].members...)
+			known[source] = way
+		}
+		options.lostWays = known
+		return build(config, facts, options)
+	}
 	// the servers at the end as well: a rule asked for one of its own with its lists (otherTypes),
 	// and those that resolve the names of DNS servers are there when a server points to them
 	b.dnsServers = append(b.dnsServers, b.bootstrapServers()...)
@@ -740,7 +787,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// BitTorrent), and the warnings are read after it. In one composite literal the call and the
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
-	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
+	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, Notices: b.notices, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
 		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, TorRestricted: b.torRestricted, Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
@@ -784,8 +831,9 @@ func rewriteTTL(text string) (json.Number, bool) {
 	return json.Number(strconv.Itoa(defaultRewriteTTL)), false
 }
 
-func (b *builder) warn(message ...any) {
-	b.warnings = append(b.warnings, E.New(message...).Error())
+// replaced is the notice of a common setting whose value cannot be used: used takes its place.
+func replaced(field string, value string, used string) notice.Notice {
+	return notice.Notice{Code: notice.SettingReplaced, Section: notice.SectionSettings, Field: field, Names: []string{value}, Args: []string{used}}
 }
 
 func (b *builder) buildInbounds() {
@@ -810,12 +858,12 @@ func (b *builder) ipv6Routing() bool {
 		return false
 	case model.IPv6Podkop:
 		if !b.facts.IPv6 {
-			b.warn("IPv6 is set to go through podkop, but the router has no IPv6 (no address ::1): IPv6 goes past podkop")
+			b.tell(notice.Notice{Code: notice.IPv6Missing, Section: notice.SectionSettings, Field: "ipv6_routing"}, "IPv6 is set to go through podkop, but the router has no IPv6 (no address ::1): IPv6 goes past podkop")
 			return false
 		}
 		return true
 	}
-	b.warn("IPv6 traffic \"", b.config.Settings.IPv6Routing, "\" is no mode (bypass, podkop): IPv6 goes past podkop")
+	b.tell(replaced("ipv6_routing", b.config.Settings.IPv6Routing, model.IPv6Bypass), "IPv6 traffic \"", b.config.Settings.IPv6Routing, "\" is no mode (bypass, podkop): IPv6 goes past podkop")
 	return false
 }
 
@@ -999,12 +1047,12 @@ func upstreamServer(upstream model.DNSUpstream, tag string) (*object, error) {
 func (b *builder) buildDNSServers() error {
 	settings := &b.config.Settings
 	if settings.EmptyDNSRows > 0 {
-		b.warnOnce(settings.EmptyDNSRows, " row(s) of the DNS server list have neither a type nor an address (added on the page and never filled in): left out")
+		b.tell(notice.Notice{Code: notice.DNSRowEmpty, Section: notice.SectionSettings, Field: "dns_server", Count: settings.EmptyDNSRows}, settings.EmptyDNSRows, " row(s) of the DNS server list have neither a type nor an address (added on the page and never filled in): left out")
 	}
 	var upstreams []model.DNSUpstream
 	for _, upstream := range settings.DNSUpstreams {
 		if slices.Contains(upstreams, upstream) {
-			b.warnOnce("the DNS server ", upstream.Type, " ", upstream.Server, " is in the list twice: it is asked once")
+			b.tell(notice.Notice{Code: notice.DNSRowTwice, Section: notice.SectionSettings, Field: "dns_server"}, "the DNS server ", upstream.Type, " ", upstream.Server, " is in the list twice: it is asked once")
 			continue
 		}
 		upstreams = append(upstreams, upstream)
@@ -1045,7 +1093,7 @@ func (b *builder) buildDNS() (*object, error) {
 
 	ttl, whole := rewriteTTL(settings.DNSRewriteTTL)
 	if !whole {
-		b.warn("dns_rewrite_ttl ", strconv.Quote(settings.DNSRewriteTTL), " is not a whole number of seconds: ", ttl, " is used")
+		b.tell(replaced("dns_rewrite_ttl", settings.DNSRewriteTTL, string(ttl)), "dns_rewrite_ttl ", strconv.Quote(settings.DNSRewriteTTL), " is not a whole number of seconds: ", ttl, " is used")
 	}
 	// FakeIP answers address questions only (a question of another type sent to it fails): the
 	// rule of the lists takes A and AAAA, and AAAA gets an answer with no record (dnsAddresses)
@@ -1084,17 +1132,18 @@ func (b *builder) buildDNS() (*object, error) {
 	case model.DNSOtherTypesRule:
 		// the server is tried here, where its trouble is told once and not with every rule
 		host, _, _ := splitServer(settings.RuleDNSServer)
+		about := notice.Notice{Code: notice.RuleDNSServerUnusable, Section: notice.SectionSettings, Field: "rule_dns_server"}
 		_, err := dnsServer(settings.RuleDNSType, "", settings.RuleDNSServer, "", "")
 		switch {
 		case host == "":
-			b.warn("DNS other types go through the servers of the rules, but the DNS server asked through them (rule_dns_server) is not set: ", model.DNSOtherTypesEmpty, " is used")
+			b.tell(about, "DNS other types go through the servers of the rules, but the DNS server asked through them (rule_dns_server) is not set: ", model.DNSOtherTypesEmpty, " is used")
 			b.otherTypesMode = model.DNSOtherTypesEmpty
 		case err != nil:
-			b.warn("the DNS server asked through the servers of the rules: ", err, ": ", model.DNSOtherTypesEmpty, " is used for the DNS other types")
+			b.tell(about, "the DNS server asked through the servers of the rules: ", err, ": ", model.DNSOtherTypesEmpty, " is used for the DNS other types")
 			b.otherTypesMode = model.DNSOtherTypesEmpty
 		}
 	default:
-		b.warn("DNS other types \"", b.otherTypesMode, "\" is no mode (empty, servers, rule): ", model.DNSOtherTypesEmpty, " is used")
+		b.tell(replaced("dns_other_types", b.otherTypesMode, model.DNSOtherTypesEmpty), "DNS other types \"", b.otherTypesMode, "\" is no mode (empty, servers, rule): ", model.DNSOtherTypesEmpty, " is used")
 		b.otherTypesMode = model.DNSOtherTypesEmpty
 	}
 	if b.otherTypesMode == model.DNSOtherTypesEmpty {
@@ -1173,7 +1222,7 @@ func (b *builder) dnsAddresses(dns *object) {
 		dns.set("strategy", "prefer_ipv4")
 	default:
 		if mode != model.DNSAddressesPreferIPv4 {
-			b.warn("DNS addresses \"", mode, "\" is no mode (prefer_ipv4, ipv4_only, both): ", model.DNSAddressesPreferIPv4, " is used")
+			b.tell(replaced("dns_addresses", mode, model.DNSAddressesPreferIPv4), "DNS addresses \"", mode, "\" is no mode (prefer_ipv4, ipv4_only, both): ", model.DNSAddressesPreferIPv4, " is used")
 		}
 		dns.set("strategy", "ipv4_only")
 		dns.set("ipv6_if_no_ipv4", true)
@@ -1247,7 +1296,7 @@ func (b *builder) buildRoute() (*object, error) {
 	// configuration for it (F41), as it did for a fully_routed_ips item (model.ParseRouted)
 	excluded, dropped := model.ParseRouted(settings.RoutingExcludedIPs)
 	for _, item := range dropped {
-		b.warn("routing_excluded_ips: ", strconv.Quote(item), " is no address or subnet; it is left out")
+		b.tell(notice.Notice{Code: notice.DevicesLeftOut, Section: notice.SectionSettings, Field: "routing_excluded_ips", Names: []string{item}}, "routing_excluded_ips: ", strconv.Quote(item), " is no address or subnet; it is left out")
 	}
 	if len(excluded) > 0 {
 		entry := b.addRouteRule("", newObject("action", "route", "inbound", b.proxyInbounds(), "outbound", tagDirectOutbound))
@@ -1268,7 +1317,7 @@ func (b *builder) buildRoute() (*object, error) {
 		for _, device := range routed {
 			patch(entry.fields, "source_ip_cidr", device.Text)
 		}
-		entry.device = &DeviceRoute{Kind: RouteFullyRouted, Section: section.Name, Exit: b.config.Exit(section), Limited: true, Devices: routed}
+		entry.device = &DeviceRoute{Kind: RouteFullyRouted, Section: section.Name, Exit: b.config.Exit(section), Left: b.leftRules[section.Name], Limited: true, Devices: routed}
 	}
 	for index := lead; index < len(b.config.Sections); index++ {
 		err := b.buildSectionLists(&b.config.Sections[index])
@@ -1330,7 +1379,8 @@ func (b *builder) buildExperimental() {
 		b.experimental.set("tor_unrestricted", true)
 	}
 	if settings.UTLSFallbackDisabled {
-		b.warnOnce("the setting utls_fallback 'disabled' is not used any more: when a server does not answer the TLS hello of its link, another one is always tried")
+		// nothing for the user to do: the page has no such setting any more
+		b.logOnly("the setting utls_fallback 'disabled' is not used any more: when a server does not answer the TLS hello of its link, another one is always tried")
 	}
 }
 
@@ -1348,7 +1398,7 @@ func (b *builder) buildAdditionalInbounds() error {
 	if address == "" {
 		for index := range b.config.Sections {
 			if b.config.Sections[index].MixedProxyEnabled {
-				b.warn("the address for the mixed proxy of ", b.config.Sections[index].Name, " is not known: it is not created")
+				b.tell(notice.Notice{Code: notice.MixedProxyNoAddress, Section: b.config.Sections[index].Name, Field: "mixed_proxy_enabled"}, "the address for the mixed proxy of ", b.config.Sections[index].Name, " is not known: it is not created")
 			}
 		}
 		return nil
@@ -1367,7 +1417,8 @@ func (b *builder) buildAdditionalInbounds() error {
 		// not open, and the rest runs; the proxy takes no port then
 		user, password, err := section.MixedProxyLogin()
 		if err != nil {
-			b.warn("rule ", b.names.RuleText(section.Name), ": ", err, ": the mixed proxy is not created")
+			b.tell(notice.Notice{Code: notice.MixedProxyLogin, Section: section.Name, Field: "mixed_proxy_username", Args: []string{loginWord(section)}},
+				"rule ", b.names.RuleText(section.Name), ": ", err, ": the mixed proxy is not created")
 			continue
 		}
 		// sing-box would fail to start on the second socket, and so would every try again
@@ -1386,6 +1437,17 @@ func (b *builder) buildAdditionalInbounds() error {
 		b.addRouteRule("", b.sectionRoute(section, tag))
 	}
 	return nil
+}
+
+// loginWord is what is wrong with the login of a mixed proxy that cannot be used, as a word.
+func loginWord(section *model.Section) string {
+	switch {
+	case section.MixedProxyPassword == "":
+		return notice.WhyNoPassword
+	case section.MixedProxyUsername == "":
+		return notice.WhyNoUser
+	}
+	return notice.WhyLoginText
 }
 
 func onlyKeys(fields *object, allowed ...string) bool {

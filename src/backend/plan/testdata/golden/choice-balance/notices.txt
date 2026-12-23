@@ -1,0 +1,4 @@
+{"code":"setting_replaced","section":"settings","field":"urltest_loss_url","count":1,"args":["default"]}
+{"code":"setting_replaced","section":"odd","field":"loss_check_interval","names":["2"],"count":1,"args":["30"]}
+{"code":"setting_replaced","section":"odd","field":"loss_threshold","names":["80"],"count":1,"args":["1"]}
+{"code":"setting_replaced","section":"unknown","field":"server_choice","names":["random"],"count":1,"args":["fastest"]}

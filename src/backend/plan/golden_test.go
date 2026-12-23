@@ -22,8 +22,9 @@ package plan_test
 // rest is what was built of them: settings.uci and migrate.txt (the converted settings and the notes
 // of the conversion), config.json, rulesets/<file> (the rule-set files of the plan, which are in
 // plan.DefaultRuleSetDir), intent.json (the dataplane: dataplane.Intent), tags.json (the tags of the
-// outbounds, what sing-box may swap, the rule sets, the links), warnings.txt, or error.txt when the
-// settings are refused.
+// outbounds, what sing-box may swap, the rule sets, the links), warnings.txt, notices.txt (what the
+// page is told of what was left out, where there is something: an item of notice.Report a line), or
+// error.txt when the settings are refused.
 //
 //	go test ./plan/ -run TestGolden -args -update
 //
@@ -56,6 +57,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/migrate"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/probe"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
@@ -89,6 +91,7 @@ const (
 	outIntent    = "intent.json"
 	outTags      = "tags.json"
 	outWarnings  = "warnings.txt"
+	outNotices   = "notices.txt"
 	outError     = "error.txt"
 )
 
@@ -292,6 +295,20 @@ func build(c *goldenCase) (outputs map[string][]byte, err error) {
 	outputs[outIntent] = encode(intentOf(result.Dataplane))
 	outputs[outTags] = encode(tagsOf(read.settings, result))
 	outputs[outWarnings] = textLines(result.Warnings...)
+	if items, more := notice.Report(result.Notices); len(items) > 0 {
+		var lines []string
+		for _, item := range items {
+			line, err := json.Marshal(item)
+			if err != nil {
+				return nil, err
+			}
+			lines = append(lines, string(line))
+		}
+		if more > 0 {
+			lines = append(lines, fmt.Sprintf("and %d more", more))
+		}
+		outputs[outNotices] = textLines(lines...)
+	}
 	return outputs, nil
 }
 
@@ -446,16 +463,17 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 }
 
 // The golden files carry every field of what a build gives (but plan.Result.Facts, which are its
-// input, and what tells the tags and the outbounds of the files again, for the state of the rules:
-// rules_test.go and exits_test.go have it): a field added to these types is to be mapped by
+// input, what tells the tags and the outbounds of the files again, for the state of the rules:
+// rules_test.go and exits_test.go have it, and whose a link is, for the check that refuses it:
+// render_test.go): a field added to these types is to be mapped by
 // goldenIntent or goldenTags.
 func TestGoldenMapsTheResult(t *testing.T) {
 	for _, known := range []struct {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 16}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 8},
-		{plan.RuleSet{}, 4}, {plan.Link{}, 4},
+		{plan.Result{}, 17}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 8},
+		{plan.RuleSet{}, 4}, {plan.Link{}, 6},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {
 			t.Errorf("%T has %d fields, the golden files map %d: map the new ones (golden_test.go)", known.value, fields, known.fields)

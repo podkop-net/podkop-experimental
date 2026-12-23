@@ -1,0 +1,10 @@
+{"code":"setting_replaced","section":"settings","field":"ipv6_routing","names":["both"],"count":1,"args":["bypass"]}
+{"code":"bittorrent_rule_gone","section":"settings","field":"bittorrent_section","count":1}
+{"code":"devices_left_out","section":"tvonly","field":"only_devices","names":["tv","phone"],"count":2}
+{"code":"rule_no_device","section":"tvonly","field":"only_devices","count":1}
+{"code":"row_direct_left_out","section":"main","field":"servers","count":1}
+{"code":"row_source_gone","section":"main","field":"servers","names":["nosuch"],"count":1}
+{"code":"rule_not_filled","section":"unfilled","field":"servers","count":1}
+{"code":"setting_replaced","section":"settings","field":"dns_addresses","names":["v6"],"count":1,"args":["prefer_ipv4"]}
+{"code":"rule_no_list","section":"nolists","count":1}
+{"code":"mixed_proxy_no_address","section":"main","field":"mixed_proxy_enabled","count":1}

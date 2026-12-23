@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 
 	"github.com/stretchr/testify/require"
@@ -804,10 +805,16 @@ func TestExitsOfRows(t *testing.T) {
 	config, outbounds := outboundsOf(t, result)
 	// the routing mark of warp takes the place of OutboundMark: the firewall lets it go by
 	require.Equal(t, []uint32{0x10000}, result.Dataplane.OwnMarks)
-	// a routing mark with a bit of podkop's marks would send warp's connections back into sing-box
+	// a routing mark with a bit of podkop's marks would send warp's connections back into sing-box:
+	// warp is left out, with the row through it, and its mark is let by nowhere
 	for _, bad := range []string{"0x100000", "0x410000"} {
-		_, err := buildRules(t, strings.Replace(settings, "routing_mark '0x10000'", "routing_mark '"+bad+"'", 1), map[string][]SubscriptionServer{"prov1": subscriptionList("🇳🇱 NL 1")})
-		require.ErrorContains(t, err, "podkop's marks", bad)
+		result, err := buildRules(t, strings.Replace(settings, "routing_mark '0x10000'", "routing_mark '"+bad+"'", 1), map[string][]SubscriptionServer{"prov1": subscriptionList("🇳🇱 NL 1", "🇺🇸 USA AI-1")})
+		require.NoError(t, err, bad)
+		require.Empty(t, result.Dataplane.OwnMarks, bad)
+		require.Contains(t, result.Notices, notice.Notice{Code: notice.InterfaceUnusable, Section: "warp", Field: "routing_mark", Args: []string{notice.WhyMarkOfPodkop}}, bad)
+		_, outbounds := outboundsOf(t, result)
+		require.NotContains(t, outbounds, "warp", bad)
+		require.Equal(t, []string{"prov1: 🇳🇱 NL 1"}, outbounds["ai-urltest-out"].Outbounds, bad)
 	}
 
 	nl, de1, de2, spain := "prov1: 🇳🇱 NL 1", "prov1: 🇩🇪 DE 1", "prov1: 🇩🇪 DE 2", "prov1: 🇪🇸 Spain"
@@ -1117,12 +1124,6 @@ func TestExitMistakes(t *testing.T) {
 	sources := "\nconfig source 'one'\n\toption type 'links'\n\tlist link 'vless://u@one.example:443#One'\n" +
 		"\nconfig source 'warp'\n\toption type 'interface'\n\toption interface 'awg0'\n" +
 		"\nconfig source 'bad'\n\toption type 'links'\n\tlist link 'vless://u@bad.example:443#Bad'\n"
-	for _, testCase := range []struct{ rows, mistake string }{
-		{row("server", "bad"), "cannot use the proxy link 1 of the source Bad (bad)"},
-	} {
-		_, err := buildRules(t, sources+ruleText("x", testCase.rows), nil)
-		require.ErrorContains(t, err, testCase.mistake)
-	}
 	// a row that cannot go the way it names takes no server: the rule goes by its fallback,
 	// and the rest of the settings run
 	for _, testCase := range []struct{ rows, warning string }{
@@ -1165,7 +1166,7 @@ func TestExitTagsOfNames(t *testing.T) {
 
 // The way of a row and the detour of an outbound JSON agree with the tag: the "Through" of the
 // row is taken over a detour of the JSON, with a warning; a detour that names another source is
-// taken as a "Through" is, and the tag tells it; a detour that names no source stays.
+// taken as a "Through" is, and the tag tells it.
 func TestExitsOfJSONDetour(t *testing.T) {
 	t.Parallel()
 	// labelled as their sections: the detour names a section, the tag the label
@@ -1192,8 +1193,11 @@ func TestExitsOfJSONDetour(t *testing.T) {
 	require.Equal(t, "warp", outbounds["js via warp"].Detour)
 	require.Contains(t, strings.Join(result.Warnings, "\n"), "the outbound JSON of the source js connects through other; the row connects it through warp instead")
 
-	// a detour that names no source stays as the JSON has it
-	require.Equal(t, "own-chain", outbounds["js2"].Detour)
+	// a detour that names nothing the configuration has: sing-box would fail at every start, so the
+	// source is left out, and its rule refuses its connections
+	require.NotContains(t, outbounds, "js2")
+	require.Equal(t, []string{"block"}, outbounds["c-out"].Outbounds)
+	require.Contains(t, result.Notices, notice.Notice{Code: notice.ServerThroughLeftOut, Section: "js2", Field: "outbound_json", Names: []string{"js2"}, Args: []string{"own-chain"}})
 }
 
 // The tags are made of the names of the rules and the sources (model.Names): a label changed on
@@ -1241,7 +1245,7 @@ func TestExitTagsOfNamesAlike(t *testing.T) {
 }
 
 // An outbound JSON that names outbounds of podkop by the tags they had while tags were made of
-// sections ("src1", "main-out") gets the tags of now.
+// sections ("src1", "main-out") gets the tags of now; one that is nowhere is left out of the group.
 func TestExitJSONOfOldTags(t *testing.T) {
 	t.Parallel()
 	settings := "\nconfig source 'src1'\n\toption label 'mouse'\n\toption type 'links'\n\tlist link 'socks5://m.example:1080'\n" +
@@ -1252,7 +1256,8 @@ func TestExitJSONOfOldTags(t *testing.T) {
 	result, err := buildRules(t, settings, nil)
 	require.NoError(t, err)
 	_, outbounds := outboundsOf(t, result)
-	require.Equal(t, []string{"mouse", "Main-out", "direct-out", "nothing"}, outbounds["pick"].Outbounds)
+	require.Equal(t, []string{"mouse", "Main-out", "direct-out"}, outbounds["pick"].Outbounds)
+	require.Contains(t, result.Notices, notice.Notice{Code: notice.GroupMembersLeftOut, Section: "pick", Field: "outbound_json", Names: []string{"nothing"}, Count: 1})
 	require.Equal(t, "Main-out", outbounds["hop"].Detour)
 	require.Equal(t, "Main-out", RuleOutbound(mustConfig(t, settings), "main"))
 }

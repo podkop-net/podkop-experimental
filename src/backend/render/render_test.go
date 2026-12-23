@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -300,8 +302,9 @@ func TestRefusedSettingsKeepTheConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// (neg-ttl-text is taken since 0.8.25: a TTL that is no whole number is 60, with a warning)
-	for _, name := range []string{"neg-bad-json", "neg-bad-link", "neg-json-unknown-type"} {
+	// (neg-ttl-text is taken since 0.8.25: a TTL that is no whole number is 60, with a warning; and a
+	// link or an outbound JSON that cannot be read since 0.8.29: its server is left out)
+	for _, name := range []string{"neg-json-unknown-type", "neg-tolerance", "neg-dns-type"} {
 		_, err = Run(placeCase(t, name, root))
 		if err == nil {
 			t.Fatalf("%s: taken", name)
@@ -429,6 +432,66 @@ func TestLeftOutJSONOutboundIsNamed(t *testing.T) {
 	}
 	if err.Error() != "section main: cannot use the outbound JSON of SSH box: ssh outbound is not included in this build: podkop-exp-full has it" {
 		t.Fatalf("refused with %q", err)
+	}
+}
+
+// A configuration sing-box refuses names every server of the user's it refuses at once, each with
+// its source, so that the backend leaves them out together; a server it takes alone and not in
+// this configuration is found by the place sing-box names.
+func TestRefusedServers(t *testing.T) {
+	const good, badLink = "socks5://203.0.113.15:1080", "vless://6f1c9a0e-3b52-4c1e-9a55-2d4a1b0f7c11@example.org:443?security=reality&pbk=short&sid=01"
+	config := func(outbounds ...string) []byte {
+		return []byte(`{"log":{"disabled":true},"outbounds":[{"type":"direct","tag":"direct-out"},` + strings.Join(outbounds, ",") + `]}`)
+	}
+	const socks = `{"type":"socks","tag":"own: a","server":"203.0.113.15","server_port":1080}`
+	const vless = `{"type":"vless","tag":"own: b","server":"example.org","server_port":443,"uuid":"6f1c9a0e-3b52-4c1e-9a55-2d4a1b0f7c11","tls":{"enabled":true,"server_name":"example.org","utls":{"enabled":true},"reality":{"enabled":true,"public_key":"short"}}}`
+	const brook = `{"type":"brook","tag":"json","server":"example.org","server_port":443}`
+	const resolver = `{"type":"socks","tag":"json","server":"example.org","server_port":443,"domain_resolver":"canary-dns"}`
+	uses := []plan.Link{{Section: "main", Source: "own", Name: "own: a", Tag: "own: a", Text: good}, {Section: "main", Source: "own", Name: "own: b", Tag: "own: b", Text: badLink},
+		{Section: "main", Source: "sub", Name: "sub: b", Tag: "own: b", Text: badLink + "#other", Subscription: true},
+		{Section: "main", Source: "json", Name: "json", Tag: "json"}, {Section: "too", Source: "json", Name: "json", Tag: "json"}}
+	named := func(err error) string {
+		var refused *Refused
+		if !errors.As(err, &refused) {
+			t.Fatalf("no server is named: %v", err)
+		}
+		var names []string
+		for _, server := range refused.Servers {
+			if server.Outbound == nil == (server.Use.Text == "") {
+				t.Fatalf("%s: the outbound JSON %s", server.Use.Source, server.Outbound)
+			}
+			names = append(names, fmt.Sprintf("%s %v", server.Use.Source, server.Alone))
+		}
+		return strings.Join(names, ", ")
+	}
+	_, err := Check(config(socks, vless, brook), uses)
+	if got := named(err); got != "own true, json true" {
+		t.Fatalf("refused are %s (%v)", got, err)
+	}
+	if !strings.HasPrefix(err.Error(), "section main: cannot use the proxy link of own: b: ") {
+		t.Fatalf("the first is told as %q", err)
+	}
+	// none of the user's own: the links of the subscriptions
+	_, err = Check(config(socks, vless), append(uses[:1:1], uses[2:3]...))
+	if got := named(err); got != "sub true" {
+		t.Fatalf("refused are %s (%v)", got, err)
+	}
+	// taken alone, and refused for the DNS server it names
+	_, err = Check(config(socks, resolver), append(uses[:1:1], uses[3:]...))
+	if err == nil {
+		t.Skip("sing-box takes a domain_resolver that is not there")
+	}
+	if got := named(err); got != "json false" {
+		t.Fatalf("refused are %s (%v)", got, err)
+	}
+	if strings.Contains(err.Error(), "canary") {
+		t.Fatalf("told with what the outbound holds: %v", err)
+	}
+	// no server at all
+	_, err = Check([]byte(`{"log":{"disabled":true},"route":{"final":"nowhere"}}`), nil)
+	var refused *Refused
+	if err == nil || errors.As(err, &refused) {
+		t.Fatalf("a configuration without servers: %v", err)
 	}
 }
 

@@ -903,7 +903,7 @@ func TestFakeDrift(t *testing.T) {
 	path := s.options.SettingsPath
 	good, err := os.ReadFile(path)
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(path, bytes.Replace(good, []byte("socks5://203.0.113.15:1080"), []byte("vless://broken"), 1), 0o644))
+	require.NoError(t, os.WriteFile(path, bytes.Replace(good, []byte("option config_version"), []byte("option urltest_tolerance 'much'\n\toption config_version"), 1), 0o644))
 	system.lan = "192.168.3.1"
 	require.Contains(t, s.restoreRouting(), "nothing is changed")
 	require.Contains(t, s.restoreRouting(), "the settings did not take for the address of the LAN: 192.168.3.1 (was 192.168.2.1) before: not applied again")

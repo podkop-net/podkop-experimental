@@ -190,3 +190,40 @@ func TestNoTorOfALink(t *testing.T) {
 		require.Error(t, CheckLink(link))
 	}
 }
+
+// An outbound JSON is built alone: what it names of the configuration around it is no fault of it,
+// and the words of sing-box about it come without what the user wrote in it.
+func TestCheckJSON(t *testing.T) {
+	require.NoError(t, CheckJSON([]byte(`{"type":"socks","server":"proxy.example","server_port":1080,"detour":"another","domain_resolver":{"server":"dns-none"}}`)))
+	require.EqualError(t, CheckJSON([]byte(`[]`)), "it is not a JSON object")
+	for _, test := range []struct{ outbound, says string }{
+		{`{"type":"brook","server":"canary.example","server_port":1}`, "unknown outbound type: brook"},
+		{`{"type":"vless","server":"canary.example","server_port":443,"uuid":"canary-uuid","tls":{"enabled":true,"server_name":"canary.example","utls":{"enabled":true},"reality":{"enabled":true,"public_key":"canary-key"}}}`, "public_key"},
+		{`{"type":"shadowsocks","server":"canary.example","server_port":443,"method":"rot13","password":"canary"}`, "rot13"},
+		{`{"type":"socks","server":"canary.example","server_port":"canary"}`, ""},
+		{`{"type":"trojan","server":"canary.example","server_port":443,"password":"canary","tls":{"enabled":true,"certificate_path":"/etc/canary/x.pem"}}`, ""},
+	} {
+		err := CheckJSON([]byte(test.outbound))
+		require.ErrorContains(t, err, test.says, test.outbound)
+		require.NotContains(t, err.Error(), "canary", test.outbound)
+		require.NotContains(t, err.Error(), "outbound[0]", test.outbound)
+		require.NotContains(t, err.Error(), "outbounds[0]", test.outbound)
+	}
+	err := CheckJSON([]byte(`{"type":"ssh","server":"192.0.2.2","server_port":22,"user":"u","password":"p"}`))
+	if podkop.Build != "slim" {
+		require.NoError(t, err)
+		return
+	}
+	var notIncluded *NotIncluded
+	require.ErrorAs(t, err, &notIncluded)
+	require.Equal(t, "ssh", notIncluded.Protocol)
+	require.True(t, notIncluded.Full)
+	require.EqualError(t, err, "ssh outbound is not included in this build: podkop-exp-full has it")
+	require.EqualError(t, &NotIncluded{Protocol: "ssh", Full: true}, err.Error())
+	// of a link too, and of a whole configuration
+	require.ErrorAs(t, CheckLink("vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=ws"), &notIncluded)
+	require.Equal(t, "vmess", notIncluded.Protocol)
+	_, err = Check([]byte(`{"outbounds":[{"type":"direct","tag":"d"},{"type":"tor","tag":"t"}]}`))
+	require.ErrorAs(t, err, &notIncluded)
+	require.Equal(t, "tor", notIncluded.Protocol)
+}

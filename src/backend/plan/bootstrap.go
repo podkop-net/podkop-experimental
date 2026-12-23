@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 )
 
 // BootstrapSource is a server that resolves the names of the DNS servers given by name.
@@ -112,7 +113,7 @@ func (b *builder) bootstrapServers() []any {
 	}
 	if setting := b.config.Settings.BootstrapDNSServer; setting != "" {
 		if address, usable := BootstrapLast(setting); !usable {
-			b.warn("bootstrap_dns_server ", strconv.Quote(setting), " is no address: ", address, " is used")
+			b.tell(notice.Notice{Code: notice.SettingReplaced, Section: notice.SectionSettings, Field: "bootstrap_dns_server", Args: []string{notice.UsedDefault}}, "bootstrap_dns_server ", strconv.Quote(setting), " is no address: ", address, " is used")
 		}
 	}
 	var servers []any

@@ -402,7 +402,7 @@ func TestBootApplyStop(t *testing.T) {
 	require.Equal(t, api.OutcomeApplied, status.Last.Code)
 
 	// settings that cannot be used change nothing
-	f.settings("\toption dns_rewrite_ttl '120'\n", strings.Replace(oneName, "one.lab.example", "three.lab.example", 1)+"\toption proxy_string 'vless://broken'\n")
+	f.settings("\toption dns_rewrite_ttl '120'\n\toption urltest_tolerance 'much'\n", strings.Replace(oneName, "one.lab.example", "three.lab.example", 1))
 	s.Apply()
 	require.Same(t, second, s.current.instance)
 	require.True(t, f.logged("nothing is changed"), "%v", f.lines())
@@ -877,7 +877,7 @@ func TestForwardingFollowsTheFirewall(t *testing.T) {
 func TestBootWithUnusableSettings(t *testing.T) {
 	f := newFixture(t)
 	s := f.supervisor
-	f.settings("", oneName+"\toption proxy_string 'vless://broken'\n")
+	f.settings("\toption urltest_tolerance 'much'\n", oneName)
 	require.Equal(t, api.OutcomeRefused, s.Boot().Code)
 	require.False(t, s.Running())
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, f.system.take())

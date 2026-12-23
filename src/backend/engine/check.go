@@ -130,7 +130,7 @@ func checkOutbound(outbound []byte, torUnrestricted bool) ([]string, error) {
 		list, err := build(configuration, false)
 		if err != nil {
 			message := err.Error()
-			for _, prefix := range []string{"outbounds[0].", "initialize outbound[0]: ", "create client transport: "} {
+			for _, prefix := range []string{"outbounds[0].", "outbounds[0]: ", "initialize outbound[0]: ", "create client transport: "} {
 				message = strings.TrimPrefix(message, prefix)
 			}
 			return nil, E.New(message)

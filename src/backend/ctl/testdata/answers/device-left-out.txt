@@ -1,0 +1,7 @@
+$ podkop device 192.168.1.10
+# a rule whose only link the engine cannot use
+exit 0
+--- stdout
+ℹ️ The rules for 192.168.1.10, in the order they are matched:
+✅ Rule TV (tv) takes its connections to the lists of the rule, as one of its devices: nowhere, its connections are refused: it has no server that can be used
+➡️ What no rule takes goes directly

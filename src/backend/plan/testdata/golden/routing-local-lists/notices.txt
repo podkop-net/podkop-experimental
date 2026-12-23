@@ -1,0 +1,3 @@
+{"code":"local_list_unreadable","section":"main","field":"local_domain_lists","names":["/etc/podkop/lists/missing.lst"],"count":1,"args":["missing"]}
+{"code":"local_list_unreadable","section":"main","field":"local_subnet_lists","names":["/etc/podkop/lists/broken.json"],"count":1,"args":["unreadable"]}
+{"code":"local_list_items_left_out","note":true,"section":"main","field":"local_domain_lists","names":["/etc/podkop/lists/work.lst"],"count":1,"args":["not a domain"]}

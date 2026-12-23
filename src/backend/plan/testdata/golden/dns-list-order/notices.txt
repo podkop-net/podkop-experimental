@@ -1,0 +1,2 @@
+{"code":"dns_row_empty","note":true,"section":"settings","field":"dns_server","count":1}
+{"code":"dns_row_twice","note":true,"section":"settings","field":"dns_server","count":1}

@@ -60,6 +60,8 @@ func counted(value bool, text string) string {
 // its DNS question came to sing-box, whether its connection came through the transparent
 // proxy, and, when not, what the kernel did to its packets (a trace of them).
 //
+// leftOut are the lines of what the settings ask for and do not get (leftOutLines).
+//
 // engine tells what the sing-box inside is (podkop.Engine); outbounds tests the outbound of
 // every section and the direct one (outboundLines).
 // checkDeadline is when, counted from the start of the program (processStarted), the global check
@@ -95,7 +97,7 @@ func probeBy(deadline time.Time, probe func() (bool, bool)) (works bool, answere
 
 // globalCheck is the report. What waits for the network waits until deadline at the most; marks,
 // when not nil, is told when the asks have ended and when the report is made.
-func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, cache *api.Cache, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
+func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, cache *api.Cache, leftOut []string, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
 	settings := &config.Settings
 	var lines []string
 	add := func(text ...string) { lines = append(lines, text...) }
@@ -242,6 +244,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 		flag(singBox.Listening, "Podkop listens for the DNS of the LAN on "+dataplane.DNSServer.String()+
 			" and for the transparent proxy on "+dataplane.TProxyAddress+":"+strconv.Itoa(int(dataplane.TProxyPort))))
 	add(cacheLines(cache)...)
+	add(leftOut...)
 	// another program on an address sing-box listens on keeps it from starting
 	for _, taken := range diag.BackendPorts(listeners) {
 		add("❌ " + taken)

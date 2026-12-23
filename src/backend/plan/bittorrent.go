@@ -5,6 +5,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 )
 
 // BitTorrent, design H (the workspace's notes/2026-11-16-bittorrent-architecture.md and
@@ -62,12 +63,12 @@ func (b *builder) bitTorrent() (string, *model.Section) {
 	case model.BitTorrentSection:
 		section := b.config.Section(settings.BitTorrentSection)
 		if section == nil || !b.routes(section) {
-			b.warnOnce("BitTorrent: the rule \"", settings.BitTorrentSection, "\" is not there, is off or goes nowhere: BitTorrent goes as the other traffic")
+			b.tell(notice.Notice{Code: notice.BitTorrentRuleGone, Section: notice.SectionSettings, Field: "bittorrent_section"}, "BitTorrent: the rule \"", settings.BitTorrentSection, "\" is not there, is off or goes nowhere: BitTorrent goes as the other traffic")
 			return model.BitTorrentOff, nil
 		}
 		return model.BitTorrentSection, section
 	}
-	b.warnOnce("BitTorrent: unknown mode \"", settings.BitTorrent, "\": BitTorrent goes as the other traffic")
+	b.tell(replaced("bittorrent", settings.BitTorrent, model.BitTorrentOff), "BitTorrent: unknown mode \"", settings.BitTorrent, "\": BitTorrent goes as the other traffic")
 	return model.BitTorrentOff, nil
 }
 
@@ -96,7 +97,7 @@ func (b *builder) bitTorrentFan() dataplane.Fan {
 	}
 	fan, ok := dataplane.ParseFan(settings.BitTorrentAllowance)
 	if !ok {
-		b.warnOnce("BitTorrent: the allowance \"" + settings.BitTorrentAllowance + "\" (bittorrent_lan_allowance) is not \"BURST RATE/UNIT PAIR SUSPECT\": the default is used")
+		b.tell(replaced("bittorrent_lan_allowance", settings.BitTorrentAllowance, notice.UsedDefault), "BitTorrent: the allowance \""+settings.BitTorrentAllowance+"\" (bittorrent_lan_allowance) is not \"BURST RATE/UNIT PAIR SUSPECT\": the default is used")
 		return dataplane.DefaultFan
 	}
 	return fan
@@ -112,11 +113,14 @@ func (b *builder) bitTorrentRouterUsers() []uint32 {
 	var users []uint32
 	for _, name := range b.config.Settings.BitTorrentRouterUsers {
 		user, found := b.facts.UserIDs[name]
+		leftOut := func(why string) notice.Notice {
+			return notice.Notice{Code: notice.BitTorrentUserLeftOut, Section: notice.SectionSettings, Field: "bittorrent_router_users", Names: []string{name}, Args: []string{why}}
+		}
 		switch {
 		case !found:
-			b.warnOnce("BitTorrent: the router has no user \"", name, "\" (bittorrent_router_users): left out")
+			b.tell(leftOut(notice.WhyMissing), "BitTorrent: the router has no user \"", name, "\" (bittorrent_router_users): left out")
 		case user == 0:
-			b.warnOnce("BitTorrent: the user \"", name, "\" (bittorrent_router_users) is root, as which nearly every program of the router runs: left out")
+			b.tell(leftOut(notice.WhyRoot), "BitTorrent: the user \"", name, "\" (bittorrent_router_users) is root, as which nearly every program of the router runs: left out")
 		case !slices.Contains(users, user):
 			users = append(users, user)
 		}

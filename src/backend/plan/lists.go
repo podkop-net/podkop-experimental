@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 )
 
 func ruleSetTag(section string, name string, kind string) string {
@@ -29,12 +30,12 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 		// without a data cap): it has route rules of its own (addBitTorrentRoutes)
 		if b.onlyByLists(section) {
 			b.takesNothing[section.Name] = TakesNoList
-			b.warn("rule ", b.names.RuleText(section.Name), " has no list: no route rule for it")
+			b.tell(notice.Notice{Code: notice.RuleNoList, Section: section.Name}, "rule ", b.names.RuleText(section.Name), " has no list: no route rule for it")
 		}
 		return nil
 	}
 	devices := b.devicesOf[section.Name]
-	device := &DeviceRoute{Kind: RouteLists, Section: section.Name, Exit: b.config.Exit(section), Limited: devices.Limited, Devices: devices.Devices}
+	device := &DeviceRoute{Kind: RouteLists, Section: section.Name, Exit: b.config.Exit(section), Left: b.leftRules[section.Name], Limited: devices.Limited, Devices: devices.Devices}
 	if devices.Limited && len(devices.Devices) == 0 {
 		// only for devices, and none is named (readDevices told it): the rule takes nothing, for
 		// any device, and its names are not answered from FakeIP. Its place is kept for
@@ -62,28 +63,30 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 	if section.UserDomainListType != "disabled" {
 		file := b.addSourceRuleSet(section, "user", "domains", target)
 		var items string
+		field := "user_domains"
 		switch section.UserDomainListType {
 		case "dynamic":
 			items = section.UserDomains
 		case "text":
-			items = section.UserDomainsText
+			items, field = section.UserDomainsText, "user_domains_text"
 		}
 		var dropped leftOut
 		patchRuleSetFile(file, "domain_suffix", parseItems(items, model.IsDomainSuffix, &dropped))
-		b.warnLeftOut(dropped, "no domain", "rule ", b.names.RuleText(section.Name), ", the user domain list")
+		b.tellLeftOut(notice.Notice{Code: notice.DomainsLeftOut, Section: section.Name, Field: field}, dropped, "no domain", "rule ", b.names.RuleText(section.Name), ", the user domain list")
 	}
 	if section.UserSubnetListType != "disabled" {
 		file := b.addSourceRuleSet(section, "user", "subnets", target)
 		var items string
+		field := "user_subnets"
 		switch section.UserSubnetListType {
 		case "dynamic":
 			items = section.UserSubnets
 		case "text":
-			items = section.UserSubnetsText
+			items, field = section.UserSubnetsText, "user_subnets_text"
 		}
 		var dropped leftOut
 		patchRuleSetFile(file, "ip_cidr", parseItems(items, isSubnet, &dropped))
-		b.warnLeftOut(dropped, "no subnet", "rule ", b.names.RuleText(section.Name), ", the user subnet list")
+		b.tellLeftOut(notice.Notice{Code: notice.SubnetsLeftOut, Section: section.Name, Field: field}, dropped, "no subnet", "rule ", b.names.RuleText(section.Name), ", the user subnet list")
 	}
 	b.addLocalLists(section, "domains", target)
 	b.addLocalLists(section, "subnets", target)
@@ -151,16 +154,19 @@ func (b *builder) communityListURLs(section *model.Section) []communityList {
 			continue
 		}
 		rule := b.names.RuleText(section.Name)
+		about := notice.Notice{Section: section.Name, Field: "community_lists", Names: []string{name}}
 		index := slices.IndexFunc(b.options.GoneCommunityLists, func(gone GoneCommunityList) bool { return gone.Name == name })
 		if index < 0 {
-			b.warn("rule ", rule, ": no release of allow-domains the backend knows has a community list named \"", name, "\": it is left out of the rule")
+			about.Code = notice.CommunityListGone
+			b.tell(about, "rule ", rule, ": no release of allow-domains the backend knows has a community list named \"", name, "\": it is left out of the rule")
 			if !slices.Contains(b.missingCommunity, name) {
 				b.missingCommunity = append(b.missingCommunity, name)
 			}
 			continue
 		}
 		gone := b.options.GoneCommunityLists[index]
-		b.warn("rule ", rule, ": the community list ", name, " is not in the releases of allow-domains since ", gone.Dropped,
+		about.Code, about.Args = notice.CommunityListOld, []string{gone.Release}
+		b.tell(about, "rule ", rule, ": the community list ", name, " is not in the releases of allow-domains since ", gone.Dropped,
 			": the rule takes it as release ", gone.Release, " had it; choose another list")
 		taken = append(taken, communityList{name: name, url: urlCommunityRelease + "/" + gone.Release + "/" + name + ".srs"})
 	}
@@ -381,8 +387,10 @@ func (b *builder) addRemoteLists(section *model.Section, kind string, target *ru
 // set file of the backend until the settings are applied again.
 func (b *builder) addLocalLists(section *model.Section, kind string, target *rule) {
 	for _, entry := range listEntries(section.Name, kind, localLocations(section, kind), true) {
-		if problem := b.checkLocalList(entry); problem != "" {
-			b.warn("local list ", entry.location, " ", problem, ": it is left empty until the settings are applied again")
+		about := notice.Notice{Code: notice.LocalListUnreadable, Section: section.Name, Field: "local_" + strings.TrimSuffix(kind, "s") + "_lists", Names: []string{entry.location}}
+		if problem, why := b.checkLocalList(entry, about); problem != "" {
+			about.Args = []string{why}
+			b.tell(about, "local list ", entry.location, " ", problem, ": it is left empty until the settings are applied again")
 			b.addEmptyRuleSet(entry.tag)
 		} else {
 			b.ruleSets = append(b.ruleSets, newObject("type", "local", "tag", entry.tag, "format", entry.format, "path", b.localPath(entry.location)))
@@ -391,25 +399,27 @@ func (b *builder) addLocalLists(section *model.Section, kind string, target *rul
 	}
 }
 
-// checkLocalList tells what is wrong with a local list for sing-box, nothing when sing-box
-// takes it; lines a text list leaves out go to the log.
-func (b *builder) checkLocalList(entry listEntry) string {
+// checkLocalList tells what is wrong with a local list for sing-box, for the log and as a word
+// (notice.WhyMissing, WhyUnreadable), nothing when sing-box takes it; the lines a text list leaves
+// out are told here, as what about is of.
+func (b *builder) checkLocalList(entry listEntry, about notice.Notice) (problem string, why string) {
 	content, err := b.options.ReadFile(entry.location)
 	if err != nil {
-		return "is not found"
+		return "is not found", notice.WhyMissing
 	}
 	if b.options.CheckList == nil {
-		return ""
+		return "", ""
 	}
 	skipped, first, err := b.options.CheckList(entry.format, content)
 	if err != nil {
-		return "cannot be read as a list (" + err.Error() + ")"
+		return "cannot be read as a list (" + err.Error() + ")", notice.WhyUnreadable
 	}
 	if skipped > 0 {
 		what := "neither a domain nor an IP CIDR"
-		b.warnLeftOut(leftOut{count: skipped, first: first}, what, "local list ", entry.location)
+		about.Code, about.Args = notice.LocalListItemsLeftOut, []string{first}
+		b.tellLeftOut(about, leftOut{count: skipped, first: first}, what, "local list ", entry.location)
 	}
-	return ""
+	return "", ""
 }
 
 func (b *builder) localPath(path string) string {
@@ -445,10 +455,12 @@ func (b *builder) refer(section *model.Section, target *rule, kind string, tag s
 	}
 }
 
-// leftOut counts what a list has that is no item, and keeps the first of it.
+// leftOut counts what a list has that is no item, and keeps the first of it, and the first few for
+// the page.
 type leftOut struct {
 	count int
 	first string
+	names []string
 }
 
 func (l *leftOut) add(item string) {
@@ -458,21 +470,28 @@ func (l *leftOut) add(item string) {
 	if l.count == 0 {
 		l.first = item
 	}
+	if len(l.names) < 3 {
+		l.names = append(l.names, item)
+	}
 	l.count++
 }
 
-// warnLeftOut tells the log what a list had that is no item and was left out: a typo
-// otherwise only shows as a name that does not go where it should.
+// tellLeftOut tells what a list had that is no item and was left out: a typo otherwise only shows
+// as a name that does not go where it should. about is the notice of it but for the items, what is
 // what the items are not (no domain, no subnet), list which list it is.
-func (b *builder) warnLeftOut(dropped leftOut, what string, list ...any) {
+func (b *builder) tellLeftOut(about notice.Notice, dropped leftOut, what string, list ...any) {
 	if dropped.count == 0 {
 		return
+	}
+	about.Count = dropped.count
+	if about.Names == nil {
+		about.Names = dropped.names
 	}
 	first := dropped.first
 	if len(first) > 64 {
 		first = first[:64] + "…"
 	}
-	b.warn(append(list, ": ", dropped.count, " item(s) are ", what, " and are left out, the first: ", strconv.Quote(first))...)
+	b.tell(about, append(list, ": ", dropped.count, " item(s) are ", what, " and are left out, the first: ", strconv.Quote(first))...)
 }
 
 // parseItems takes the items of a list written as text: comments from "//" to the end of

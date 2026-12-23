@@ -1,0 +1,2 @@
+{"code":"devices_left_out","section":"main","field":"only_devices","names":["laptop"],"count":1}
+{"code":"routed_outside_devices","section":"main","field":"fully_routed_ips","names":["192.168.1.99"],"count":1}

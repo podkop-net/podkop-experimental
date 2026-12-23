@@ -1,0 +1,2 @@
+{"code":"server_refused","section":"own","field":"link","rows":[1],"count":1,"args":["missing server port"]}
+{"code":"rule_left_refused","section":"main","field":"servers","count":1}

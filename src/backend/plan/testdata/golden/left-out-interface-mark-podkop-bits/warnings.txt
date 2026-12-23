@@ -1,0 +1,2 @@
+the source awg0 (awg) is left out: its routing mark has the bits of podkop's marks (0x100000, 0x400000): its connections would come back into sing-box
+rule main: its sources name no server now: its connections are refused

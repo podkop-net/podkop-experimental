@@ -9,8 +9,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
+	"regexp"
+	"strconv"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
@@ -126,72 +126,144 @@ func Run(request Request) (*Outcome, error) {
 	return outcome, nil
 }
 
+// Refused is the error of a configuration sing-box refuses because of servers in it: without them
+// it may take the rest. Its text is that of the first of them.
+type Refused struct {
+	Servers []RefusedServer
+}
+
+// RefusedServer is a server sing-box refuses.
+type RefusedServer struct {
+	// Use is its outbound in the configuration.
+	Use plan.Link
+	// Err is why, in the words of sing-box, without what the link or the outbound JSON keeps secret.
+	Err error
+	// Outbound is the outbound of an outbound JSON as it was checked; nil for a link.
+	Outbound []byte
+	// Alone tells that sing-box refuses it by itself: in any configuration. Otherwise it is only
+	// this one that has no place for it.
+	Alone bool
+}
+
+func (r *Refused) Error() string {
+	first := r.Servers[0]
+	if first.Outbound != nil {
+		return E.Cause(first.Err, "section ", first.Use.Section, ": cannot use the outbound JSON of ", first.Use.Name).Error()
+	}
+	return E.Cause(first.Err, "section ", first.Use.Section, ": cannot use the proxy link of ", first.Use.Name).Error()
+}
+
 // Check builds a configuration made of the settings as sing-box will run it, the rule-set
 // files it names included, and returns what sing-box notes about it (engine.Check). The
-// outbounds of the proxy links are built there with the rest, once: when sing-box refuses
-// the configuration, the links are built one by one to name the one it cannot use, with
-// what the link keeps secret left out of the message (engine.CheckLink), and then the
-// outbound JSONs, to name the source (refusedJSON). An outbound the build leaves out is told
-// with podkop's advice, not the engine's about its own packages, whichever way it is found. The
-// words of sing-box about the whole configuration are given when none is refused alone.
+// outbounds of the proxy links are built there with the rest, once: only when sing-box refuses
+// the configuration are the servers built one by one, to name every one it refuses (Refused), with
+// what a link or an outbound JSON keeps secret left out of the message (engine.CheckLink,
+// CheckJSON), and with podkop's advice for an outbound the build leaves out, not the engine's about
+// its own packages. The links of the subscriptions were built when their lists were taken: they are
+// looked at when none of the user's own is refused. The words of sing-box about the whole
+// configuration are given when no server is what it refuses.
 func Check(config []byte, uses []plan.Link) ([]string, error) {
 	notes, err := engine.Check(config)
 	if err == nil {
 		return notes, nil
 	}
+	outbounds := outboundsOf(config)
+	var servers []RefusedServer
+	seen := make(map[string]error)
+	links := func(ofSubscriptions bool) {
+		for _, use := range uses {
+			if use.Text == "" || use.Subscription != ofSubscriptions {
+				continue
+			}
+			linkErr, checked := seen[use.Text]
+			if !checked {
+				linkErr = engine.CheckLink(use.Text)
+				seen[use.Text] = linkErr
+				if linkErr != nil {
+					servers = append(servers, RefusedServer{Use: use, Err: linkErr, Alone: true})
+				}
+			}
+		}
+	}
+	links(false)
+	sources := make(map[string]bool)
 	for _, use := range uses {
-		if use.Text == "" {
+		outbound := outbounds.byTag[use.Tag]
+		if use.Text != "" || outbound == nil || sources[use.Source] {
 			continue
 		}
-		linkErr := engine.CheckLink(use.Text)
-		if linkErr != nil {
-			return nil, E.Cause(linkErr, "section ", use.Section, ": cannot use the proxy link of ", use.Name)
+		if jsonErr := engine.CheckJSON(outbound); jsonErr != nil {
+			sources[use.Source] = true
+			servers = append(servers, RefusedServer{Use: use, Err: jsonErr, Outbound: outbound, Alone: true})
 		}
 	}
-	if use, jsonErr := refusedJSON(config, uses, err); jsonErr != nil {
-		return nil, E.Cause(jsonErr, "section ", use.Section, ": cannot use the outbound JSON of ", use.Name)
+	if len(servers) == 0 {
+		links(true)
 	}
-	return nil, E.Cause(err, "sing-box does not take the configuration")
+	if len(servers) == 0 {
+		// refused for what is around it: a DNS server its domain_resolver names and that is not there
+		if use, reason, found := outbounds.named(err, uses); found {
+			refused := RefusedServer{Use: use, Err: reason}
+			if use.Text == "" {
+				refused.Outbound = outbounds.byTag[use.Tag]
+			}
+			servers = append(servers, refused)
+		}
+	}
+	if len(servers) == 0 {
+		return nil, E.Cause(err, "sing-box does not take the configuration")
+	}
+	return nil, &Refused{Servers: servers}
 }
 
-// refusedJSON is the server of an outbound JSON (a use without a link) that sing-box refuses
-// alone for the reason it refused the whole configuration with (refused), and that reason. Built
-// alone, an outbound lacks what the configuration around it gives it (a DNS server its
-// domain_resolver names): one refused for another reason is not the one the configuration was
-// refused for, and is not named.
-func refusedJSON(config []byte, uses []plan.Link, refused error) (plan.Link, error) {
-	if !slices.ContainsFunc(uses, func(use plan.Link) bool { return use.Text == "" }) {
-		return plan.Link{}, nil
-	}
+// outboundList are the outbounds of a configuration: their tags in order, and each by its tag.
+type outboundList struct {
+	tags  []string
+	byTag map[string]json.RawMessage
+}
+
+func outboundsOf(config []byte) outboundList {
+	list := outboundList{byTag: make(map[string]json.RawMessage)}
 	var document struct {
-		Outbounds    []json.RawMessage `json:"outbounds"`
-		Experimental struct {
-			TorUnrestricted bool `json:"tor_unrestricted"`
-		} `json:"experimental"`
+		Outbounds []json.RawMessage `json:"outbounds"`
 	}
 	if json.Unmarshal(config, &document) != nil {
-		return plan.Link{}, nil
+		return list
 	}
-	byTag := make(map[string]json.RawMessage, len(document.Outbounds))
 	for _, outbound := range document.Outbounds {
 		var head struct {
 			Tag string `json:"tag"`
 		}
-		if json.Unmarshal(outbound, &head) == nil {
-			byTag[head.Tag] = outbound
-		}
+		_ = json.Unmarshal(outbound, &head)
+		list.tags = append(list.tags, head.Tag)
+		list.byTag[head.Tag] = outbound
 	}
+	return list
+}
+
+// place is how sing-box names an outbound of a configuration it refuses: "outbounds[3].uuid: ..."
+// while it reads it, "initialize outbound[3]: ..." while it builds it.
+var place = regexp.MustCompile(`^(?:initialize outbound|outbounds)\[(\d+)\](?:: |\.)`)
+
+// named is the server the refusal of a configuration names by its place, and why, without what an
+// outbound JSON holds.
+func (l outboundList) named(refused error, uses []plan.Link) (plan.Link, error, bool) {
+	text := refused.Error()
+	match := place.FindStringSubmatchIndex(text)
+	if match == nil {
+		return plan.Link{}, nil, false
+	}
+	index, err := strconv.Atoi(text[match[2]:match[3]])
+	if err != nil || index >= len(l.tags) {
+		return plan.Link{}, nil, false
+	}
+	tag := l.tags[index]
 	for _, use := range uses {
-		outbound, found := byTag[use.Tag]
-		if use.Text != "" || !found {
-			continue
-		}
-		_, err := engine.CheckOutbound(outbound, document.Experimental.TorUnrestricted)
-		if err != nil && strings.HasSuffix(refused.Error(), err.Error()) {
-			return use, err
+		if use.Tag == tag {
+			return use, E.New(engine.Plain(text[match[1]:], engine.Values(l.byTag[tag]))), true
 		}
 	}
-	return plan.Link{}, nil
+	return plan.Link{}, nil, false
 }
 
 // WriteFile puts a file in place whole: written beside it and renamed. A reader, sing-box

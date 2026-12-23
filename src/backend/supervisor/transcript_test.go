@@ -882,7 +882,7 @@ func plainSettings(ttl string, more string, rule string) func(dir string) string
 }
 
 func brokenSettings(dir string) string {
-	return strings.Replace(plainSettings("60", "", "")(dir), "socks5://203.0.113.15:1080", "vless://broken", 1)
+	return plainSettings("60", "\toption urltest_tolerance 'much'\n", "")(dir)
 }
 
 // sourceSettings: format 2, a rule of names whose source has link (none: nothing to route).
@@ -992,7 +992,7 @@ func transcriptScenarios() []scenario {
 		{"unusable-settings", "settings that cannot be used change nothing; good ones again are the configuration that runs", []step{
 			writeSettings("a rule of names through a SOCKS5 proxy", plainSettings("60", "", "")),
 			boot(),
-			writeSettings("a link that cannot be read", brokenSettings),
+			writeSettings("a tolerance that is no number", brokenSettings),
 			apply(),
 			writeSettings("the good settings again", plainSettings("60", "", "")),
 			apply(),

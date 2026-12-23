@@ -1,12 +1,14 @@
 package ctl
 
 import (
+	"errors"
 	"net/netip"
 	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/netcfg"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 )
 
@@ -94,7 +96,7 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 		return []string{"❌ " + text + " is not an IPv4 or an IPv6 address"}, false
 	}
 	address = address.Unmap()
-	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink})
+	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink, Refused: refusedAlone})
 	if err != nil {
 		return []string{"❌ The settings make no configuration, podkop does not apply them: " + err.Error()}, false
 	}
@@ -111,6 +113,14 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 			return "blocked"
 		case model.ExitDirect:
 			return "directly"
+		}
+		switch route.Left {
+		case notice.RuleLeftRefused:
+			return "nowhere, its connections are refused: it has no server that can be used"
+		case notice.RuleLeftDirect:
+			return "directly, by its fallback: it has no server that can be used"
+		case notice.RuleLeftFallback:
+			return "through its fallbacks: it has no server of its own that can be used"
 		}
 		return "through its servers"
 	}
@@ -157,6 +167,30 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 		}
 	}
 	return append(lines, "➡️ What no rule takes goes directly"), true
+}
+
+// refusedAlone tells whether sing-box refuses a proxy link or an outbound JSON of the settings, as
+// the backend finds out when sing-box refuses the configuration (plan.Options.Refused).
+func refusedAlone(text string) *plan.Refusal {
+	check := engine.CheckLink
+	if strings.HasPrefix(strings.TrimSpace(text), "{") {
+		check = func(text string) error { return engine.CheckJSON([]byte(text)) }
+	}
+	err := check(text)
+	if err == nil {
+		return nil
+	}
+	return refusal(err)
+}
+
+// refusal is why sing-box refuses a server (engine.CheckLink, CheckJSON).
+func refusal(err error) *plan.Refusal {
+	result := &plan.Refusal{Reason: err.Error()}
+	var notIncluded *engine.NotIncluded
+	if errors.As(err, &notIncluded) {
+		result.Protocol, result.Full = notIncluded.Protocol, notIncluded.Full
+	}
+	return result
 }
 
 // routerFacts are the facts of the router the route rules of a device depend on, read as the

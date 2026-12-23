@@ -12,6 +12,7 @@
 
 api -> btstats              # noted: the types of the socket hold the report of the statistics (api.go)
 api -> logbuf
+api -> notice
 api -> subscription         # the types of the socket hold those of the subscriptions (api.go): what a provider told, how a list changed
 api -> zone
 btstats -> dataplane
@@ -53,6 +54,7 @@ ctl -> firewall             # noted: a command reaches the kernel itself besides
 ctl -> lists                # community_lists reads the names of the community lists the backend keeps
 ctl -> model
 ctl -> netcfg               # noted: commands reach the kernel themselves (ctl/global.go, interfaces.go, mtu.go)
+ctl -> notice
 ctl -> plan
 ctl -> probe
 ctl -> sockets
@@ -88,6 +90,7 @@ netcfg -> dataplane
 netcfg -> uci
 plan -> dataplane
 plan -> model
+plan -> notice
 plan -> serverid
 probe -> engine             # noted: a small helper above the adapter of sing-box (probe/probe.go)
 render -> engine
@@ -108,6 +111,7 @@ supervisor -> lists
 supervisor -> migrate
 supervisor -> model
 supervisor -> netcfg
+supervisor -> notice
 supervisor -> plan
 supervisor -> probe
 supervisor -> render

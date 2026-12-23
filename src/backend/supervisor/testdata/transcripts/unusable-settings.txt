@@ -35,7 +35,7 @@ clock Kick
 result ok: started in N ms
 state: running, running true
 
-== write the settings: a link that cannot be read
+== write the settings: a tolerance that is no number
 state: running, running true
 
 == Apply
@@ -44,8 +44,8 @@ system LANAddress -> "192.168.1.1"
 system Devices [] -> none
 system NTPServerNames -> []
 system Forwarding -> []
-log error: the settings cannot be used, nothing is changed: rule main: cannot use the proxy link 1 of the source vless link (main_link): missing server port
-result failed: the settings cannot be used, nothing is changed: rule main: cannot use the proxy link 1 of the source vless link (main_link): missing server port
+log error: the settings cannot be used, nothing is changed: the tolerance of the server check is not a number
+result failed: the settings cannot be used, nothing is changed: the tolerance of the server check is not a number
 state: running, running true
 
 == write the settings: the good settings again

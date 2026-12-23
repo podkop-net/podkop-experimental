@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/url"
 	"strconv"
@@ -160,6 +161,39 @@ func linkName(link string) string {
 		return unescaped
 	}
 	return fragment
+}
+
+// LinkName is the name a link gives its server, for a message or a notice: what stands after "#",
+// or the field ps of a VMess link that is a JSON in base64. "" when it has none: the link itself is
+// never shown for one.
+func LinkName(link string) string {
+	if name := OneLine(linkName(link)); name != "" {
+		return name
+	}
+	if linkScheme(link) != "vmess" {
+		return ""
+	}
+	_, text, _ := strings.Cut(link, "://")
+	text, _, _ = strings.Cut(text, "#")
+	text = strings.NewReplacer("-", "+", "_", "/").Replace(strings.TrimRight(text, "="))
+	content, err := base64.RawStdEncoding.DecodeString(text)
+	if err != nil {
+		return ""
+	}
+	var fields struct {
+		Name string `json:"ps"`
+	}
+	if json.Unmarshal(content, &fields) != nil {
+		return ""
+	}
+	return OneLine(fields.Name)
+}
+
+// IsWireGuardFile tells the file of a WireGuard or AmneziaWG connection, which people paste where a
+// link is asked for. Its line breaks may be gone.
+func IsWireGuardFile(text string) bool {
+	text = strings.ToLower(text)
+	return strings.Contains(text, "[interface]") && (strings.Contains(text, "privatekey") || strings.Contains(text, "[peer]"))
 }
 
 func linkScheme(link string) string {

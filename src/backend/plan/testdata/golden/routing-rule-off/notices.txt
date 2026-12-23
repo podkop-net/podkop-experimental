@@ -1,0 +1,2 @@
+{"code":"rule_no_servers","section":"nothing","field":"servers","count":1}
+{"code":"rule_not_filled","section":"pending","field":"servers","count":1}

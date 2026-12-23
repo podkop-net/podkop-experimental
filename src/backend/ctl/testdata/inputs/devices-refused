@@ -2,6 +2,7 @@ config settings 'settings'
 	option config_version '2'
 	option dns_type 'udp'
 	option dns_server '8.8.8.8'
+	option urltest_tolerance 'much'
 
 config source 'own'
 	option type 'links'

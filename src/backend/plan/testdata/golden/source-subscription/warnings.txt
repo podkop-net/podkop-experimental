@@ -1,1 +1,1 @@
-server Subscription: DE is left out: its link is not decoded any more
+the source Subscription (sub): the server Subscription: DE is left out: unsupported link type: bogus

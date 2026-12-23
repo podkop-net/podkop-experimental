@@ -21,6 +21,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/logbuf"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
 	"github.com/podkop-net/podkop-experimental/src/backend/zone"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -53,6 +54,14 @@ type Result struct {
 	Code Outcome `json:"code,omitempty"`
 	// Message says what was done, or why it was not.
 	Message string `json:"message"`
+	// Notices are what the settings ask for and do not get: left out, or replaced by something else,
+	// and what is worth knowing of them, the first notice.MaxItems; NoticesMore counts the things
+	// behind the rest. LeftOut is how many things were left out or replaced in all, those only worth
+	// knowing not among them. They are of the settings that were applied last, also when they did not
+	// come up; none when the settings could not be read.
+	LeftOut     int           `json:"left_out,omitempty"`
+	Notices     []notice.Item `json:"notices,omitempty"`
+	NoticesMore int           `json:"notices_more,omitempty"`
 }
 
 // Outcome is what a boot or a change of the settings came to, as a word that stays the same

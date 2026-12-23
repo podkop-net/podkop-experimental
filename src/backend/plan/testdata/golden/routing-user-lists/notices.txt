@@ -1,0 +1,2 @@
+{"code":"domains_left_out","section":"main","field":"user_domains","names":["bad!name"],"count":1}
+{"code":"subnets_left_out","section":"main","field":"user_subnets_text","names":["not-a-subnet"],"count":1}

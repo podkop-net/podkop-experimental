@@ -1,0 +1,3 @@
+{"code":"treatment_left_off","section":"c","field":"treatment","names":["socks"],"count":1,"args":["no_tls"]}
+{"code":"treatment_left_off","section":"e","field":"treatment","names":["trojan"],"count":1,"args":["mask_unusable"]}
+{"code":"treatment_left_off","section":"b","field":"treatment","names":["vless (b) via vless (relay)"],"count":1,"args":["through_proxy"]}

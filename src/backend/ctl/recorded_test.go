@@ -21,6 +21,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/diag"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/logbuf"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
@@ -307,8 +308,8 @@ func TestRecordedAnswers(t *testing.T) {
 			case strings.Contains(link, "type=kcp"):
 				return errors.New("the mKCP transport is not supported")
 			case strings.HasPrefix(link, "vmess://"):
-				// as engine.CheckLink words an outbound the build leaves out
-				return errors.New("vmess outbound is not included in this build: podkop-exp-full has it")
+				// as engine.CheckLink tells of an outbound the build leaves out
+				return &engine.NotIncluded{Protocol: "vmess", Full: true}
 			}
 			return nil
 		},
@@ -572,8 +573,11 @@ func recordDevices(t *testing.T, r *recorder) {
 		output := r.record(test.name, test.about, env, "device", test.address)
 		compareWithPlan(t, test, output)
 	}
+	// a rule whose only server is left out: it has its place, and refuses its connections
+	r.record("device-left-out", "a rule whose only link the engine cannot use", Environment{Paths: diag.Paths{Settings: filepath.Join(inputsDir, "devices-left-out")},
+		Socket: filepath.Join(t.TempDir(), "none.sock"), IPv6: func() bool { return true }}, "device", "192.168.1.10")
 	// settings the planner refuses, which the backend does not apply either: no plan to compare with
-	r.record("device-refused", "settings the planner refuses: a link the engine cannot use", Environment{Paths: diag.Paths{Settings: filepath.Join(inputsDir, "devices-refused")},
+	r.record("device-refused", "settings the planner refuses: a tolerance that is no number", Environment{Paths: diag.Paths{Settings: filepath.Join(inputsDir, "devices-refused")},
 		Socket: filepath.Join(t.TempDir(), "none.sock"), IPv6: func() bool { return true }}, "device", "192.168.1.10")
 }
 

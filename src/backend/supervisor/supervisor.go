@@ -46,6 +46,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/migrate"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/probe"
 	"github.com/podkop-net/podkop-experimental/src/backend/render"
@@ -372,6 +373,11 @@ type Supervisor struct {
 	// current is nil when nothing runs: before the boot, after a boot or a change that
 	// could not bring anything up, after the stop.
 	current *running
+	// refusals are the servers sing-box refused, left out of the configuration (leftout.go); warned
+	// the lines the log has of this apply; notices what the last settings read ask for and do not get
+	refusals refusals
+	warned   map[string]bool
+	notices  []notice.Notice
 	// built is the configuration built last while nothing runs, its plan without its files: the
 	// servers a treatment that keeps it from starting is cleared by (builtStable, clear_cure)
 	built *running
@@ -617,7 +623,13 @@ func factsOf(current *running) api.Facts {
 // sing-box runs now.
 func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Result {
 	ok := outcome.OK()
-	result := Result{OK: ok, Code: outcome, Message: model.OneLine(E.New(message...).Error())}
+	left := s.leftOut()
+	lost := notice.Lost(left)
+	if ok && lost > 0 {
+		message = append(message, "; left out or changed: ", lost, ", see the log")
+	}
+	result := Result{OK: ok, Code: outcome, Message: model.OneLine(E.New(message...).Error()), LeftOut: lost}
+	result.Notices, result.NoticesMore = notice.Report(left)
 	s.rolledBack = !ok && replaced
 	if ok && s.current != nil {
 		// whatever the cause of the apply, it took the lists of the subscriptions taken
@@ -1495,6 +1507,9 @@ type candidate struct {
 	result   *plan.Result
 	// hot is set when sing-box can take the configuration while it runs (hotPlan)
 	hot *hotSwap
+	// without tells that a server was found out by the check of this configuration, and left out of
+	// it: what is left may be one sing-box can take while it runs after all
+	without bool
 }
 
 // prepare reads the settings and makes the configuration and the files of them. The
@@ -1537,6 +1552,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 		}
 	}()
 	s.keepConfig(RejectedConfig, nil)
+	s.notices = nil
 	// settings of an older format (a backup of 0.8 restored) are converted as the install
 	// converts them: the old file is kept beside them
 	notes, err := migrate.File(s.options.SettingsPath)
@@ -1561,6 +1577,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	if err != nil {
 		return nil, E.Cause(err, "read the settings")
 	}
+	s.refusals.begin(content)
 	// a configuration checked after a swap sing-box refused is built again: its warnings were told
 	s.clashKey(settings, !checked)
 	s.syncSubscriptions(settings, !checked)
@@ -1584,8 +1601,12 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	used := make(map[listKey]bool)
 	noExternalUI := s.noDashboard(settings, !checked)
-	if noExternalUI && !checked {
-		s.log("warn", "there is no dashboard YACD to serve: the Clash API runs without it")
+	var around []notice.Notice
+	if noExternalUI {
+		around = append(around, notice.Notice{Code: notice.YACDMissing, Section: notice.SectionSettings, Field: "enable_yacd"})
+		if !checked {
+			s.log("warn", "there is no dashboard YACD to serve: the Clash API runs without it")
+		}
 	}
 	build := func(ruleSetDir string) (*plan.Result, error) {
 		options := plan.Options{RuleSetDir: ruleSetDir, DecodeLink: engine.DecodeLink, CheckList: s.checkList(used), DownloadURL: s.options.DownloadURL,
@@ -1596,77 +1617,93 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 			},
 			TorRestricted: engine.TorRestricted,
 			// sing-box runs in this process: a program it starts is found on this PATH
-			LookPath: exec.LookPath}
+			LookPath: exec.LookPath,
+			Refused:  s.refusals.of}
 		if s.options.Watcher != nil {
 			options.CheckNames = plan.CheckNames{Suffix: probe.Suffix, DeadEndAddress: probe.DeadEndAddress, DeadEndPort: probe.DeadEndPort}
 		}
 		return plan.Build(settings, facts, options)
 	}
-	result, err := build(s.options.RuleSetDir)
-	if err == nil {
+	for without := false; ; without = true {
+		anew := checked || without
+		result, err := build(s.options.RuleSetDir)
+		if err != nil {
+			return nil, err
+		}
 		// the treatments stored by 0.8.28 and before are taken by the identities of now from here on
 		settings.RenameCures(result.Tags.RenamedServers())
 		s.built = &running{settings: settings, result: &plan.Result{Config: result.Config, Tags: result.Tags}}
-	}
-	if err != nil {
-		return nil, err
-	}
-	// the lists no release the backend keeps has: a release asked for later may bring them
-	// (takeCommunity)
-	s.community.missing = result.MissingCommunityLists
-	// what was left out or cannot be honoured is told on every apply: who made a typo
-	// looks at the log after the change
-	// told once an apply: a configuration checked after a swap sing-box refused is built again
-	if !checked {
-		for _, warning := range result.Warnings {
-			s.log("warn", warning)
-		}
-	}
-	// The configuration that runs, with the same local lists, was built by sing-box
-	// already: it is not built again, a big list read again for it
-	// and the memory of a second copy beside the one that runs. A local list that
-	// changed is checked by sing-box as before, with what it holds against the DNS rules.
-	if s.current != nil && bytes.Equal(result.Config, s.current.result.Config) && sameKeys(used, s.checkedLists) {
-		s.forgetLists(used)
-		return &candidate{settings: settings, result: result}, nil
-	}
-	// Nor is a configuration whose only change are servers of the groups, which sing-box takes
-	// while it runs: it built each server when the list was taken (subscription.Check). With
-	// checked it is: it is to start anew.
-	if s.current != nil && sameKeys(used, s.checkedLists) && !checked {
-		hot, why := hotPlan(s.current.result, result)
-		if hot != nil {
+		// the lists no release the backend keeps has: a release asked for later may bring them
+		// (takeCommunity)
+		s.community.missing = result.MissingCommunityLists
+		s.notices = append(around[:len(around):len(around)], result.Notices...)
+		// what was left out or cannot be honoured is told on every apply: who made a typo
+		// looks at the log after the change
+		s.tellWarnings(result.Warnings, anew)
+		// The configuration that runs, with the same local lists, was built by sing-box
+		// already: it is not built again, a big list read again for it
+		// and the memory of a second copy beside the one that runs. A local list that
+		// changed is checked by sing-box as before, with what it holds against the DNS rules.
+		if s.current != nil && bytes.Equal(result.Config, s.current.result.Config) && sameKeys(used, s.checkedLists) {
 			s.forgetLists(used)
-			return &candidate{settings: settings, result: result, hot: hot}, nil
+			s.refusals.forget()
+			return &candidate{settings: settings, result: result}, nil
 		}
-		if strings.HasPrefix(why, "outbound ") {
-			s.log("info", "the outbounds change in a way sing-box does not take while it runs (", why, "): a new sing-box is needed")
+		// Nor is a configuration whose only change are servers of the groups, which sing-box takes
+		// while it runs: it built each server when the list was taken (subscription.Check). With
+		// checked it is: it is to start anew.
+		if s.current != nil && sameKeys(used, s.checkedLists) && !checked {
+			hot, why := hotPlan(s.current.result, result)
+			if hot != nil {
+				s.forgetLists(used)
+				s.refusals.forget()
+				return &candidate{settings: settings, result: result, hot: hot}, nil
+			}
+			if !anew && strings.HasPrefix(why, "outbound ") {
+				s.log("info", "the outbounds change in a way sing-box does not take while it runs (", why, "): a new sing-box is needed")
+			}
 		}
+		err = s.checkStaged(build)
+		var refused *render.Refused
+		if errors.As(err, &refused) && s.refusals.learn(refused, settings) {
+			// the servers sing-box refuses are left out, and the rest runs
+			continue
+		}
+		s.forgetLists(used)
+		s.refusals.forget()
+		if err != nil {
+			var failed *unwritten
+			if !errors.As(err, &failed) {
+				// kept as it would have run: the same but for where the rule-set files are
+				s.keepConfig(RejectedConfig, result.Config)
+			}
+			return nil, err
+		}
+		s.checkedLists = used
+		return &candidate{settings: settings, result: result, without: without}, nil
 	}
+}
+
+// checkStaged has sing-box build a configuration as it will run, with its files in a place of their
+// own.
+func (s *Supervisor) checkStaged(build func(ruleSetDir string) (*plan.Result, error)) error {
 	staged, err := build(filepath.Join(s.options.StagingDir, "rulesets"))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	// the files of the check are not needed after it, and they are in RAM
 	defer os.RemoveAll(s.options.StagingDir)
 	for _, path := range staged.FileOrder {
 		err = writeStaged(path, staged.Files[path])
 		if err != nil {
-			return nil, &unwritten{E.Cause(err, "write a rule-set file to check")}
+			return &unwritten{E.Cause(err, "write a rule-set file to check")}
 		}
 	}
 	err = s.options.Engine.Check(staged.Config, staged.Links)
 	s.tellNotes()
-	s.forgetLists(used)
 	// what the check built is given back before an instance reads the lists again
 	debug.FreeOSMemory()
-	if err != nil {
-		// kept as it would have run: the same but for where the rule-set files are
-		s.keepConfig(RejectedConfig, result.Config)
-		return nil, err
-	}
-	s.checkedLists = used
-	return &candidate{settings: settings, result: result}, nil
+	return err
 }
 
 // noDashboard puts the dashboard YACD of the package in place for settings that turn it on
@@ -2303,9 +2340,7 @@ func (s *Supervisor) apply(force bool) Result {
 		next = &candidate{settings: current.settings, result: current.result}
 	}
 	if !force && bytes.Equal(next.result.Config, current.result.Config) {
-		s.nowRunning(current, next, current.instance)
-		s.log("info", "the settings are applied in ", time.Since(started).Milliseconds(), " ms, sing-box keeps running")
-		return s.done(api.OutcomeApplied, false, "applied in ", time.Since(started).Milliseconds(), " ms, sing-box keeps running")
+		return s.unchanged(current, next, started)
 	}
 	if !force && next.hot != nil {
 		result, swapped := s.swap(current, next, started)
@@ -2318,6 +2353,18 @@ func (s *Supervisor) apply(force bool) Result {
 		if err != nil {
 			s.log("error", "the settings cannot be used, nothing is changed: ", err)
 			return s.done(api.OutcomeRefused, false, "the settings cannot be used, nothing is changed: ", err)
+		}
+		// a server it refuses may be all that was new: without it the configuration is the one that
+		// runs, or one it takes while it runs
+		if bytes.Equal(next.result.Config, current.result.Config) {
+			return s.unchanged(current, next, started)
+		}
+		if next.without {
+			if next.hot, _ = hotPlan(current.result, next.result); next.hot != nil {
+				if result, swapped = s.swap(current, next, started); swapped {
+					return result
+				}
+			}
 		}
 	}
 	// another configuration. The cache file belongs to one instance at a time, so the
@@ -2354,6 +2401,14 @@ func (s *Supervisor) apply(force bool) Result {
 	instance.Select(carried)
 	s.nowRunning(current, &candidate{settings: current.settings, result: current.result}, instance)
 	return s.done(api.OutcomeReturned, true, "the new configuration does not come up, the previous one runs again: ", failure)
+}
+
+// unchanged ends an apply whose configuration is the one that runs.
+func (s *Supervisor) unchanged(current *running, next *candidate, started time.Time) Result {
+	s.nowRunning(current, next, current.instance)
+	took := time.Since(started).Milliseconds()
+	s.log("info", "the settings are applied in ", took, " ms, sing-box keeps running")
+	return s.done(api.OutcomeApplied, false, "applied in ", took, " ms, sing-box keeps running")
 }
 
 // nowRunning makes next the configuration that runs, on instance, in place of current, and brings

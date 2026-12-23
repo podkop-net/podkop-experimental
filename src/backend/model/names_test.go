@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/base64"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
@@ -44,4 +45,42 @@ func TestNames(t *testing.T) {
 	require.Equal(t, "mouse (src12)", names.SourceText("src12"))
 	require.Equal(t, "main", names.RuleText("main"))
 	require.Equal(t, "YouTube (rule2)", names.RuleText("rule2"))
+}
+
+// A link is named in a message by the name it gives its server: after "#", or in the JSON of a
+// VMess link, which used to be shown whole, with the ID of the user in it (U0-8).
+func TestLinkName(t *testing.T) {
+	t.Parallel()
+	vmess := func(encoding *base64.Encoding, text string) string {
+		return "vmess://" + encoding.EncodeToString([]byte(text))
+	}
+	const fields = `{"v":"2","ps":"Франкфурт 1 ???>>>","add":"a.example","port":"443","id":"b831381d-6324-4d53-ad4f-8cda48b30811"}`
+	for link, name := range map[string]string{
+		"vless://u@a.example:443?security=tls#%F0%9F%87%A9%F0%9F%87%AA%20Germany": "🇩🇪 Germany",
+		"vless://u@a.example:443":                                              "",
+		"vless://u@a.example:443#":                                             "",
+		vmess(base64.StdEncoding, fields):                                      "Франкфурт 1 ???>>>",
+		vmess(base64.RawURLEncoding, fields):                                   "Франкфурт 1 ???>>>",
+		vmess(base64.StdEncoding, fields) + "#Own%20name":                      "Own name",
+		vmess(base64.StdEncoding, `{"add":"a.example"}`):                       "",
+		"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?type=ws":   "",
+		"vmess://b831381d-6324-4d53-ad4f-8cda48b30811@a.example:443?type=ws#W": "W",
+		"not a link": "",
+	} {
+		require.Equal(t, name, LinkName(link), link)
+	}
+}
+
+func TestIsWireGuardFile(t *testing.T) {
+	t.Parallel()
+	for text, is := range map[string]bool{
+		"[Interface]\nPrivateKey = x\n[Peer]\nPublicKey = y":  true,
+		"[interface] privatekey=x":                            true,
+		"[Interface] Address = 10.0.0.2/32 [Peer] Endpoint=z": true,
+		"[Interface]":                  false,
+		"vless://u@a.example:443#Peer": false,
+		"":                             false,
+	} {
+		require.Equal(t, is, IsWireGuardFile(text), text)
+	}
 }

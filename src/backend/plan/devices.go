@@ -2,6 +2,7 @@ package plan
 
 import (
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 )
 
 // A rule only for some devices ("only_devices") takes the connections of those devices alone: its
@@ -26,18 +27,23 @@ func (b *builder) readDevices() {
 			continue
 		}
 		name := b.names.RuleText(section.Name)
-		b.warnLeftOut(leftOutOf(devices.Dropped), "no address or subnet of a device", "rule ", name, ", only for devices")
-		if devices.Limited && len(devices.Devices) == 0 {
-			b.warn("rule ", name, `: no item of "only for devices" is an address or a subnet: `, model.NoDevice(b.config.Exit(section)))
+		about := func(code notice.Code, field string) notice.Notice {
+			return notice.Notice{Code: code, Section: section.Name, Field: field}
 		}
-		b.warnLeftOut(leftOutOf(devices.RoutedDropped), "no address or subnet", "rule ", name, ", fully routed IPs")
+		b.tellLeftOut(about(notice.DevicesLeftOut, "only_devices"), leftOutOf(devices.Dropped), "no address or subnet of a device", "rule ", name, ", only for devices")
+		if devices.Limited && len(devices.Devices) == 0 {
+			b.tell(about(notice.RuleNoDevice, "only_devices"), "rule ", name, `: no item of "only for devices" is an address or a subnet: `, model.NoDevice(b.config.Exit(section)))
+		}
+		b.tellLeftOut(about(notice.DevicesLeftOut, "fully_routed_ips"), leftOutOf(devices.RoutedDropped), "no address or subnet", "rule ", name, ", fully routed IPs")
 		for _, device := range devices.Outside {
-			b.warn("rule ", name, ": the fully routed IP ", device.Text, " is not among its devices (only for devices): left out")
+			outside := about(notice.RoutedOutsideDevices, "fully_routed_ips")
+			outside.Names = []string{device.Text}
+			b.tell(outside, "rule ", name, ": the fully routed IP ", device.Text, " is not among its devices (only for devices): left out")
 		}
 		// a rule with neither has a warning of its own (buildSectionLists) unless its mixed proxy
 		// or BitTorrent gives it a route rule, which the field does not limit
 		if devices.Limited && !section.HasEnabledLists() && len(section.FullyRoutedIPs) == 0 && (section.MixedProxyEnabled || b.bitTorrentSection == section) {
-			b.warn("rule ", name, `: "only for devices" limits the lists and the fully routed IPs of the rule, and it has neither: the field does nothing`)
+			b.tell(about(notice.OnlyDevicesUseless, "only_devices"), "rule ", name, `: "only for devices" limits the lists and the fully routed IPs of the rule, and it has neither: the field does nothing`)
 		}
 	}
 }
@@ -52,6 +58,10 @@ type DeviceRoute struct {
 	Section string
 	// Exit is where it sends what it takes (model.Config.Exit): ExitDirect for RouteExcluded.
 	Exit string
+	// Left tells that a rule of servers has none it can use, and where it goes instead
+	// (notice.RuleLeftRefused, RuleLeftDirect, RuleLeftFallback); "" when it has one, or waits for a
+	// subscription.
+	Left notice.Code
 	// Limited tells that it takes the connections of Devices alone; the route rule of the lists of a
 	// rule that is not only for some devices takes those of every device. A rule of lists limited
 	// to no device takes nothing: it has no route rule in the configuration, only this place.

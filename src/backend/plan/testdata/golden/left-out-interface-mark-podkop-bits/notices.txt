@@ -1,0 +1,2 @@
+{"code":"interface_unusable","section":"awg","field":"routing_mark","count":1,"args":["mark_of_podkop"]}
+{"code":"rule_left_refused","section":"main","field":"servers","count":1}

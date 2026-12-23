@@ -9,6 +9,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/serverid"
 	E "github.com/sagernet/sing/common/exceptions"
 )
@@ -49,7 +50,9 @@ type sourceServer struct {
 // as the member of its URL test (directWithFallbacks).
 // A rule whose rows name no server now refuses its connections
 // through a selector of the block outbound: when servers come, sing-box replaces it while it
-// runs (Result.Swappable), as it replaces every outbound made here.
+// runs (Result.Swappable), as it replaces every outbound made here. So does a rule whose servers
+// were all left out (leftout.go), unless it has a fallback: then it goes through that, and out
+// directly only when Directly is the fallback the user gave it.
 func (b *builder) buildExits() error {
 	b.outbounds = append(b.outbounds, newObject("type", "direct", "tag", tagDirectOutbound), newObject("type", "block", "tag", tagBlockOutbound))
 	if _, isNumber := numberOf(b.config.Settings.Check.Tolerance); !isNumber {
@@ -67,9 +70,11 @@ func (b *builder) buildExits() error {
 			}
 		case model.ExitNone:
 			if len(section.Servers)+len(section.Fallbacks) > 0 {
-				b.warn("rule ", b.names.RuleText(section.Name), ": its sources are not filled yet: the rule does nothing")
+				b.tell(notice.Notice{Code: notice.RuleNotFilled, Section: section.Name, Field: notice.FieldServers},
+					"rule ", b.names.RuleText(section.Name), ": its sources are not filled yet: the rule does nothing")
 			} else {
-				b.warn("rule ", b.names.RuleText(section.Name), " has no servers: the rule does nothing")
+				b.tell(notice.Notice{Code: notice.RuleNoServers, Section: section.Name, Field: notice.FieldServers},
+					"rule ", b.names.RuleText(section.Name), " has no servers: the rule does nothing")
 			}
 		}
 	}
@@ -85,18 +90,20 @@ func (b *builder) buildExit(section *model.Section) error {
 		case row.Source == model.SourceDirect && ownDirect:
 			continue
 		case row.Source == model.SourceDirect:
-			b.warnOnce("rule ", b.names.RuleText(section.Name), ": the server row Directly is left out: next to servers it would win every check against them. ",
+			b.tell(notice.Notice{Code: notice.RowDirectLeftOut, Section: section.Name, Field: notice.FieldServers},
+				"rule ", b.names.RuleText(section.Name), ": the server row Directly is left out: next to servers it would win every check against them. ",
 				"Directly works as the only server row, or as a fallback")
 			continue
 		case row.Source == model.SourceBlock:
-			b.warnOnce("rule ", b.names.RuleText(section.Name), ": the server row Block is left out: it works only as the only server row of a rule without fallbacks, ",
+			b.tell(notice.Notice{Code: notice.RowBlockLeftOut, Section: section.Name, Field: notice.FieldServers},
+				"rule ", b.names.RuleText(section.Name), ": the server row Block is left out: it works only as the only server row of a rule without fallbacks, ",
 				"or as a fallback")
 			continue
 		}
 		if source := b.config.Source(row.Source); source != nil && source.Type == "subscription" {
 			changing = true
 		}
-		tags, err := b.rowServers(section, row)
+		tags, err := b.rowServers(section, notice.FieldServers, row)
 		if err != nil {
 			return err
 		}
@@ -123,10 +130,10 @@ func (b *builder) buildExit(section *model.Section) error {
 		exit.Tiers = append(exit.Tiers, RuleTier{Tag: tier, Servers: servers})
 	}
 	b.exits[section.Name] = exit
+	b.tellRuleLeft(section, members, tiers)
 	var choices []string
 	switch {
 	case len(members) == 0 && len(tiers) == 0:
-		b.warn("rule ", b.names.RuleText(section.Name), ": its sources name no server now: its connections are refused")
 		choices = []string{tagBlockOutbound}
 		b.refused[section.Name] = true
 	case len(members) == 1 && len(tiers) == 0 && !changing && len(b.ownCheck(section)) == 0:
@@ -247,7 +254,8 @@ func (b *builder) fallbackTiers(section *model.Section, members []string, rule *
 	}
 	pooled := poolsFallbacks(section)
 	if !pooled && section.FallbackChoice != "" && section.FallbackChoice != model.ChoiceOrder {
-		b.warnOnce("rule ", b.names.RuleText(section.Name), ": the fallback choice ", strconv.Quote(section.FallbackChoice), " is not known: the fallbacks are used in their order")
+		b.tell(notice.Notice{Code: notice.SettingReplaced, Section: section.Name, Field: "fallback_choice", Names: []string{section.FallbackChoice}, Args: []string{model.ChoiceOrder}},
+			"rule ", b.names.RuleText(section.Name), ": the fallback choice ", strconv.Quote(section.FallbackChoice), " is not known: the fallbacks are used in their order")
 	}
 	var pool, last []string
 	for index, row := range section.Fallbacks {
@@ -260,7 +268,7 @@ func (b *builder) fallbackTiers(section *model.Section, members []string, rule *
 			addTier(resort)
 			continue
 		}
-		servers, err := b.rowServers(section, row)
+		servers, err := b.rowServers(section, notice.FieldFallbacks, row)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -344,12 +352,15 @@ var udpTestServers = []string{model.DefaultBootstrapDNSServer + ":53", "1.1.1.1:
 // order) goes by the fastest.
 func (b *builder) setChoice(group *object, section *model.Section, choice string) {
 	rule := b.names.RuleText(section.Name)
+	replaced := func(field string, value string, used string) notice.Notice {
+		return notice.Notice{Code: notice.SettingReplaced, Section: section.Name, Field: field, Names: []string{value}, Args: []string{used}}
+	}
 	switch choice {
 	case "", model.ChoiceFastest:
 		return
 	case model.ChoiceLoss, model.ChoiceBalance:
 	default:
-		b.warnOnce("rule ", rule, ": the server choice ", strconv.Quote(choice), " is not known: the fastest server is used")
+		b.tell(replaced("server_choice", choice, model.ChoiceFastest), "rule ", rule, ": the server choice ", strconv.Quote(choice), " is not known: the fastest server is used")
 		return
 	}
 	group.set("mode", choice)
@@ -357,7 +368,7 @@ func (b *builder) setChoice(group *object, section *model.Section, choice string
 	if section.LossInterval != "" {
 		minutes, err := strconv.Atoi(section.LossInterval)
 		if err != nil || minutes < model.MinLossInterval || minutes > 1440 {
-			b.warnOnce("rule ", rule, ": the loss check interval ", strconv.Quote(section.LossInterval), " is not a number of minutes from ", model.MinLossInterval, " to 1440: 30 minutes are used")
+			b.tell(replaced("loss_check_interval", section.LossInterval, "30"), "rule ", rule, ": the loss check interval ", strconv.Quote(section.LossInterval), " is not a number of minutes from ", model.MinLossInterval, " to 1440: 30 minutes are used")
 		} else {
 			group.set("loss_interval", strconv.Itoa(minutes)+"m")
 		}
@@ -366,7 +377,7 @@ func (b *builder) setChoice(group *object, section *model.Section, choice string
 		percent, err := strconv.ParseFloat(section.LossThreshold, 64)
 		// written as it is, so that NaN, which no comparison holds, is refused too
 		if err != nil || !(percent > 0 && percent <= 50) {
-			b.warnOnce("rule ", rule, ": the loss threshold ", strconv.Quote(section.LossThreshold), " is not a percentage above 0 and up to 50: 1 % is used")
+			b.tell(replaced("loss_threshold", section.LossThreshold, "1"), "rule ", rule, ": the loss threshold ", strconv.Quote(section.LossThreshold), " is not a percentage above 0 and up to 50: 1 % is used")
 		} else {
 			group.set("loss_threshold", json.Number(strconv.FormatFloat(percent, 'f', -1, 64)))
 		}
@@ -378,24 +389,28 @@ func (b *builder) setChoice(group *object, section *model.Section, choice string
 func (b *builder) lossURL() string {
 	link := b.config.Settings.Check.LossURL
 	if parsed, err := url.Parse(link); err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
-		b.warnOnce("the loss URL ", strconv.Quote(link), " is not an http or https URL with a host: ", model.DefaultLossURL, " is used")
+		b.tell(notice.Notice{Code: notice.SettingReplaced, Section: notice.SectionSettings, Field: "urltest_loss_url", Args: []string{notice.UsedDefault}},
+			"the loss URL ", strconv.Quote(link), " is not an http or https URL with a host: ", model.DefaultLossURL, " is used")
 		return model.DefaultLossURL
 	}
 	return link
 }
 
 // rowServers puts in the servers a row takes and returns their tags, in the order of the
-// source.
-func (b *builder) rowServers(section *model.Section, row model.Member) ([]string, error) {
+// source. field is where the row is: among the servers of the rule or among its fallbacks.
+func (b *builder) rowServers(section *model.Section, field string, row model.Member) ([]string, error) {
 	source := b.config.Source(row.Source)
 	rule := b.names.RuleText(section.Name)
+	ofRow := func(code notice.Code, name string, args ...string) notice.Notice {
+		return notice.Notice{Code: code, Section: section.Name, Field: field, Names: []string{name}, Args: args}
+	}
 	if source == nil {
-		b.warnOnce("rule ", rule, ": there is no source ", row.Source)
+		b.tell(ofRow(notice.RowSourceGone, row.Source), "rule ", rule, ": there is no source ", row.Source)
 		return nil, nil
 	}
 	if !source.Filled() {
 		if source.Type != "" && !slices.Contains(model.SourceTypes, source.Type) {
-			b.warnOnce("rule ", rule, ": the source ", b.names.SourceText(source.Name), " is of a type podkop does not know (", source.Type, "): its row takes no server")
+			b.tell(notice.Notice{Code: notice.SourceTypeUnknown, Section: source.Name, Field: "type", Names: []string{source.Type}}, "rule ", rule, ": the source ", b.names.SourceText(source.Name), " is of a type podkop does not know (", source.Type, "): its row takes no server")
 		}
 		return nil, nil
 	}
@@ -413,7 +428,7 @@ func (b *builder) rowServers(section *model.Section, row model.Member) ([]string
 	if detour := jsonDetour(source, servers); detour != "" {
 		switch {
 		case row.Via != "" && detour != row.Via:
-			b.warnOnce("rule ", rule, ": the outbound JSON of the source ", b.names.SourceText(source.Name), " connects through ", detour,
+			b.logOnly("rule ", rule, ": the outbound JSON of the source ", b.names.SourceText(source.Name), " connects through ", detour,
 				"; the row connects it through ", b.names.SourceText(row.Via), " instead, as its tag tells")
 		case row.Via == "" && b.config.Source(detour) != nil:
 			throughName = detour
@@ -424,23 +439,36 @@ func (b *builder) rowServers(section *model.Section, row model.Member) ([]string
 		// a row that cannot go the way it names takes no server: the rule goes by its other
 		// rows and its fallbacks, and the rest of the settings run
 		if source.Type == "interface" {
-			b.warnOnce("rule ", rule, ": the interface of the source ", b.names.SourceText(source.Name), " does not connect through another source: the row takes no server")
+			b.tell(ofRow(notice.RowInterfaceThrough, b.names.Source(source.Name)), "rule ", rule, ": the interface of the source ", b.names.SourceText(source.Name), " does not connect through another source: the row takes no server")
 			return nil, nil
 		}
-		via, err = b.viaTag(section.Name, throughName, source.Name)
+		var blocked *noWay
+		via, blocked, err = b.viaTag(section.Name, throughName, source.Name)
 		if err != nil {
 			return nil, err
 		}
-		if via == "" {
-			// the source it goes through has no servers yet: the row has none now
+		if blocked != nil {
+			switch blocked.why {
+			case "":
+				// the source it goes through has no servers yet: the row has none now
+				b.logOnly(blocked.message...)
+				b.awaited[section.Name+"\x00"+field] = true
+			case notice.WhyItself:
+				b.tell(ofRow(notice.RowThroughItself, b.names.Source(source.Name)), blocked.message...)
+			default:
+				b.tell(ofRow(notice.RowThroughUnusable, b.names.Source(throughName), blocked.why), blocked.message...)
+			}
 			return nil, nil
 		}
+	}
+	if source.Type == "subscription" && len(b.options.Servers[source.Name]) == 0 {
+		b.awaited[section.Name+"\x00"+field] = true
 	}
 	filtered := source.Type == "subscription" || len(servers) > 1
 	// an interface has no server and no protocol: the row of one takes it whatever its protocols
 	ofProtocols := source.Type != "interface" && len(row.Protocols) > 0
 	if ofProtocols {
-		b.checkProtocols(rule, source, row, servers)
+		b.checkProtocols(section, field, source, row, servers)
 	}
 	var tags []string
 	for _, server := range servers {
@@ -459,7 +487,9 @@ func (b *builder) rowServers(section *model.Section, row model.Member) ([]string
 			continue
 		}
 		if kind, _ := server.outbound.get("type"); kind == "selector" || kind == "urltest" {
-			return nil, E.New("the outbound JSON of the source ", b.names.SourceText(source.Name), " is a ", kind, ", which connects through nothing: set detour in the outbounds it chooses from")
+			b.tell(ofRow(notice.RowGroupThrough, b.names.Source(source.Name)), "rule ", rule, ": the outbound JSON of the source ", b.names.SourceText(source.Name), " is a ", kind,
+				", which connects through nothing: the row takes no server; set detour in the outbounds it chooses from")
+			return nil, nil
 		}
 		tag, err := b.addServer(section, server, via, throughName)
 		if err != nil {
@@ -480,12 +510,13 @@ func (s *sourceServer) protocol() string {
 // checkProtocols warns of the protocols of a row that are none: no link makes a server of it, and
 // no server of the source is of it (an outbound JSON may be of any type of sing-box). The row takes
 // no server by it; its other protocols work.
-func (b *builder) checkProtocols(rule string, source *model.Source, row model.Member, servers []sourceServer) {
+func (b *builder) checkProtocols(section *model.Section, field string, source *model.Source, row model.Member, servers []sourceServer) {
 	for _, protocol := range row.Protocols {
 		if slices.Contains(model.Protocols, protocol) || slices.ContainsFunc(servers, func(server sourceServer) bool { return server.protocol() == protocol }) {
 			continue
 		}
-		b.warnOnce("rule ", rule, ": ", strconv.Quote(protocol), " among the protocols of the row of the source ", b.names.SourceText(source.Name),
+		b.tell(notice.Notice{Code: notice.RowProtocolUnknown, Section: section.Name, Field: field, Names: []string{protocol}},
+			"rule ", b.names.RuleText(section.Name), ": ", strconv.Quote(protocol), " among the protocols of the row of the source ", b.names.SourceText(source.Name),
 			" is not known (", strings.Join(model.Protocols, ", "), "): no server is of it")
 	}
 }
@@ -552,11 +583,9 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 		}
 	} else if cure != nil {
 		untreated := cloneObject(outbound)
-		if err := b.applyCure(tag, outbound, cure, through); err != nil {
-			return "", err
-		}
+		b.applyCure(server.source, tag, outbound, cure, through)
 		if why := b.treatmentRefused(outbound, untreated); why != "" {
-			b.warnOnce("server ", tag, ": sing-box refuses its treatment (", why, "); it is left off")
+			b.tell(treatmentOff(server.source, tag, notice.WhyRefused), "server ", tag, ": sing-box refuses its treatment (", why, "); it is left off")
 			outbound = untreated
 		}
 	} else if sourceCut {
@@ -568,16 +597,19 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	}
 	// a server whose link or JSON already carries spoof, or a cure that slipped through, reaches a
 	// proxy detour without it: the engine would fail every connection of it (it needs its own socket)
-	b.dropSpoofThrough(tag, outbound, through)
+	b.dropSpoofThrough(server.source, tag, outbound, through)
 	b.outbounds = append(b.outbounds, outbound)
-	if server.link != "" {
-		b.links = append(b.links, Link{Section: section.Name, Name: tag, Tag: tag, Text: server.link})
-	}
-	if source := b.config.Source(server.source); source != nil && source.Type == "json" {
-		b.jsonOutbounds = append(b.jsonOutbounds, outbound)
+	use := Link{Section: section.Name, Source: server.source, Name: tag, Tag: tag, Text: server.link}
+	switch {
+	case source == nil:
+	case source.Type == "subscription", source.Type == "links":
+		use.Subscription = source.Type == "subscription"
+		b.links = append(b.links, use)
+	case source.Type == "json":
+		b.jsonOutbounds = append(b.jsonOutbounds, jsonOutbound{source: source.Name, outbound: outbound})
 		// an outbound JSON may be of any type of sing-box, one the build leaves out among them
 		// (SSH, ShadowTLS, Snell and Tor have no link): named by its source as a link is
-		b.links = append(b.links, Link{Section: section.Name, Name: tag, Tag: tag})
+		b.links = append(b.links, use)
 	}
 	return tag, nil
 }
@@ -596,7 +628,7 @@ func (b *builder) ownCheck(section *model.Section) []string {
 	for _, text := range section.CheckURLs {
 		parsed, err := url.Parse(text)
 		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
-			b.warn("rule ", b.names.RuleText(section.Name), ": the check URL ", strconv.Quote(text), " is no http or https URL with a host: it is left out")
+			b.tell(notice.Notice{Code: notice.CheckURLLeftOut, Section: section.Name, Field: "check_url"}, "rule ", b.names.RuleText(section.Name), ": the check URL ", strconv.Quote(text), " is no http or https URL with a host: it is left out")
 			continue
 		}
 		urls = append(urls, text)
@@ -636,7 +668,8 @@ func (b *builder) aesFirst() bool {
 		return true
 	case "", model.TLSCipherOrderAuto, model.TLSCipherOrderChaCha:
 	default:
-		b.warnOnce("the cipher order ", strconv.Quote(order), " is not known (", model.TLSCipherOrderAES, "): the default is used")
+		b.tell(notice.Notice{Code: notice.SettingReplaced, Section: notice.SectionSettings, Field: "tls_cipher_order", Names: []string{order}, Args: []string{notice.UsedDefault}},
+			"the cipher order ", strconv.Quote(order), " is not known (", model.TLSCipherOrderAES, "): the default is used")
 	}
 	return false
 }
@@ -727,7 +760,8 @@ func (b *builder) renameOldTags() {
 		}
 		return name
 	}
-	for _, outbound := range b.jsonOutbounds {
+	for _, entry := range b.jsonOutbounds {
+		outbound := entry.outbound
 		if detour, _ := outbound.get("detour"); detour != nil {
 			if name, isText := detour.(string); isText {
 				outbound.set("detour", rename(name))
@@ -764,34 +798,42 @@ func (b *builder) detoursItself(server sourceServer) bool {
 	return cure != nil && cure.Kind == model.CureDetour
 }
 
+// noWay is why the servers of a row, or a server under treatment, cannot go through the source they
+// name: they take no server, or go untreated, and the rest of the settings run.
+type noWay struct {
+	// why is the word of it for the page (notice.WhyItself, WhyGone, ...), "" while the source has no
+	// servers yet, which passes by itself; message is the line of the log
+	why     string
+	message []any
+}
+
 // viaTag is the outbound the servers of a row connect through: the one server of the
-// source, or a URL test of its servers ("<source>-best"). Inside a treatment of 0.8.13
-// (detouring), the servers of the source that are treated to go through another server
-// themselves are left out ("<source>-relays" when some are).
-func (b *builder) viaTag(rule string, name string, rowSource string) (string, error) {
+// source, or a URL test of its servers ("<source>-best"); or why there is none. Inside a
+// treatment of 0.8.13 (detouring), the servers of the source that are treated to go through another
+// server themselves are left out ("<source>-relays" when some are).
+func (b *builder) viaTag(rule string, name string, rowSource string) (string, *noWay, error) {
 	rule = b.names.RuleText(rule)
 	if name == rowSource {
-		b.warnOnce("rule ", rule, ": a row of the source ", b.names.SourceText(name), " connects through the same source: the row takes no server")
-		return "", nil
+		return "", &noWay{notice.WhyItself, []any{"rule ", rule, ": a row of the source ", b.names.SourceText(name), " connects through the same source: the row takes no server"}}, nil
 	}
 	source := b.config.Source(name)
 	if source == nil {
-		b.warnOnce("rule ", rule, ": there is no source ", name, " to connect through: the row takes no server")
-		return "", nil
+		return "", &noWay{notice.WhyGone, []any{"rule ", rule, ": there is no source ", name, " to connect through: the row takes no server"}}, nil
 	}
 	if !source.Filled() {
-		b.warnOnce("rule ", rule, ": the source ", b.names.SourceText(name), " to connect through is not filled: the row takes no server")
-		return "", nil
+		return "", &noWay{notice.WhyNotFilled, []any{"rule ", rule, ": the source ", b.names.SourceText(name), " to connect through is not filled: the row takes no server"}}, nil
 	}
 	servers, err := b.sourceServers(source)
 	if err != nil {
-		return "", err
+		return "", nil, err
+	}
+	if len(servers) == 0 && b.leftServers[name] {
+		return "", &noWay{notice.WhyLeftOut, []any{"rule ", rule, ": the source ", b.names.SourceText(name), " to connect through has no server that can be used: the row takes no server"}}, nil
 	}
 	if len(servers) == 0 {
 		// a subscription not downloaded yet: the rows through it take no server for now, and
 		// the rule goes by its fallbacks, as when a filter takes none
-		b.warnOnce("the source ", b.names.SourceText(name), " to connect through has no servers yet: the rows through it take none for now")
-		return "", nil
+		return "", &noWay{"", []any{"the source ", b.names.SourceText(name), " to connect through has no servers yet: the rows through it take none for now"}}, nil
 	}
 	var tags []string
 	left := 0
@@ -806,16 +848,15 @@ func (b *builder) viaTag(rule string, name string, rowSource string) (string, er
 		}
 		tag, err := b.addServer(&model.Section{Name: name}, server, "", "")
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		tags = append(tags, tag)
 	}
 	if len(tags) == 0 {
-		b.warnOnce("rule ", rule, ": every server of the source ", b.names.SourceText(name), " is connected through another one by a treatment of its own: a treatment through it is left off")
-		return "", nil
+		return "", &noWay{notice.WhyRelaysChained, []any{"rule ", rule, ": every server of the source ", b.names.SourceText(name), " is connected through another one by a treatment of its own: a treatment through it is left off"}}, nil
 	}
 	if len(tags) == 1 {
-		return tags[0], nil
+		return tags[0], nil, nil
 	}
 	label, owner := b.names.Source(name)+"-best", "best\x00"+name
 	if left > 0 {
@@ -828,18 +869,23 @@ func (b *builder) viaTag(rule string, name string, rowSource string) (string, er
 		b.addURLTest(tag, tags, nil, nil)
 		b.tags.Outbounds[tag] = TagOf{Source: name}
 	}
-	return tag, nil
+	return tag, nil, nil
+}
+
+// treatmentOff is the notice of a treatment left off a server of a source.
+func treatmentOff(source string, server string, why string) notice.Notice {
+	return notice.Notice{Code: notice.TreatmentLeftOff, Section: source, Field: notice.FieldTreatment, Names: []string{server}, Args: []string{why}}
 }
 
 // applyCure sets the treatment of a cure on the server's TLS; dropSpoofThrough (called next)
 // leaves a spoof off a proxy detour. A server with no TLS gets a warning and no change — a cure
 // needs a TLS handshake to act on.
-func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, through string) error {
+func (b *builder) applyCure(source string, tag string, outbound *object, cure *model.Cure, through string) {
 	value, _ := outbound.get("tls")
 	tls, isObject := value.(*object)
 	if !isObject {
-		b.warnOnce("server ", tag, ": a treatment needs TLS, which this server has none of; it is left off")
-		return nil
+		b.tell(treatmentOff(source, tag, notice.WhyNoTLS), "server ", tag, ": a treatment needs TLS, which this server has none of; it is left off")
+		return
 	}
 	switch cure.Kind {
 	case model.CureSpoof:
@@ -847,8 +893,8 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 		// server's own name), and a server may have no host name in its hello (addressed by IP,
 		// SNI off): the build must not fail for it
 		if !model.ValidMaskName(cure.SNI) {
-			b.warnOnce("server ", tag, ": the mask ", strconv.Quote(cure.SNI), " is not a host name; the treatment is left off")
-			return nil
+			b.tell(treatmentOff(source, tag, notice.WhyMaskName), "server ", tag, ": the mask ", strconv.Quote(cure.SNI), " is not a host name; the treatment is left off")
+			return
 		}
 		serverName, _ := tls.get("server_name")
 		server, _ := outbound.get("server")
@@ -857,21 +903,20 @@ func (b *builder) applyCure(tag string, outbound *object, cure *model.Cure, thro
 		address, _ := server.(string)
 		off, _ := disableSNI.(bool)
 		if why := model.SpoofRefused(cure.SNI, name, address, off); why != "" {
-			b.warnOnce("server ", tag, ": the mask ", strconv.Quote(cure.SNI), " cannot be used: ", why, "; the treatment is left off")
-			return nil
+			b.tell(treatmentOff(source, tag, notice.WhyMaskUnusable), "server ", tag, ": the mask ", strconv.Quote(cure.SNI), " cannot be used: ", why, "; the treatment is left off")
+			return
 		}
 		tls.set("spoof", cure.SNI)
 	case model.CureRecordFragment:
 		tls.set("record_fragment", true)
 	case model.CureHelloCut:
 		if why := b.helloCutActs(outbound, through); why != "" {
-			b.warnOnce("server ", tag, ": the cut of the hello ", why, "; it is left off")
-			return nil
+			b.tell(treatmentOff(source, tag, notice.WhyCutUseless), "server ", tag, ": the cut of the hello ", why, "; it is left off")
+			return
 		}
 		// in place of a finalmask of the server's own: the treatment is what was chosen for it
 		b.setHelloCut(outbound)
 	}
-	return nil
 }
 
 // treatmentRefused tells why sing-box refuses a server with its treatment and takes it without,
@@ -935,20 +980,27 @@ func (b *builder) setHelloCut(outbound *object) {
 // cure is keyed by the direct use, so a detoured use never takes it.
 func (b *builder) applyDetour(section *model.Section, tag string, server sourceServer, outbound *object, cure *model.Cure) error {
 	if b.detouring {
-		b.warnOnce("server ", tag, ": its treatment connects it through another source, but it is itself the way of a treated server: left off here, so no loop is made")
+		b.tell(treatmentOff(server.source, tag, notice.WhyLoop), "server ", tag, ": its treatment connects it through another source, but it is itself the way of a treated server: left off here, so no loop is made")
 		return nil
 	}
 	if cure.Relay != "" {
-		return b.applyRelay(tag, outbound, cure)
+		return b.applyRelay(server.source, tag, outbound, cure)
 	}
 	b.detouring = true
-	through, err := b.viaTag(section.Name, cure.Through, server.source)
+	through, blocked, err := b.viaTag(section.Name, cure.Through, server.source)
 	b.detouring = false
 	if err != nil {
 		return err
 	}
-	if through == "" {
-		// viaTag told why
+	if blocked != nil {
+		switch blocked.why {
+		case "":
+			b.logOnly(blocked.message...)
+		case notice.WhyItself, notice.WhyRelaysChained:
+			b.tell(treatmentOff(server.source, tag, blocked.why), blocked.message...)
+		default:
+			b.tell(treatmentOff(server.source, tag, notice.WhyRelayGone), blocked.message...)
+		}
 		return nil
 	}
 	outbound.set("detour", through)
@@ -962,21 +1014,21 @@ func (b *builder) applyDetour(section *model.Section, tag string, server sourceS
 // itself, is gone from its source (the subscription dropped or changed it), or is connected
 // through another server by a treatment of its own (a chain) leaves the treatment off, with a
 // warning; the dashboard counts such a treatment as stale.
-func (b *builder) applyRelay(tag string, outbound *object, cure *model.Cure) error {
+func (b *builder) applyRelay(source string, tag string, outbound *object, cure *model.Cure) error {
 	relay, identities, err := b.relayServer(cure)
 	if err != nil {
 		return err
 	}
 	if slices.Contains(identities, cure.Hash) {
-		b.warnOnce("server ", tag, ": its treatment connects it through itself: left off")
+		b.tell(treatmentOff(source, tag, notice.WhyItself), "server ", tag, ": its treatment connects it through itself: left off")
 		return nil
 	}
 	if relayCure := b.config.Cure(identities[0], "", identities[1:]...); relayCure != nil && relayCure.Kind == model.CureDetour {
-		b.warnOnce("server ", tag, ": the server its treatment connects it through is connected through another one itself: left off, so no chain is made")
+		b.tell(treatmentOff(source, tag, notice.WhyChain), "server ", tag, ": the server its treatment connects it through is connected through another one itself: left off, so no chain is made")
 		return nil
 	}
 	if relay == nil {
-		b.warnOnce("server ", tag, ": the server its treatment connects it through is not in the source ", b.names.SourceText(cure.Through), " now: the treatment is left off")
+		b.tell(treatmentOff(source, tag, notice.WhyRelayGone), "server ", tag, ": the server its treatment connects it through is not in the source ", b.names.SourceText(cure.Through), " now: the treatment is left off")
 		return nil
 	}
 	relayTag, err := b.addServer(&model.Section{Name: cure.Through}, *relay, "", "")
@@ -1020,7 +1072,7 @@ func (b *builder) relayServer(cure *model.Cure) (*sourceServer, []string, error)
 // reached through a proxy is a copy), so spoof is never on a proxy detour and one server does not
 // stop the whole configuration: set_cure refuses such a cure, so this meets a link or an outbound
 // JSON that carries spoof by hand, or a cure stored for a way that has become a proxy since.
-func (b *builder) dropSpoofThrough(tag string, outbound *object, through string) {
+func (b *builder) dropSpoofThrough(ofSource string, tag string, outbound *object, through string) {
 	if through == "" {
 		return
 	}
@@ -1034,7 +1086,7 @@ func (b *builder) dropSpoofThrough(tag string, outbound *object, through string)
 	}
 	if spoof, _ := tls.get("spoof"); spoof != nil && spoof != "" {
 		tls.remove("spoof")
-		b.warnOnce("server ", tag, ": tls.spoof does not work through a proxy, only directly or through an interface (it needs the server's own connection): it is left off here")
+		b.tell(treatmentOff(ofSource, tag, notice.WhyThroughProxy), "server ", tag, ": tls.spoof does not work through a proxy, only directly or through an interface (it needs the server's own connection): it is left off here")
 	}
 }
 
@@ -1044,22 +1096,19 @@ func (b *builder) sourceServers(source *model.Source) ([]sourceServer, error) {
 		return servers, nil
 	}
 	var servers []sourceServer
-	var err error
 	switch source.Type {
 	case "subscription":
 		servers = b.subscriptionServers(source)
 	case "links":
-		servers, err = b.linkServers(source)
+		servers = b.linkServers(source)
 	case "json":
-		servers, err = b.jsonServers(source)
+		servers = b.jsonServers(source)
 	case "interface":
-		servers, err = b.interfaceServers(source)
+		servers = b.interfaceServers(source)
 	default:
-		err = E.New("the source ", b.names.SourceText(source.Name), " is of an unknown type \"", source.Type, "\"")
+		return nil, E.New("the source ", b.names.SourceText(source.Name), " is of an unknown type \"", source.Type, "\"")
 	}
-	if err != nil {
-		return nil, err
-	}
+	b.tellSource(source)
 	b.sourceCache[source.Name] = servers
 	return servers, nil
 }
@@ -1070,14 +1119,15 @@ func (b *builder) sourceServers(source *model.Source) ([]sourceServer, error) {
 func (b *builder) subscriptionServers(source *model.Source) []sourceServer {
 	list := b.options.Servers[source.Name]
 	if len(list) == 0 {
-		b.warnOnce("source ", b.names.SourceText(source.Name), " has no servers yet")
+		b.logOnly("source ", b.names.SourceText(source.Name), " has no servers yet")
 		return nil
 	}
 	prefix := b.names.Source(source.Name) + ": "
 	var servers []sourceServer
 	for index, server := range list {
 		tag := b.serverTags(source.Name)[index]
-		if outbound := b.serverOutbound(source.Name, index); outbound != nil {
+		if outbound := b.serverOutbound(source, index); outbound != nil {
+			b.noteVerification(source, server.Name, outbound)
 			servers = append(servers, sourceServer{name: server.Name, tag: tag, outbound: outbound, link: server.Link,
 				source: source.Name, index: index, shown: strings.TrimPrefix(tag, prefix)})
 		}
@@ -1120,104 +1170,153 @@ func numberedTags(prefix string, names []string) []string {
 }
 
 // serverOutbound is the outbound of a server of a subscription, decoded once; nil when its
-// link cannot be decoded. The servers were decoded and built by sing-box when their list was
-// taken (subscription.Check): a link this one decodes no longer is of a list taken by
-// another version.
-func (b *builder) serverOutbound(subscription string, index int) *object {
-	tag := b.serverTags(subscription)[index]
-	key := subscription + "\x00" + strconv.Itoa(index)
+// link cannot be decoded, or sing-box refused it (Options.Refused). The servers were decoded and
+// built by sing-box when their list was taken (subscription.Check): a link this one decodes no
+// longer, or refuses, is of a list taken by another version.
+func (b *builder) serverOutbound(source *model.Source, index int) *object {
+	key := source.Name + "\x00" + strconv.Itoa(index)
 	if outbound, done := b.decoded[key]; done {
 		return outbound
 	}
-	content, _, err := b.options.DecodeLink(b.options.Servers[subscription][index].Link)
-	var outbound *object
-	if err == nil {
-		parsed, parseErr := parseValue(content)
-		outbound, _ = parsed.(*object)
-		err = parseErr
-	}
-	if err != nil || outbound == nil {
-		b.warn("server ", tag, " is left out: its link is not decoded any more")
-		outbound = nil
+	server := b.options.Servers[source.Name][index]
+	outbound, refusal := b.linkOutbound(server.Link, nil)
+	if refusal != nil {
+		b.leaveOut(source, "", b.serverTags(source.Name)[index], 0, refusal)
 	} else {
-		outbound.set("tag", tag)
+		outbound.set("tag", b.serverTags(source.Name)[index])
 	}
 	b.decoded[key] = outbound
 	return outbound
 }
 
-// linkServers decodes the links of a source. One link is the source: its tag is the name of
-// the source; of several, each is named by its name after #, as a server of a subscription.
-func (b *builder) linkServers(source *model.Source) ([]sourceServer, error) {
-	var outbounds []*object
-	var names []string
-	for index, link := range source.Links {
-		content, warnings, err := b.options.DecodeLink(link)
-		if err != nil {
-			return nil, E.Cause(err, "cannot use the proxy link ", index+1, " of the source ", b.names.SourceText(source.Name))
+// linkOutbound is the outbound of a link, or why it cannot be used: it is not decoded, or
+// sing-box is known to refuse it (Options.Refused). ignored is told what the link asks for and the
+// outbound cannot do.
+func (b *builder) linkOutbound(link string, ignored func(warning string)) (*object, *Refusal) {
+	content, warnings, err := b.options.DecodeLink(link)
+	if err != nil {
+		if IsAmneziaKey(link) {
+			return nil, &Refusal{Reason: "it is a key of AmneziaVPN, not a link: make an AmneziaWG interface of it in the network settings, and take the type Interface for the source", code: notice.AmneziaKey}
 		}
+		return nil, &Refusal{Reason: err.Error()}
+	}
+	if refusal := b.refusal(link); refusal != nil {
+		return nil, refusal
+	}
+	parsed, err := parseValue(content)
+	if err != nil {
+		return nil, &Refusal{Reason: err.Error()}
+	}
+	outbound, isObject := parsed.(*object)
+	if !isObject {
+		return nil, &Refusal{Reason: "its outbound is not an object"}
+	}
+	if ignored != nil {
 		for _, warning := range warnings {
-			b.warn("proxy link ", index+1, " of the source ", b.names.SourceText(source.Name), ": ", warning)
+			ignored(warning)
 		}
-		parsed, err := parseValue(content)
-		if err != nil {
-			return nil, E.Cause(err, "the outbound of the proxy link ", index+1, " of the source ", b.names.SourceText(source.Name))
+	}
+	return outbound, nil
+}
+
+// linkServers decodes the links of a source. One link is the source: its tag is the name of
+// the source; of several, each is named by its name after #, as a server of a subscription. A link
+// that cannot be used is left out (leaveOut), and the others keep the tags they would have with
+// it: the choices of the dashboard, the treatments and the memory of the engine go by the tags, and
+// the link may be mended.
+func (b *builder) linkServers(source *model.Source) []sourceServer {
+	text := b.names.SourceText(source.Name)
+	outbounds := make([]*object, len(source.Links))
+	names := make([]string, len(source.Links))
+	refusals := make([]*Refusal, len(source.Links))
+	for index, link := range source.Links {
+		outbounds[index], refusals[index] = b.linkOutbound(link, func(warning string) {
+			b.tell(notice.Notice{Code: notice.LinkPartIgnored, Section: source.Name, Field: "link", Names: []string{model.LinkName(link)}, Row: index + 1, Args: []string{warning}},
+				"proxy link ", index+1, " of the source ", text, ": ", warning)
+		})
+		if refusals[index] != nil {
+			names[index] = model.LinkName(link)
+			continue
 		}
-		outbound, isObject := parsed.(*object)
-		if !isObject {
-			return nil, E.New("the outbound of the proxy link ", index+1, " of the source ", b.names.SourceText(source.Name), " is not an object")
-		}
+		outbound := outbounds[index]
 		if kind, _ := outbound.get("type"); source.UDPOverTCP && (kind == "socks" || kind == "shadowsocks") {
 			outbound.set("udp_over_tcp", newObject("enabled", true, "version", versionUDPOverTCP))
 		}
 		name, _ := outbound.get("tag")
-		text, _ := name.(string)
-		outbounds = append(outbounds, outbound)
-		names = append(names, text)
+		names[index], _ = name.(string)
 	}
 	name := b.names.Source(source.Name)
 	tags := []string{name}
 	if len(outbounds) > 1 {
 		tags = numberedTags(name+": ", names)
 	}
-	servers := make([]sourceServer, len(outbounds))
-	for index, outbound := range outbounds {
-		outbound.set("tag", tags[index])
-		servers[index] = sourceServer{name: names[index], tag: tags[index], outbound: outbound, link: source.Links[index], source: source.Name, index: index}
-		if len(outbounds) > 1 {
-			servers[index].shown = strings.TrimPrefix(tags[index], name+": ")
-		}
+	if model.IsWireGuardFile(strings.Join(source.Links, " ")) {
+		// one file split into its words, none of which is a link
+		b.leaveSource(source, notice.Notice{Code: notice.WireGuardFile, Section: source.Name, Field: "link"},
+			"it holds the file of a WireGuard or AmneziaWG connection, not links: an interface of the network is made of it, and the source is then of the type Interface")
+		refusals = nil
 	}
-	return servers, nil
+	var servers []sourceServer
+	for index, outbound := range outbounds {
+		if outbound == nil {
+			if refusals != nil {
+				b.leaveOut(source, "link", names[index], index+1, refusals[index])
+			}
+			continue
+		}
+		outbound.set("tag", tags[index])
+		b.noteVerification(source, names[index], outbound)
+		server := sourceServer{name: names[index], tag: tags[index], outbound: outbound, link: source.Links[index], source: source.Name, index: index}
+		if len(outbounds) > 1 {
+			server.shown = strings.TrimPrefix(tags[index], name+": ")
+		}
+		servers = append(servers, server)
+	}
+	return servers
 }
 
-func (b *builder) jsonServers(source *model.Source) ([]sourceServer, error) {
+// jsonServers is the server of an outbound JSON; none when it is no outbound sing-box can use.
+func (b *builder) jsonServers(source *model.Source) []sourceServer {
+	name := b.names.Source(source.Name)
+	about := notice.Notice{Code: notice.OutboundUnreadable, Section: source.Name, Field: "outbound_json"}
 	// a byte order mark comes with text copied out of a file
 	parsed, err := parseValue([]byte(strings.TrimPrefix(source.OutboundJSON, "\ufeff")))
 	if err != nil {
-		return nil, E.Cause(err, "the outbound of the source ", b.names.SourceText(source.Name), " is not JSON")
+		b.leaveSource(source, about, "its outbound is not JSON: ", err)
+		return nil
 	}
 	outbound, isObject := parsed.(*object)
 	if !isObject {
-		return nil, E.New("the outbound of the source ", b.names.SourceText(source.Name), " is not a JSON object")
+		b.leaveSource(source, about, "its outbound is not a JSON object")
+		return nil
 	}
-	name := b.names.Source(source.Name)
 	outbound.set("tag", name)
 	if why := b.torRefused(outbound); why != "" {
 		b.torRestricted = append(b.torRestricted, source.Name)
-		b.warnOnce("the source ", b.names.SourceText(source.Name), ": its Tor outbound may start another program than tor or open tor to others (", why,
+		b.leftServers[source.Name] = true
+		b.logOnly("the source ", b.names.SourceText(source.Name), ": its Tor outbound may start another program than tor or open tor to others (", why,
 			"): the source has no server. The setting tor_unrestricted '1' permits it: only for an outbound you trust, podkop runs as root")
-		return nil, nil
+		return nil
 	}
-	if why := b.torMissing(outbound); why != "" {
-		b.warnOnce("the source ", b.names.SourceText(source.Name), ": ", why, ": the source has no server until the settings are applied with it")
-		return nil, nil
+	if refusal := b.refusal(source.OutboundJSON); refusal != nil {
+		b.leaveOut(source, "outbound_json", name, 0, refusal)
+		return nil
+	}
+	if program, why := b.torMissing(outbound); why != "" {
+		b.leftServers[source.Name] = true
+		b.tell(notice.Notice{Code: notice.TorProgramMissing, Section: source.Name, Field: "outbound_json", Args: []string{program}},
+			"the source ", b.names.SourceText(source.Name), ": ", why, ": the source has no server until the settings are applied with it")
+		return nil
+	}
+	if !b.dropLostWays(source, outbound) {
+		return nil
 	}
 	if hostKeyMissing(outbound) {
 		b.anyHostKey = append(b.anyHostKey, source.Name)
-		b.warnOnce("the source ", b.names.SourceText(source.Name), ": the key of its SSH server is not checked (its outbound JSON has no host_key): anyone on the path can pose as this server")
+		b.tell(notice.Notice{Code: notice.SSHNoHostKey, Section: source.Name, Field: "outbound_json"},
+			"the source ", b.names.SourceText(source.Name), ": the key of its SSH server is not checked (its outbound JSON has no host_key): anyone on the path can pose as this server")
 	}
-	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}, nil
+	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}
 }
 
 // hostKeyMissing tells an SSH outbound that names no key of its server: sing-box takes any then. Only
@@ -1251,8 +1350,8 @@ func (b *builder) torRefused(outbound *object) string {
 	return b.options.TorRestricted(alone(outbound))
 }
 
-// torMissing tells why the Tor outbound of an outbound JSON cannot start on this router: the
-// program it starts (executable_path, or tor on the PATH, as sing-box finds it) is not there;
+// torMissing tells why the Tor outbound of an outbound JSON cannot start on this router, and the
+// program it starts (executable_path, or tor on the PATH, as sing-box finds it), which is not there;
 // "" for another outbound, or one whose program is there. sing-box starts the program within
 // its own start, not when it builds the configuration: the check of the configuration takes the
 // outbound, and the start then fails, the router's every rule with it (lab/r34/n/c3tor.sh). The
@@ -1260,24 +1359,24 @@ func (b *builder) torRefused(outbound *object) string {
 // way it names takes none. Only an outbound sing-box builds (Options.CheckOutbound) is left out:
 // a build without Tor (podkop-exp) refuses it alone, and the check of the configuration names
 // the package that has it, where installing the program would not help.
-func (b *builder) torMissing(outbound *object) string {
+func (b *builder) torMissing(outbound *object) (program string, why string) {
 	if b.options.LookPath == nil {
-		return ""
+		return "", ""
 	}
 	if kind, _ := outbound.get("type"); kind != "tor" {
-		return ""
+		return "", ""
 	}
 	value, _ := outbound.get("executable_path")
-	program, _ := value.(string)
-	why := "its Tor outbound starts the program " + program + " (executable_path), which this router does not have"
+	program, _ = value.(string)
+	why = "its Tor outbound starts the program " + program + " (executable_path), which this router does not have"
 	if program == "" {
 		program = "tor"
 		why = "its Tor outbound starts the program tor, which this router does not have (the package tor: opkg install tor, or apk add tor)"
 	}
 	if _, err := b.options.LookPath(program); err == nil || b.refusedAlone(outbound) {
-		return ""
+		return "", ""
 	}
-	return why
+	return program, why
 }
 
 // refusedAlone tells whether sing-box refuses an outbound built alone (Options.CheckOutbound);
@@ -1302,7 +1401,11 @@ func alone(outbound *object) []byte {
 // interfaceServers is the outbound of a network interface: a direct one bound to its device
 // (none: the main route) and given its routing mark. With a domain resolver, the names of
 // the connections through it are resolved by a DNS server reached through it.
-func (b *builder) interfaceServers(source *model.Source) ([]sourceServer, error) {
+func (b *builder) interfaceServers(source *model.Source) []sourceServer {
+	unusable := func(field string, why string, message ...any) []sourceServer {
+		b.leaveSource(source, notice.Notice{Code: notice.InterfaceUnusable, Section: source.Name, Field: field, Args: []string{why}}, message...)
+		return nil
+	}
 	// the tag the outbound gets (addServer claims it for the same owner, numbered when
 	// another has the name): the DNS server of the domain resolver goes through it by it
 	name := b.claim(b.names.Source(source.Name), "server\x00"+source.Name+"\x000")
@@ -1313,18 +1416,18 @@ func (b *builder) interfaceServers(source *model.Source) ([]sourceServer, error)
 	if source.RoutingMark != "" {
 		mark, err := strconv.ParseUint(source.RoutingMark, 0, 32)
 		if err != nil {
-			return nil, E.New("the routing mark of the source ", b.names.SourceText(source.Name), " is not a number")
+			return unusable("routing_mark", notice.WhyMark, "its routing mark is not a number")
 		}
 		// the marks of podkop: what has ProxyMark or RouterMark goes to the transparent proxy by
 		// the rules of the routing table, its own connections included
 		if mark&(dataplane.ProxyMark|dataplane.RouterMark) != 0 {
-			return nil, E.New("the routing mark of the source ", b.names.SourceText(source.Name), " has the bits of podkop's marks (0x100000, 0x400000): its connections would come back into sing-box")
+			return unusable("routing_mark", notice.WhyMarkOfPodkop, "its routing mark has the bits of podkop's marks (0x100000, 0x400000): its connections would come back into sing-box")
 		}
 		outbound.set("routing_mark", mark)
 	}
 	if source.DomainResolverEnabled {
 		if source.DomainResolverDNSServer == "" {
-			return nil, E.New("the domain resolver of the source ", b.names.SourceText(source.Name), " has no DNS server")
+			return unusable("domain_resolver_dns_server", notice.WhyResolverEmpty, "its domain resolver has no DNS server")
 		}
 		resolverTag := name + "-domain-resolver"
 		// a resolver given by name has its name resolved as those of the DNS server list
@@ -1335,12 +1438,12 @@ func (b *builder) interfaceServers(source *model.Source) ([]sourceServer, error)
 		}
 		server, err := dnsServer(source.DomainResolverDNSType, resolverTag, source.DomainResolverDNSServer, bootstrap, name)
 		if err != nil {
-			return nil, E.Cause(err, "the domain resolver of the source ", b.names.SourceText(source.Name))
+			return unusable("domain_resolver_dns_server", notice.WhyResolver, "its domain resolver: ", err)
 		}
 		b.dnsServers = append(b.dnsServers, server)
 		outbound.set("domain_resolver", resolverTag)
 	}
-	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}, nil
+	return []sourceServer{{name: source.Name, tag: name, outbound: outbound, source: source.Name}}
 }
 
 // detoursToCheckCopies sends a detour that names a server no rule takes without check URLs of its
@@ -1380,14 +1483,6 @@ func (b *builder) detoursToCheckCopies() {
 	}
 	redirect(b.outbounds)
 	redirect(b.dnsServers)
-}
-
-// warnOnce warns of what every rule of a source would repeat.
-func (b *builder) warnOnce(message ...any) {
-	text := E.New(message...).Error()
-	if !slices.Contains(b.warnings, text) {
-		b.warnings = append(b.warnings, text)
-	}
 }
 
 // isRefused tells whether the connections of a rule are refused because its sources name no

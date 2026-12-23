@@ -79,7 +79,7 @@ system UpdateFirewall P1 to P2 -> ok
 system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
-result ok: applied in N ms, sing-box runs the new configuration
+result ok: applied in N ms, sing-box runs the new configuration; left out or changed: 1, see the log
 state: running, running true
 
 == meanwhile: the routing of IPv6 works, the firewall of IPv6 fails
@@ -117,7 +117,7 @@ system UpdateFirewall P2 to P2 -> ok
 system FirewallCount -> the table
 system TakeOverDNS -> changed false
 log info: the settings are applied in N ms, sing-box runs the new configuration (it did not answer for N ms, of which the previous one took N ms to close)
-result ok: applied in N ms, sing-box runs the new configuration
+result ok: applied in N ms, sing-box runs the new configuration; left out or changed: 1, see the log
 state: running, running true
 
 == meanwhile: netifd flushed the rules

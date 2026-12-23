@@ -1,0 +1,5 @@
+{"code":"row_protocol_unknown","section":"typo","field":"servers","names":["vles"],"count":1}
+{"code":"row_protocol_unknown","section":"none","field":"servers","names":["reality"],"count":1}
+{"code":"rule_left_refused","section":"none","field":"servers","count":1}
+{"code":"row_protocol_unknown","section":"absent","field":"fallbacks","names":["ssh"],"count":1}
+{"code":"rule_left_refused","section":"absent","field":"servers","count":1}

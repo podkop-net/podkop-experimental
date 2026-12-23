@@ -1,0 +1,34 @@
+{
+  "routes": true,
+  "rules": {
+    "main": {
+      "name": "main",
+      "selector": "main-out"
+    }
+  },
+  "outbounds": {
+    "main-out": {
+      "rule": "main"
+    }
+  },
+  "swappable": [
+    "main-out"
+  ],
+  "legacy": {},
+  "adopted_selectors": {
+    "main-out": "main-out"
+  },
+  "adopted_members": {},
+  "no_downloads": [],
+  "rule_sets": [
+    {
+      "tag": "main-user-domains-ruleset",
+      "path": "/var/run/podkop/rulesets/main-user-domains-ruleset.json",
+      "format": "source"
+    }
+  ],
+  "links": [],
+  "file_order": [
+    "/var/run/podkop/rulesets/main-user-domains-ruleset.json"
+  ]
+}
