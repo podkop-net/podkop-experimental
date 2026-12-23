@@ -58,8 +58,45 @@ function isOld(rule: Podkop.RuleState): boolean {
   return rule.state === 'old' || rule.now?.result === 'old';
 }
 
-// dueTest is the next test the page has to make itself, if any. settled are the last states the
-// rules had with a result of its time.
+// dueKind is how a rule whose turn it is has to be tested, if at all. settled is the last state it had
+// with a result of its time.
+function dueKind(
+  rule: Podkop.RuleState,
+  own: OwnTest | undefined,
+  settled: Podkop.RuleState | undefined,
+  interval: number,
+): DueTest['kind'] | undefined {
+  const at = rule.now;
+  if (!rule.mode) {
+    return at?.result === 'untested' ||
+      at?.result === 'old' ||
+      (at?.age_s ?? 0) >= interval
+      ? 'server'
+      : undefined;
+  }
+  // others of its servers answer, by the tests of another rule, and its server in use failed one or
+  // was not tested lately: a rule at rest leaves a dead server only after a round of its own
+  if (
+    (rule.state === 'answers' || rule.state === 'fallback') &&
+    !rule.pinned &&
+    at?.kind === 'server'
+  ) {
+    if (at.result === 'silent') return 'round';
+    if (at.result === 'old') return 'server';
+  }
+  // (an untested one is in the first round of its URL test)
+  if (rule.state !== 'old') return undefined;
+  const passes =
+    own?.round &&
+    settled?.state === 'answers' &&
+    at?.kind === 'server' &&
+    at.tier === 0;
+  return passes ? 'server' : 'round';
+}
+
+// dueTest is the next test the page has to make itself, if any: of the rule that waits for it longest.
+// In the order of the settings the last rules had no turn at all where the tests of those before them
+// fill the interval, as rounds of dead servers do (12 s each).
 export function dueTest(
   report: Podkop.RulesReport,
   tests: OwnTests,
@@ -68,8 +105,12 @@ export function dueTest(
 ): DueTest | undefined {
   const interval = report.interval_s ?? 0;
   if (!interval) return undefined;
-  for (const rule of report.rules ?? []) {
-    if (!pageTests(rule)) continue;
+  const last = (rule: Podkop.RuleState) => tests.get(rule.rule)?.at ?? 0;
+  const rules = (report.rules ?? [])
+    .filter(pageTests)
+    .sort((a, b) => last(a) - last(b));
+  let due: DueTest | undefined;
+  for (const rule of rules) {
     const own = tests.get(rule.rule);
     const at = rule.now;
     const test = (kind: DueTest['kind'], group = !!rule.mode): DueTest => ({
@@ -80,7 +121,7 @@ export function dueTest(
       group,
     });
     if (own && now - own.at < interval * 1000) {
-      // the round told nothing of the server in use, and it was not tested just before
+      // the round just made told nothing of the server in use: that is asked before anything else
       if (
         own.last === 'round' &&
         own.tag !== at?.tag &&
@@ -91,35 +132,11 @@ export function dueTest(
         return test('server', false);
       continue;
     }
-    if (!rule.mode) {
-      if (
-        at?.result === 'untested' ||
-        at?.result === 'old' ||
-        (at?.age_s ?? 0) >= interval
-      )
-        return test('server');
-      continue;
-    }
-    // others of its servers answer, by the tests of another rule, and its server in use failed one or
-    // was not tested lately: a rule at rest leaves a dead server only after a round of its own
-    if (
-      (rule.state === 'answers' || rule.state === 'fallback') &&
-      !rule.pinned &&
-      at?.kind === 'server'
-    ) {
-      if (at.result === 'silent') return test('round');
-      if (at.result === 'old') return test('server');
-    }
-    // (an untested one is in the first round of its URL test)
-    if (rule.state !== 'old') continue;
-    const passes =
-      own?.round &&
-      settled.get(rule.rule)?.state === 'answers' &&
-      at?.kind === 'server' &&
-      at.tier === 0;
-    return test(passes ? 'server' : 'round');
+    if (due) continue;
+    const kind = dueKind(rule, own, settled.get(rule.rule), interval);
+    if (kind) due = test(kind);
   }
-  return undefined;
+  return due;
 }
 
 // ownResult is what the page found itself of the server in use of a rule whose result in the engine

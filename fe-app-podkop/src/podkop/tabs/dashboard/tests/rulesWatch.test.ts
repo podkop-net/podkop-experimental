@@ -95,6 +95,42 @@ describe('dueTest: what only the page tests', () => {
     expect(dueTest(report, tests, settled, 11000)).toBeDefined();
   });
 
+  // ten rules at rest with dead servers: a round of each is 12 s, five of them fill the minute, and
+  // the last two of the settings had no test in ten minutes
+  it('lets the rule that waits longest go first', () => {
+    const report = recorded('old');
+    const [rule] = report.rules!;
+    report.rules = ['a', 'b', 'c'].map((name) => ({
+      ...rule,
+      rule: name,
+      selector: `${name}-out`,
+    }));
+    const { settled } = none();
+    const tests = new Map([
+      ['a', { at: 1000, round: true }],
+      ['b', { at: 500, round: true }],
+    ]);
+    const next = () => dueTest(report, tests, settled, 60000)?.rule;
+    expect(next()).toBe('c');
+    tests.set('c', { at: 60000, round: true });
+    expect(next()).toBe('b');
+    tests.set('b', { at: 60000, round: true });
+    expect(next()).toBe('a');
+  });
+
+  it('asks of the server a round told nothing of before it goes on to another rule', () => {
+    const report = recorded('old');
+    const [rule] = report.rules!;
+    report.rules = [{ ...rule, rule: 'other' }, rule];
+    const tests = new Map([
+      ['a', { at: 59000, round: true, last: 'round' as const }],
+    ]);
+    expect(dueTest(report, tests, new Map(), 60000)).toMatchObject({
+      rule: 'a',
+      kind: 'server',
+    });
+  });
+
   it('after a round tests the server in use alone while it answers', () => {
     const report = recorded('old');
     const tests = new Map([['a', { at: 0, round: true }]]);

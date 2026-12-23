@@ -4813,16 +4813,31 @@ function pageTests(rule) {
 function isOld(rule) {
   return rule.state === "old" || rule.now?.result === "old";
 }
+function dueKind(rule, own, settled, interval) {
+  const at = rule.now;
+  if (!rule.mode) {
+    return at?.result === "untested" || at?.result === "old" || (at?.age_s ?? 0) >= interval ? "server" : void 0;
+  }
+  if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server") {
+    if (at.result === "silent") return "round";
+    if (at.result === "old") return "server";
+  }
+  if (rule.state !== "old") return void 0;
+  const passes = own?.round && settled?.state === "answers" && at?.kind === "server" && at.tier === 0;
+  return passes ? "server" : "round";
+}
 function dueTest(report, tests, settled, now) {
   const interval = report.interval_s ?? 0;
   if (!interval) return void 0;
-  for (const rule of report.rules ?? []) {
-    if (!pageTests(rule)) continue;
+  const last = (rule) => tests.get(rule.rule)?.at ?? 0;
+  const rules = (report.rules ?? []).filter(pageTests).sort((a, b) => last(a) - last(b));
+  let due;
+  for (const rule of rules) {
     const own = tests.get(rule.rule);
     const at = rule.now;
-    const test = (kind, group = !!rule.mode) => ({
+    const test = (kind2, group = !!rule.mode) => ({
       rule: rule.rule,
-      kind,
+      kind: kind2,
       tag: at?.tag ?? "",
       selector: rule.selector,
       group
@@ -4832,20 +4847,11 @@ function dueTest(report, tests, settled, now) {
         return test("server", false);
       continue;
     }
-    if (!rule.mode) {
-      if (at?.result === "untested" || at?.result === "old" || (at?.age_s ?? 0) >= interval)
-        return test("server");
-      continue;
-    }
-    if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server") {
-      if (at.result === "silent") return test("round");
-      if (at.result === "old") return test("server");
-    }
-    if (rule.state !== "old") continue;
-    const passes = own?.round && settled.get(rule.rule)?.state === "answers" && at?.kind === "server" && at.tier === 0;
-    return test(passes ? "server" : "round");
+    if (due) continue;
+    const kind = dueKind(rule, own, settled.get(rule.rule), interval);
+    if (kind) due = test(kind);
   }
-  return void 0;
+  return due;
 }
 function ownResult(rule, own, freshFor, now) {
   if (own?.delay === void 0 || !rule.now || own.tag !== rule.now.tag)
