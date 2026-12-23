@@ -22,9 +22,6 @@ vless://2e9e8288-060e-4da2-8b9f-a1c81826feb7@127.0.0.1:19316?type=tcp&encryption
 vless://0235c833-dc29-4202-8a7b-1bbba5b516a2@127.0.0.1:22993?type=tcp&encryption=none&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&allowInsecure=1&sni=google.com#vless-tcp-tls-insecure
 vless://17776137-e747-4268-a84d-99fd798accac@127.0.0.1:48076?type=tcp&encryption=none&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&sni=google.com&ech=AFP%2BDQBPAAAgACDJXiKG5eoCHfd1MbMxgccxgrbGisBPPe3bz1KVIETUXQAkAAEAAQABAAIAAQADAAIAAQACAAIAAgADAAMAAQADAAIAAwADAAAAAA%3D%3D#vless-tcp-tls-ech
 
-# mKCP
-vless://72e201d7-7841-4a32-b266-4aa3eb776d51@127.0.0.1:17270?type=kcp&encryption=none&headerType=none&seed=AirziWi4ng&security=none#vless-mKCP
-
 # WebSocket
 vless://d86daef7-565b-4ecd-a9ee-bac847ad38e6@127.0.0.1:12928?type=ws&encryption=none&path=%2Fwspath&host=google.com&security=none#vless-websocket-none
 vless://fe0f0941-09a9-4e46-bc69-e00190d7bb9c@127.0.0.1:10156?type=ws&encryption=none&path=%2Fwspath&host=google.com&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&sni=google.com#vless-websocket-tls
@@ -57,9 +54,6 @@ trojan://cME3ZlUrYF@127.0.0.1:43772?type=tcp&security=reality&pbk=DckTwU6p6pTX9Q
 trojan://EJjpAj02lg@127.0.0.1:11381?type=tcp&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&sni=google.com#trojan-tcp-tls
 trojan://ZP2Ik5sxN3@127.0.0.1:16247?type=tcp&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&allowInsecure=1&sni=google.com#trojan-tcp-tls-insecure
 trojan://90caP481ay@127.0.0.1:59708?type=tcp&security=tls&fp=chrome&alpn=h2%2Chttp%2F1.1&ech=AF3%2BDQBZAAAgACC2y%2BAe4dqthLNpfvmtE6g%2BnaJ%2FciK6P%2BREbRLkR%2Fg%2FEgAkAAEAAQABAAIAAQADAAIAAQACAAIAAgADAAMAAQADAAIAAwADAApnb29nbGUuY29tAAA%3D&sni=google.com#trojan-tcp-tls-ech
-
-# mKCP
-trojan://N5v7iIOe9G@127.0.0.1:36319?type=kcp&headerType=none&seed=P91wFIfjzZ&security=none#trojan-mKCP
 
 # WebSocket
 trojan://G3cE9phv1g@127.0.0.1:57370?type=ws&path=%2Fwspath&host=google.com&security=none#trojan-websocket-none
@@ -116,4 +110,79 @@ hy2://password@example.com:443/?obfs=salamander&obfs-password=obfspassword#hyste
 
 # All parameters combined
 hy2://mypassword@example.com:8443/?sni=example.com&obfs=salamander&obfs-password=obfspass&insecure=1#hysteria2-all-params
+```
+
+# Only in podkop-exp-full
+
+## VMess
+```
+vmess://eyJ2IjoiMiIsInBzIjoidm1lc3Mtd2Vic29ja2V0LXRscyIsImFkZCI6ImV4YW1wbGUuY29tIiwicG9ydCI6IjQ0MyIsImlkIjoiNmYxYzlhMGUtM2I1Mi00YzFlLTlhNTUtMmQ0YTFiMGY3YzExIiwiYWlkIjoiMCIsInNjeSI6ImF1dG8iLCJuZXQiOiJ3cyIsInR5cGUiOiJub25lIiwiaG9zdCI6ImV4YW1wbGUuY29tIiwicGF0aCI6Ii93c3BhdGgiLCJ0bHMiOiJ0bHMiLCJzbmkiOiJleGFtcGxlLmNvbSIsImZwIjoiY2hyb21lIn0=
+vmess://6f1c9a0e-3b52-4c1e-9a55-2d4a1b0f7c11@example.com:443?type=ws&path=%2Fwspath&host=example.com&security=tls&fp=chrome&sni=example.com#vmess-websocket-tls-url
+```
+
+## AnyTLS
+```
+anytls://password@example.com:443?sni=example.com&fp=chrome#anytls
+```
+
+## NaiveProxy
+```
+naive+https://username:password@example.com:443#naive
+naive+quic://username:password@example.com:443#naive-quic
+
+# UDP over TCP, when the server supports it
+naive+https://username:password@example.com:443?uot=1#naive-uot
+```
+
+## Hysteria (1)
+```
+hysteria://example.com:443?protocol=udp&auth=password&peer=example.com&upmbps=50&downmbps=100#hysteria
+```
+
+## Outbound JSON
+SSH. `host_key` is the public key of the server; without it any server is taken:
+```json
+{
+  "type": "ssh",
+  "server": "example.com",
+  "server_port": 22,
+  "user": "username",
+  "password": "password",
+  "host_key": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0ZShaMrXfJYn4sLSey9a/8UZViv0PBWUJR065cjNmv"]
+}
+```
+
+Tor. The program `tor` has to be on the router:
+```json
+{
+  "type": "tor"
+}
+```
+
+ShadowTLS. It carries no traffic by itself: choose this source in the column **Through** of the row with
+the Shadowsocks server, whose link has the same address and port:
+```json
+{
+  "type": "shadowtls",
+  "server": "example.com",
+  "server_port": 443,
+  "version": 3,
+  "password": "password",
+  "tls": {
+    "enabled": true,
+    "server_name": "example.com",
+    "utls": { "enabled": true, "fingerprint": "chrome" }
+  }
+}
+```
+
+Snell:
+```json
+{
+  "type": "snell",
+  "server": "example.com",
+  "server_port": 8388,
+  "version": 4,
+  "psk": "password"
+}
 ```
