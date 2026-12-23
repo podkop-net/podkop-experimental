@@ -2450,8 +2450,8 @@
     ]
   },
   {
-    "call": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.",
-    "key": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.",
+    "call": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”.",
+    "key": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”.",
     "places": [
       "src/podkop/noticeTexts.ts:133"
     ]
@@ -3322,8 +3322,8 @@
     ]
   },
   {
-    "call": "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings.",
-    "key": "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings.",
+    "call": "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS).",
+    "key": "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS).",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:387"
     ]

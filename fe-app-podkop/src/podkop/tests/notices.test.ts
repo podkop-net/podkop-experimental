@@ -320,6 +320,32 @@ describe('the notices of a window', () => {
     expect(texts(map.root)).toEqual([]);
   });
 
+  // the cut a source asks for of its servers, left off a ShadowTLS server (plan/exits.go)
+  it('stand under the switch of the cut in the window of its source', async () => {
+    const cut = field('src1', 'hello_cut', '1');
+    const map = mapOf(() => [field('src1', 'link', ['x']), cut]);
+    followNotices(map, true);
+    await map.renderContents();
+    tellNotices(
+      last([
+        {
+          code: 'treatment_left_off',
+          section: 'src1',
+          field: 'hello_cut',
+          names: ['cover'],
+          count: 1,
+          args: ['whole_hello'],
+        },
+      ]),
+    );
+    expect(texts(cut)).toEqual([
+      [
+        'The treatment is left off for cover: a ShadowTLS server takes the first message only in one piece.',
+      ],
+    ]);
+    expect(texts(map.root)).toHaveLength(1);
+  });
+
   it('take the last answer only, and ask nothing of a field with a wrong text or hidden', async () => {
     const frame = field('src1', 'outbound_json', '{"type":"tor"}');
     const map = mapOf(() => [

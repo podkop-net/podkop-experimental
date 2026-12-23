@@ -46,6 +46,29 @@ describe('the texts of the notices', () => {
     );
   });
 
+  it('name a switch, its tab and a button as the page does', () => {
+    const page = (file: string) => readFileSync(join(root, file), 'utf8');
+    const settings = page(
+      'luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js',
+    );
+    const [, tab, label] =
+      /"(\w+)",\s+form\.Flag,\s+"tor_unrestricted",\s+_\("([^"]+)"\)/.exec(
+        settings,
+      )!;
+    const [, title] = new RegExp(`tab\\("${tab}", _\\("([^"]+)"\\)`).exec(
+      settings,
+    )!;
+    expect(noticeCodes().get('tor_restricted')).toContain(
+      `“${label}” (Settings → ${title})`,
+    );
+    const [, choose] = /_\('(Use only [^']+)'\)/.exec(
+      page(
+        'fe-app-podkop/src/podkop/tabs/dashboard/partials/renderServerWindow.ts',
+      ),
+    )!;
+    expect(noticeCodes().get('converted_choice')).toContain(`“${choose}”`);
+  });
+
   it('have the same places in Russian', () => {
     const catalogue = readFileSync(
       join(root, 'fe-app-podkop/locales/podkop.ru.po'),

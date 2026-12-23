@@ -294,7 +294,7 @@ func (c *converter) proxy(section *uci.Section) {
 	case "selector":
 		source = c.source(name+"_links", "links")
 		source.SetList("link", strings.Fields(section.Get("selector_proxy_links")))
-		c.changed(name, "", "the section %s had its server chosen by hand (selector): it takes the fastest now, and a server can be pinned on the dashboard", name)
+		c.changed(name, "", "the section %s had its server chosen by hand (selector): it takes the fastest now; “Use only this server” on the dashboard chooses one again", name)
 	case "urltest":
 		source = c.source(name+"_links", "links")
 		source.SetList("link", strings.Fields(section.Get("urltest_proxy_links")))

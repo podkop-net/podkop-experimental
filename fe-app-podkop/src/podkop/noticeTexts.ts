@@ -131,7 +131,7 @@ const codeTexts = (): Record<string, string> => ({
   bittorrent_user_left_out: _('The user {names} is left out: {1}.'),
   yacd_missing: _('There is no YACD to show: the panel does not open.'),
   converted_choice: _(
-    'In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.',
+    'In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”.',
   ),
   converted_other: _(
     'Changed when the settings of the earlier version were converted: {1}.',

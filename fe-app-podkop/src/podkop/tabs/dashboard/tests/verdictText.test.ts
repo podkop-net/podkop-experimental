@@ -448,7 +448,7 @@ describe('verdictLines', () => {
       expect.stringContaining('The name in the link may be wrong'),
     ]);
     expect(line('dns_failed', 'dns_silent')).toEqual([
-      expect.stringContaining('check the DNS servers in Settings'),
+      expect.stringContaining('check the DNS servers (Settings → DNS)'),
     ]);
   });
 

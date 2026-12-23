@@ -241,7 +241,7 @@ var kinds = map[Code]kind{
 	BitTorrentUserLeftOut: {text: "The user {names} is left out: {1}.", word: 1},
 	YACDMissing:           {text: "There is no YACD to show: the panel does not open."},
 
-	ConvertedChoice: {text: "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.", note: true},
+	ConvertedChoice: {text: "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”.", note: true},
 	ConvertedOther:  {text: "Changed when the settings of the earlier version were converted: {1}.", word: 1, note: true},
 }
 

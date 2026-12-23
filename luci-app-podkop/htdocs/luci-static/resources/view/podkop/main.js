@@ -1325,7 +1325,7 @@ var codeTexts = () => ({
   bittorrent_user_left_out: _("The user {names} is left out: {1}."),
   yacd_missing: _("There is no YACD to show: the panel does not open."),
   converted_choice: _(
-    "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard."
+    "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose \u201CUse only this server\u201D."
   ),
   converted_other: _(
     "Changed when the settings of the earlier version were converted: {1}."
@@ -4020,7 +4020,7 @@ function noteLine(note, verdict) {
       );
     case "dns_failed":
       return verdict.notes?.includes("dns_silent") ? _(
-        "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings."
+        "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings \u2192 DNS)."
       ) : _(
         "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
       );

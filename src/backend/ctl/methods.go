@@ -157,7 +157,7 @@ var Methods = []Method{
 	{Name: "bittorrent_stats", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).bitTorrentStats,
 		Help: "What the BitTorrent traffic of the LAN came to since the detector was on (or the last bittorrent_reset), by its kind and the way the mode sent it, as JSON: {mode, lan, rule, since, read, counted, rows: [{kind, way, open, connections, received, sent}], blocked, utp_to_tcp, limits, module, reset_at}"},
 	{Name: "bittorrent_reset", Class: Write, Form: Pretty, Answer: (*Call).resetBitTorrentStats, Bus: onBus((*Call).resetBitTorrentStats),
-		Help: "Start the BitTorrent statistics again from now (the dashboard's Reset), without a restart of podkop"},
+		Help: "Start the BitTorrent statistics again from now (Reset on the tab BitTorrent), without a restart of podkop"},
 	{Name: "bittorrent_record", Class: Write, Print: (*Call).recordBitTorrent,
 		Help: "[minutes] [--reset]: write a report of BitTorrent for a test, a sample every 10 s for the minutes (default 10): the router, the settings, CPU, memory, connections and the BitTorrent statistics, without any address or name; --reset starts the statistics first. It prints the file it wrote"},
 	{Name: "list_update", Class: Write, Print: (*Call).updateLists,
@@ -178,7 +178,7 @@ var Methods = []Method{
 	{Name: "run", Class: Read, Bus: runCommand,
 		Help: "A command the running backend answers itself"},
 	{Name: "bittorrent", Class: Read, Bus: onBus((*Call).bitTorrentStats),
-		Help: "bittorrent_stats: the dashboard's table of BitTorrent, asked with stats while BitTorrent is on"},
+		Help: "bittorrent_stats: what the tab BitTorrent shows, asked by the page with stats while BitTorrent is on"},
 }
 
 // command tells whether a method is a command.

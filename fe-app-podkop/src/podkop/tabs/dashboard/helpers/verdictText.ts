@@ -385,7 +385,7 @@ function noteLine(
     case 'dns_failed':
       return verdict.notes?.includes('dns_silent')
         ? _(
-            'No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings.',
+            'No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS).',
           )
         : _(
             'A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used.',

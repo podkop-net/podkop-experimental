@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 08:29+0000\n"
-"PO-Revision-Date: 2026-12-23 08:29+0000\n"
+"POT-Creation-Date: 2026-12-23 08:30+0000\n"
+"PO-Revision-Date: 2026-12-23 08:30+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -1453,7 +1453,7 @@ msgid "In the balance: %d devices"
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:133
-msgid "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard."
+msgid "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”."
 msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:43
@@ -1962,7 +1962,7 @@ msgid "no connection in %d s"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:387
-msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings."
+msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS)."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:175
