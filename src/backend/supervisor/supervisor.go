@@ -1879,13 +1879,18 @@ func (s *Supervisor) forgetLists(used map[listKey]bool) {
 }
 
 // writeFiles stores the rule-set files of a configuration that differ from what was written last
-// (Supervisor.written). One that cannot be written keeps what it held, and the others are written all
-// the same: the first failure is told.
+// (Supervisor.written), and those that are gone: something else cleaned /tmp, and without its file no
+// sing-box starts. One that cannot be written keeps what it held, and the others are written all the
+// same: the first failure is told.
 func (s *Supervisor) writeFiles(result *plan.Result) error {
 	var failed error
 	written := make(map[string][]byte, len(result.Files))
 	for _, path := range result.FileOrder {
 		held, known := s.written[path]
+		if known {
+			_, err := os.Stat(path)
+			known = !errors.Is(err, os.ErrNotExist)
+		}
 		if !known || !bytes.Equal(held, result.Files[path]) {
 			err := writeRuleSet(path, result.Files[path])
 			if err != nil {
@@ -1907,6 +1912,16 @@ func (s *Supervisor) writeFiles(result *plan.Result) error {
 	}
 	s.written = written
 	return failed
+}
+
+// ruleSetDirGone tells that something else took away the directory of the rule-set files written for
+// the sing-box that runs.
+func (s *Supervisor) ruleSetDirGone() bool {
+	for path := range s.written {
+		_, err := os.Stat(filepath.Dir(path))
+		return errors.Is(err, os.ErrNotExist)
+	}
+	return false
 }
 
 // start builds and starts sing-box of a candidate and waits until it answers.
@@ -2255,6 +2270,13 @@ func (s *Supervisor) firewallPlan(current *running) *firewall.Plan {
 			continue
 		}
 		source, stamp, found := s.ruleSetSource(current.instance, ruleSet, result.IPv6)
+		if before, seen := s.known[ruleSet.Tag]; !found && seen && ruleSet.Path != "" && before.path == ruleSet.Path && before.key.format == ruleSet.Format {
+			// its file is gone or cannot be read: sing-box goes on with what it loaded of it, and so does
+			// the firewall, or the subnets of the list would go directly
+			if _, kept := s.read[before.key]; kept {
+				source, stamp, found = keyedSource{lists.Source{Tag: ruleSet.Tag, Format: ruleSet.Format}, before.key}, before, true
+			}
+		}
 		if found {
 			sources = append(sources, source)
 			known[ruleSet.Tag] = stamp
@@ -2499,11 +2521,14 @@ func (s *Supervisor) apply(force bool) Result {
 	started := time.Now()
 	s.writeState(stateApplying)
 	current := s.current
+	// sing-box watches the directory of the rule-set files: with it gone, what is written there anew it
+	// does not see, so it is started anew
+	unwatched := s.ruleSetDirGone()
 	next, err := s.prepare(false)
 	if errors.Is(err, errNothingToRoute) {
 		return s.idle(current)
 	}
-	if err == nil && next.hot != nil && force {
+	if err == nil && next.hot != nil && (force || unwatched) {
 		// not to be taken while sing-box runs: checked as any configuration that starts
 		next, err = s.prepare(true)
 	}
@@ -2515,10 +2540,10 @@ func (s *Supervisor) apply(force bool) Result {
 		s.log("error", "the settings cannot be used: ", err, "; the configuration that runs is started again for the socket it lost")
 		next = &candidate{settings: current.settings, result: current.result}
 	}
-	if !force && bytes.Equal(next.result.Config, current.result.Config) {
+	if !force && !unwatched && bytes.Equal(next.result.Config, current.result.Config) {
 		return s.unchanged(current, next, started)
 	}
-	if !force && next.hot != nil {
+	if !force && !unwatched && next.hot != nil {
 		result, swapped := s.swap(current, next, started)
 		if swapped {
 			return result

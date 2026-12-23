@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -749,6 +750,78 @@ func TestFakeDeriveOnce(t *testing.T) {
 	}
 	require.True(t, found)
 	s.Stop()
+}
+
+// The rule-set files are deleted by something else while podkop runs. The firewall made anew keeps the
+// addresses of their lists, and the next sing-box finds the files: it did not start without them, and
+// every rule went directly.
+func TestFakeRuleSetFilesGone(t *testing.T) {
+	s, fake, system, settings := fakeFixture(t)
+	local := filepath.Join(t.TempDir(), "subnets.lst")
+	require.NoError(t, os.WriteFile(local, []byte("11.0.0.0/24\n"), 0o644))
+	withSubnets := func(ttl string) {
+		settings("one.lab.example", ttl)
+		content, err := os.ReadFile(s.options.SettingsPath)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, append(content, "\toption user_subnet_list_type 'dynamic'\n\tlist user_subnets '100.71.99.8'\n"+
+			"\tlist local_subnet_lists '"+local+"'\n"...), 0o644))
+	}
+	subnets := func() []string {
+		return firewall.RangeStrings(system.plans[len(system.plans)-1].Subnets)
+	}
+	withSubnets("60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	require.Equal(t, []string{"11.0.0.0/24", "100.71.99.8/32"}, subnets())
+	files := s.current.result.FileOrder
+	require.Len(t, files, 2)
+
+	require.NoError(t, os.RemoveAll(filepath.Dir(files[0])))
+	require.NoError(t, os.Remove(local))
+	s.refreshFirewall()
+	s.current.unfinished = os.ErrInvalid
+	require.True(t, s.finish(true), "the table set up as at a start")
+	require.Equal(t, []string{"11.0.0.0/24", "100.71.99.8/32"}, subnets())
+
+	// a list whose file is back is read again
+	require.NoError(t, os.WriteFile(local, []byte("11.0.7.0/24\n"), 0o644))
+	s.refreshFirewall()
+	require.Equal(t, []string{"11.0.7.0/24", "100.71.99.8/32"}, subnets())
+
+	withSubnets("61")
+	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+	require.Len(t, fake.built, 2)
+	for _, path := range files {
+		content, err := os.ReadFile(path)
+		require.NoError(t, err, "another sing-box finds the files")
+		require.Equal(t, s.current.result.Files[path], content)
+	}
+	require.Equal(t, []string{"11.0.7.0/24", "100.71.99.8/32"}, subnets())
+
+	// one that is gone and cannot be written is not there: no sing-box starts without it
+	require.NoError(t, os.Remove(files[0]))
+	defer func(write func(path string, content []byte) error) { writeRuleSet = write }(writeRuleSet)
+	writeRuleSet = func(path string, content []byte) error { return syscall.ENOSPC }
+	require.ErrorContains(t, s.writeFiles(s.current.result), "write the rule-set file "+files[0])
+	require.Len(t, s.written, 1)
+}
+
+// The directory of the rule-set files is deleted by something else. sing-box watches it for changes of
+// its lists: after the next apply it did not see any, so that one starts another sing-box, also when
+// only a list changed; the one after it leaves sing-box alone again.
+func TestFakeRuleSetDirGone(t *testing.T) {
+	s, fake, _, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	require.NoError(t, os.RemoveAll(s.options.RuleSetDir))
+	settings("two.lab.example", "60")
+	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+	require.Len(t, fake.built, 2)
+	require.True(t, fake.built[0].closed)
+	settings("three.lab.example", "60")
+	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+	require.Len(t, fake.built, 2)
 }
 
 // The firewall reads a downloaded list again only after sing-box loaded it again, and a
