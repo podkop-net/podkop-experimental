@@ -36,7 +36,7 @@ const backendWords = table(
 
 describe('the texts of the notices', () => {
   it('are those of the backend, every code and every word', () => {
-    expect(backendCodes.length).toBe(57);
+    expect(backendCodes.length).toBe(58);
     expect(backendWords.length).toBe(36);
     expect(Object.fromEntries(noticeCodes())).toEqual(
       Object.fromEntries(backendCodes),

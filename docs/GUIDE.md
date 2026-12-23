@@ -403,7 +403,8 @@ does not have, a mistyped domain, a row of a rule that finds no server: podkop l
 everything else, after a reboot too.
 
 A DNS server that is the router's own address (UDP, port 53) is left out too: the router's DNS asks podkop, and a
-question would go round without end. When no server of the list is left, podkop asks those of the provider.
+question would go round without end. So is one whose address has a port outside 1-65535. When no server of the
+list is left, podkop asks those of the provider.
 
 **Where you see it:**
 

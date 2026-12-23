@@ -10,6 +10,7 @@ package plan
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -974,13 +975,9 @@ func dnsServer(serverType string, tag string, server string, resolver string, de
 	default:
 		return nil, E.New("unsupported DNS server type \"", serverType, "\"")
 	}
-	port := defaultPort
-	if portText != "" {
-		var err error
-		port, err = strconv.Atoi(portText)
-		if err != nil {
-			return nil, E.New("the port of the DNS server ", server, " is not a number")
-		}
+	port, err := dnsPort(portText, defaultPort)
+	if err != nil {
+		return nil, E.New("the port of the DNS server ", server, " ", err)
 	}
 	result := newObject("type", transport, "tag", tag, "server", host, "server_port", port)
 	if transport == "https" && path != "" {
@@ -1062,8 +1059,8 @@ func upstreamServer(upstream model.DNSUpstream, tag string) (*object, error) {
 
 // buildDNSServers puts in the DNS servers of the list under the tag every rule goes to: the one
 // server itself, or podkop-engine's group of the servers "dns-server-N", asked in their order
-// or the fastest first. A row given twice is used once, and one that is the router itself is left
-// out (OwnDNSRows); with none left the servers of the internet provider are asked, as they are when
+// or the fastest first. A row given twice is used once, and one that is the router itself (OwnDNSRows)
+// or whose port is none is left out; with none left the servers of the internet provider are asked, as they are when
 // every server of the list is silent.
 func (b *builder) buildDNSServers() error {
 	settings := &b.config.Settings
@@ -1076,6 +1073,14 @@ func (b *builder) buildDNSServers() error {
 		if slices.Contains(own, index+1) {
 			b.tell(notice.Notice{Code: notice.DNSRowOwn, Section: notice.SectionSettings, Field: "dns_server", Row: index + 1},
 				"DNS server ", index+1, " of the list (", upstream.Type, " ", upstream.Server, ") is this router itself, whose dnsmasq asks podkop: left out, or a question would go round without end")
+			continue
+		}
+		// a number that is no port refused all the settings, in the words of the reader of JSON; 0 was
+		// taken, for a server that never answers
+		_, port, _ := splitServer(upstream.Server)
+		if _, err := dnsPort(port, 0); upstream.Type != model.DNSTypeProvider && errors.Is(err, errNoPort) {
+			b.tell(notice.Notice{Code: notice.DNSRowPort, Section: notice.SectionSettings, Field: "dns_server", Row: index + 1},
+				"DNS server ", index+1, " of the list (", upstream.Type, " ", upstream.Server, "): the port ", err, ": left out")
 			continue
 		}
 		if slices.Contains(upstreams, upstream) {

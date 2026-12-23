@@ -8,6 +8,7 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/notice"
+	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -484,4 +485,51 @@ func TestDNSOtherTypesThroughTheRules(t *testing.T) {
 	servers, tags = dnsServersOf(t, mode+"\toption rule_dns_server '1.1.1.1'\n"+source+
 		strings.Replace(ruleText("kids", row("server", "own")), "\toption user_domain_list_type", "\tlist only_devices 'word'\n\toption user_domain_list_type", 1))
 	require.NotContains(t, tags, "kids-out-dns")
+}
+
+// A row whose address has a number for a port that is none, 0 or above 65535, is left out and told by
+// its place, and the rest of the settings runs; the DNS server of the rules says so in the same words.
+func TestDNSRowPort(t *testing.T) {
+	t.Parallel()
+	build := func(settings string) (map[string]string, *Result) {
+		result := buildText(t, exitHead+settings, Facts{})
+		config, _ := outboundsOf(t, result)
+		servers := make(map[string]string)
+		for _, server := range config.DNS.Servers {
+			address, _ := server["server"].(string)
+			servers[server["tag"].(string)] = strings.TrimSpace(server["type"].(string) + " " + address)
+		}
+		return servers, result
+	}
+	left := func(row int) notice.Notice {
+		return notice.Notice{Code: notice.DNSRowPort, Section: "settings", Field: "dns_server", Row: row}
+	}
+	none := notice.Notice{Code: notice.DNSNoRowLeft, Section: "settings", Field: "dns_server"}
+	for _, row := range [][2]string{{"udp", "1.1.1.1:99999"}, {"udp", "1.1.1.1:65536"}, {"udp", "1.1.1.1:0"}, {"udp", "1.1.1.1:-53"},
+		{"udp", "[2001:4860:4860::8888]:99999"}, {"udp", "127.0.0.1:99999"}, {"dot", "dns.example:85300"}, {"doh", "1.1.1.1:0/dns-query"}, {"doh", "https://dns.example:44333333333333333333/dns-query"}} {
+		servers, result := build(dnsRow(row[0], row[1]))
+		require.Equal(t, map[string]string{"dns-server": "provider", "fakeip-server": "fakeip"}, servers, row)
+		require.Equal(t, []notice.Notice{left(1), none}, result.Notices, row)
+		require.Equal(t, "DNS server 1 of the list ("+row[0]+" "+row[1]+"): the port is not a number from 1 to 65535: left out", result.Warnings[0])
+	}
+
+	// the rest of the list is asked, and the ports that are some are left alone
+	servers, result := build(dnsRow("udp", "9.9.9.9:65535") + dnsRow("udp", "1.1.1.1:99999") + dnsRow("doh", "8.8.8.8:1"))
+	require.Equal(t, map[string]string{"dns-server-1": "udp 9.9.9.9", "dns-server-2": "https 8.8.8.8", "dns-server": "group", "fakeip-server": "fakeip"}, servers)
+	require.Equal(t, []notice.Notice{left(2)}, result.Notices)
+
+	// the DNS server asked through the servers of the rules: its mode falls back, as with no address
+	_, result = build("\toption dns_other_types 'rule'\n\toption rule_dns_type 'udp'\n\toption rule_dns_server '1.1.1.1:99999'\n" + dnsRow("udp", "9.9.9.9"))
+	require.Equal(t, []notice.Notice{{Code: notice.RuleDNSServerUnusable, Section: "settings", Field: "rule_dns_server"}}, result.Notices)
+	require.Contains(t, result.Warnings[0], "the port of the DNS server 1.1.1.1:99999 is not a number from 1 to 65535")
+
+	// what is no number at all refuses the settings, as it did
+	parsed, err := uci.Parse([]byte(exitHead + dnsRow("udp", "1.1.1.1:dns")))
+	require.NoError(t, err)
+	loaded, err := model.Load(parsed)
+	require.NoError(t, err)
+	_, err = Build(loaded, Facts{}, Options{DecodeLink: func(string) ([]byte, []string, error) {
+		return []byte(`{"type": "socks", "server": "203.0.113.15", "server_port": 1080}`), nil, nil
+	}})
+	require.EqualError(t, err, "the port of the DNS server 1.1.1.1:dns is not a number")
 }

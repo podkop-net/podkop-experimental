@@ -128,6 +128,9 @@ const codeTexts = (): Record<string, string> => ({
   dns_row_own: _(
     'Left out of the DNS servers: row {names}. It is this router itself, which asks podkop: a question would go round without end.',
   ),
+  dns_row_port: _(
+    'Left out of the DNS servers: row {names}. The port in its address is not a number from 1 to 65535.',
+  ),
   dns_no_row_left: _(
     'None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider.',
   ),

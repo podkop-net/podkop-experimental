@@ -64,6 +64,10 @@ The details are in
   sent every question round between dnsmasq and podkop: no new name was resolved in the whole network, and the
   dashboard stayed green. The other servers of the list are asked, or those of the provider when it has no other.
   AdGuard Home on another port of the router works as before, and so does **Dont Touch My DHCP!**.
+- **A DNS server with a port that is none**, `1.1.1.1:99999` or `:0`, is an error at the field now. The page took
+  it. With a number above 65535 podkop refused all settings with a message of the JSON reader and did not start after
+  a reboot; port 0 was a server that never answers. In settings written by hand only this server is left out, the
+  page names its row, and the rest runs.
 - **A mixed proxy whose port another program has** no longer stops podkop. One such port (80 of the router's web
   page, 22 of ssh, that of a program installed later) kept podkop from starting after a reboot, and the sites of
   all rules opened directly. Now only this proxy is left out, the page says so at the rule, and podkop makes the
