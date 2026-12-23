@@ -18,8 +18,8 @@ There are two packages of the same service, settings and page; install one of th
   where sing-box publishes cronet, Chromium's network stack, for the router's architecture (the
   list: [podkop-engine's INSTALL.md](https://github.com/podkop-net/podkop-engine/blob/main/docs/INSTALL.md#naiveproxy)).
   It is the bigger one. With NaiveProxy it is about 7 MB more to download and 14 MB (x86_64) to
-  21 MB (mipsel_24kc) more installed (measured on the packages of 0.8.28: x86_64 10.9 → 17.1 MB to
-  download, 28.6 → 42.3 MB installed; mipsel_24kc 9.8 → 16.8 MB and 30.4 → 51.0 MB). Where
+  21 MB (mipsel_24kc) more installed (measured on the packages of 0.8.29: x86_64 11.1 → 17.3 MB to
+  download, 29.2 → 43.1 MB installed; mipsel_24kc 10.0 → 17.0 MB and 31.0 → 51.8 MB). Where
   there is no NaiveProxy, it is about 1 MB more to download and 2-2.6 MB more installed. The
   installer checks the free flash before it installs either package. Not all of the added protocols
   suit a filtered line, some carry no UDP, and Tor needs a program of its own: see the
