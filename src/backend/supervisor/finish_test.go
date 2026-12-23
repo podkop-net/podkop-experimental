@@ -351,6 +351,30 @@ func TestCheckFinishesWithTheDNS(t *testing.T) {
 	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
 }
 
+// While the DNS is what is missing, a try that fails at the firewall leaves a table that may be half filled:
+// the next apply sets the whole table up, not what differs from the plan of before.
+func TestApplyAfterAFirewallThatFailedBesideTheDNS(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	s.keepDataplane()
+	system.dnsStamp, system.dnsOurs, system.dnsError = "other", false, errors.New("no space left on device")
+	s.keepDataplane()
+	require.NotNil(t, s.current.firewall, "the table is as it should be")
+	system.firewallFails = 1
+	s.refreshFirewall()
+	require.ErrorContains(t, s.current.unfinished, "set up the firewall")
+	require.Nil(t, s.current.firewall)
+	system.dnsError = nil
+	system.take()
+	settings("two.lab.example", "60")
+	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+	calls := system.take()
+	require.Contains(t, calls, "firewall")
+	require.NotContains(t, calls, "firewall update")
+}
+
 // A rule-set file that cannot be written while sing-box runs (a full /tmp) is told and tried again, by the
 // check, by an apply and by a new sing-box: the name added to the list went directly while podkop said
 // "applied", until it was started anew. Nothing around sing-box is set up again for it.

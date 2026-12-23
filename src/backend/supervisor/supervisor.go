@@ -2203,6 +2203,8 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 		err = s.updateFirewall(previousFirewall, plan)
 	}
 	if err != nil {
+		// (nor the plan of before, which finish may find here: a set may be half filled)
+		current.firewall = nil
 		return E.Cause(err, "set up the firewall")
 	}
 	current.firewall = plan
