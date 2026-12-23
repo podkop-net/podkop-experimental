@@ -11,6 +11,7 @@ import {
   setCureProblem,
   stopsChecks,
   suggestMaskProblem,
+  takesWholeHello,
   throughName,
   validMaskName,
   verdictChip,
@@ -657,6 +658,27 @@ describe('cureChoice', () => {
     ]);
     expect(c.default).toBe('hello_cut');
     expect(c.mask).toBe(false);
+  });
+
+  // the backend leaves off what cuts the hello of a ShadowTLS server (plan wantsWholeHello)
+  it('offers a ShadowTLS server nothing that cuts the hello', () => {
+    const kinds = (block: Podkop.Block, other = false) =>
+      cureChoice(verdict(block, 'active'), '', false, other, true).options.map(
+        ({ kind }) => kind,
+      );
+    expect(takesWholeHello({ type: 'ShadowTLS' })).toBe(true);
+    expect(takesWholeHello({ type: 'VLESS' })).toBe(false);
+    expect(kinds('freeze')).toEqual([]);
+    expect(kinds('hellodrop')).toEqual([]);
+    expect(kinds('hellodrop', true)).toEqual(['detour']);
+    // what leaves the hello as it is stays
+    expect(kinds('limit')).toContain('spoof');
+    const said = verdictLines(
+      verdict('freeze', 'active', { notes: ['hello_in_use'] }),
+      undefined,
+      true,
+    ).join(' ');
+    expect(said).toContain('No treatment fits a ShadowTLS server');
   });
 
   it('hellodrop whose cut passed, relays silent or not: hello_cut recommended', () => {

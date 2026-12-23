@@ -5,6 +5,7 @@ import {
   cureChoice,
   cureHint,
   cureLabel,
+  takesWholeHello,
   throughName,
   validMaskName,
   type CureOptionKind,
@@ -70,6 +71,7 @@ export function renderTreatment(
     server.via ?? '',
     server.via_interface ?? false,
     !!others.way,
+    takesWholeHello(server),
   );
   if (!choice.show) {
     if (!cure) return undefined;

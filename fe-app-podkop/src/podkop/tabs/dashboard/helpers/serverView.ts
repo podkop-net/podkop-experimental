@@ -6,6 +6,7 @@ import { oldTest, testAfterCheck } from './testAge';
 import {
   checkedAgo,
   otherWay,
+  takesWholeHello,
   verdictLines,
   type OtherServers,
 } from './verdictText';
@@ -150,7 +151,7 @@ export function serverView(
       ...(checking && detect.probing !== tag
         ? [_('Waiting for its turn.')]
         : []),
-      ...(told ? verdictLines(verdict, others) : []),
+      ...(told ? verdictLines(verdict, others, takesWholeHello(tile)) : []),
       ...(disagrees ? [disagrees] : []),
       ...(verdict?.source === 'active' && age !== undefined
         ? [checkedAgo(age)]

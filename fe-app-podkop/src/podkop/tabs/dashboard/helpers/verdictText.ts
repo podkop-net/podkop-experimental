@@ -142,15 +142,26 @@ function passiveLimitLine(notes: Podkop.VerdictNote[], kb: number): string {
   ).format(kb);
 }
 
+// takesWholeHello tells a server that takes the ClientHello only in one piece, so that no treatment that
+// cuts it fits: ShadowTLS (wantsWholeHello of the backend's plan, which would leave one off)
+export const takesWholeHello = ({
+  type,
+}: Pick<Podkop.Outbound, 'type'>): boolean => type === 'ShadowTLS';
+
 // What the connections to the server send now is said where the backend knows it. Nothing is set for all
-// the servers at once any more: a freeze of the hello in use leaves the treatments of the window.
-function freezeLine(notes: Podkop.VerdictNote[], fp: string): string {
+// the servers at once any more: a freeze of the hello in use leaves the treatments of the window, but
+// for a server that takes none of them (wholeHello).
+function freezeLine(
+  notes: Podkop.VerdictNote[],
+  fp: string,
+  wholeHello: boolean,
+): string {
   if (notes.includes('cured')) {
     return _(
       'Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server already use another fingerprint, nothing needs changing.',
     ).format(fp);
   }
-  if (notes.includes('hello_in_use')) {
+  if (notes.includes('hello_in_use') && !wholeHello) {
     return _(
       'Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below.',
     ).format(fp);
@@ -225,10 +236,12 @@ function otherLine(notes: Podkop.VerdictNote[], others?: OtherServers): string {
       );
 }
 
-// verdictLines is what the window of a server says of its verdict: the verdict, then its notes
+// verdictLines is what the window of a server says of its verdict: the verdict, then its notes.
+// wholeHello: takesWholeHello
 export function verdictLines(
   verdict: Podkop.Verdict,
   others?: OtherServers,
+  wholeHello = false,
 ): string[] {
   const notes = verdict.notes ?? [];
   const active = verdict.source === 'active';
@@ -265,7 +278,13 @@ export function verdictLines(
       );
       break;
     case 'freeze':
-      lines.push(freezeLine(notes, verdict.fp ?? ''));
+      lines.push(freezeLine(notes, verdict.fp ?? '', wholeHello));
+      if (notes.includes('hello_in_use') && wholeHello)
+        lines.push(
+          _(
+            'The connections to this server use this very fingerprint, so pages may hang when many connections open at once. No treatment fits a ShadowTLS server, as it takes the first message only in one piece: put another fingerprint into its outbound JSON.',
+          ),
+        );
       break;
     case 'wrongparams':
       lines.push(
@@ -496,12 +515,14 @@ export interface CureChoice {
 }
 
 // cureChoice is the gate: what treatments the window may offer for this verdict and path. otherWay: a
-// server that answers now, which this one could be connected through, was found.
+// server that answers now, which this one could be connected through, was found. wholeHello:
+// takesWholeHello.
 export function cureChoice(
   verdict: Podkop.Verdict | undefined,
   via: string | undefined,
   viaInterface = false,
   otherWay = false,
+  wholeHello = false,
 ): CureChoice {
   // the report leaves via out for a server reached directly (omitempty): no via is direct
   const direct = !via;
@@ -531,7 +552,7 @@ export function cureChoice(
   }
   if (verdict.block === 'freeze') {
     // the connections send another hello than the frozen one: nothing to set
-    if (notes.includes('cured')) return none;
+    if (notes.includes('cured') || wholeHello) return none;
     return {
       show: true,
       options: [{ kind: 'record_fragment', enabled: true, recommended: true }],
@@ -590,7 +611,7 @@ export function cureChoice(
       return none;
     }
     // the cut was tried and got no answer either: it would not help
-    const cut = !notes.includes('cut_fails');
+    const cut = !notes.includes('cut_fails') && !wholeHello;
     if (!direct) {
       return cut
         ? {

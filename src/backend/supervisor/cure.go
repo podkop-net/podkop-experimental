@@ -128,6 +128,12 @@ func (r *detectorRuntime) setCure(ctx context.Context, tag, kind, sni, wantHash,
 		// replaces the detour: only a protocol without a TLS handshake over TCP is refused
 		return CureResult{State: CureNoTLS}
 	}
+	if kind == model.CureHelloCut || kind == model.CureRecordFragment {
+		if server, found := findServer(snapshot.servers, tag); found && takesWholeHello(server.Content) {
+			// the build leaves them off (plan wantsWholeHello)
+			return CureResult{State: CureInvalid}
+		}
+	}
 	if kind == model.CureSpoof {
 		if !model.ValidMaskName(sni) {
 			return CureResult{State: CureInvalid}
@@ -424,6 +430,14 @@ func tlsNameOf(content []byte) (serverName string, server string, disableSNI boo
 		return "", "", false, false
 	}
 	return outbound.TLS.ServerName, outbound.Server, outbound.TLS.DisableSNI, true
+}
+
+// takesWholeHello tells an outbound whose server takes the ClientHello in one TLS record only: ShadowTLS.
+func takesWholeHello(content []byte) bool {
+	var outbound struct {
+		Type string `json:"type"`
+	}
+	return json.Unmarshal(content, &outbound) == nil && outbound.Type == "shadowtls"
 }
 
 // writeCure stores one cure, replacing any with the same {hash, via}, and any stored by the identity

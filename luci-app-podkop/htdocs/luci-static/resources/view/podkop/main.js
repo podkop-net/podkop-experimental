@@ -3814,13 +3814,16 @@ function passiveLimitLine(notes, kb) {
     "Several connections were cut at about %d KB, and none went further. It looks like the DPI limit, but short responses of sites look the same. Press \u201CCheck server\u201D."
   )).format(kb);
 }
-function freezeLine(notes, fp) {
+var takesWholeHello = ({
+  type
+}) => type === "ShadowTLS";
+function freezeLine(notes, fp, wholeHello) {
   if (notes.includes("cured")) {
     return _(
       "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server already use another fingerprint, nothing needs changing."
     ).format(fp);
   }
-  if (notes.includes("hello_in_use")) {
+  if (notes.includes("hello_in_use") && !wholeHello) {
     return _(
       "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
     ).format(fp);
@@ -3872,7 +3875,7 @@ function otherLine(notes, others) {
     "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
   );
 }
-function verdictLines(verdict, others) {
+function verdictLines(verdict, others, wholeHello = false) {
   const notes = verdict.notes ?? [];
   const active = verdict.source === "active";
   const lines = [];
@@ -3905,7 +3908,13 @@ function verdictLines(verdict, others) {
       );
       break;
     case "freeze":
-      lines.push(freezeLine(notes, verdict.fp ?? ""));
+      lines.push(freezeLine(notes, verdict.fp ?? "", wholeHello));
+      if (notes.includes("hello_in_use") && wholeHello)
+        lines.push(
+          _(
+            "The connections to this server use this very fingerprint, so pages may hang when many connections open at once. No treatment fits a ShadowTLS server, as it takes the first message only in one piece: put another fingerprint into its outbound JSON."
+          )
+        );
       break;
     case "wrongparams":
       lines.push(
@@ -4074,7 +4083,7 @@ function forceDetectProblem(reply) {
 function stopsChecks(reply) {
   return !reply || reply.state === "not_running" || reply.state === "denied";
 }
-function cureChoice(verdict, via, viaInterface = false, otherWay2 = false) {
+function cureChoice(verdict, via, viaInterface = false, otherWay2 = false, wholeHello = false) {
   const direct = !via;
   const none = { show: false, options: [], mask: false };
   if (!verdict || verdict.source !== "active" || isWeakVerdict(verdict)) {
@@ -4098,7 +4107,7 @@ function cureChoice(verdict, via, viaInterface = false, otherWay2 = false) {
     };
   }
   if (verdict.block === "freeze") {
-    if (notes.includes("cured")) return none;
+    if (notes.includes("cured") || wholeHello) return none;
     return {
       show: true,
       options: [{ kind: "record_fragment", enabled: true, recommended: true }],
@@ -4148,7 +4157,7 @@ function cureChoice(verdict, via, viaInterface = false, otherWay2 = false) {
     if (notes.includes("relay_silent") && !notes.includes("cut_passes")) {
       return none;
     }
-    const cut = !notes.includes("cut_fails");
+    const cut = !notes.includes("cut_fails") && !wholeHello;
     if (!direct) {
       return cut ? {
         show: true,
@@ -4530,7 +4539,7 @@ function serverView(input, rule, tag) {
       ...server.lossTitle ? [server.lossTitle] : [],
       ...detect.probing === tag ? [_("Checking now\u2026")] : [],
       ...checking2 && detect.probing !== tag ? [_("Waiting for its turn.")] : [],
-      ...told ? verdictLines(verdict, others) : [],
+      ...told ? verdictLines(verdict, others, takesWholeHello(tile)) : [],
       ...disagrees ? [disagrees] : [],
       ...verdict?.source === "active" && age !== void 0 ? [checkedAgo(age)] : []
     ],
@@ -6694,7 +6703,8 @@ function renderTreatment({ server, verdict, others }, servers, draft, { onApply,
     verdict,
     server.via ?? "",
     server.via_interface ?? false,
-    !!others.way
+    !!others.way,
+    takesWholeHello(server)
   );
   if (!choice.show) {
     if (!cure) return void 0;

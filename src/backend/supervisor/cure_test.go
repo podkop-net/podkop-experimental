@@ -312,6 +312,23 @@ func TestSetCureNoTLS(t *testing.T) {
 	require.Equal(t, SuggestNone, s.SuggestMask(ctx, "ss").State, "no scan for a mask")
 }
 
+// What cuts the hello is refused for a ShadowTLS server, which takes it in one piece: it was stored, the
+// build left it off, and the tile said it was on. A mask and a detour leave the hello as it is.
+func TestSetCureShadowTLS(t *testing.T) {
+	s, path := liveSupervisor(t, &fakeInstance{})
+	s.liveServers = append(s.liveServers, detect.Server{Tag: "cover", Kind: detect.KindTLS, Destination: "e.example:443",
+		Content: []byte(`{"type":"shadowtls","tag":"cover","server":"e.example","tls":{"enabled":true,"server_name":"site.example"}}`)})
+	s.liveStable["cover"] = detect.Identity{Hash: "h9", Source: "own"}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for _, kind := range []string{"hello_cut", "record_fragment"} {
+		require.Equal(t, CureInvalid, s.SetCure(ctx, "cover", kind, "", "", "").State, kind)
+	}
+	require.Empty(t, parseFile(t, path).SectionsOfType("cure"), "nothing stored")
+	require.Equal(t, CureOK, s.SetCure(ctx, "cover", "spoof", "packagist.org", "", "").State)
+	require.Equal(t, CureOK, s.SetCure(ctx, "cover", "detour", "", "", "px1").State)
+}
+
 // A mask is refused when it is the server's own name, and allowed through an interface, which
 // gives the server its own socket.
 func TestSetCureMaskRules(t *testing.T) {

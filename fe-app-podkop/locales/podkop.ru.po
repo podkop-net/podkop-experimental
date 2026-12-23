@@ -2252,6 +2252,9 @@ msgstr "соединение сброшено"
 msgid "The connections of such a rule are refused"
 msgstr "Соединения такого правила отклоняются"
 
+msgid "The connections to this server use this very fingerprint, so pages may hang when many connections open at once. No treatment fits a ShadowTLS server, as it takes the first message only in one piece: put another fingerprint into its outbound JSON."
+msgstr "Соединения с этим сервером идут именно с этим отпечатком, поэтому страницы могут зависать, когда открывается много соединений сразу. Серверу ShadowTLS ни один обход не подходит: он принимает первое сообщение только целиком. Укажите другой отпечаток в его outbound JSON."
+
 msgid "the cut of the first message does not act on this server"
 msgstr "дробление первого сообщения на этот сервер не действует"
 
