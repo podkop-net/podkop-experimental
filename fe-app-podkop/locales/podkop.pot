@@ -32,7 +32,7 @@ msgstr ""
 msgid "(data as of %s)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:299
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:281
 msgid "%: the loss its checks counted"
 msgstr ""
 
@@ -40,16 +40,24 @@ msgstr ""
 msgid "%d h %d min"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:10
+msgid "%d h ago"
+msgstr ""
+
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:95
 msgid "%d min"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:128
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:9
+msgid "%d min ago"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:139
 msgid "%d ms"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:414
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:250
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:232
 msgid "%d of %d"
 msgstr ""
 
@@ -57,11 +65,11 @@ msgstr ""
 msgid "%d of %d answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:244
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:226
 msgid "%d of %d, first %d of %d"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:115
+#: src/podkop/methods/custom/ruleTiles.ts:101
 msgid "%d probes"
 msgstr ""
 
@@ -81,7 +89,7 @@ msgstr ""
 msgid "%d servers, %d can be used"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:115
+#: src/podkop/methods/custom/ruleTiles.ts:101
 msgid "%dh"
 msgstr ""
 
@@ -229,11 +237,11 @@ msgstr ""
 msgid "%s: %d packets (%s) dropped"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:301
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:283
 msgid "⇄N: devices in the balance on the server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:300
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:282
 msgid "~: too few checks yet"
 msgstr ""
 
@@ -289,7 +297,7 @@ msgstr ""
 msgid "A number is expected, as 0x10000"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:758
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:759
 msgid "A probe of this server ran recently; try again in %d s."
 msgstr ""
 
@@ -297,7 +305,7 @@ msgstr ""
 msgid "A row cannot connect through its own source"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:766
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:767
 msgid "A search for another server is running; try again when it ends."
 msgstr ""
 
@@ -411,7 +419,7 @@ msgstr ""
 msgid "An outbound of sing-box is expected: {\"type\": \"vless\", …}"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:282
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:264
 msgid "Another section is being checked."
 msgstr ""
 
@@ -435,7 +443,7 @@ msgstr ""
 msgid "Applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:424
+#: src/podkop/tabs/dashboard/initController.ts:425
 msgid "Apply"
 msgstr ""
 
@@ -525,7 +533,7 @@ msgstr ""
 msgid "Back to automatic choice"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:66
+#: src/podkop/methods/custom/ruleTiles.ts:52
 msgid "Balance"
 msgstr ""
 
@@ -568,7 +576,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:28
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:69
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:544
-#: src/podkop/methods/custom/ruleTiles.ts:170
+#: src/podkop/methods/custom/ruleTiles.ts:157
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:85
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:295
 msgid "Block"
@@ -603,11 +611,15 @@ msgstr ""
 msgid "Browser is using FakeIP correctly"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:697
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:87
+msgid "But the latency test right after the check failed: the check URLs of its rule do not open through this server."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:698
 msgid "bypass: hello cut"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:695
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:696
 msgid "bypass: record fragment"
 msgstr ""
 
@@ -628,8 +640,8 @@ msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback 
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1035
-#: src/podkop/tabs/dashboard/initController.ts:311
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:270
+#: src/podkop/tabs/dashboard/initController.ts:312
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:252
 msgid "Cancel"
 msgstr ""
 
@@ -660,11 +672,11 @@ msgstr ""
 msgid "Changes saved but not applied: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:285
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:267
 msgid "Check problem servers"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:325
+#: src/podkop/tabs/dashboard/initController.ts:326
 #: src/podkop/tabs/dashboard/partials/renderServerWindow.ts:43
 msgid "Check server"
 msgstr ""
@@ -682,7 +694,7 @@ msgid "Checked just now"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:615
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:137
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:149
 msgid "Checking now…"
 msgstr ""
 
@@ -710,7 +722,7 @@ msgstr ""
 msgid "Checks passed"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:159
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:133
 msgid "Chosen inside the fallback"
 msgstr ""
 
@@ -768,7 +780,7 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:372
+#: src/podkop/tabs/dashboard/initController.ts:373
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr ""
 
@@ -865,7 +877,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:66
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:543
 #: src/podkop/sources.ts:684
-#: src/podkop/methods/custom/ruleTiles.ts:169
+#: src/podkop/methods/custom/ruleTiles.ts:156
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:294
 msgid "Directly"
 msgstr ""
@@ -1131,18 +1143,18 @@ msgstr ""
 msgid "Extra headers: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:405
-#: src/podkop/tabs/dashboard/initController.ts:437
-#: src/podkop/tabs/dashboard/initController.ts:472
-#: src/podkop/tabs/dashboard/initController.ts:487
-#: src/podkop/tabs/dashboard/initController.ts:631
+#: src/podkop/tabs/dashboard/initController.ts:406
+#: src/podkop/tabs/dashboard/initController.ts:438
+#: src/podkop/tabs/dashboard/initController.ts:473
+#: src/podkop/tabs/dashboard/initController.ts:488
+#: src/podkop/tabs/dashboard/initController.ts:632
 #: src/podkop/tabs/diagnostic/initController.ts:308
 #: src/podkop/tabs/diagnostic/initController.ts:345
 #: src/podkop/tabs/diagnostic/initController.ts:349
 #: src/podkop/tabs/diagnostic/showLog.ts:17
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:460
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:742
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:774
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:743
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:775
 msgid "Failed to execute!"
 msgstr ""
 
@@ -1160,8 +1172,8 @@ msgid "fallback %d"
 msgstr ""
 
 #: src/podkop/methods/custom/ruleTiles.ts:42
-#: src/podkop/methods/custom/ruleTiles.ts:81
-#: src/podkop/methods/custom/ruleTiles.ts:300
+#: src/podkop/methods/custom/ruleTiles.ts:67
+#: src/podkop/methods/custom/ruleTiles.ts:289
 msgid "Fallback %s"
 msgstr ""
 
@@ -1188,14 +1200,14 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1281
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1454
 #: src/podkop/methods/custom/ruleTiles.ts:39
-#: src/podkop/methods/custom/ruleTiles.ts:67
-#: src/podkop/methods/custom/ruleTiles.ts:240
+#: src/podkop/methods/custom/ruleTiles.ts:53
+#: src/podkop/methods/custom/ruleTiles.ts:229
 msgid "Fastest"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1283
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1455
-#: src/podkop/methods/custom/ruleTiles.ts:65
+#: src/podkop/methods/custom/ruleTiles.ts:51
 msgid "Fastest, avoiding loss"
 msgstr ""
 
@@ -1231,7 +1243,7 @@ msgstr ""
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:469
+#: src/podkop/tabs/dashboard/initController.ts:470
 msgid "Found a mask: %s"
 msgstr ""
 
@@ -1336,8 +1348,8 @@ msgstr ""
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:134
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:161
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:146
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 msgid "In the balance: %d devices"
 msgstr ""
 
@@ -1353,11 +1365,11 @@ msgstr ""
 msgid "In their order: a server is asked only when the ones above it do not answer. The fastest first: the server that answered fastest lately is asked, the next fastest when it does not answer."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:80
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:90
 msgid "in use"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:79
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:89
 msgid "in use, chosen by hand"
 msgstr ""
 
@@ -1400,8 +1412,8 @@ msgstr ""
 msgid "Invalid IPv6 address"
 msgstr ""
 
-#: src/podkop/sources.ts:479
 #: src/validators/validateOutboundJson.ts:9
+#: src/podkop/sources.ts:479
 msgid "Invalid JSON format"
 msgstr ""
 
@@ -1535,7 +1547,7 @@ msgstr ""
 msgid "Log Level"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:127
+#: src/podkop/methods/custom/ruleTiles.ts:113
 msgid "Loss"
 msgstr ""
 
@@ -1564,7 +1576,7 @@ msgstr ""
 msgid "Make sure the port is not used by another service"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:297
+#: src/podkop/methods/custom/ruleTiles.ts:286
 msgid "Manual"
 msgstr ""
 
@@ -1580,7 +1592,7 @@ msgstr ""
 msgid "Mask as a whitelisted site"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:693
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:694
 msgid "mask: %s"
 msgstr ""
 
@@ -1691,7 +1703,7 @@ msgstr ""
 msgid "Network interfaces"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:361
+#: src/podkop/tabs/dashboard/initController.ts:362
 msgid "New connections through this server may hang for a couple of minutes after the check starts."
 msgstr ""
 
@@ -1872,7 +1884,7 @@ msgstr ""
 msgid "No treatment"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:754
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:755
 msgid "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help."
 msgstr ""
 
@@ -1935,7 +1947,7 @@ msgstr ""
 msgid "Not implement yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:280
+#: src/podkop/tabs/dashboard/initController.ts:281
 msgid "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone."
 msgstr ""
 
@@ -1959,6 +1971,10 @@ msgstr ""
 msgid "Not running"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:67
+msgid "Not tested: the router has no internet connection now."
+msgstr ""
+
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:66
 msgid "Not through podkop"
 msgstr ""
@@ -1979,14 +1995,6 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1291
 msgid "Nothing yet: press Add and paste a subscription or a link"
-msgstr ""
-
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:49
-msgid "now %d ms"
-msgstr ""
-
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:49
-msgid "now: no answer"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:58
@@ -2015,7 +2023,7 @@ msgstr ""
 msgid "One link per field"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:514
+#: src/podkop/tabs/dashboard/initController.ts:515
 msgid "One of these servers is in use. New connections through it may hang for a couple of minutes after its check starts."
 msgstr ""
 
@@ -2231,8 +2239,8 @@ msgid "podkop is not running: start it to load the list"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:456
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:738
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:770
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:739
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:771
 msgid "Podkop is not running."
 msgstr ""
 
@@ -2288,7 +2296,7 @@ msgstr ""
 msgid "Prefer IPv4: IPv6 only for a name without IPv4 (default)"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:122
+#: src/podkop/methods/custom/ruleTiles.ts:108
 msgid "preliminary: too few probes yet"
 msgstr ""
 
@@ -2309,7 +2317,7 @@ msgstr ""
 msgid "queued"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:252
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:234
 msgid "Queued: %d"
 msgstr ""
 
@@ -2346,7 +2354,7 @@ msgstr ""
 msgid "Reload without the cache"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:502
+#: src/podkop/tabs/dashboard/initController.ts:503
 msgid "Remove them"
 msgstr ""
 
@@ -2387,15 +2395,15 @@ msgstr ""
 msgid "Rule “%s”"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:590
+#: src/podkop/tabs/dashboard/initController.ts:591
 msgid "Rule “%s” chooses the server by itself again."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:561
+#: src/podkop/tabs/dashboard/initController.ts:562
 msgid "Rule “%s”: only %s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:560
+#: src/podkop/tabs/dashboard/initController.ts:561
 msgid "Rule “%s”: only directly."
 msgstr ""
 
@@ -2448,7 +2456,7 @@ msgstr ""
 msgid "Save & Apply first: the router downloads the address it runs with"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:496
+#: src/podkop/tabs/dashboard/initController.ts:497
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
@@ -2456,7 +2464,7 @@ msgstr ""
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:457
+#: src/podkop/tabs/dashboard/initController.ts:458
 msgid "Searching…"
 msgstr ""
 
@@ -2489,7 +2497,7 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:301
+#: src/podkop/tabs/dashboard/initController.ts:302
 msgid "Server check"
 msgstr ""
 
@@ -2778,7 +2786,7 @@ msgstr ""
 msgid "test failed"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:363
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:345
 msgid "Test latency"
 msgstr ""
 
@@ -2956,12 +2964,16 @@ msgstr ""
 msgid "The last check failed"
 msgstr ""
 
-#: src/podkop/methods/custom/ruleTiles.ts:117
+#: src/podkop/methods/custom/ruleTiles.ts:103
 msgid "The last probe could not count"
 msgstr ""
 
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:169
 msgid "The last read of the connections failed: %s"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:83
+msgid "The latency test right after the check passed all the same (%d ms): connections go through this server."
 msgstr ""
 
 #: src/validators/validateVmessUrl.ts:30
@@ -3262,11 +3274,11 @@ msgstr ""
 msgid "The rules that run have no server yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:764
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:765
 msgid "The search is still running; its result did not come in time."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:762
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:763
 msgid "The search was stopped."
 msgstr ""
 
@@ -3298,12 +3310,20 @@ msgstr ""
 msgid "The server closed the requests without an answer. The usual reason is a user or password it does not know; a server with no way out looks the same from here."
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:35
+msgid "The server did not answer the last test, %s. “Test latency” tests it now."
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:328
 msgid "The server does not answer from here or through another server of yours, which may itself be unstable. The cause cannot be told from this one try."
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:311
 msgid "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:63
+msgid "The server has not answered yet. The test goes on, its result appears here within half a minute."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:587
@@ -3326,7 +3346,7 @@ msgstr ""
 msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:60
+#: src/podkop/tabs/dashboard/partials/renderSections.ts:39
 msgid "The servers could not be read"
 msgstr ""
 
@@ -3387,8 +3407,12 @@ msgstr ""
 msgid "The subscription server does not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:633
+#: src/podkop/tabs/dashboard/initController.ts:634
 msgid "The subscriptions are being updated"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:74
+msgid "The test could not be started. Check that podkop runs."
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:239
@@ -3403,11 +3427,11 @@ msgstr ""
 msgid "the transfer stopped at %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:733
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:734
 msgid "The treatment does not fit this server: a mask must be a host name other than the server’s own."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:736
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:737
 msgid "The treatment does not fit this server."
 msgstr ""
 
@@ -3460,6 +3484,10 @@ msgstr ""
 msgid "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/testAge.ts:32
+msgid "This number is from the last test, %s. “Test latency” tests the server now."
+msgstr ""
+
 #: src/podkop/versionBar.ts:40
 msgid "This page (version %s) is newer than the backend (version %s): after an update restart podkop, after a downgrade reload this page without the cache"
 msgstr ""
@@ -3472,7 +3500,7 @@ msgstr ""
 msgid "This server does not answer now: the rule's sites will stop opening."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:720
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:721
 msgid "This server has changed since the page was drawn; reopen it and try again."
 msgstr ""
 
@@ -3484,11 +3512,11 @@ msgstr ""
 msgid "This server is no longer in the running configuration."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:716
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:717
 msgid "This server is reached through another one; masking needs its own connection, which a relay does not give."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:713
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:714
 msgid "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
 msgstr ""
 
@@ -3496,23 +3524,23 @@ msgstr ""
 msgid "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:376
+#: src/podkop/tabs/dashboard/initController.ts:377
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:724
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:725
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:380
+#: src/podkop/tabs/dashboard/initController.ts:381
 msgid "This server's TLS hello will be cut into small records, sent in two pieces."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:378
+#: src/podkop/tabs/dashboard/initController.ts:379
 msgid "This server's TLS hello will be split into two records."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:728
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:729
 msgid "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace."
 msgstr ""
 
@@ -3549,7 +3577,7 @@ msgstr ""
 msgid "Through the servers of a rule"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:699
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:700
 msgid "through: %s"
 msgstr ""
 
@@ -3581,7 +3609,7 @@ msgstr ""
 msgid "Traffic: %s, no limit"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:401
+#: src/podkop/tabs/dashboard/initController.ts:402
 msgid "Treatment applied."
 msgstr ""
 
@@ -3589,11 +3617,11 @@ msgstr ""
 msgid "Treatment for this server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:434
+#: src/podkop/tabs/dashboard/initController.ts:435
 msgid "Treatment removed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:484
+#: src/podkop/tabs/dashboard/initController.ts:485
 msgid "Treatments removed."
 msgstr ""
 
@@ -3821,7 +3849,7 @@ msgstr ""
 msgid "Waiting for a link"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:139
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:151
 msgid "Waiting for its turn."
 msgstr ""
 
@@ -3906,7 +3934,7 @@ msgid "YACD Secret Key"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/choice.ts:23
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:740
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:741
 msgid "Your account may view this page but may not change a server."
 msgstr ""
 
@@ -3914,10 +3942,6 @@ msgstr ""
 msgid "Your account may view this page but may not start a check."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:772
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:773
 msgid "Your account may view this page but may not start a search."
-msgstr ""
-
-#: src/podkop/tabs/dashboard/partials/renderSections.ts:45
-msgid "Your test just now; the large number is the median of the last checks"
 msgstr ""

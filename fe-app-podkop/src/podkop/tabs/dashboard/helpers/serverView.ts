@@ -2,6 +2,7 @@ import type { Podkop } from '../../../types';
 import type { StoreType } from '../../../services';
 import { ruleNotRunning, serverGone } from './choice';
 import { canCheck, isChecking } from './detectWidget';
+import { oldTest, testAfterCheck } from './testAge';
 import {
   checkedAgo,
   otherWay,
@@ -32,14 +33,16 @@ export interface ServerView {
   fallbacks: boolean;
   // it is the row Directly of the rule
   directly: boolean;
-  // its last test or check failed
+  // it does not answer now, as far as is known
   silent: boolean;
 }
 
 export interface ServerViewInput {
   sections: Podkop.OutboundGroup[];
+  // when the sections were read, and the time now
+  at: number;
+  now: number;
   detect: StoreType['detectWidget'];
-  latencyNow: StoreType['latencyNow'];
   // the seconds since the check of the verdict of a server; undefined when it is not known
   verdictAge: (tag: string) => number | undefined;
 }
@@ -53,6 +56,13 @@ const FAILED: Podkop.Block[] = [
   'rejected',
   'wrongparams',
 ];
+
+// isSilent tells that a server does not answer now: by its last test, and by its check when that test
+// tells nothing of now
+function isSilent({ test }: Podkop.Outbound, verdict?: Podkop.Verdict) {
+  if (test && test.result !== 'old') return test.result === 'silent';
+  return !!verdict && FAILED.includes(verdict.block);
+}
 
 // chosenByHand tells that the connections of a rule stay on this server of it
 export function chosenByHand(
@@ -87,7 +97,7 @@ export function serverView(
   rule: string,
   tag: string,
 ): ServerView | string {
-  const { sections, detect, latencyNow } = input;
+  const { sections, detect } = input;
   const section = sections.find((item) => item.rule === rule);
   if (!section?.outbounds.length) return ruleNotRunning();
   const tile = section.outbounds.find((item) => item.code === tag);
@@ -108,7 +118,8 @@ export function serverView(
       };
   const checking = isChecking(tag, detect);
   const age = input.verdictAge(tag);
-  const now = latencyNow[tag];
+  const old = oldTest(tile, input.at, input.now);
+  const disagrees = verdict && testAfterCheck(verdict);
   // (a verdict without a check advises one, which is under way then)
   const told = verdict && (verdict.source === 'active' || !checking);
   const chosen = chosenByHand(section, tile);
@@ -130,6 +141,7 @@ export function serverView(
       ]
         .filter(Boolean)
         .join(' · '),
+      ...(old ? [old.text] : []),
       ...(server.balanced
         ? [_('In the balance: %d devices').format(server.devices ?? 0)]
         : []),
@@ -139,6 +151,7 @@ export function serverView(
         ? [_('Waiting for its turn.')]
         : []),
       ...(told ? verdictLines(verdict, others) : []),
+      ...(disagrees ? [disagrees] : []),
       ...(verdict?.source === 'active' && age !== undefined
         ? [checkedAgo(age)]
         : []),
@@ -149,8 +162,6 @@ export function serverView(
     choice: chosen ? 'chosen' : offered ? 'offered' : 'none',
     fallbacks: (section.tiers?.length ?? 0) > 1,
     directly: !!tile.directly,
-    silent:
-      (!!verdict && FAILED.includes(verdict.block)) ||
-      (!server.latency && now === 0),
+    silent: isSilent(tile, verdict),
   };
 }

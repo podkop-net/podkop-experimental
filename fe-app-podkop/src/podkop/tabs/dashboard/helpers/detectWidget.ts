@@ -180,6 +180,15 @@ export function widgetOfReport(
   return next;
 }
 
+// hasNewTest tells that a server was tested after its check (Verdict.test) since the last report
+export function hasNewTest(last: IDetectWidget, next: IDetectWidget): boolean {
+  return Object.entries(next.verdicts).some(
+    ([tag, verdict]) =>
+      verdict.test &&
+      JSON.stringify(verdict) !== JSON.stringify(last.verdicts[tag]),
+  );
+}
+
 // a poll is quick while a check is under way
 export function detectIsBusy(detect: IDetectWidget): boolean {
   return Boolean(

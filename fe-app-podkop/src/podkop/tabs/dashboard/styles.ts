@@ -450,9 +450,14 @@ button.pdk_dashboard-page__outbound-grid__item__name:focus-visible::after {
   overflow-wrap: anywhere;
 }
 
-/* what the last "Test latency" found, under the median: small */
-.pdk_dashboard-page__outbound-grid__item__latency-now {
-    font-size: 0.8em;
+/* the last test tells nothing of now: its number is grey, and how long ago it was stands under it */
+.pdk_dashboard-page__outbound-grid__item__latency--old {
+    --latency-color: rgba(128, 128, 128, 0.6);
+    opacity: 0.75;
+}
+
+.pdk_dashboard-page__outbound-grid__item__ago {
+    font-size: 0.85em;
     text-align: right;
     white-space: nowrap;
 }

@@ -1683,11 +1683,6 @@ function outboundName(code, rule, sources, tags) {
 }
 var DIRECT_TAG = "direct-out";
 var BLOCK_TAG = "block";
-function latencyMembers(outbounds) {
-  return outbounds.filter(
-    (outbound) => outbound.code !== DIRECT_TAG && outbound.type !== "Block" && outbound.type !== "Reject"
-  ).map((outbound) => outbound.code);
-}
 function modeName(mode) {
   if (mode === "loss") return _("Fastest, avoiding loss");
   if (mode === "balance") return _("Balance");
@@ -1725,7 +1720,7 @@ function lossOf(loss) {
     tone: shown ? percent >= 5 ? "error" : percent >= 1 ? "warn" : "ok" : void 0
   };
 }
-function ruleTiles(proxies, rule, sources, members, used, tags) {
+function ruleTiles(proxies, rule, sources, members, used, tags, tests) {
   const ruleTags = ruleOutbounds(rule, tags);
   const selector = proxies[ruleTags.selector];
   const offered = selector?.all ?? [];
@@ -1740,6 +1735,7 @@ function ruleTiles(proxies, rule, sources, members, used, tags) {
     else if (tag === BLOCK_TAG && tier2 > 0) displayName2 = _("Block");
     const loss = lossOf(item?.loss);
     const balanced = balances.get(tier2)?.get(tag);
+    const test2 = tests?.[tag];
     return {
       loss: loss.text,
       lossTitle: loss.title,
@@ -1749,7 +1745,8 @@ function ruleTiles(proxies, rule, sources, members, used, tags) {
       devices: balanced,
       code: tag,
       displayName: displayName2,
-      latency: item?.history?.[0]?.delay || 0,
+      latency: (test2 ? test2.delay : item?.history?.[0]?.delay) || 0,
+      ...test2 ? { test: test2 } : {},
       type: item?.type || "",
       selected: selector?.now === tag,
       inUse: used.has(tag),
@@ -1880,6 +1877,7 @@ async function getDashboardSections() {
   }
   const proxies = clashProxies.data.proxies ?? {};
   const tags = clashProxies.data.podkop_tags;
+  const tests = clashProxies.data.podkop_tests;
   const running2 = rules.filter(
     (rule) => rule.enabled !== "0" && ruleExit(rule, sources, members) === "servers"
   );
@@ -1906,7 +1904,7 @@ async function getDashboardSections() {
       rule: name,
       code,
       displayName,
-      ...ruleTiles(proxies, name, sources, members, used, tags)
+      ...ruleTiles(proxies, name, sources, members, used, tags, tests)
     };
   });
   return {
@@ -2725,9 +2723,9 @@ var initialStore = {
     loading: true,
     failed: false,
     latencyFetching: false,
-    data: []
+    data: [],
+    at: 0
   },
-  latencyNow: {},
   bitTorrentWidget: {
     loading: true,
     failed: false
@@ -3925,9 +3923,9 @@ function cureHint(opt) {
 function otherWay(tag, servers, tiles) {
   if (Object.values(servers).some(({ cure }) => cure?.relay === tag))
     return void 0;
-  const [found] = tiles.filter(({ code, latency }) => {
+  const [found] = tiles.filter(({ code, latency, test }) => {
     const server = servers[code];
-    return latency > 0 && !!server && !server.via && server.cure?.kind !== "detour" && server.hash !== servers[tag]?.hash && code !== tag;
+    return latency > 0 && test?.result !== "old" && !!server && !server.via && server.cure?.kind !== "detour" && server.hash !== servers[tag]?.hash && code !== tag;
   }).sort((one, other) => one.latency - other.latency);
   return found && { tag: found.code, name: found.displayName };
 }
@@ -4119,6 +4117,11 @@ function widgetOfReport(previous, report, now) {
   if (done === total) next.batch = null;
   return next;
 }
+function hasNewTest(last, next) {
+  return Object.entries(next.verdicts).some(
+    ([tag, verdict]) => verdict.test && JSON.stringify(verdict) !== JSON.stringify(last.verdicts[tag])
+  );
+}
 function detectIsBusy(detect) {
   return Boolean(
     detect.probing || detect.queued.length || detect.batch || Object.keys(detect.requested).length
@@ -4144,6 +4147,56 @@ function choiceProblem(reply) {
   );
 }
 
+// src/podkop/tabs/dashboard/helpers/testAge.ts
+function agoText(seconds) {
+  return seconds < 3600 ? _("%d min ago").format(Math.max(1, Math.floor(seconds / 60))) : _("%d h ago").format(Math.floor(seconds / 3600));
+}
+function oldTest({ test }, at, now) {
+  if (test?.result !== "old") return void 0;
+  const ago = agoText(test.age_s + Math.max(0, now - at) / 1e3);
+  return {
+    ago,
+    text: (test.delay ? _(
+      "This number is from the last test, %s. \u201CTest latency\u201D tests the server now."
+    ) : _(
+      "The server did not answer the last test, %s. \u201CTest latency\u201D tests it now."
+    )).format(ago)
+  };
+}
+function testedSince({ test }, at, moment) {
+  return !!test && test.age_s * 1e3 < at - moment;
+}
+function testProblem(reply) {
+  switch (reply.success ? reply.data?.result : void 0) {
+    case "passed":
+    case "failed":
+    case "unknown":
+      return void 0;
+    case "not_finished":
+      return _(
+        "The server has not answered yet. The test goes on, its result appears here within half a minute."
+      );
+    case "not_tested":
+      return _("Not tested: the router has no internet connection now.");
+  }
+  return testNotStarted();
+}
+var testNotStarted = () => _("The test could not be started. Check that podkop runs.");
+function testAfterCheck({
+  block: block2,
+  test
+}) {
+  if (block2 !== "none" && test?.result === "passed")
+    return _(
+      "The latency test right after the check passed all the same (%d ms): connections go through this server."
+    ).format(test.delay ?? 0);
+  if (block2 === "none" && test?.result === "failed")
+    return _(
+      "But the latency test right after the check failed: the check URLs of its rule do not open through this server."
+    );
+  return void 0;
+}
+
 // src/podkop/tabs/dashboard/helpers/serverView.ts
 var FAILED = [
   "dead",
@@ -4153,6 +4206,10 @@ var FAILED = [
   "rejected",
   "wrongparams"
 ];
+function isSilent({ test }, verdict) {
+  if (test && test.result !== "old") return test.result === "silent";
+  return !!verdict && FAILED.includes(verdict.block);
+}
 function chosenByHand(section, outbound) {
   return section.route?.mode === "manual" && outbound.selected;
 }
@@ -4164,7 +4221,7 @@ function inUseText(section, outbound) {
   return outbound.active ?? outbound.selected ? _("in use") : "";
 }
 function serverView(input, rule, tag) {
-  const { sections, detect, latencyNow } = input;
+  const { sections, detect } = input;
   const section = sections.find((item) => item.rule === rule);
   if (!section?.outbounds.length) return ruleNotRunning();
   const tile = section.outbounds.find((item) => item.code === tag);
@@ -4179,10 +4236,11 @@ function serverView(input, rule, tag) {
       sections.flatMap(({ outbounds }) => outbounds)
     )
   };
-  const checking = isChecking(tag, detect);
+  const checking2 = isChecking(tag, detect);
   const age = input.verdictAge(tag);
-  const now = latencyNow[tag];
-  const told = verdict && (verdict.source === "active" || !checking);
+  const old = oldTest(tile, input.at, input.now);
+  const disagrees = verdict && testAfterCheck(verdict);
+  const told = verdict && (verdict.source === "active" || !checking2);
   const chosen = chosenByHand(section, tile);
   const offered = section.withTagSelect && tile.selectable !== false && section.outbounds.length > 1;
   return {
@@ -4196,39 +4254,26 @@ function serverView(input, rule, tag) {
         server.latency ? _("%d ms").format(server.latency) : "N/A",
         inUseText(section, tile)
       ].filter(Boolean).join(" \xB7 "),
+      ...old ? [old.text] : [],
       ...server.balanced ? [_("In the balance: %d devices").format(server.devices ?? 0)] : [],
       ...server.lossTitle ? [server.lossTitle] : [],
       ...detect.probing === tag ? [_("Checking now\u2026")] : [],
-      ...checking && detect.probing !== tag ? [_("Waiting for its turn.")] : [],
+      ...checking2 && detect.probing !== tag ? [_("Waiting for its turn.")] : [],
       ...told ? verdictLines(verdict, others) : [],
+      ...disagrees ? [disagrees] : [],
       ...verdict?.source === "active" && age !== void 0 ? [checkedAgo(age)] : []
     ],
-    checkable: !checking && canCheck(server, detect.noprobe),
+    checkable: !checking2 && canCheck(server, detect.noprobe),
     verdict,
     others,
     choice: chosen ? "chosen" : offered ? "offered" : "none",
     fallbacks: (section.tiers?.length ?? 0) > 1,
     directly: !!tile.directly,
-    silent: !!verdict && FAILED.includes(verdict.block) || !server.latency && now === 0
+    silent: isSilent(tile, verdict)
   };
 }
 
 // src/podkop/tabs/dashboard/partials/renderSections.ts
-function renderLatencyNow(delay) {
-  if (delay === void 0) return [];
-  return [
-    E(
-      "div",
-      {
-        class: "pdk_dashboard-page__outbound-grid__item__latency-now",
-        title: _(
-          "Your test just now; the large number is the median of the last checks"
-        )
-      },
-      [delay > 0 ? _("now %d ms").format(delay) : _("now: no answer")]
-    )
-  ];
-}
 function renderFailedState() {
   return E(
     "div",
@@ -4249,19 +4294,15 @@ function renderDefaultState({
   onOpenServer,
   onTestLatency,
   latencyFetching,
-  latencyNow,
+  old = {},
   checks
 }) {
-  function testLatency() {
-    if (section.withTagSelect) {
-      return onTestLatency(section.code);
-    }
-    if (section.outbounds.length) {
-      return onTestLatency(section.outbounds[0].code);
-    }
-  }
   function renderOutbound(outbound) {
+    const oldTest2 = old[outbound.code];
     function getLatencyClass() {
+      if (oldTest2) {
+        return "pdk_dashboard-page__outbound-grid__item__latency--old";
+      }
       if (!outbound.latency) {
         return "pdk_dashboard-page__outbound-grid__item__latency--empty";
       }
@@ -4333,9 +4374,8 @@ function renderDefaultState({
           E("div", { class: "pdk_dashboard-page__outbound-grid__item__type" }, [
             outbound.type
           ]),
-          E("div", { class: getLatencyClass() }, [
+          E("div", { class: getLatencyClass(), title: oldTest2?.text ?? null }, [
             outbound.latency ? `${outbound.latency}ms` : "N/A",
-            ...renderLatencyNow(latencyNow?.[outbound.code]),
             ...outbound.loss ? [
               " \xB7 ",
               E(
@@ -4354,7 +4394,14 @@ function renderDefaultState({
                 ]
               )
             ] : [],
-            ...outbound.balanced ? [` \xB7 \u21C4${outbound.devices ?? 0}`] : []
+            ...outbound.balanced ? [` \xB7 \u21C4${outbound.devices ?? 0}`] : [],
+            ...oldTest2 ? [
+              E(
+                "div",
+                { class: "pdk_dashboard-page__outbound-grid__item__ago" },
+                [oldTest2.ago]
+              )
+            ] : []
           ])
         ]),
         ...inUse ? [
@@ -4485,7 +4532,7 @@ function renderDefaultState({
           "button",
           {
             class: "cbi-button dashboard-sections-grid-item-test-latency",
-            click: () => testLatency()
+            click: () => onTestLatency()
           },
           _("Test latency")
         )
@@ -4897,143 +4944,30 @@ function ratesOf(current, previous) {
 }
 
 // src/podkop/tabs/dashboard/helpers/rulesWatch.ts
-function pageTests(rule) {
-  return rule.exit === "servers" && !!rule.selector && !rule.takes_nothing && (!!rule.mode || rule.now?.kind === "server");
+function dueRule(report, asked, now) {
+  const interval = (report.interval_s ?? 0) * 1e3;
+  const last = (rule) => asked.get(rule.rule) ?? Number.NEGATIVE_INFINITY;
+  return (report.rules ?? []).filter(
+    (rule) => rule.test_due && rule.selector && now - last(rule) >= interval
+  ).sort((a, b) => last(a) - last(b))[0];
 }
-function isOld(rule) {
-  return rule.state === "old" || rule.now?.result === "old";
-}
-function dueKind(rule, own, settled, interval) {
-  const at = rule.now;
-  if (!rule.mode) {
-    return at?.result === "untested" || at?.result === "old" || (at?.age_s ?? 0) >= interval ? "server" : void 0;
-  }
-  if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server") {
-    if (at.result === "silent") return "round";
-    if (at.result === "old") return "server";
-  }
-  if (rule.state !== "old") return void 0;
-  const passes = own?.round && settled?.state === "answers" && at?.kind === "server" && at.tier === 0;
-  return passes ? "server" : "round";
-}
-function dueTest(report, tests, settled, now) {
-  const interval = report.interval_s ?? 0;
-  if (!interval) return void 0;
-  const last = (rule) => tests.get(rule.rule)?.at ?? 0;
-  const rules = (report.rules ?? []).filter(pageTests).sort((a, b) => last(a) - last(b));
-  let due;
-  for (const rule of rules) {
-    const own = tests.get(rule.rule);
-    const at = rule.now;
-    const test = (kind2, group = !!rule.mode) => ({
-      rule: rule.rule,
-      kind: kind2,
-      tag: at?.tag ?? "",
-      selector: rule.selector,
-      group
-    });
-    if (own && now - own.at < interval * 1e3) {
-      if (own.last === "round" && own.tag !== at?.tag && rule.state === "old" && at?.kind === "server" && at.result === "old")
-        return test("server", false);
-      continue;
-    }
-    if (due) continue;
-    const kind = dueKind(rule, own, settled.get(rule.rule), interval);
-    if (kind) due = test(kind);
-  }
-  return due;
-}
-function ownResult(rule, own, freshFor, now) {
-  if (own?.delay === void 0 || !rule.now || own.tag !== rule.now.tag)
-    return void 0;
-  const age = Math.floor((now - own.at) / 1e3);
-  if (age > freshFor) return void 0;
-  if (rule.state !== "old") {
-    return {
-      ...rule,
-      now: {
-        ...rule.now,
-        result: own.delay ? "answer" : "silent",
-        delay: own.delay || void 0,
-        age_s: age
-      }
-    };
-  }
-  if (!own.delay) {
-    return {
-      ...rule,
-      state: rule.pinned && rule.servers?.answer ? "pinned_silent" : "silent",
-      now: { ...rule.now, result: "silent", delay: void 0, age_s: age }
-    };
-  }
-  if (rule.now.tier !== 0) return void 0;
-  return {
-    ...rule,
-    state: "answers",
-    now: { ...rule.now, result: "answer", delay: own.delay, age_s: age }
-  };
-}
-function createRulesView() {
-  const tests = /* @__PURE__ */ new Map();
-  const settled = /* @__PURE__ */ new Map();
-  const oldSince = /* @__PURE__ */ new Map();
-  return {
-    tests,
-    // a visit of the tab begins: its first test of a rule at rest is a round again
-    begin() {
-      tests.forEach((test) => test.round = false);
-      settled.clear();
-      oldSince.clear();
-    },
-    due(report, now) {
-      return dueTest(report, tests, settled, now);
-    },
-    show(report, now) {
-      if (!report.rules) return report;
-      const rules = report.rules.map((rule) => {
-        if (!isOld(rule)) {
-          oldSince.delete(rule.rule);
-          if (rule.state && rule.state !== "untested")
-            settled.set(rule.rule, rule);
-          return rule;
-        }
-        const own = tests.get(rule.rule);
-        const found = ownResult(rule, own, report.fresh_s ?? 0, now);
-        if (found) {
-          oldSince.delete(rule.rule);
-          settled.set(rule.rule, found);
-          return found;
-        }
-        if (!oldSince.has(rule.rule)) oldSince.set(rule.rule, now);
-        const last = settled.get(rule.rule);
-        const tested = (own?.at ?? 0) > oldSince.get(rule.rule);
-        if (!last || tested || last.now?.tag !== rule.now?.tag) return rule;
-        return rule.state === "old" ? last : { ...rule, now: last.now };
-      });
-      return { ...report, rules };
-    },
-    // whether a test of the page is still to tell of a rule that is shown with old results. One that was
-    // tested since and is as it was is not waited for: the account may not be let to test.
-    checking(shown, now) {
-      const interval = (shown.interval_s ?? 0) * 1e3;
-      if (!interval) return false;
-      return (shown.rules ?? []).some((rule) => {
-        if (!isOld(rule) || !pageTests(rule)) return false;
-        const at = tests.get(rule.rule)?.at;
-        return at === void 0 || at <= (oldSince.get(rule.rule) ?? 0) && now - at >= interval;
-      });
-    }
-  };
+function checking(report, asked, testing, now) {
+  return (report.rules ?? []).some(
+    (rule) => rule.test_due && (rule.state === "old" || rule.now?.result === "old") && (rule.rule === testing || dueRule({ ...report, rules: [rule] }, asked, now) !== void 0)
+  );
 }
 var RULES_IDLE_MS = 15e3;
 var RULES_BUSY_MS = 2e3;
+var RULES_ROUND_MS = 5e3;
+var ROUND_WAIT_MS = 3e4;
 function createRulesWatch(options) {
-  const view = createRulesView();
+  const asked = /* @__PURE__ */ new Map();
   let running2 = false;
   let timer2;
   let asking = false;
   let askAgain = false;
-  let testing = false;
+  let testing;
+  let roundUntil = 0;
   let visit = 0;
   let shown = { failed: false, at: 0 };
   function schedule(wait) {
@@ -5060,51 +4994,31 @@ function createRulesWatch(options) {
       return;
     }
     const now = Date.now();
-    if (answer) {
-      if (now - shown.at > (answer.report.fresh_s ?? 0) * 1e3) view.begin();
-      const report = view.show(answer.report, now);
-      shown = {
-        failed: false,
-        at: now,
-        answer: { ...answer, report },
-        checking: view.checking(report, now)
-      };
-    } else {
-      shown = { ...shown, failed: true };
-    }
+    shown = answer ? {
+      failed: false,
+      at: now,
+      answer,
+      checking: checking(answer.report, asked, testing, now)
+    } : { ...shown, failed: true };
     options.show(shown);
     if (askAgain) {
       askAgain = false;
       schedule(0);
       return;
     }
-    schedule(!answer || options.busy(answer) ? RULES_BUSY_MS : RULES_IDLE_MS);
+    if (!answer || options.busy(answer)) schedule(RULES_BUSY_MS);
+    else schedule(now < roundUntil ? RULES_ROUND_MS : RULES_IDLE_MS);
     if (answer) test(answer.report);
   }
   async function test(report) {
     if (testing) return;
-    const due = view.due(report, Date.now());
+    const due = dueRule(report, asked, Date.now());
     if (!due) return;
-    testing = true;
-    const current = visit;
-    let delay;
-    let round = due.kind === "round";
-    if (due.kind === "server")
-      delay = await options.testServer(due.tag).catch(() => void 0);
-    if (due.group && !delay) {
-      if (running2 && current === visit) {
-        round = true;
-        await options.testRound(due.selector).catch(() => void 0);
-      }
-    }
-    testing = false;
-    if (!running2 || current !== visit) return;
-    view.tests.set(due.rule, {
-      at: Date.now(),
-      round: round || !!view.tests.get(due.rule)?.round,
-      last: round ? "round" : "server",
-      ...delay === void 0 ? {} : { tag: due.tag, delay }
-    });
+    testing = due.rule;
+    asked.set(due.rule, Date.now());
+    const round = await options.test(due.selector).catch(() => false);
+    testing = void 0;
+    if (round) roundUntil = Date.now() + ROUND_WAIT_MS;
     ask2();
   }
   function onVisibility() {
@@ -5117,7 +5031,6 @@ function createRulesWatch(options) {
       visit++;
       askAgain = false;
       shown = { failed: false, at: 0 };
-      view.begin();
       schedule(0);
     },
     stop() {
@@ -6464,6 +6377,28 @@ function createPressGuard() {
   };
 }
 
+// src/podkop/tabs/dashboard/helpers/latencyTest.ts
+async function testServers({ code, outbounds }, calls) {
+  if (!outbounds.length) return { waits: [] };
+  if (outbounds.length === 1) {
+    const reply = await calls.server(outbounds[0].code);
+    return {
+      problem: testProblem(reply),
+      waits: reply.success && reply.data?.result === "not_finished" ? [outbounds[0].code] : []
+    };
+  }
+  const round = await calls.group(code);
+  if (!round.success || !round.data)
+    return { problem: testNotStarted(), waits: [] };
+  if (Object.keys(round.data).length) return { waits: [] };
+  const one = await calls.server(code);
+  if (one.success && one.data?.result === "not_tested" && !one.data.round)
+    return { problem: testProblem(one), waits: [] };
+  return {
+    waits: outbounds.filter(({ test }) => test).map((server) => server.code)
+  };
+}
+
 // src/podkop/tabs/dashboard/partials/renderTreatment.ts
 function treatmentKey({ server, verdict, others }) {
   return JSON.stringify([
@@ -7204,7 +7139,8 @@ async function fetchDashboardSections() {
       latencyFetching: false,
       loading: false,
       failed: !success && !last.data.length,
-      data: success ? data : last.data
+      data: success ? data : last.data,
+      at: success ? Date.now() : last.at
     }
   });
 }
@@ -7262,18 +7198,17 @@ function awaitsRules(answer) {
   if (Date.now() - startAsked < APPLY_DEADLINE_MS) return true;
   return (
     // podkop starts
-    status.backend !== false && !status.running && !status.last || // the first round of the servers of a rule runs (one without a URL test waits for the page's
-    // own test, after which the rules are read anyway)
+    status.backend !== false && !status.running && !status.last || // the first round of the servers of a rule runs (one without a URL test waits for the test the
+    // page asks for, after which the rules are read anyway)
     !!rules?.some((rule) => rule.state === "untested" && rule.mode) || downloading(answer)
   );
 }
 var rulesWatch = createRulesWatch({
   read: readRules,
-  testServer: async (tag) => {
-    const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
-    return reply.success && reply.data && typeof reply.data === "object" ? Number(reply.data.delay) || 0 : void 0;
+  test: async (selector) => {
+    const reply = await PodkopShellMethods.getClashApiProxyLatency(selector);
+    return reply.success && !!reply.data?.round;
   },
-  testRound: (selector) => PodkopShellMethods.getClashApiGroupLatency(selector),
   busy: awaitsRules,
   show: (shown) => store.set({ rulesWidget: shown })
 });
@@ -7313,9 +7248,10 @@ async function fetchDetect() {
         { age: verdict.age ?? 0, at: now }
       ])
     );
-    store.set({
-      detectWidget: widgetOfReport(store.get().detectWidget, report, now)
-    });
+    const last = store.get().detectWidget;
+    const next = widgetOfReport(last, report, now);
+    store.set({ detectWidget: next });
+    if (hasNewTest(last, next)) rulesWatch.refresh();
   }
   scheduleDetect(nextDetectWait());
 }
@@ -7668,82 +7604,48 @@ async function pressStatus(name, button, view) {
     button.disabled = false;
   }
 }
-async function proxyLatency(tag) {
-  const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
-  const delay = reply.success ? Number(reply.data?.delay) : 0;
-  return Number.isFinite(delay) && delay > 0 ? delay : 0;
-}
-var LATENCY_TESTS_AT_ONCE = 10;
-async function latencyEach(members) {
-  const results = {};
-  let next = 0;
-  const worker = async () => {
-    while (next < members.length) {
-      const member = members[next++];
-      results[member] = await proxyLatency(member);
-    }
-  };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(LATENCY_TESTS_AT_ONCE, members.length) },
-      worker
-    )
-  );
-  return results;
-}
-function keepLatencyNow(results) {
-  store.set({ latencyNow: { ...store.get().latencyNow, ...results } });
-}
-async function handleTestGroupLatency(tag, members = []) {
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: true
-    }
-  });
-  const reply = await PodkopShellMethods.getClashApiGroupLatency(tag);
-  const found = reply.success && reply.data && typeof reply.data === "object" ? reply.data : {};
-  const results = {};
-  if (Object.keys(found).length) {
-    for (const member of members) results[member] = Number(found[member]) || 0;
-  } else {
-    Object.assign(results, await latencyEach(members));
+var TEST_READ_MS = 5e3;
+var TEST_WAIT_MS = 25e3;
+async function awaitTests(rule, tags, pressed) {
+  const until = Date.now() + TEST_WAIT_MS;
+  while (mounted2 && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, TEST_READ_MS));
+    await fetchDashboardSections();
+    const { data, at } = store.get().sectionsWidget;
+    const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
+    if (tiles.every(
+      (tile) => !tags.includes(tile.code) || testedSince(tile, at, pressed)
+    ))
+      break;
   }
-  keepLatencyNow(results);
-  rulesWatch.refresh();
-  await fetchDashboardSections();
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: false
-    }
-  });
+  if (mounted2) rulesWatch.refresh();
 }
-async function handleTestProxyLatency(tag) {
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: true
-    }
+async function handleTestLatency(section) {
+  const fetching = (latencyFetching) => store.set({
+    sectionsWidget: { ...store.get().sectionsWidget, latencyFetching }
   });
-  keepLatencyNow({ [tag]: await proxyLatency(tag) });
+  const pressed = Date.now();
+  fetching(true);
+  const { problem, waits } = await testServers(section, {
+    group: PodkopShellMethods.getClashApiGroupLatency,
+    server: PodkopShellMethods.getClashApiProxyLatency
+  });
+  if (!mounted2) return;
+  if (problem) showToast(problem, waits.length ? "success" : "error", 5e3);
   rulesWatch.refresh();
   await fetchDashboardSections();
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: false
-    }
-  });
+  fetching(false);
+  if (waits.length) awaitTests(section.rule ?? "", waits, pressed);
 }
 var serverWindow = createServerWindow({
   read: (rule, tag) => {
-    const { sectionsWidget, detectWidget, latencyNow } = store.get();
+    const { sectionsWidget, detectWidget } = store.get();
     return serverView(
       {
         sections: sectionsWidget.data,
+        at: sectionsWidget.at,
+        now: Date.now(),
         detect: detectWidget,
-        latencyNow,
         verdictAge: (server) => {
           const known = verdictAges[server];
           return known && known.age + (Date.now() - known.at) / 1e3;
@@ -7763,8 +7665,19 @@ var serverWindow = createServerWindow({
     onAutomatic: ({ rule, selector, ruleName }) => handleAutomatic(rule, selector, ruleName)
   }
 });
+function oldTests(rule) {
+  const { data, at } = store.get().sectionsWidget;
+  const now = Date.now();
+  const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
+  return Object.fromEntries(
+    tiles.flatMap((tile) => {
+      const old = oldTest(tile, at, now);
+      return old ? [[tile.code, old]] : [];
+    })
+  );
+}
 function drawServers(rule) {
-  const { sectionsWidget, detectWidget, latencyNow } = store.get();
+  const { sectionsWidget, detectWidget } = store.get();
   const section = sectionsWidget.data.find((item) => item.rule === rule);
   const { latencyFetching } = sectionsWidget;
   if (!section) {
@@ -7798,20 +7711,15 @@ function drawServers(rule) {
       onCheckProblems: handleCheckProblems,
       onCancelChecks: handleCancelChecks
     },
-    latencyNow,
-    onTestLatency: (tag) => {
-      if (section.withTagSelect) {
-        return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
-      }
-      return handleTestProxyLatency(tag);
-    },
+    old: oldTests(rule),
+    onTestLatency: () => handleTestLatency(section),
     onOpenServer: (tag) => serverWindow.open(rule, tag)
   });
 }
 var drawRules = createKeyedDrawing();
 function renderRulesWidget() {
   const container = document.getElementById("dashboard-rules");
-  const { rulesWidget, openRules, sectionsWidget, detectWidget, latencyNow } = store.get();
+  const { rulesWidget, openRules, sectionsWidget, detectWidget } = store.get();
   if (!container || !rulesWidget.answer && !rulesWidget.failed) return;
   const blocks = rulesWidget.answer ? ruleBlocks({
     report: rulesWidget.answer.report,
@@ -7826,7 +7734,7 @@ function renderRulesWidget() {
       sectionsWidget.loading,
       sectionsWidget.latencyFetching,
       detectWidget,
-      latencyNow
+      oldTests(block2.rule)
     ] : [];
     return {
       id: block2.rule,
@@ -7887,7 +7795,7 @@ function renderRatesWidget() {
 }
 var pageModel = { rules: [], sources: [], members: [] };
 async function onStoreUpdate2(next, prev, diff) {
-  if (diff.rulesWidget || diff.openRules || diff.sectionsWidget || diff.latencyNow || diff.detectWidget) {
+  if (diff.rulesWidget || diff.openRules || diff.sectionsWidget || diff.detectWidget) {
     renderRulesWidget();
     serverWindow.update();
   }
@@ -7928,7 +7836,6 @@ function onPageUnmount2() {
     "openRules",
     "ratesWidget",
     "sectionsWidget",
-    "latencyNow",
     "detectWidget"
   ]);
   rulesWatch.stop();
@@ -8396,9 +8303,14 @@ button.pdk_dashboard-page__outbound-grid__item__name:focus-visible::after {
   overflow-wrap: anywhere;
 }
 
-/* what the last "Test latency" found, under the median: small */
-.pdk_dashboard-page__outbound-grid__item__latency-now {
-    font-size: 0.8em;
+/* the last test tells nothing of now: its number is grey, and how long ago it was stands under it */
+.pdk_dashboard-page__outbound-grid__item__latency--old {
+    --latency-color: rgba(128, 128, 128, 0.6);
+    opacity: 0.75;
+}
+
+.pdk_dashboard-page__outbound-grid__item__ago {
+    font-size: 0.85em;
     text-align: right;
     white-space: nowrap;
 }

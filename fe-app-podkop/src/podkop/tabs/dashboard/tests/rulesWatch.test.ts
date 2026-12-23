@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  createRulesView,
   createRulesWatch,
-  dueTest,
+  dueRule,
+  ROUND_WAIT_MS,
   RULES_BUSY_MS,
   RULES_IDLE_MS,
+  RULES_ROUND_MS,
   type RulesShown,
 } from '../helpers/rulesWatch';
 import type { Podkop } from '../../../types';
@@ -23,260 +24,46 @@ const hide = (hidden: boolean) => {
   seen.forEach((listener) => listener());
 };
 
-const none = () => ({ tests: new Map(), settled: new Map() });
-
-function due(report: Podkop.RulesReport, now = 0) {
-  const { tests, settled } = none();
-  return dueTest(report, tests, settled, now);
+// an answer in which these rules wait for a test the page has to ask for
+function waiting(...names: string[]): Podkop.RulesReport {
+  const report = recorded('old');
+  const [rule] = report.rules!;
+  report.rules = names.map((name) => ({
+    ...rule,
+    rule: name,
+    selector: `${name}-out`,
+    at_rest: true,
+    test_due: true,
+  }));
+  return report;
 }
 
-describe('dueTest: what only the page tests', () => {
-  it('leaves a rule the engine checks alone', () => {
-    expect(due(recorded('all silent'))).toBeUndefined();
-    expect(due(recorded('pinned'))).toBeUndefined();
-    // the first round of its URL test runs
-    const untested = recorded('untested');
-    untested.rules![0].mode = 'fastest';
-    expect(due(untested)).toBeUndefined();
-    expect(due(recorded('stopped'))).toBeUndefined();
+const due = (
+  report: Podkop.RulesReport,
+  asked: Record<string, number> = {},
+  now = 0,
+) => dueRule(report, new Map(Object.entries(asked)), now)?.rule;
+
+describe('dueRule: what the page has tested', () => {
+  it('is only what the backend says is due', () => {
+    expect(due(waiting('a'))).toBe('a');
+    // old results alone are not: the network of the router may be gone
+    for (const name of ['old', 'fine', 'pinned silent', 'stopped'])
+      expect(due(recorded(name))).toBeUndefined();
   });
 
-  it('tests the one server of a rule without a URL test, before its result goes old', () => {
-    const report = recorded('udp refused');
-    expect(due(report)).toMatchObject({
-      rule: 'a',
-      kind: 'server',
-      tag: 'own',
-    });
-    const now = report.rules![0].now!;
-    now.result = 'answer';
-    now.age_s = 9;
-    expect(due(report)).toBeUndefined();
+  it('is asked for once a check interval at most', () => {
     // interval_s is 10 on that stand
-    now.age_s = 10;
-    expect(due(report)).toMatchObject({ kind: 'server', group: false });
+    expect(due(waiting('a'), { a: 1000 }, 10999)).toBeUndefined();
+    expect(due(waiting('a'), { a: 1000 }, 11000)).toBe('a');
   });
 
-  it('runs a round of a rule at rest, by its selector', () => {
-    expect(due(recorded('old'))).toMatchObject({
-      kind: 'round',
-      selector: 'a-out',
-    });
-  });
-
-  it('runs a round of a rule at rest that ended at Block: no server to test', () => {
-    const report = recorded('block');
-    report.rules![0].state = 'old';
-    expect(due(report)?.kind).toBe('round');
-  });
-
-  // the stand of 2026-12-22: a test of another rule found the server dead, the rule at rest stayed
-  // on it for minutes though eleven of its servers answered
-  it('runs a round of a rule left on a server that failed a test of another rule', () => {
-    const report = recorded('fine');
-    expect(due(report)).toBeUndefined();
-    const rule = report.rules![0];
-    rule.now!.result = 'silent';
-    expect(due(report)).toMatchObject({ kind: 'round', selector: 'a-out' });
-    const tests = new Map([['a', { at: 0, round: true }]]);
-    expect(dueTest(report, tests, new Map(), 9999)).toBeUndefined();
-    // one chosen by hand stays, whatever a round finds
-    rule.pinned = true;
-    rule.state = 'pinned_silent';
-    expect(due(report)).toBeUndefined();
-  });
-
-  it('tests the server in use alone when others of the rule answer and its own result is old', () => {
-    const report = recorded('fine');
-    report.rules![0].now!.result = 'old';
-    expect(due(report)).toMatchObject({
-      rule: 'a',
-      kind: 'server',
-      tag: 'own: vless1',
-      // a round when it does not answer: the rule leaves it so
-      group: true,
-    });
-  });
-
-  it('tests a rule at most once a check interval', () => {
-    const report = recorded('old');
-    const { settled } = none();
-    const tests = new Map([['a', { at: 1000, round: true }]]);
-    expect(dueTest(report, tests, settled, 10999)).toBeUndefined();
-    expect(dueTest(report, tests, settled, 11000)).toBeDefined();
-  });
-
-  // ten rules at rest with dead servers: a round of each is 12 s, five of them fill the minute, and
-  // the last two of the settings had no test in ten minutes
-  it('lets the rule that waits longest go first', () => {
-    const report = recorded('old');
-    const [rule] = report.rules!;
-    report.rules = ['a', 'b', 'c'].map((name) => ({
-      ...rule,
-      rule: name,
-      selector: `${name}-out`,
-    }));
-    const { settled } = none();
-    const tests = new Map([
-      ['a', { at: 1000, round: true }],
-      ['b', { at: 500, round: true }],
-    ]);
-    const next = () => dueTest(report, tests, settled, 60000)?.rule;
-    expect(next()).toBe('c');
-    tests.set('c', { at: 60000, round: true });
-    expect(next()).toBe('b');
-    tests.set('b', { at: 60000, round: true });
-    expect(next()).toBe('a');
-  });
-
-  it('asks of the server a round told nothing of before it goes on to another rule', () => {
-    const report = recorded('old');
-    const [rule] = report.rules!;
-    report.rules = [{ ...rule, rule: 'other' }, rule];
-    const tests = new Map([
-      ['a', { at: 59000, round: true, last: 'round' as const }],
-    ]);
-    expect(dueTest(report, tests, new Map(), 60000)).toMatchObject({
-      rule: 'a',
-      kind: 'server',
-    });
-  });
-
-  it('after a round tests the server in use alone while it answers', () => {
-    const report = recorded('old');
-    const tests = new Map([['a', { at: 0, round: true }]]);
-    const settled = new Map([
-      ['a', { ...report.rules![0], state: 'answers' as const }],
-    ]);
-    expect(dueTest(report, tests, settled, 60000)).toMatchObject({
-      kind: 'server',
-      tag: 'own: vless1',
-    });
-    settled.get('a')!.state = 'silent' as never;
-    expect(dueTest(report, tests, settled, 60000)?.kind).toBe('round');
-  });
-
-  it('tests nothing for a rule that takes nothing', () => {
-    const report = recorded('old');
-    report.rules![0].takes_nothing = 'no_list';
-    expect(due(report)).toBeUndefined();
-  });
-});
-
-describe('createRulesView: what is shown', () => {
-  it('keeps the last state of a rule whose results have just gone old until it is tested', () => {
-    const view = createRulesView();
-    const dead = recorded('pinned silent');
-    view.show(dead, 0);
-    const old = recorded('pinned silent');
-    old.rules![0].state = 'old';
-    old.rules![0].now!.result = 'old';
-    expect(view.show(old, 1000).rules![0].state).toBe('pinned_silent');
-    // tested, and nothing newer came of it: it is not known any more
-    view.tests.set('a', { at: 2000, round: true });
-    expect(view.show(old, 3000).rules![0].state).toBe('old');
-  });
-
-  it('does not keep it for another server in use', () => {
-    const view = createRulesView();
-    view.show(recorded('pinned silent'), 0);
-    const old = recorded('old');
-    expect(view.show(old, 1000).rules![0].state).toBe('old');
-  });
-
-  it('counts the answer the page got itself, for as long as one of the engine', () => {
-    const view = createRulesView();
-    const old = recorded('old');
-    view.tests.set('a', { at: 0, round: true, tag: 'own: vless1', delay: 42 });
-    const [rule] = view.show(old, 5000).rules!;
-    expect(rule.state).toBe('answers');
-    expect(rule.now).toMatchObject({ result: 'answer', delay: 42, age_s: 5 });
-    // fresh_s is 25 there; the last state stays until the next test is made
-    view.begin();
-    expect(view.show(old, 26000).rules![0].state).toBe('old');
-    view.tests.set('a', { at: 0, round: true, tag: 'another', delay: 42 });
-    expect(view.show(old, 5000).rules![0].state).toBe('old');
-  });
-
-  // others of the rule answer by the tests of another rule; that of the server in use is old
-  const standsOnOld = () => {
-    const report = recorded('fine');
-    Object.assign(report.rules![0].now!, { result: 'old', age_s: 150 });
-    return report;
-  };
-
-  it('counts what it found of the server in use of a rule whose others answer', () => {
-    const view = createRulesView();
-    const own = { at: 0, round: false, tag: 'own: vless1' };
-    view.tests.set('a', { ...own, delay: 42 });
-    let [rule] = view.show(standsOnOld(), 5000).rules!;
-    expect(rule.state).toBe('answers');
-    expect(rule.now).toMatchObject({ result: 'answer', delay: 42, age_s: 5 });
-    view.tests.set('a', { ...own, delay: 0 });
-    [rule] = view.show(standsOnOld(), 5000).rules!;
-    expect(rule.state).toBe('answers');
-    expect(rule.now).toMatchObject({ result: 'silent', age_s: 5 });
-    expect(rule.now!.delay).toBeUndefined();
-  });
-
-  it('keeps what was known of that server until it is tested, and waits for the first test', () => {
-    const view = createRulesView();
-    const first = view.show(standsOnOld(), 0);
-    expect(first.rules![0].now!.result).toBe('old');
-    expect(view.checking(first, 0)).toBe(true);
-    view.show(recorded('fine'), 1000);
-    const later = view.show(standsOnOld(), 2000);
-    expect(later.rules![0].now).toMatchObject({ result: 'answer', delay: 1 });
-    expect(view.checking(later, 2000)).toBe(false);
-  });
-
-  it('tells of a server chosen by hand that the page found dead, others answering', () => {
-    const view = createRulesView();
-    const old = recorded('old');
-    Object.assign(old.rules![0], { pinned: true });
-    old.rules![0].servers!.answer = 1;
-    view.tests.set('a', { at: 0, round: true, tag: 'own: vless1', delay: 0 });
-    expect(view.show(old, 5000).rules![0].state).toBe('pinned_silent');
-  });
-});
-
-describe('createRulesView: whether a test of the page is still to come', () => {
-  const opened = (report: Podkop.RulesReport) => {
-    const view = createRulesView();
-    return { view, checking: view.checking(view.show(report, 1000), 1000) };
-  };
-
-  it('waits for the first test of a rule with old results', () => {
-    expect(opened(recorded('old')).checking).toBe(true);
-    expect(opened(recorded('fine')).checking).toBe(false);
-    expect(opened(recorded('stopped')).checking).toBe(false);
-  });
-
-  it('does not wait where the page tests nothing', () => {
-    const nothing = recorded('old');
-    nothing.rules![0].takes_nothing = 'no_list';
-    expect(opened(nothing).checking).toBe(false);
-    const blocked = recorded('old');
-    delete blocked.rules![0].mode;
-    blocked.rules![0].now!.kind = 'block';
-    expect(opened(blocked).checking).toBe(false);
-  });
-
-  it('waits once: a test that told nothing is not awaited at every interval', () => {
-    const { view } = opened(recorded('old'));
-    view.tests.set('a', { at: 2000, round: true, last: 'round' });
-    for (const now of [2000, 12000, 60000])
-      expect(view.checking(view.show(recorded('old'), now), now)).toBe(false);
-    // the tab opened again within the interval: nothing is about to be tested
-    view.begin();
-    expect(view.checking(view.show(recorded('old'), 11999), 11999)).toBe(false);
-    view.begin();
-    expect(view.checking(view.show(recorded('old'), 12000), 12000)).toBe(true);
-  });
-
-  it('does not wait for a rule that was good a moment ago', () => {
-    const { view } = opened(recorded('fine'));
-    expect(view.checking(view.show(recorded('old'), 9000), 9000)).toBe(false);
+  // ten rules with dead servers: the tests of five of them filled the minute, and the last two of the
+  // settings had none in ten minutes
+  it('is the one asked for longest ago', () => {
+    const report = waiting('a', 'b', 'c');
+    expect(due(report, { a: 3000, b: 1000, c: 2000 }, 60000)).toBe('b');
+    expect(due(report, { a: 3000, b: 1000 }, 60000)).toBe('c');
   });
 });
 
@@ -284,13 +71,11 @@ describe('createRulesWatch', () => {
   let shown: RulesShown[];
   let answer: Podkop.RulesReport | undefined;
   const read = vi.fn(async () => answer && { report: answer });
-  const testServer = vi.fn(async (): Promise<number | undefined> => 7);
-  const testRound = vi.fn(async (): Promise<unknown> => undefined);
+  const test = vi.fn(async (): Promise<boolean> => false);
   const make = (busy = false) =>
     createRulesWatch({
       read,
-      testServer,
-      testRound,
+      test,
       busy: () => busy,
       show: (value) => shown.push(value),
     });
@@ -301,7 +86,7 @@ describe('createRulesWatch', () => {
     page.hidden = false;
     shown = [];
     answer = recorded('fine');
-    [read, testServer, testRound].forEach((mock) => mock.mockClear());
+    [read, test].forEach((mock) => mock.mockClear());
   });
 
   afterEach(() => {
@@ -379,24 +164,6 @@ describe('createRulesWatch', () => {
     expect(seen.size).toBe(0);
   });
 
-  it('does not hold what it knew before a long time in the background', async () => {
-    const watch = make();
-    watch.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(shown[0].answer?.report.rules![0].state).toBe('answers');
-    hide(true);
-    // longer than a result counts (25 s there); the rule rests meanwhile
-    answer = recorded('old');
-    await vi.advanceTimersByTimeAsync(60000);
-    testRound.mockImplementationOnce(() => new Promise(() => undefined));
-    hide(false);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(shown).toHaveLength(2);
-    expect(shown[1].answer?.report.rules![0].state).toBe('old');
-    expect(shown[1].checking).toBe(true);
-    watch.stop();
-  });
-
   it('asks once more when a press comes while an answer is on its way', async () => {
     let send: (value: undefined) => void = () => undefined;
     read.mockImplementationOnce(
@@ -413,94 +180,129 @@ describe('createRulesWatch', () => {
     watch.stop();
   });
 
-  it('runs one round of a rule at rest and reads what it found', async () => {
-    answer = recorded('old');
-    testRound.mockImplementationOnce(async () => {
-      answer = recorded('all silent');
+  it('has the server of a rule at rest tested by the selector, and reads what came of it', async () => {
+    answer = waiting('a');
+    test.mockImplementationOnce(async () => {
+      answer = recorded('fine');
+      return false;
     });
     const watch = make();
     watch.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(testRound).toHaveBeenCalledExactlyOnceWith('a-out');
-    expect(testServer).not.toHaveBeenCalled();
+    expect(test).toHaveBeenCalledExactlyOnceWith('a-out');
     expect(read).toHaveBeenCalledTimes(2);
-    expect(shown[1].answer?.report.rules![0].state).toBe('silent');
+    expect(shown[1].answer?.report.rules![0].state).toBe('answers');
+    // and goes on at the ordinary pace
+    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
+    expect(read).toHaveBeenCalledTimes(3);
+    watch.stop();
+  });
+
+  it('shows the answer of the backend as it is: it keeps no result of its own', async () => {
+    answer = waiting('a');
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(9000);
+    shown.forEach((item) => expect(item.answer!.report).toEqual(answer));
+    watch.stop();
+  });
+
+  it('makes one test at a time, and goes on to the next rule at once', async () => {
+    answer = waiting('a', 'b');
+    let end: (round: boolean) => void = () => undefined;
+    test.mockImplementationOnce(() => new Promise((done) => (end = done)));
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(0);
+    watch.refresh();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(test.mock.calls).toEqual([['a-out']]);
+    end(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(test.mock.calls).toEqual([['a-out'], ['b-out']]);
+    watch.stop();
+  });
+
+  it('reads every 5 s for half a minute when the backend began a round', async () => {
+    answer = waiting('a');
+    test.mockResolvedValueOnce(true);
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(0);
+    answer = recorded('fine');
+    read.mockClear();
+    await vi.advanceTimersByTimeAsync(ROUND_WAIT_MS);
+    expect(read).toHaveBeenCalledTimes(ROUND_WAIT_MS / RULES_ROUND_MS);
+    read.mockClear();
+    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
+    expect(read).toHaveBeenCalledTimes(1);
     watch.stop();
   });
 
   it('tells that it checks until its first test is back', async () => {
-    answer = recorded('old');
-    let end: (value?: unknown) => void = () => undefined;
-    testRound.mockImplementationOnce(
-      () => new Promise((resolve) => (end = resolve)),
-    );
+    answer = waiting('a');
+    let end: (round: boolean) => void = () => undefined;
+    test.mockImplementationOnce(() => new Promise((done) => (end = done)));
     const watch = make();
     watch.start();
     await vi.advanceTimersByTimeAsync(9000);
-    expect(shown.map((item) => item.checking)).toEqual([true]);
+    watch.refresh();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown.map((item) => item.checking)).toEqual([true, true]);
     answer = recorded('fine');
-    end();
+    end(false);
     await vi.advanceTimersByTimeAsync(0);
-    expect(shown.map((item) => item.checking)).toEqual([true, false]);
+    expect(shown.map((item) => item.checking)).toEqual([true, true, false]);
     watch.stop();
   });
 
-  it('runs a round when the server it tested alone does not answer', async () => {
-    const watch = make();
-    answer = recorded('pinned');
-    watch.start();
-    // the first round of the visit
-    answer = recorded('old');
-    await vi.advanceTimersByTimeAsync(0);
-    answer = recorded('pinned');
-    answer.rules![0].now!.tag = 'own: vless1';
-    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
-    testRound.mockClear();
-    testServer.mockClear();
-    answer = recorded('old');
-    testServer.mockResolvedValueOnce(0);
-    await vi.advanceTimersByTimeAsync(RULES_IDLE_MS);
-    expect(testServer).toHaveBeenCalledExactlyOnceWith('own: vless1');
-    expect(testRound).toHaveBeenCalledOnce();
-    watch.stop();
-  });
-
-  // a dead server over QUIC gives up later than a round ends: eleven of twelve were silent, and the
-  // line said "not checked lately" of the rule for as long as one looked (the stand of 2026-12-23)
-  it('tests the server in use alone when a round told nothing of it', async () => {
-    answer = recorded('old');
-    testServer.mockResolvedValue(0);
+  it('does not repeat a test the account may not make, nor wait for it', async () => {
+    answer = waiting('a');
+    test.mockRejectedValueOnce(new Error('Access denied'));
     const watch = make();
     watch.start();
     await vi.advanceTimersByTimeAsync(9000);
-    expect(testRound).toHaveBeenCalledExactlyOnceWith('a-out');
-    expect(testServer).toHaveBeenCalledExactlyOnceWith('own: vless1');
-    const [rule] = shown[shown.length - 1].answer!.report.rules!;
-    expect(rule.state).toBe('silent');
-    expect(rule.now).toMatchObject({ tag: 'own: vless1', result: 'silent' });
-    // and it stays so while the next round of the interval runs
-    await vi.advanceTimersByTimeAsync(2 * RULES_IDLE_MS);
-    const last = shown.slice(-3).map((item) => item.answer!.report.rules![0]);
-    expect(last.map(({ state }) => state)).toEqual([
-      'silent',
-      'silent',
-      'silent',
-    ]);
-    testServer.mockResolvedValue(7);
+    expect(test).toHaveBeenCalledOnce();
+    expect(shown[shown.length - 1].checking).toBe(false);
     watch.stop();
   });
 
-  it('does not repeat a test the account may not make', async () => {
-    answer = recorded('udp refused');
-    testServer.mockResolvedValue(undefined);
-    const watch = make();
-    watch.start();
-    await vi.advanceTimersByTimeAsync(9000);
-    expect(testServer).toHaveBeenCalledOnce();
-    expect(shown[shown.length - 1].answer?.report.rules![0].state).toBe(
-      'untested',
-    );
-    testServer.mockResolvedValue(7);
-    watch.stop();
+  // a working server chosen by hand is tested by nobody else: its result is due after one interval and
+  // old 15 s later, and the page looks every 15 s
+  it('has a server tested before its result is old', async () => {
+    let tested = Date.now();
+    const interval = 60;
+    read.mockImplementation(async () => {
+      const report = waiting('a');
+      const [rule] = report.rules!;
+      const age = Math.floor((Date.now() - tested) / 1000);
+      Object.assign(report, { interval_s: interval });
+      Object.assign(rule, {
+        state: age > interval + 15 ? 'old' : 'answers',
+        test_due: age >= interval,
+        now: { ...rule.now, result: age > interval + 15 ? 'old' : 'answer' },
+      });
+      return { report };
+    });
+    test.mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 300));
+      tested = Date.now();
+      return false;
+    });
+    // whatever the moment the page was opened at after the last test
+    for (const opened of [1000, 14900, 31000, 59000]) {
+      const watch = make();
+      tested = Date.now() - opened;
+      shown = [];
+      watch.start();
+      await vi.advanceTimersByTimeAsync(10 * 60000);
+      watch.stop();
+      expect(shown.length).toBeGreaterThan(40);
+      expect(
+        shown.filter((item) => item.answer!.report.rules![0].state === 'old'),
+      ).toHaveLength(0);
+    }
+    read.mockImplementation(async () => answer && { report: answer });
+    test.mockImplementation(async () => false);
   });
 });

@@ -178,12 +178,10 @@ export interface StoreType {
     loading: boolean;
     failed: boolean;
     data: Podkop.OutboundGroup[];
+    // when they were read, by the clock of the browser: the ages in them count on from then
+    at: number;
     latencyFetching: boolean;
   };
-  // the result of the last "Test latency" of each server, by its tag, in ms; 0 = no answer. Shown
-  // beside the median of the tile until the next test or a reload: the group chooses by the median,
-  // which a one-off test leaves alone
-  latencyNow: Record<string, number>;
   detectWidget: IDetectWidget;
   // what the BitTorrent traffic of the LAN came to (the method bittorrent of the backend); data
   // undefined while it was not read
@@ -237,8 +235,8 @@ const initialStore: StoreType = {
     failed: false,
     latencyFetching: false,
     data: [],
+    at: 0,
   },
-  latencyNow: {},
   bitTorrentWidget: {
     loading: true,
     failed: false,

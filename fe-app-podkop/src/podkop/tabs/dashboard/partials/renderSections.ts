@@ -6,6 +6,7 @@ import {
   problemServers,
   tileChip,
 } from '../helpers/detectWidget';
+import type { OldTest } from '../helpers/testAge';
 import { inUseText, opensWindow } from '../helpers/serverView';
 import { cureBadge, throughName } from '../helpers/verdictText';
 
@@ -20,35 +21,13 @@ interface IRenderSectionsProps {
   loading: boolean;
   failed: boolean;
   section: Podkop.OutboundGroup;
-  onTestLatency: (tag: string) => void;
+  onTestLatency: () => void;
   // the window of a server: the only thing a tap on a tile does
   onOpenServer: (tag: string) => void;
   latencyFetching: boolean;
-  // the result of the last "Test latency" of a server by its tag (0 = no answer), shown beside
-  // the median the group chooses by
-  latencyNow?: Record<string, number>;
+  // the servers whose last test tells nothing of now, by their tags
+  old?: Record<string, OldTest>;
   checks?: ISectionChecks;
-}
-
-// renderLatencyNow is the line of a tile with what the last "Test latency" found of the server:
-// nothing before a test. For a rule with a URL test the backend runs a round of it, and the
-// engine answers the median of the server's last rounds, this one among them (so the tile shows
-// the same after it); a server tested alone (a rule of one server, or a URL test that was in a
-// round of its own) is one request, with the first check URL that answered through it.
-export function renderLatencyNow(delay: number | undefined): unknown[] {
-  if (delay === undefined) return [];
-  return [
-    E(
-      'div',
-      {
-        class: 'pdk_dashboard-page__outbound-grid__item__latency-now',
-        title: _(
-          'Your test just now; the large number is the median of the last checks',
-        ),
-      },
-      [delay > 0 ? _('now %d ms').format(delay) : _('now: no answer')],
-    ),
-  ];
 }
 
 function renderFailedState() {
@@ -73,21 +52,16 @@ export function renderDefaultState({
   onOpenServer,
   onTestLatency,
   latencyFetching,
-  latencyNow,
+  old = {},
   checks,
 }: IRenderSectionsProps) {
-  function testLatency() {
-    if (section.withTagSelect) {
-      return onTestLatency(section.code);
-    }
-
-    if (section.outbounds.length) {
-      return onTestLatency(section.outbounds[0].code);
-    }
-  }
-
   function renderOutbound(outbound: Podkop.Outbound) {
+    const oldTest = old[outbound.code];
     function getLatencyClass() {
+      if (oldTest) {
+        return 'pdk_dashboard-page__outbound-grid__item__latency--old';
+      }
+
       if (!outbound.latency) {
         return 'pdk_dashboard-page__outbound-grid__item__latency--empty';
       }
@@ -182,9 +156,8 @@ export function renderDefaultState({
           E('div', { class: 'pdk_dashboard-page__outbound-grid__item__type' }, [
             outbound.type,
           ]),
-          E('div', { class: getLatencyClass() }, [
+          E('div', { class: getLatencyClass(), title: oldTest?.text ?? null }, [
             outbound.latency ? `${outbound.latency}ms` : 'N/A',
-            ...renderLatencyNow(latencyNow?.[outbound.code]),
             ...(outbound.loss
               ? [
                   ' · ',
@@ -210,6 +183,15 @@ export function renderDefaultState({
                 ]
               : []),
             ...(outbound.balanced ? [` · ⇄${outbound.devices ?? 0}`] : []),
+            ...(oldTest
+              ? [
+                  E(
+                    'div',
+                    { class: 'pdk_dashboard-page__outbound-grid__item__ago' },
+                    [oldTest.ago],
+                  ),
+                ]
+              : []),
           ]),
         ]),
         ...(inUse
@@ -358,7 +340,7 @@ export function renderDefaultState({
               'button',
               {
                 class: 'cbi-button dashboard-sections-grid-item-test-latency',
-                click: () => testLatency(),
+                click: () => onTestLatency(),
               },
               _('Test latency'),
             ),

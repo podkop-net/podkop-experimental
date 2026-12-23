@@ -1,6 +1,5 @@
 import { preserveScrollForPage } from '../../../helpers';
 import { CustomPodkopMethods, PodkopShellMethods } from '../../methods';
-import { latencyMembers } from '../../methods/custom/ruleTiles';
 import { logger, store, StoreType } from '../../services';
 import {
   renderRates,
@@ -23,6 +22,7 @@ import { getConfigModel } from '../../methods/custom/getConfigModel';
 import {
   CHECK_QUEUE_LIMIT,
   detectIsBusy,
+  hasNewTest,
   mayHang,
   oncePerControl,
   problemServers,
@@ -36,6 +36,8 @@ import { ruleBlocks, shownNumbers } from './helpers/ruleBlock';
 import { choiceProblem } from './helpers/choice';
 import { createPressGuard } from './helpers/pressGuard';
 import { serverView, type ServerView } from './helpers/serverView';
+import { testServers } from './helpers/latencyTest';
+import { oldTest, testedSince, type OldTest } from './helpers/testAge';
 import {
   forceDetectProblem,
   setCureProblem,
@@ -71,6 +73,7 @@ async function fetchDashboardSections() {
       loading: false,
       failed: !success && !last.data.length,
       data: success ? data : last.data,
+      at: success ? Date.now() : last.at,
     },
   });
 }
@@ -149,8 +152,8 @@ function awaitsRules(answer: RulesAnswer): boolean {
   return (
     // podkop starts
     (status.backend !== false && !status.running && !status.last) ||
-    // the first round of the servers of a rule runs (one without a URL test waits for the page's
-    // own test, after which the rules are read anyway)
+    // the first round of the servers of a rule runs (one without a URL test waits for the test the
+    // page asks for, after which the rules are read anyway)
     !!rules?.some((rule) => rule.state === 'untested' && rule.mode) ||
     downloading(answer)
   );
@@ -158,14 +161,10 @@ function awaitsRules(answer: RulesAnswer): boolean {
 
 const rulesWatch = createRulesWatch({
   read: readRules,
-  testServer: async (tag) => {
-    const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
-    // (an account that may only read is not let to test: that is no answer of the server)
-    return reply.success && reply.data && typeof reply.data === 'object'
-      ? Number(reply.data.delay) || 0
-      : undefined;
+  test: async (selector) => {
+    const reply = await PodkopShellMethods.getClashApiProxyLatency(selector);
+    return reply.success && !!reply.data?.round;
   },
-  testRound: (selector) => PodkopShellMethods.getClashApiGroupLatency(selector),
   busy: awaitsRules,
   show: (shown) => store.set({ rulesWidget: shown }),
 });
@@ -218,9 +217,11 @@ async function fetchDetect() {
         { age: verdict.age ?? 0, at: now },
       ]),
     );
-    store.set({
-      detectWidget: widgetOfReport(store.get().detectWidget, report, now),
-    });
+    const last = store.get().detectWidget;
+    const next = widgetOfReport(last, report, now);
+    store.set({ detectWidget: next });
+    // the rules say something else of the server then, and its number is read again for that, once
+    if (hasNewTest(last, next)) rulesWatch.refresh();
   }
   scheduleDetect(nextDetectWait());
 }
@@ -683,106 +684,60 @@ async function pressStatus(
   }
 }
 
-// proxyLatency is the delay of one server a test of the Clash API found, 0 when it got no answer
-async function proxyLatency(tag: string): Promise<number> {
-  const reply = await PodkopShellMethods.getClashApiProxyLatency(tag);
-  const delay = reply.success ? Number(reply.data?.delay) : 0;
-  return Number.isFinite(delay) && delay > 0 ? delay : 0;
-}
+// how often, and for how long, the result of a test that goes on is looked for: a test of a server gives
+// up after 15 s for each of two check URLs, and its command answers after 12 s
+const TEST_READ_MS = 5000;
+const TEST_WAIT_MS = 25000;
 
-// how many servers are tested at a time when a group answers nothing to a test of the group: as
-// many as a round of the URL test of the engine tests (urlTestConcurrency of its group)
-const LATENCY_TESTS_AT_ONCE = 10;
-
-// latencyEach tests the servers each alone, in their order, LATENCY_TESTS_AT_ONCE at a time
-async function latencyEach(members: string[]): Promise<Record<string, number>> {
-  const results: Record<string, number> = {};
-  let next = 0;
-  const worker = async () => {
-    while (next < members.length) {
-      const member = members[next++];
-      results[member] = await proxyLatency(member);
-    }
-  };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(LATENCY_TESTS_AT_ONCE, members.length) },
-      worker,
-    ),
-  );
-  return results;
-}
-
-// keepLatencyNow keeps the results of a test of these servers, replacing what an older test found
-function keepLatencyNow(results: Record<string, number>) {
-  store.set({ latencyNow: { ...store.get().latencyNow, ...results } });
-}
-
-// handleTestGroupLatency tests the servers of a rule by its selector: the backend runs a round of
-// the rule's URL test, whose answer is the median of each server's last rounds, this one among
-// them; a selector without one has its server tested alone (0: no answer)
-async function handleTestGroupLatency(tag: string, members: string[] = []) {
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: true,
-    },
-  });
-
-  const reply = await PodkopShellMethods.getClashApiGroupLatency(tag);
-  const found =
-    reply.success && reply.data && typeof reply.data === 'object'
-      ? reply.data
-      : {};
-  const results: Record<string, number> = {};
-  if (Object.keys(found).length) {
-    for (const member of members) results[member] = Number(found[member]) || 0;
-  } else {
-    // a group in its own round answers nothing to a test of the group: each server alone (the
-    // first check URL, then the second), as many at a time as a round of the group tests
-    Object.assign(results, await latencyEach(members));
+// awaitTests reads the servers of a rule again until each of these was tested after the press
+async function awaitTests(rule: string, tags: string[], pressed: number) {
+  const until = Date.now() + TEST_WAIT_MS;
+  while (mounted && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, TEST_READ_MS));
+    await fetchDashboardSections();
+    const { data, at } = store.get().sectionsWidget;
+    const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
+    if (
+      tiles.every(
+        (tile) => !tags.includes(tile.code) || testedSince(tile, at, pressed),
+      )
+    )
+      break;
   }
-  keepLatencyNow(results);
-  rulesWatch.refresh();
-  await fetchDashboardSections();
-
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: false,
-    },
-  });
+  if (mounted) rulesWatch.refresh();
 }
 
-async function handleTestProxyLatency(tag: string) {
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: true,
-    },
+// handleTestLatency has the servers of a rule tested. The engine keeps the results, and the page reads
+// them there: what a command says of one server or another is not shown.
+async function handleTestLatency(section: Podkop.OutboundGroup) {
+  const fetching = (latencyFetching: boolean) =>
+    store.set({
+      sectionsWidget: { ...store.get().sectionsWidget, latencyFetching },
+    });
+  const pressed = Date.now();
+  fetching(true);
+  const { problem, waits } = await testServers(section, {
+    group: PodkopShellMethods.getClashApiGroupLatency,
+    server: PodkopShellMethods.getClashApiProxyLatency,
   });
-
-  keepLatencyNow({ [tag]: await proxyLatency(tag) });
+  if (!mounted) return;
+  if (problem) showToast(problem, waits.length ? 'success' : 'error', 5000);
   rulesWatch.refresh();
   await fetchDashboardSections();
-
-  store.set({
-    sectionsWidget: {
-      ...store.get().sectionsWidget,
-      latencyFetching: false,
-    },
-  });
+  fetching(false);
+  if (waits.length) awaitTests(section.rule ?? '', waits, pressed);
 }
 
 // the window of a server: what is known of it, its check and treatment, and the choice of it by hand
 const serverWindow = createServerWindow({
   read: (rule, tag) => {
-    const { sectionsWidget, detectWidget, latencyNow } = store.get();
+    const { sectionsWidget, detectWidget } = store.get();
     return serverView(
       {
         sections: sectionsWidget.data,
+        at: sectionsWidget.at,
+        now: Date.now(),
         detect: detectWidget,
-        latencyNow,
         verdictAge: (server) => {
           const known = verdictAges[server];
           return known && known.age + (Date.now() - known.at) / 1000;
@@ -806,10 +761,23 @@ const serverWindow = createServerWindow({
 
 // Renderer
 
+// oldTests are the servers of a rule whose last test tells nothing of now, with how long ago it was
+function oldTests(rule: string): Record<string, OldTest> {
+  const { data, at } = store.get().sectionsWidget;
+  const now = Date.now();
+  const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
+  return Object.fromEntries(
+    tiles.flatMap((tile) => {
+      const old = oldTest(tile, at, now);
+      return old ? [[tile.code, old]] : [];
+    }),
+  );
+}
+
 // drawServers draws the servers of an unfolded rule: the tiles, the test of their latency and the check
 // of those with a problem
 function drawServers(rule: string): Node {
-  const { sectionsWidget, detectWidget, latencyNow } = store.get();
+  const { sectionsWidget, detectWidget } = store.get();
   const section = sectionsWidget.data.find((item) => item.rule === rule);
   const { latencyFetching } = sectionsWidget;
   if (!section) {
@@ -842,14 +810,8 @@ function drawServers(rule: string): Node {
       onCheckProblems: handleCheckProblems,
       onCancelChecks: handleCancelChecks,
     },
-    latencyNow,
-    onTestLatency: (tag) => {
-      if (section.withTagSelect) {
-        return handleTestGroupLatency(tag, latencyMembers(section.outbounds));
-      }
-
-      return handleTestProxyLatency(tag);
-    },
+    old: oldTests(rule),
+    onTestLatency: () => handleTestLatency(section),
     onOpenServer: (tag) => serverWindow.open(rule, tag),
   });
 }
@@ -860,8 +822,7 @@ let drawRules = createKeyedDrawing();
 
 function renderRulesWidget() {
   const container = document.getElementById('dashboard-rules');
-  const { rulesWidget, openRules, sectionsWidget, detectWidget, latencyNow } =
-    store.get();
+  const { rulesWidget, openRules, sectionsWidget, detectWidget } = store.get();
   if (!container || (!rulesWidget.answer && !rulesWidget.failed)) return;
   const blocks = rulesWidget.answer
     ? ruleBlocks({
@@ -879,7 +840,7 @@ function renderRulesWidget() {
           sectionsWidget.loading,
           sectionsWidget.latencyFetching,
           detectWidget,
-          latencyNow,
+          oldTests(block.rule),
         ]
       : [];
     return {
@@ -966,7 +927,6 @@ async function onStoreUpdate(
     diff.rulesWidget ||
     diff.openRules ||
     diff.sectionsWidget ||
-    diff.latencyNow ||
     diff.detectWidget
   ) {
     renderRulesWidget();
@@ -1031,7 +991,6 @@ function onPageUnmount() {
     'openRules',
     'ratesWidget',
     'sectionsWidget',
-    'latencyNow',
     'detectWidget',
   ]);
   rulesWatch.stop();

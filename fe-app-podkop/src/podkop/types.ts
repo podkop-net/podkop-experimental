@@ -38,6 +38,8 @@ export namespace ClashAPI {
     // what the outbounds are (the backend's plan.Tags), added by podkop: the tags are made of
     // the names of the rules and the sources and are not taken apart
     podkop_tags?: Podkop.Tags;
+    // the last test of each server by its tag; one that was never tested has no entry
+    podkop_tests?: Record<string, Podkop.ServerTest>;
   }
 }
 
@@ -186,6 +188,8 @@ export namespace Podkop {
     n?: number;
     // pathblock: the tag of the working server the server answered through
     via?: string;
+    // the test of the server after its check, where the verdict and the last delay did not agree
+    test?: { result: TestResult; delay?: number };
   }
 
   // a verdict as the method detect answers it
@@ -303,7 +307,10 @@ export namespace Podkop {
   export interface Outbound {
     code: string;
     displayName: string;
+    // of the last test, in ms; 0 when it failed, and without one
     latency: number;
+    // the last test; absent for a server that was never tested
+    test?: ServerTest;
     type: string;
     selected: boolean;
     // the connections of some rule go through it: selected, or the choice of the selected URL test
@@ -775,6 +782,28 @@ export namespace Podkop {
   // what the last check of a server or a fallback came to; old: longer ago than fresh_s
   export type RuleResult = 'answer' | 'silent' | 'old' | 'untested';
 
+  // ServerTest is the last test of a server as the engine keeps it
+  export interface ServerTest {
+    // old: nobody tests it now and the test was longer ago than an interval, so it tells nothing of now
+    result: 'answer' | 'silent' | 'old';
+    // the last test passed with it, in ms, also when it is old; without it that test failed
+    delay?: number;
+    // how long ago that was, by the clock of the router
+    age_s: number;
+    // nobody tests this server now but the user and the open page
+    at_rest?: boolean;
+  }
+
+  // what came of a test that was asked for: not_finished: the server has not answered yet and the test
+  // goes on; not_tested: nothing was sent and nothing changed
+  // (unknown: the settings were applied meanwhile, and the server is not there any more)
+  export type TestResult =
+    | 'passed'
+    | 'failed'
+    | 'not_finished'
+    | 'not_tested'
+    | 'unknown';
+
   export interface RuleState {
     // the section of the rule and its name
     rule: string;
@@ -783,6 +812,9 @@ export namespace Podkop {
     exit: 'servers' | 'direct' | 'block' | 'none';
     takes_nothing?: 'no_list' | 'no_device';
     selector?: string;
+    // no round tests the servers of the rule now, and the page has to have the one in use tested
+    at_rest?: boolean;
+    test_due?: boolean;
     state?:
       | 'answers'
       | 'fallback'
@@ -927,7 +959,12 @@ export namespace Podkop {
   // a test of one outbound (clash_api get_proxy_latency): a server with the first check URL and,
   // when that does not answer, the second; direct-out with all of them at once, their median
   export interface GetClashApiProxyLatency {
-    // none when no URL answered
+    result?: TestResult;
+    // the server that was tested: of a selector, the one its connections go to now
+    tag?: string;
+    // the backend began a round of all the servers of the rule: their results come in half a minute
+    round?: boolean;
+    // passed; none when no URL answered
     delay?: number;
     message?: string;
     // the check URLs the delay is of

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  latencyMembers,
-  lossOf,
-  routeLabel,
-  ruleOutbounds,
-  ruleTiles,
-} from '../ruleTiles';
+import { lossOf, routeLabel, ruleOutbounds, ruleTiles } from '../ruleTiles';
+import type { Podkop } from '../../../types';
 
 const proxy = (name: string, extra: Record<string, unknown> = {}) =>
   ({ name, type: 'VLESS', udp: true, history: [], ...extra }) as never;
@@ -238,23 +233,26 @@ describe('the tone of the loss and the tags of a rule not running', () => {
   });
 });
 
-describe('latencyMembers', () => {
-  const tile = (code: string, type: string) =>
-    ({ code, type, displayName: code, latency: 0 }) as never;
-
-  it('tests an interface source, which the Clash API names Direct', () => {
-    expect(latencyMembers([tile('src1', 'Direct')])).toEqual(['src1']);
-  });
-
-  it('leaves out the outbound without a proxy and a block', () => {
-    expect(
-      latencyMembers([
-        tile('a', 'VLESS'),
-        tile('src4', 'Direct'),
-        tile('direct-out', 'Direct'),
-        tile('block', 'Reject'),
-        tile('rule2-block', 'Block'),
-      ]),
-    ).toEqual(['a', 'src4']);
+describe('the last test of a server on its tile', () => {
+  it('is what its number is from, also when the history of the engine is without it', () => {
+    const proxies = {
+      'main-out': proxy('main-out', {
+        type: 'Selector',
+        now: 'a',
+        all: ['a', 'b', 'c'],
+      }),
+      a: proxy('a', { history: [{ time: '', delay: 90 }] }),
+      b: proxy('b', { history: [{ time: '', delay: 90 }] }),
+      c: proxy('c', { history: [{ time: '', delay: 90 }] }),
+    };
+    const tiles = (tests?: Record<string, Podkop.ServerTest>) =>
+      ruleTiles(proxies, 'main', [], [], new Set(), undefined, tests).outbounds;
+    const old = { result: 'old', delay: 50, age_s: 960 } as const;
+    const [a, b, c] = tiles({ a: old, b: { result: 'silent', age_s: 3 } });
+    expect([a.latency, a.test]).toEqual([50, old]);
+    expect(b.latency).toBe(0);
+    // never tested, or a backend that does not tell
+    expect([c.latency, c.test]).toEqual([90, undefined]);
+    expect(tiles().map(({ latency }) => latency)).toEqual([90, 90, 90]);
   });
 });

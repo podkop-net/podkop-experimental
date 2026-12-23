@@ -60,6 +60,7 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
 
   const proxies = clashProxies.data.proxies ?? {};
   const tags = clashProxies.data.podkop_tags;
+  const tests = clashProxies.data.podkop_tests;
 
   const running = rules.filter(
     (rule) =>
@@ -92,7 +93,7 @@ export async function getDashboardSections(): Promise<IGetDashboardSectionsRespo
       rule: name,
       code,
       displayName,
-      ...ruleTiles(proxies, name, sources, members, used, tags),
+      ...ruleTiles(proxies, name, sources, members, used, tags, tests),
     };
   });
 

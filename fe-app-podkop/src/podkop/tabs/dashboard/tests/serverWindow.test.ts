@@ -69,7 +69,8 @@ function setup(
       noprobe: [],
       batch: null,
     },
-    latencyNow: {},
+    at: 0,
+    now: 0,
     verdictAge: () => undefined,
   };
   const actions = {
@@ -287,7 +288,12 @@ describe('the window of a server', () => {
     const { window, actions } = setup(
       { route: { mode: 'manual' } as Podkop.OutboundRoute },
       [
-        outbound('a', { selected: true, active: true, latency: 0 }),
+        outbound('a', {
+          selected: true,
+          active: true,
+          latency: 0,
+          test: { result: 'silent', age_s: 3 },
+        }),
         outbound('b'),
       ],
     );
@@ -295,6 +301,9 @@ describe('the window of a server', () => {
     expect(dom.modal.textContent).toContain('in use, chosen by hand');
     expect(dom.modal.textContent).toContain(
       'Rule “YouTube”: this server is chosen by hand.',
+    );
+    expect(dom.modal.textContent).toContain(
+      'It does not answer now. The rule stays on it because it was chosen by hand.',
     );
     expect(dom.find(CHOOSE)).toBeNull();
     later();
@@ -385,16 +394,44 @@ describe('the choice by hand in the window', () => {
       return typeof view !== 'string' && view.silent;
     };
     expect(silent()).toBe(false);
-    input.sections[0].outbounds[0].latency = 0;
+    const [tile] = input.sections[0].outbounds;
     // no delay alone is not a failure: it may never have been tested
+    tile.latency = 0;
     expect(silent()).toBe(false);
-    input.latencyNow = { a: 0 };
+    tile.test = { result: 'silent', age_s: 5 };
     expect(silent()).toBe(true);
-    input.latencyNow = {};
+    // what an old test says is not of now
+    tile.test = { result: 'old', age_s: 500 };
+    expect(silent()).toBe(false);
+    input.detect.verdicts.a = { block: 'unreachable', source: 'active' };
+    expect(silent()).toBe(true);
+    // the test after the check passed: connections go through it
+    tile.test = { result: 'answer', delay: 54, age_s: 1 };
+    expect(silent()).toBe(false);
+  });
+
+  it('says of which test the number is, and when the test and the check do not agree', () => {
+    const { input } = setup();
+    const lines = () => {
+      const view = serverView(input, 'main', 'a');
+      return typeof view === 'string' ? [] : view.lines;
+    };
+    input.sections[0].outbounds[0].test = {
+      result: 'old',
+      delay: 100,
+      age_s: 960,
+    };
+    expect(lines()).toEqual([
+      'VLESS · 100 ms',
+      'This number is from the last test, 16 min ago. “Test latency” tests the server now.',
+    ]);
     input.detect.verdicts.a = {
-      block: 'unreachable',
+      block: 'none',
       source: 'active',
-    } as Podkop.Verdict;
-    expect(silent()).toBe(true);
+      test: { result: 'failed' },
+    };
+    expect(lines().pop()).toBe(
+      'But the latency test right after the check failed: the check URLs of its rule do not open through this server.',
+    );
   });
 });

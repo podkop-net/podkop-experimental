@@ -1,0 +1,51 @@
+import type { Podkop } from '../../../types';
+import { testNotStarted, testProblem } from './testAge';
+
+// The calls of the backend: a round of the servers of a rule, and the test of one server (of a selector
+// the one its connections go to now)
+export interface LatencyCalls {
+  group: (
+    selector: string,
+  ) => Promise<Podkop.MethodResponse<Podkop.GetClashApiGroupLatency>>;
+  server: (
+    tag: string,
+  ) => Promise<Podkop.MethodResponse<Podkop.GetClashApiProxyLatency>>;
+}
+
+export interface LatencyTest {
+  // what to tell the user: the results themselves are on the tiles
+  problem?: string;
+  // the servers whose results are still to come
+  waits: string[];
+}
+
+// testServers has the servers of a rule tested, at a press on "Test latency". A rule of one server has no
+// round, and the test of the server alone tells why there is no result.
+export async function testServers(
+  { code, outbounds }: Podkop.OutboundGroup,
+  calls: LatencyCalls,
+): Promise<LatencyTest> {
+  if (!outbounds.length) return { waits: [] };
+  if (outbounds.length === 1) {
+    const reply = await calls.server(outbounds[0].code);
+    return {
+      problem: testProblem(reply),
+      waits:
+        reply.success && reply.data?.result === 'not_finished'
+          ? [outbounds[0].code]
+          : [],
+    };
+  }
+  const round = await calls.group(code);
+  if (!round.success || !round.data)
+    return { problem: testNotStarted(), waits: [] };
+  if (Object.keys(round.data).length) return { waits: [] };
+  // no server is named: a round of the rule was under way, and another one follows it with the answers to
+  // this press; or the router is without a network, which the test of the server in use tells
+  const one = await calls.server(code);
+  if (one.success && one.data?.result === 'not_tested' && !one.data.round)
+    return { problem: testProblem(one), waits: [] };
+  return {
+    waits: outbounds.filter(({ test }) => test).map((server) => server.code),
+  };
+}

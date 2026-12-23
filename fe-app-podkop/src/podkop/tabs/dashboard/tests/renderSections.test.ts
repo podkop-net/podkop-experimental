@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderDefaultState } from '../partials/renderSections';
 import type { ISectionChecks } from '../partials/renderSections';
+import type { OldTest } from '../helpers/testAge';
 import type { IDetectWidget } from '../../../services';
 import type { Podkop } from '../../../types';
 
@@ -48,7 +49,7 @@ function render(
   outbounds: Podkop.Outbound[],
   detect: Partial<IDetectWidget> = {},
   rule: Partial<Podkop.OutboundGroup> = {},
-  latencyNow?: Record<string, number>,
+  old?: Record<string, OldTest>,
 ) {
   const checks: ISectionChecks = {
     detect: {
@@ -79,7 +80,7 @@ function render(
     onTestLatency: () => {},
     onOpenServer,
     latencyFetching: false,
-    latencyNow,
+    old,
     checks,
   }) as unknown as Node;
   return { root, checks, onOpenServer };
@@ -113,28 +114,32 @@ describe('the tile of a server', () => {
     );
   });
 
-  it('keeps the median and shows the result of the last test beside it', () => {
-    const NOW = 'pdk_dashboard-page__outbound-grid__item__latency-now';
-    const text = (node: Node) =>
-      walk(node)
-        .flatMap((n) => n.children.filter((c) => typeof c === 'string'))
-        .join(' ');
-    const before = render([outbound('a', { latency: 183 })]).root;
-    expect(byClass(before, NOW)).toHaveLength(0);
+  it('shows a number of a test that tells nothing of now in grey, with how long ago it was', () => {
+    const LATENCY = 'pdk_dashboard-page__outbound-grid__item__latency';
+    const AGO = 'pdk_dashboard-page__outbound-grid__item__ago';
     const { root } = render(
-      [outbound('a', { latency: 183 }), outbound('b', { latency: 0 })],
+      [
+        outbound('a', { latency: 183 }),
+        outbound('b', { latency: 0 }),
+        outbound('c', { latency: 50 }),
+      ],
       {},
       {},
-      { a: 241, b: 0 },
+      {
+        a: { ago: '16 min ago', text: 'of the last test' },
+        b: { ago: '2 h ago', text: 'did not answer' },
+      },
     );
-    const [tileA, tileB] = byClass(root, TILE);
-    expect(text(tileA)).toContain('183ms');
-    expect(text(byClass(tileA, NOW)[0])).toContain('241');
-    expect(text(byClass(tileB, NOW)[0])).toContain('no answer');
-    // the title says which of the two numbers is the test and which the server is chosen by
-    const title = String(byClass(tileA, NOW)[0].attr.title);
-    expect(title).toContain('Your test just now');
-    expect(title).toContain('the median of the last checks');
+    const tiles = byClass(root, TILE);
+    const grey = tiles.map((tile) => byClass(tile, `${LATENCY}--old`));
+    expect(grey.map((found) => found.length)).toEqual([1, 1, 0]);
+    expect(grey[0][0].children[0]).toBe('183ms');
+    expect(grey[0][0].attr.title).toBe('of the last test');
+    expect(grey[1][0].children[0]).toBe('N/A');
+    expect(
+      tiles.map((tile) => byClass(tile, AGO).map((node) => node.children[0])),
+    ).toEqual([['16 min ago'], ['2 h ago'], []]);
+    expect(byClass(tiles[2], `${LATENCY}--green`)[0].attr.title).toBeNull();
   });
 
   it('opens the window of its server, wherever it is tapped, and does nothing else', () => {

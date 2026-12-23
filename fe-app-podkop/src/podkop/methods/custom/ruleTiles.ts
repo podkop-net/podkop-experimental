@@ -46,20 +46,6 @@ function outboundName(
 const DIRECT_TAG = 'direct-out';
 const BLOCK_TAG = 'block';
 
-// latencyMembers are the tiles of a rule a test of latency says something of: not the outbound
-// without a proxy nor a block. An interface source is a direct outbound of its own (the Clash API
-// names it Direct too) and is tested as a server is.
-export function latencyMembers(outbounds: Podkop.Outbound[]): string[] {
-  return outbounds
-    .filter(
-      (outbound) =>
-        outbound.code !== DIRECT_TAG &&
-        outbound.type !== 'Block' &&
-        outbound.type !== 'Reject',
-    )
-    .map((outbound) => outbound.code);
-}
-
 // the name of a mode of a URL test
 function modeName(mode?: string): string {
   if (mode === 'loss') return _('Fastest, avoiding loss');
@@ -143,7 +129,7 @@ export function lossOf(loss?: ClashAPI.ProxyLoss): {
 // selector does not offer. route is where the connections go: the choice of the URL test, on
 // down through the URL test of a fallback, or a server pinned on the dashboard. used is what the
 // connections of all the rules go through (usedTags). tags are what the outbounds are, as the
-// backend tells (Podkop.Tags).
+// backend tells (Podkop.Tags), and tests the last test of each server.
 export function ruleTiles(
   proxies: ClashAPI.Proxies['proxies'],
   rule: string,
@@ -151,6 +137,7 @@ export function ruleTiles(
   members: Podkop.ConfigMember[],
   used: Set<string>,
   tags?: Podkop.Tags,
+  tests?: Record<string, Podkop.ServerTest>,
 ): Required<Pick<Podkop.OutboundGroup, 'outbounds' | 'tiers'>> &
   Pick<Podkop.OutboundGroup, 'route'> {
   const ruleTags = ruleOutbounds(rule, tags);
@@ -170,6 +157,7 @@ export function ruleTiles(
     else if (tag === BLOCK_TAG && tier > 0) displayName = _('Block');
     const loss = lossOf(item?.loss);
     const balanced = balances.get(tier)?.get(tag);
+    const test = tests?.[tag];
     return {
       loss: loss.text,
       lossTitle: loss.title,
@@ -179,7 +167,8 @@ export function ruleTiles(
       devices: balanced,
       code: tag,
       displayName,
-      latency: item?.history?.[0]?.delay || 0,
+      latency: (test ? test.delay : item?.history?.[0]?.delay) || 0,
+      ...(test ? { test } : {}),
       type: item?.type || '',
       selected: selector?.now === tag,
       inUse: used.has(tag),

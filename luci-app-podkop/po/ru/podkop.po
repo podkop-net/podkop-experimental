@@ -35,8 +35,14 @@ msgstr "%: потери, насчитанные проверками серве�
 msgid "%d h %d min"
 msgstr "%d ч %d мин"
 
+msgid "%d h ago"
+msgstr "%d ч назад"
+
 msgid "%d min"
 msgstr "%d мин"
+
+msgid "%d min ago"
+msgstr "%d мин назад"
 
 msgid "%d ms"
 msgstr "%d мс"
@@ -436,6 +442,9 @@ msgstr "Браузер не использует FakeIP"
 
 msgid "Browser is using FakeIP correctly"
 msgstr "Браузер использует FakeIP"
+
+msgid "But the latency test right after the check failed: the check URLs of its rule do not open through this server."
+msgstr "Но проверка задержки сразу после этого не прошла: адреса проверки его правила через этот сервер не открываются."
 
 msgid "bypass: hello cut"
 msgstr "обход: нарезка приветствия"
@@ -1385,6 +1394,9 @@ msgstr "Не отвечает"
 msgid "Not running"
 msgstr "Не запущено"
 
+msgid "Not tested: the router has no internet connection now."
+msgstr "Не проверено: у роутера сейчас нет подключения к интернету."
+
 msgid "Not through podkop"
 msgstr "Не через podkop"
 
@@ -1399,12 +1411,6 @@ msgstr "Ничего не изменено."
 
 msgid "Nothing yet: press Add and paste a subscription or a link"
 msgstr "Пока ничего нет: нажмите «Добавить» и вставьте подписку или ссылку"
-
-msgid "now %d ms"
-msgstr "сейчас %d мс"
-
-msgid "now: no answer"
-msgstr "сейчас: нет ответа"
 
 msgid "ok"
 msgstr "норма"
@@ -2108,6 +2114,9 @@ msgstr "Последняя проба не смогла посчитать по�
 msgid "The last read of the connections failed: %s"
 msgstr "Последнее чтение соединений не удалось: %s"
 
+msgid "The latency test right after the check passed all the same (%d ms): connections go through this server."
+msgstr "Проверка задержки сразу после этого прошла (%d мс): соединения через этот сервер идут."
+
 msgid "the link is damaged: copy it whole"
 msgstr "ссылка повреждена: скопируйте её целиком"
 
@@ -2354,11 +2363,17 @@ msgstr "Сервер отвечает, но рукопожатие не заве
 msgid "The server closed the requests without an answer. The usual reason is a user or password it does not know; a server with no way out looks the same from here."
 msgstr "Сервер закрыл запросы без ответа. Обычно причина в пользователе или пароле, которых он не знает; сервер без выхода в интернет отсюда выглядит так же."
 
+msgid "The server did not answer the last test, %s. “Test latency” tests it now."
+msgstr "При последней проверке (%s) сервер не ответил. «Проверить задержку» проверит его сейчас."
+
 msgid "The server does not answer from here or through another server of yours, which may itself be unstable. The cause cannot be told from this one try."
 msgstr "Сервер не отвечает ни отсюда, ни через другой ваш сервер, который и сам может работать нестабильно. По одной такой попытке причину не определить."
 
 msgid "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work."
 msgstr "Сервер не отвечает ни отсюда, ни через другие ваши серверы (%d). Возможно, он выключен или его адрес закрыт для этих сетей; из другой сети он может работать."
+
+msgid "The server has not answered yet. The test goes on, its result appears here within half a minute."
+msgstr "Сервер ещё не ответил. Проверка продолжается, результат появится здесь в течение полуминуты."
 
 msgid "The server in use changes only for one faster by this much"
 msgstr "Сервер меняется, только если другой быстрее на столько"
@@ -2423,6 +2438,9 @@ msgstr "Сервер подписки не отвечает"
 msgid "The subscriptions are being updated"
 msgstr "Подписки обновляются"
 
+msgid "The test could not be started. Check that podkop runs."
+msgstr "Проверку не удалось начать. Посмотрите, запущен ли podkop."
+
 msgid "The test download went through in full."
 msgstr "Проверочная загрузка прошла полностью."
 
@@ -2473,6 +2491,9 @@ msgstr "Это не ссылки на серверы: %s"
 
 msgid "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
 msgstr "Они сохраняют DNS-настройки podkop во флеш-память; если роутер загрузится без podkop, в его сети не будет DNS"
+
+msgid "This number is from the last test, %s. “Test latency” tests the server now."
+msgstr "Это число последней проверки (%s). «Проверить задержку» проверит сервер сейчас."
 
 msgid "This page (version %s) is newer than the backend (version %s): after an update restart podkop, after a downgrade reload this page without the cache"
 msgstr "Эта страница (версия %s) новее бэкенда (версия %s): после обновления перезапустите podkop, после возврата на прежнюю версию перезагрузите эту страницу без кэша"
@@ -2791,6 +2812,3 @@ msgstr "Вашей учётной записи можно смотреть эт�
 
 msgid "Your account may view this page but may not start a search."
 msgstr "Вашей учётной записи можно смотреть эту страницу, но нельзя запускать поиск."
-
-msgid "Your test just now; the large number is the median of the last checks"
-msgstr "Ваша проверка сейчас; крупное число — медиана последних проверок"

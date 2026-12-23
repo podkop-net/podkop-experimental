@@ -657,10 +657,11 @@ export function otherWay(
   if (Object.values(servers).some(({ cure }) => cure?.relay === tag))
     return undefined;
   const [found] = tiles
-    .filter(({ code, latency }) => {
+    .filter(({ code, latency, test }) => {
       const server = servers[code];
       return (
         latency > 0 &&
+        test?.result !== 'old' &&
         !!server &&
         !server.via &&
         server.cure?.kind !== 'detour' &&
