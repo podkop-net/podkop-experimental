@@ -192,7 +192,7 @@ var kinds = map[Code]kind{
 	AmneziaKey:           {text: "This is a key of AmneziaVPN, not a link. Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here."},
 	OutboundUnreadable:   {text: "The outbound is not a JSON object: the source has no server."},
 	TorProgramMissing:    {text: "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."},
-	TorRestricted:        {text: "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."},
+	TorRestricted:        {text: "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on “Let a Tor server start other programs” (Settings → Advanced). A Tor server with bridges (obfs4) needs it."},
 	InterfaceUnusable:    {text: "The source is left out: {1}.", word: 1},
 	SourceTypeUnknown:    {text: "podkop does not know the type {names} of this source: it has no server."},
 	TreatmentLeftOff:     {text: "The treatment is left off for {names}: {1}.", word: 1},

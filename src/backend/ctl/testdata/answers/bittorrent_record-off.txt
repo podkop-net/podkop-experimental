@@ -3,4 +3,4 @@ $ podkop bittorrent_record
 exit 1
 --- stdout
 --- stderr
-BitTorrent is "as the other traffic": nothing to record (Settings → BitTorrent)
+BitTorrent is "as the other traffic": nothing to record (the tab BitTorrent)

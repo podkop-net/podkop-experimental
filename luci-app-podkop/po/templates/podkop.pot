@@ -3808,7 +3808,7 @@ msgid "The source %s to connect through is not filled"
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:29
-msgid "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."
+msgid "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on “Let a Tor server start other programs” (Settings → Advanced). A Tor server with bridges (obfs4) needs it."
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:32

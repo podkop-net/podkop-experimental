@@ -2729,8 +2729,8 @@ msgstr "Источник %s, через который идёт подключе
 msgid "The source %s to connect through is not filled"
 msgstr "Источник %s, через который идёт подключение, не заполнен"
 
-msgid "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."
-msgstr "У источника нет сервера: podkop не разрешает его Tor-подключению запускать другие программы и открывать tor посторонним ({1}): всё это работало бы от root. Если вы доверяете этому JSON, включите настройку tor_unrestricted. Серверу Tor с мостами (obfs4) она нужна."
+msgid "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on “Let a Tor server start other programs” (Settings → Advanced). A Tor server with bridges (obfs4) needs it."
+msgstr "У источника нет сервера: podkop не разрешает его Tor-подключению запускать другие программы и открывать tor посторонним ({1}): всё это работало бы от root. Если вы доверяете этому JSON, включите «Разрешить серверу Tor запускать другие программы» (Настройки → Прочее). Серверу Tor с мостами (obfs4) она нужна."
 
 msgid "The source is left out: {1}."
 msgstr "Источник не взят: {1}."

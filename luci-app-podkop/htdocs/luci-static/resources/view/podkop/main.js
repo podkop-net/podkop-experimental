@@ -1221,7 +1221,7 @@ var codeTexts = () => ({
     "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."
   ),
   tor_restricted: _(
-    "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."
+    "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on \u201CLet a Tor server start other programs\u201D (Settings \u2192 Advanced). A Tor server with bridges (obfs4) needs it."
   ),
   interface_unusable: _("The source is left out: {1}."),
   source_type_unknown: _(

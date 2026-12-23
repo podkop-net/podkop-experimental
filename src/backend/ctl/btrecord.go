@@ -54,7 +54,7 @@ func bitTorrentRecord(env Environment, client daemon, arguments []string, output
 		return 1
 	}
 	if report.Mode == "" {
-		fmt.Fprintln(errorOutput, "BitTorrent is \"as the other traffic\": nothing to record (Settings → BitTorrent)")
+		fmt.Fprintln(errorOutput, "BitTorrent is \"as the other traffic\": nothing to record (the tab BitTorrent)")
 		return 1
 	}
 	if reset {

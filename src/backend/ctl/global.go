@@ -720,7 +720,7 @@ func cacheLines(cache *api.Cache) []string {
 		}
 		return []string{line}
 	case cache.RAM != "":
-		return []string{"⚠️ The cache file is in RAM by the settings (" + cache.RAM + "): after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. A path on flash keeps them (Settings, Cache File Path); podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"}
+		return []string{"⚠️ The cache file is in RAM by the settings (" + cache.RAM + "): after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. A path on flash keeps them (Settings → Advanced → Cache File Path); podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"}
 	}
 	return nil
 }
