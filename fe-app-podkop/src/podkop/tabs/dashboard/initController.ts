@@ -695,6 +695,7 @@ async function awaitTests(rule: string, tags: string[], pressed: number) {
   const until = Date.now() + TEST_WAIT_MS;
   while (mounted && Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, TEST_READ_MS));
+    fetchDetect();
     await fetchDashboardSections();
     const { data, at } = store.get().sectionsWidget;
     const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
@@ -724,6 +725,9 @@ async function handleTestLatency(section: Podkop.OutboundGroup) {
   if (!mounted) return;
   if (problem) showToast(problem, waits.length ? 'success' : 'error', 5000);
   rulesWatch.refresh();
+  // with a server that answers again its verdict "no answer" is over: it stood beside the new number until
+  // the next turn of the detector
+  fetchDetect();
   await fetchDashboardSections();
   fetching(false);
   if (waits.length) awaitTests(section.rule ?? '', waits, pressed);

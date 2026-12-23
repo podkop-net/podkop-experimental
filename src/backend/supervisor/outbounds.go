@@ -47,6 +47,7 @@ func (s *Supervisor) TestGroup(ctx context.Context, tag string, wait time.Durati
 		return api.GroupTest{}, false
 	}
 	delays, err := live.TestGroup(ctx, tag, wait)
+	s.detector.testEnded()
 	switch {
 	case errors.Is(err, engine.ErrClosed):
 		return api.GroupTest{}, false

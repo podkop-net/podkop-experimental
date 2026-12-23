@@ -8597,6 +8597,7 @@ async function awaitTests(rule, tags, pressed) {
   const until = Date.now() + TEST_WAIT_MS;
   while (mounted2 && Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, TEST_READ_MS));
+    fetchDetect();
     await fetchDashboardSections();
     const { data, at } = store.get().sectionsWidget;
     const tiles = data.find((item) => item.rule === rule)?.outbounds ?? [];
@@ -8620,6 +8621,7 @@ async function handleTestLatency(section) {
   if (!mounted2) return;
   if (problem) showToast(problem, waits.length ? "success" : "error", 5e3);
   rulesWatch.refresh();
+  fetchDetect();
   await fetchDashboardSections();
   fetching(false);
   if (waits.length) awaitTests(section.rule ?? "", waits, pressed);

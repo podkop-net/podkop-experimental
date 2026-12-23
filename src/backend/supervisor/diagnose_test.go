@@ -725,6 +725,16 @@ func TestDetectCache(t *testing.T) {
 	setServers(s, a)
 	s.Detect()
 	require.Equal(t, first+2, reads())
+
+	// a test somebody asked for: "test failed" stood beside the delay it had just found
+	_, running := s.TestGroup(context.Background(), "main-urltest-out", time.Second)
+	require.True(t, running)
+	s.Detect()
+	require.Equal(t, first+3, reads())
+	_, running = s.TestServer("a", time.Second)
+	require.True(t, running)
+	s.Detect()
+	require.Equal(t, first+4, reads())
 }
 
 // The relays of a probe: working by a probe, by the traffic or by a URL test. Whether anything gets

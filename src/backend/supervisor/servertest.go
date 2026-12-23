@@ -45,6 +45,7 @@ func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest,
 		defer func() { ended <- got }()
 		defer s.survive("the test of a server", nil)
 		tested, err := live.TestServer(tag, rules.links, time.Time{})
+		s.detector.testEnded()
 		switch {
 		case err == engine.ErrNoOutbound:
 			got = answer{api.ServerTest{Result: api.TestUnknown}, true}

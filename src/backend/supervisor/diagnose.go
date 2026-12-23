@@ -312,6 +312,14 @@ func (r *detectorRuntime) passiveVerdicts(snapshot detectSnapshot) map[string]de
 	return verdicts
 }
 
+// testEnded is told of a test somebody asked for: the next report reads anew what the traffic shows,
+// whose verdicts go by the results of the tests. The page asks for the report right after the test.
+func (r *detectorRuntime) testEnded() {
+	r.diag.access.Lock()
+	r.diag.passiveAt = time.Time{}
+	r.diag.access.Unlock()
+}
+
 // force asks for a probe of a server: it starts now or waits its turn, and its verdict comes in a
 // later report. cancel empties the queue instead, the probe that runs goes on: its burst is
 // out already. It answers at once and may be called from any goroutine.
