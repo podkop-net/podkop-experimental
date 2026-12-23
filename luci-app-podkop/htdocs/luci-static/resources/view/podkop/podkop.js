@@ -181,6 +181,15 @@ function gridSection(grid, prefix, hooks) {
       ),
     );
   };
+  // LuCI drops the reason a window is not saved: the window tells it (windowSave.ts). (The bundle of
+  // an older version the browser may still hold cannot.)
+  grid.handleModalSave = function (modalMap, ev) {
+    const save = () =>
+      form.GridSection.prototype.handleModalSave.call(this, modalMap, ev);
+    return main.saveWindow
+      ? main.saveWindow(L.dom.findClassInstance(this.getActiveModalMap()), save)
+      : save();
+  };
   grid.handleModalCancel = function (modalMap, ev, isSaving) {
     const stacked = !!this.getPreviousModalMap();
     const added = !isSaving && !stacked ? map.addedSection : null;

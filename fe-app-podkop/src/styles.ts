@@ -60,6 +60,30 @@ ${PartialStyles}
     margin: 0;
 }
 
+/* What a Save of a window did not take (podkop/windowSave.ts), above its buttons; argon's width as
+   for the bars. The refused field and its tab are marked by podkop itself: the class of LuCI has no
+   look in some themes, and one that hides the select for a list of its own hides the mark with it.
+   So the frame goes round the whole field, close to it: farther off it meets the word above it on a
+   phone. */
+#modal_overlay .pdk-window-problems {
+    width: auto;
+    max-width: 100%;
+    margin: 1em 0;
+    box-sizing: border-box;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#modal_overlay [data-field]:not(.hidden):has(.cbi-input-invalid):not(:has([data-field] .cbi-input-invalid)) {
+    outline: 2px solid #d9534f;
+    border-radius: 4px;
+}
+
+#modal_overlay .cbi-tabmenu > li[data-errors] > a {
+    box-shadow: inset 0 -3px 0 #d9534f;
+}
+
 /* Centered class helper */
 .centered {
     display: flex;

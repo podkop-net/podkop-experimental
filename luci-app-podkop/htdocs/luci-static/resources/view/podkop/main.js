@@ -10496,6 +10496,132 @@ function withRussiaInsideLabels(options) {
   ).map(([, label]) => label);
 }
 
+// src/podkop/windowSave.ts
+var NOTE = ".pdk-window-problems";
+var FIELD_EVENTS = [
+  "widget-change",
+  "validation-failure",
+  "validation-success",
+  "input",
+  "keyup"
+];
+var RETELL_MS = 50;
+var paneName = (pane) => pane?.getAttribute("data-tab-title") ?? "";
+function windowProblems(map) {
+  const problems = [];
+  map.root.querySelectorAll("[data-field]").forEach((frame) => {
+    const option = L.dom.findClassInstance(frame);
+    const [, , section, name] = String(
+      frame.getAttribute("data-field") ?? ""
+    ).split(".");
+    if (!option || typeof option.isActive !== "function" || option.option !== name || !option.isActive(section)) {
+      return;
+    }
+    let error;
+    if (!option.isValid(section)) {
+      error = option.getValidationError(section);
+    } else {
+      const typed = Array.from(
+        frame.querySelectorAll("input.cbi-input-invalid")
+      ).find(
+        (input) => input.value.trim() && input.closest("[data-field]") === frame
+      );
+      if (!typed) return;
+      error = _("\u201C%s\u201D is not added: %s").format(
+        typed.value.trim(),
+        typed.getAttribute("data-tooltip") ?? ""
+      );
+    }
+    problems.push({
+      pane: frame.closest("[data-tab-title]"),
+      title: option.stripTags(String(option.title ?? "")).trim() || name,
+      error
+    });
+  });
+  return problems;
+}
+function showPane(pane) {
+  const menu = pane?.parentNode ? pane.parentNode.previousElementSibling : null;
+  menu?.querySelector(
+    '[data-tab="' + pane?.getAttribute("data-tab") + '"] > a'
+  )?.click();
+}
+function tellWindow(map, reveal, failure) {
+  const modal = map.root.closest(".modal");
+  const buttons = modal?.querySelector(".button-row");
+  if (!modal || !buttons?.parentNode) return false;
+  const problems = windowProblems(map);
+  const lines = problems.map(
+    ({ pane, title, error }) => (pane ? paneName(pane) + ", " : "") + title + ": " + error
+  );
+  const failed = !lines.length && !!failure;
+  if (failed) {
+    lines.push(String(failure.message || failure));
+  }
+  const text = lines.join("\n");
+  const shown = modal.querySelector(NOTE);
+  const same = !!shown && !reveal && shown.pdkText === text;
+  if (shown && !same) shown.remove();
+  if (!lines.length) return false;
+  if (reveal && problems.length) {
+    const front = modal.querySelector(
+      '[data-tab-title][data-tab-active="true"]'
+    );
+    if (!problems.some(({ pane }) => !pane || pane === front)) {
+      showPane(problems[0].pane);
+    }
+  }
+  if (same) return true;
+  const note = E(
+    "div",
+    { class: "alert-message warning pdk-window-problems", role: "alert" },
+    [
+      E("strong", {}, [_("Not saved")]),
+      ...lines.map((line) => E("div", {}, [line]))
+    ]
+  );
+  note.pdkText = text;
+  note.pdkFailed = failed;
+  buttons.parentNode.insertBefore(note, buttons);
+  if (reveal) buttons.scrollIntoView({ block: "nearest" });
+  return true;
+}
+function followWindow(map) {
+  if (map.pdkRetell) return;
+  const retell = () => {
+    const shown = map.root.closest(".modal")?.querySelector(NOTE);
+    if (shown && !shown.pdkFailed) tellWindow(map, false);
+  };
+  map.pdkRetell = retell;
+  let timer2;
+  FIELD_EVENTS.forEach(
+    (name) => map.root.addEventListener(name, () => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(retell, RETELL_MS);
+    })
+  );
+}
+async function saveWindow(map, save) {
+  map.checkDepends();
+  followWindow(map);
+  if (tellWindow(map, true)) return;
+  let failure = null;
+  const own = map.save;
+  map.save = function(...args) {
+    map.save = own;
+    return own.apply(this, args).catch((error) => {
+      failure = error || new Error(_("The router did not answer"));
+      return Promise.reject(error);
+    });
+  };
+  try {
+    await save();
+  } finally {
+    map.save = own;
+  }
+  if (failure) tellWindow(map, true, failure);
+}
+
 // src/styles.ts
 var GlobalStyles = `
 ${BitTorrentTab.styles}
@@ -10553,6 +10679,30 @@ ${PartialStyles}
 #podkop-apply-bar .podkop-apply-actions .btn,
 #podkop-version-bar .podkop-apply-actions .btn {
     margin: 0;
+}
+
+/* What a Save of a window did not take (podkop/windowSave.ts), above its buttons; argon's width as
+   for the bars. The refused field and its tab are marked by podkop itself: the class of LuCI has no
+   look in some themes, and one that hides the select for a list of its own hides the mark with it.
+   So the frame goes round the whole field, close to it: farther off it meets the word above it on a
+   phone. */
+#modal_overlay .pdk-window-problems {
+    width: auto;
+    max-width: 100%;
+    margin: 1em 0;
+    box-sizing: border-box;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+#modal_overlay [data-field]:not(.hidden):has(.cbi-input-invalid):not(:has([data-field] .cbi-input-invalid)) {
+    outline: 2px solid #d9534f;
+    border-radius: 4px;
+}
+
+#modal_overlay .cbi-tabmenu > li[data-errors] > a {
+    box-shadow: inset 0 -3px 0 #d9534f;
 }
 
 /* Centered class helper */
@@ -10966,8 +11116,10 @@ return baseclass.extend({
   ruleRowProblems,
   russiaInsideOverlap,
   sameRequest,
+  saveWindow,
   serverDisplayName,
   showLinkProblems,
+  showPane,
   showSaveProblems,
   sourceAutoLabel,
   sourceFilled,
@@ -10982,6 +11134,7 @@ return baseclass.extend({
   subnetContains,
   svgEl,
   takesProtocol,
+  tellWindow,
   tellsResult,
   unwrapSubscription,
   validateAnytlsUrl,
@@ -11013,6 +11166,7 @@ return baseclass.extend({
   validateVlessUrl,
   validateVmessUrl,
   versionText,
+  windowProblems,
   withRussiaInsideLabels,
   withTimeout,
   wrapApply

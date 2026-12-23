@@ -20,6 +20,9 @@ msgstr ""
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr "«%s» — не имя хоста вроде packagist.org."
 
+msgid "“%s” is not added: %s"
+msgstr "«%s» не добавлено: %s"
+
 msgid "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names"
 msgstr "«Подобрать маску» на дашборде пробует и имена из открытых белых списков: они скачиваются при каждом подборе, напрямую или через ваши серверы. Выключено: только встроенные имена"
 
@@ -1417,6 +1420,9 @@ msgstr "Не отвечает"
 
 msgid "Not running"
 msgstr "Не запущено"
+
+msgid "Not saved"
+msgstr "Не сохранено"
 
 msgid "Not tested: the router has no internet connection now."
 msgstr "Не проверено: у роутера сейчас нет подключения к интернету."

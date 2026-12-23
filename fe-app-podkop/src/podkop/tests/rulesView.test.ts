@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FakeNode, loadView } from './viewHarness';
-
-type Fn = (...args: unknown[]) => unknown;
+import { FakeNode, type FakeOption, loadView } from './viewHarness';
 
 // The window of a rule (view/podkop/rules.js): "Only for devices" against Fully Routed IPs. A
 // hand edit can store a fully routed IP outside the devices; the window is then not saved
-// (isValid of only_devices), and LuCI saves a window silently.
+// (isValid of only_devices).
 
 const CONFLICT = {
   '.type': 'section',
@@ -16,31 +14,15 @@ const CONFLICT = {
 const NOTE =
   'Fully Routed IPs 192.168.1.20 are not among the devices of “Only for devices”';
 
-// the field of only_devices as LuCI draws it, on the tab Main of the window: the menu of the
-// tabs before their group, a pane a tab
-function drawnWindow() {
+// the field of only_devices as LuCI draws it
+function drawnField() {
   const field = new FakeNode('div', { class: 'cbi-value-field' });
   const frame = new FakeNode(
     'div',
     { class: 'cbi-value', id: 'cbi-podkop-rule1-only_devices' },
     [field],
   );
-  const link = new FakeNode('a', { href: '#' });
-  link.click = vi.fn();
-  const menu = new FakeNode('ul', { class: 'cbi-tabmenu' }, [
-    new FakeNode('li', { 'data-tab': 'main', class: 'cbi-tab-disabled' }, [
-      link,
-    ]),
-    new FakeNode('li', { 'data-tab': 'servers', class: 'cbi-tab' }, [
-      new FakeNode('a', { href: '#' }),
-    ]),
-  ]);
-  const group = new FakeNode('div', { class: 'cbi-section-node-tabbed' }, [
-    new FakeNode('div', { 'data-tab': 'main' }, [frame]),
-    new FakeNode('div', { 'data-tab': 'servers' }),
-  ]);
-  new FakeNode('div', {}, [menu, group]);
-  return { field, frame, link };
+  return { field, frame };
 }
 
 async function ruleWindow(settings: Record<string, unknown> = CONFLICT) {
@@ -52,24 +34,12 @@ async function ruleWindow(settings: Record<string, unknown> = CONFLICT) {
   // the window holds what it opened with
   devices.window.rule1 = devices.cfgvalue('rule1');
   fully.window.rule1 = fully.cfgvalue('rule1');
-  const drawn = drawnWindow();
+  const drawn = drawnField();
   view.map.elements['cbi-podkop-rule1-only_devices'] = drawn.frame;
-  return { ...view, devices, drawn };
+  return { ...view, devices, fully, drawn };
 }
 
 const notes = (field: FakeNode) => field.querySelectorAll('.pdk-devices-note');
-
-// Save of the window: the section's own handleModalSave, else LuCI's
-function saveWindow(view: Awaited<ReturnType<typeof ruleWindow>>) {
-  const { form, section, map } = view;
-  const handle = (section.handleModalSave ??
-    form.GridSection.prototype.handleModalSave) as Fn;
-  return handle.call(
-    section,
-    { section: 'rule1', lookupOption: map.lookupOption.bind(map) },
-    null,
-  );
-}
 
 describe('the devices of a rule in its window', () => {
   it('tells the stored conflict when the window opens', async () => {
@@ -90,32 +60,18 @@ describe('the devices of a rule in its window', () => {
     expect(notes(drawn.field)).toHaveLength(0);
   });
 
-  // the user is on another tab and presses Save: the window stays open
-  it('shows why a Save is refused, on the tab of the field', async () => {
-    const view = await ruleWindow();
-    const { form, devices, drawn } = view;
-    const save = vi.fn(() => Promise.resolve());
-    form.GridSection.prototype.handleModalSave = save;
+  // the window asks its fields before a Save (windowSave.ts), and this field answers for both lists
+  it('is no valid field while the lists disagree, with the reason', async () => {
+    const { devices, fully, drawn } = await ruleWindow();
     expect(devices.call('isValid', 'rule1')).toBe(false);
-    await saveWindow(view);
-    expect(save).toHaveBeenCalledOnce();
+    expect(devices.call('getValidationError', 'rule1')).toContain(NOTE);
+    fully.call('onchange', null, 'rule1');
     expect(notes(drawn.field)).toHaveLength(1);
-    expect(drawn.field.textContent).toContain(NOTE);
-    expect(drawn.link.click).toHaveBeenCalledOnce();
-  });
-
-  it('saves as LuCI does when the lists agree', async () => {
-    const view = await ruleWindow({
-      ...CONFLICT,
-      fully_routed_ips: ['192.168.1.10'],
-    });
-    const { form, drawn } = view;
-    const save = vi.fn(() => Promise.resolve());
-    form.GridSection.prototype.handleModalSave = save;
-    await saveWindow(view);
-    expect(save).toHaveBeenCalledOnce();
+    fully.window.rule1 = ['192.168.1.10'];
+    fully.call('onchange', null, 'rule1');
     expect(notes(drawn.field)).toHaveLength(0);
-    expect(drawn.link.click).not.toHaveBeenCalled();
+    expect(devices.call('isValid', 'rule1')).toBe(true);
+    expect(devices.call('getValidationError', 'rule1')).toBe('');
   });
 });
 
@@ -389,6 +345,117 @@ describe('the protocols of a row', () => {
 
 // How a rule chooses among its fallbacks: the field of the tab Fallback, the fields of the loss it
 // brings, and the line of the rule in the list
+// "Through" of a row: a row connected through its own source is refused, so it is not offered
+describe('what a row connects through', () => {
+  const SOURCES = {
+    alpha: {
+      '.type': 'source',
+      label: 'Alpha',
+      type: 'subscription',
+      url: 'https://a.example/s',
+    },
+    beta: { '.type': 'source', label: 'Beta', type: 'links', link: [VLESS] },
+    empty: { '.type': 'source', label: 'Empty', type: 'links' },
+  };
+
+  function through(row: Row, sources: Row = SOURCES) {
+    const view = loadView('rules.js', {
+      rule1: { '.type': 'section' },
+      ...(sources as Record<string, Row>),
+      row1: {
+        '.type': 'member',
+        section: 'rule1',
+        role: 'server',
+        source: 'alpha',
+        ...row,
+      },
+    });
+    view.exports.createRulesContent(
+      view.section,
+      ['urltest.fallbacks'],
+      null,
+      [],
+    );
+    const table = view.section.lookup('_servers').subsection;
+    if (!table) throw new Error('no table');
+    (view.form.ListValue.prototype as Row).renderWidget = () => null;
+    const field = table.lookup('via');
+    field.call('renderWidget', 'row1', 0, row.via);
+    return { view, table, field };
+  }
+
+  // the list as the browser holds it: the value chosen, and the entries
+  function drawnList(view: ReturnType<typeof loadView>, field: FakeOption) {
+    const list = new FakeNode('select') as FakeNode & {
+      value: string;
+      options: { value: unknown; label: unknown }[];
+    };
+    Object.defineProperty(list, 'options', {
+      get: () =>
+        list.elements.map((entry) => ({
+          value: entry.attrs.value,
+          label: entry.textContent,
+          disabled: entry.attrs.disabled,
+        })),
+    });
+    list.replaceChildren(
+      ...(field.keylist as string[]).map(
+        (value, index) =>
+          new FakeNode('option', { value }, [
+            (field.vallist as string[])[index],
+          ]),
+      ),
+    );
+    view.map.elements['widget.cbid.podkop.row1.via'] = list;
+    return list;
+  }
+
+  const values = (list: { options: { value: unknown }[] }) =>
+    list.options.map((entry) => entry.value);
+
+  it('is not its own source, nor one that is not filled', () => {
+    const { field } = through({});
+    expect(field.keylist).toEqual(['', 'beta']);
+    expect(field.vallist).toEqual(['directly', 'Beta']);
+  });
+
+  it('is only directly with one subscription', () => {
+    const { field } = through({}, { alpha: SOURCES.alpha });
+    expect(field.keylist).toEqual(['']);
+  });
+
+  it('keeps its own source when it is chosen already, for the check to refuse', () => {
+    const { field } = through({ via: 'alpha' });
+    expect(field.keylist).toEqual(['', 'alpha', 'beta']);
+    expect(field.vallist).toEqual(['directly', 'best of Alpha', 'Beta']);
+    expect(field.call('validate', 'row1', 'alpha')).toBe(
+      'A row cannot connect through its own source',
+    );
+  });
+
+  it('follows the source of the row, and never drops what is chosen', () => {
+    const { view, table, field } = through({ via: 'beta' });
+    const list = drawnList(view, field);
+    list.value = 'beta';
+    const source = table.lookup('source');
+    source.window.row1 = 'beta';
+    source.call('onchange', null, 'row1');
+    expect(values(list)).toEqual(['', 'alpha', 'beta']);
+    expect(list.value).toBe('beta');
+    // another choice: the own source goes from the list, and no entry is only disabled
+    list.value = 'alpha';
+    field.call('onchange', null, 'row1');
+    expect(values(list)).toEqual(['', 'alpha']);
+    expect(list.options.map((entry) => entry.label)).toEqual([
+      'directly',
+      'best of Alpha',
+    ]);
+    expect(list.elements.some((entry) => 'disabled' in entry.attrs)).toBe(
+      false,
+    );
+  });
+});
+
 describe('the choice among the fallbacks', () => {
   function rule(features: string[], options: Row = {}) {
     const view = loadView('rules.js', {

@@ -296,10 +296,8 @@ function devicesNote(problem) {
   ]);
 }
 
-// The problem of devicesProblem shown under the field "Only for devices" while the window is
-// open. Shown (reveal): its tab is brought to the front and the note into view, since LuCI
-// saves a window silently and the field may be on a tab not shown.
-function showDevicesProblem(option, section_id, reveal) {
+// The problem of devicesProblem shown under the field "Only for devices" while the window is open
+function showDevicesProblem(option, section_id) {
   const frame = option.map.findElement(
     "id",
     "cbi-podkop-" + section_id + "-only_devices",
@@ -310,27 +308,8 @@ function showDevicesProblem(option, section_id, reveal) {
   }
   field.querySelectorAll(".pdk-devices-note").forEach((node) => node.remove());
   const problem = devicesProblem(option.section, section_id);
-  if (!problem) {
-    return;
-  }
-  const note = field.appendChild(devicesNote(problem));
-  if (!reveal) {
-    return;
-  }
-  // the tabs of LuCI: a pane [data-tab] after the menu of its group, li[data-tab] > a
-  const pane = frame.closest("[data-tab]");
-  const menu =
-    pane && pane.parentNode && pane.parentNode.previousElementSibling;
-  const link = menu
-    ? menu.querySelector(
-        '[data-tab="' + pane.getAttribute("data-tab") + '"] > a',
-      )
-    : null;
-  if (link) {
-    link.click();
-  }
-  if (note.scrollIntoView) {
-    note.scrollIntoView({ block: "nearest" });
+  if (problem) {
+    field.appendChild(devicesNote(problem));
   }
 }
 
@@ -366,7 +345,8 @@ function stageWindow(map) {
     .catch(() => {})
     .then(() => map.data.save())
     .then(() => map.load())
-    .then(() => map.renderContents());
+    .then(() => map.renderContents())
+    .then(() => (map.pdkRetell ? map.pdkRetell() : null));
 }
 
 // The value an option of a row has in the window now: what is being edited, else what is
@@ -474,6 +454,59 @@ function viaLabel(item) {
     : main.sourceLabel(item);
 }
 
+// What a row can be connected through: every source that is filled, without the row's own (own). One
+// chosen already (chosen) stays in the list whatever it is, and validate tells why it cannot be
+// used: taken out, the choice would become "directly" without a word.
+function viaChoices(own, chosen) {
+  const choices = [["", _("directly")]];
+  uci.sections("podkop", "source").forEach((item) => {
+    const name = item[".name"];
+    if (
+      main.sourceFilled(item) &&
+      main.sourceKind(item) &&
+      (name !== own || name === chosen)
+    ) {
+      choices.push([name, viaLabel(item)]);
+    }
+  });
+  if (chosen && !choices.some(([name]) => name === chosen)) {
+    const item = sourceOf(chosen);
+    choices.push([
+      chosen,
+      item
+        ? viaLabel(item) + " (" + _("not filled") + ")"
+        : _("%s (deleted)").format(chosen),
+    ]);
+  }
+  return choices;
+}
+
+// The list of "Through" made anew when the source of the row or the choice itself changes. The
+// entries are replaced, never disabled: a theme that draws the lists itself takes only the value and
+// the text of an entry.
+function refreshVia(table, section_id) {
+  const list = table.map.findElement(
+    "id",
+    "widget.cbid.podkop." + section_id + ".via",
+  );
+  if (!list || !list.options) {
+    return;
+  }
+  const chosen = list.value;
+  const choices = viaChoices(rowValue(table, section_id, "source"), chosen);
+  const shown = Array.from(list.options).map((entry) => entry.value);
+  if (
+    shown.length === choices.length &&
+    choices.every(([name], index) => name === shown[index])
+  ) {
+    return;
+  }
+  list.replaceChildren(
+    ...choices.map(([name, label]) => E("option", { value: name }, [label])),
+  );
+  list.value = chosen;
+}
+
 // The table of the rows of one role in the window of a rule: the rows whose section is the
 // rule. The table is told the rule by the option that holds it (load, parse, render).
 function rowsTable(section, tab, option, role, description, placeholder) {
@@ -561,6 +594,7 @@ function rowsTable(section, tab, option, role, description, placeholder) {
   };
   column.onchange = function (ev, section_id) {
     refreshMatched(this.section, section_id);
+    refreshVia(this.section, section_id);
   };
 
   // the words of a filter, by commas; a list of the settings
@@ -648,27 +682,18 @@ function rowsTable(section, tab, option, role, description, placeholder) {
   column.renderWidget = function (section_id, option_index, cfgvalue) {
     this.keylist = [];
     this.vallist = [];
-    this.value("", _("directly"));
-    uci.sections("podkop", "source").forEach((item) => {
-      if (main.sourceFilled(item) && main.sourceKind(item)) {
-        this.value(item[".name"], viaLabel(item));
-      }
-    });
-    if (cfgvalue && !this.keylist.includes(cfgvalue)) {
-      const item = sourceOf(cfgvalue);
-      this.value(
-        cfgvalue,
-        item
-          ? viaLabel(item) + " (" + _("not filled") + ")"
-          : _("%s (deleted)").format(cfgvalue),
-      );
-    }
+    viaChoices(uci.get("podkop", section_id, "source"), cfgvalue).forEach(
+      ([name, label]) => this.value(name, label),
+    );
     return form.ListValue.prototype.renderWidget.call(
       this,
       section_id,
       option_index,
       cfgvalue,
     );
+  };
+  column.onchange = function (ev, section_id) {
+    refreshVia(this.section, section_id);
   };
   // the servers of an interface go out through it, never through another source
   column.checkDepends = function (section_id) {
@@ -1228,18 +1253,6 @@ function createRulesContent(
       return frame;
     });
   };
-  // LuCI saves a window silently: a window not saved for the devices tells why
-  section.handleModalSave = function (modalMap, ev) {
-    const found =
-      modalMap && modalMap.lookupOption
-        ? modalMap.lookupOption("only_devices", modalMap.section)
-        : null;
-    if (found && devicesProblem(found[0].section, found[1])) {
-      showDevicesProblem(found[0], found[1], true);
-    }
-    return form.GridSection.prototype.handleModalSave.call(this, modalMap, ev);
-  };
-
   // the tabs Servers and Fallback: rows of their own
   rowsTable(
     section,

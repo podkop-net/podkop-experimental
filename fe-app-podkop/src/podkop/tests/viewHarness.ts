@@ -64,6 +64,23 @@ export class FakeNode {
     return child;
   }
 
+  insertBefore(child: FakeNode, before: FakeNode) {
+    child.parentNode = this;
+    this.children.splice(this.children.indexOf(before), 0, child);
+    return child;
+  }
+
+  // what listens to an event of the element, and an event of it
+  listeners: Record<string, Fn[]> = {};
+
+  addEventListener(name: string, listener: Fn) {
+    (this.listeners[name] ??= []).push(listener);
+  }
+
+  emit(name: string) {
+    this.listeners[name]?.forEach((listener) => listener());
+  }
+
   replaceChildren(...children: unknown[]) {
     this.children = [];
     children.forEach((child) => this.appendChild(child));

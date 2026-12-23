@@ -75,6 +75,10 @@ declare global {
     };
     // the address of a page of LuCI by its path
     url: (...parts: string[]) => string;
+    dom: {
+      // the class (an option, a section, a map) an element or the nearest one above it belongs to
+      findClassInstance: <T>(node: Node) => T | null;
+    };
   };
 
   const ui = {
