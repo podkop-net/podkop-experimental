@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -144,6 +145,8 @@ type detectSnapshot struct {
 	staleCures int
 	// maskLists are the public lists of names a mask search downloads, none when off
 	maskLists []string
+	// checkLinks are the check URLs of the settings (ruleSet.links)
+	checkLinks []string
 }
 
 // serversOf are the proxies of the configuration that runs, and the stable identity, the way and
@@ -455,8 +458,9 @@ func (r *detectorRuntime) nextDiagnosis() string {
 	return ""
 }
 
-// diagnoseServer runs the probe of a server. What it found of an instance or an outbound that is
-// no longer there is dropped: a tag may name another server by then.
+// diagnoseServer runs the probe of a server, and the test of the engine after it when its delay says
+// something else (testAfterProbe): verdict and number are then told together. What it found of an
+// instance or an outbound that is no longer there is dropped: a tag may name another server by then.
 func (r *detectorRuntime) diagnoseServer(tag string) {
 	snapshot := r.host.detectSnapshot()
 	server, found := findServer(snapshot.servers, tag)
@@ -475,6 +479,7 @@ func (r *detectorRuntime) diagnoseServer(tag string) {
 	}
 	d.quiet[server.Destination] = !verdict.Burst
 	d.access.Unlock()
+	verdict.Test = r.testAfterProbe(snapshot, server, verdict, time.Now())
 	latest := r.host.detectSnapshot()
 	current, found := findServer(latest.servers, tag)
 	if latest.instance != snapshot.instance || !found || current.Hash != server.Hash {
@@ -495,15 +500,22 @@ func (r *detectorRuntime) diagnoseServer(tag string) {
 	r.host.log("info", diagnosisLine(tag, verdict))
 }
 
-// diagnosisLine is what the log tells of a finished probe: a weak verdict may stay hidden under what
-// the traffic shows, and this is then the only trace of what it found. Why and the notes hold no
-// address (detect.Verdict).
+// diagnosisLine is what the log tells of a finished probe, and of the test after it: a weak verdict may
+// stay hidden under what the traffic shows, and this is then the only trace of what it found. Why and
+// the notes hold no address (detect.Verdict).
 func diagnosisLine(tag string, verdict detect.Verdict) string {
 	line := "diagnosis of server " + tag + ": " + string(verdict.Block)
 	if len(verdict.Notes) > 0 {
 		line += " (" + strings.Join(verdict.Notes, ", ") + ")"
 	}
-	return line + ": " + verdict.Why
+	line += ": " + verdict.Why
+	if test := verdict.Test; test != nil {
+		line += "; the server check after it: " + strings.ReplaceAll(test.Result, "_", " ")
+		if test.Delay > 0 {
+			line += ", " + strconv.Itoa(test.Delay) + " ms"
+		}
+	}
+	return line
 }
 
 // relaysFor are the servers a probe may ask through: a probe or the traffic found them working, or
@@ -535,8 +547,12 @@ func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapsho
 func (s *Supervisor) detectSnapshot() detectSnapshot {
 	s.statusAccess.Lock()
 	defer s.statusAccess.Unlock()
-	return detectSnapshot{instance: s.live, servers: s.liveServers, epoch: s.liveEpoch, stable: s.liveStable, built: s.builtStable,
+	snapshot := detectSnapshot{instance: s.live, servers: s.liveServers, epoch: s.liveEpoch, stable: s.liveStable, built: s.builtStable,
 		staleCures: s.liveStaleCures, maskLists: s.liveMaskLists}
+	if s.liveRules != nil {
+		snapshot.checkLinks = s.liveRules.links
+	}
+	return snapshot
 }
 
 // Detect tells what the block detector knows of the servers of the running sing-box. It may be

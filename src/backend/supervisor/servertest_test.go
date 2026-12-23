@@ -2,10 +2,12 @@ package supervisor
 
 import (
 	"os"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 
 	"github.com/stretchr/testify/require"
@@ -122,4 +124,71 @@ func TestTestServerGoesOnAfterItsWait(t *testing.T) {
 	require.Zero(t, rounds())
 	close(release)
 	require.Eventually(t, func() bool { return rounds() == 1 }, 5*time.Second, 5*time.Millisecond)
+}
+
+// After a probe the engine tests the server when its delay says something else than the verdict, and
+// then only: "Check problem servers" picks servers without a delay, and a test of a silent one takes
+// 30 s. No test after a burst, without a way out of the router, nor after a name without a reply.
+func TestTestAfterProbe(t *testing.T) {
+	a := probed("a", "192.0.2.1:443")
+	s, fake, _ := diagnoseFixture(t, a)
+	fake.tests = map[string]engine.ServerTest{"a": {Tag: "a", End: engine.TestFailed}}
+	limit, none := detect.Verdict{Block: detect.BlockLimit}, detect.Verdict{Block: detect.BlockNone}
+	with := func(verdict detect.Verdict, burst bool, notes ...string) detect.Verdict {
+		verdict.Burst, verdict.Notes = burst, notes
+		return verdict
+	}
+	for name, test := range map[string]struct {
+		delay   uint16
+		verdict detect.Verdict
+		tests   bool
+	}{
+		"a delay and a fault":                  {100, limit, true},
+		"a delay and a silent server":          {100, with(detect.Verdict{Block: detect.BlockUnknown}, false, detect.NoteServerSilent), true},
+		"no delay and it works":                {0, none, true},
+		"no delay and it works after a burst":  {0, with(none, true), true},
+		"both say it works":                    {100, none, false},
+		"both say it does not":                 {0, limit, false},
+		"it works but for a burst of ours":     {100, with(none, true, detect.NoteSomeLost), false},
+		"a fault after a burst":                {100, with(limit, true), false},
+		"no way out of the router":             {100, with(detect.Verdict{Block: detect.BlockUnknown}, false, detect.NoteUplinkDown), false},
+		"a name without a reply":               {100, with(detect.Verdict{Block: detect.BlockUnknown}, false, detect.NoteDNSSilent), false},
+		"no delay, a name without a reply too": {0, with(none, false, detect.NoteDNSSilent), false},
+	} {
+		fake.tested, fake.delays = nil, map[string]uint16{}
+		if test.delay > 0 {
+			fake.delays["a"] = test.delay
+		}
+		got := s.detector.testAfterProbe(s.detectSnapshot(), a, test.verdict, time.Now())
+		require.Equal(t, test.tests, got != nil, name)
+		require.Len(t, fake.tested, map[bool]int{true: 1}[test.tests], name)
+		if test.tests {
+			require.Equal(t, detect.AfterTest{Result: "failed"}, *got, name)
+			require.Contains(t, fake.tested[0], " after a probe", name)
+		}
+	}
+}
+
+// The verdict of a pressed check comes with the end of the test after it, on the page and in the log.
+func TestDiagnosisTellsTheTestAfterIt(t *testing.T) {
+	a := probed("a", "192.0.2.1:443")
+	s, fake, _ := diagnoseFixture(t, a)
+	var access sync.Mutex
+	var lines []string
+	s.options.Log = func(level string, message string) {
+		access.Lock()
+		defer access.Unlock()
+		lines = append(lines, level+" "+message)
+	}
+	fake.access.Lock()
+	fake.prober = hungProber{}
+	fake.delays = map[string]uint16{"a": 100}
+	fake.tests = map[string]engine.ServerTest{"a": {Tag: "a", End: engine.TestPassed, Delay: 54}}
+	fake.access.Unlock()
+	require.Equal(t, detect.ForceStarted, s.ForceDetect("a", false).State)
+	waitIdle(t, s)
+	require.Equal(t, &detect.AfterTest{Result: "passed", Delay: 54}, s.Detect().Verdicts["a"].Test)
+	access.Lock()
+	defer access.Unlock()
+	require.Contains(t, lines, "info diagnosis of server a: unknown (server_silent): handshake completed, a request got no answer in time; the server check after it: passed, 54 ms")
 }

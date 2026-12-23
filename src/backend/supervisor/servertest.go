@@ -1,14 +1,16 @@
 package supervisor
 
 import (
+	"slices"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 )
 
-// The tests of one server (engine.TestServer) for who asks for one. The result is where that of the
-// rounds is; the answer tells what happened.
+// The tests of one server (engine.TestServer): for who asks for one, and after a probe of the block
+// detector. The result is where that of the rounds is; the answer tells what happened.
 
 // TestServer tests a server of what runs, or the one the connections of a rule go to by the selector of
 // the rule (api.OutboundBackend). wait is how long it is waited for: a server that takes a connection
@@ -103,4 +105,30 @@ func (r *ruleSet) through(tag string, look func(tag string) engine.OutboundState
 		}
 	}
 	return found
+}
+
+// testAfterProbe has the engine test a server after a probe of it whose verdict its delay contradicts:
+// it has one and the probe found a fault, or it has none and the probe found it working. A dead server
+// at rest kept its delay beside the verdict for hours (chat 1844842). The verdict itself is no result:
+// with an open connection of gRPC or of Hysteria2, or a DNS server that is slow, the probe finds a
+// fault of a server everything goes through. ended is when the probe did.
+//
+// Nothing is learned without harm, and nothing is tested, after a burst (the server may be frozen by it),
+// with no way out of the router, and after a name no DNS server replied to: the test would be the second
+// lookup in a row without a reply, and the engine then lets every query to that DNS server fail at once.
+func (r *detectorRuntime) testAfterProbe(snapshot detectSnapshot, server detect.Server, verdict detect.Verdict, ended time.Time) *detect.AfterTest {
+	works := verdict.Block == detect.BlockNone
+	hasDelay := r.options.Engine.Delays([]string{server.Tag})[server.Tag] > 0
+	if works == hasDelay || !works && verdict.Burst || snapshot.checkLinks == nil {
+		return nil
+	}
+	if slices.Contains(verdict.Notes, detect.NoteUplinkDown) || slices.Contains(verdict.Notes, detect.NoteDNSSilent) {
+		return nil
+	}
+	tested, err := snapshot.instance.TestServer(server.Tag, snapshot.checkLinks, ended)
+	if err != nil {
+		return nil
+	}
+	answer := serverTestOf(tested)
+	return &detect.AfterTest{Result: answer.Result, Delay: answer.Delay}
 }

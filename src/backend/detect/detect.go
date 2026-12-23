@@ -142,9 +142,19 @@ type Verdict struct {
 	// Why is the reason in English, for the log and the command line: no secrets, counts and
 	// fingerprint names only.
 	Why string `json:"why,omitempty"`
+	// Test is what the server check of the engine found right after the probe, when the delay the
+	// server had said something else than this verdict (active).
+	Test *AfterTest `json:"test,omitempty"`
 	// Burst: the probe that reached it sent a burst, which may freeze the server for a while (the
 	// interval between probes of a destination is for that). Not in the report.
 	Burst bool `json:"-"`
+}
+
+// AfterTest is the end of a test of a server after its probe: a code (api.ServerTest), and the delay in
+// milliseconds of one that passed.
+type AfterTest struct {
+	Result string `json:"result"`
+	Delay  int    `json:"delay,omitempty"`
 }
 
 func (v *Verdict) note(codes ...string) {
