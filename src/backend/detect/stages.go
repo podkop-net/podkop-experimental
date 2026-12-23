@@ -72,7 +72,10 @@ type Stages struct {
 	AlternateSingle *Attempt
 	AlternateBurst  []Attempt
 	Uplink          *bool
-	Relay           *RelayResult
+	// Others tells, when the addresses of the uplink check gave no answer (Uplink), that another
+	// server of the user carries a request.
+	Others *bool
+	Relay  *RelayResult
 	// CutApplies: a hello drop is asked once more with the hello cut (Server.HelloCut and a mask
 	// given); Cut is what that request came to. CutAgain is a second request with the cut, made
 	// after the relays when the first did not get through and CutRoom says the budget has room.
@@ -100,6 +103,7 @@ const (
 	StepAlternateBurst
 	StepAlternateSingle
 	StepUplink
+	StepOthers
 	StepRelay
 	StepControl
 	StepHelloCut
@@ -322,14 +326,34 @@ func noAnswerOfALeg() Verdict {
 	return inconclusive("no answer, and the download of the transport has a leg of its own")
 }
 
+// uplink asks whether the router has internet at all, before a server is blamed: the step it needs
+// next, or StepDone with down told. Under a whitelist of the provider only the addresses it allows
+// answer, and those of the uplink check are not among them while a server of the user may be: the
+// router has no internet only when no other server of the user carries a request either.
+func (s *Stages) uplink() (down bool, step Step) {
+	switch {
+	case s.Uplink == nil:
+		return false, StepUplink
+	case *s.Uplink:
+		return false, StepDone
+	case s.Others == nil:
+		return false, StepOthers
+	}
+	return !*s.Others, StepDone
+}
+
+// uplinkDown is the verdict of a router without internet: it tells nothing of the server.
+func uplinkDown() Verdict {
+	return finished(BlockUnreachable, "the uplink check failed, and no other server carries a request", NoteUplinkDown)
+}
+
 // noName is a name of the server that does not resolve. Under an outage the resolver is silent as
 // well, so the uplink is asked first: that says it of the router, not of the name.
 func (s *Stages) noName() (Verdict, Step) {
-	if s.Uplink == nil {
-		return Verdict{}, StepUplink
-	}
-	if !*s.Uplink {
-		return finished(BlockUnreachable, "the uplink check failed", NoteUplinkDown), StepDone
+	if down, step := s.uplink(); step != StepDone {
+		return Verdict{}, step
+	} else if down {
+		return uplinkDown(), StepDone
 	}
 	return finished(BlockUnreachable, "the name of the server does not resolve", NoteDNSFailed), StepDone
 }
@@ -460,11 +484,10 @@ func flowBytes(attempts []Attempt) string {
 // is too few for dead: it may be unstable itself, and a stand saw a live server named so (2026-11-01).
 func (s *Stages) noWay(base Block, why string) (Verdict, Step) {
 	if base == BlockUnreachable {
-		if s.Uplink == nil {
-			return Verdict{}, StepUplink
-		}
-		if !*s.Uplink {
-			return finished(BlockUnreachable, "the uplink check failed", NoteUplinkDown), StepDone
+		if down, step := s.uplink(); step != StepDone {
+			return Verdict{}, step
+		} else if down {
+			return uplinkDown(), StepDone
 		}
 	}
 	if s.Kind == KindUDP || s.Kind == KindPlain {

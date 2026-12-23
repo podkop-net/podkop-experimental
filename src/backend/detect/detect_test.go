@@ -597,7 +597,14 @@ func TestClassifyStages(t *testing.T) {
 			s.LazyDial, s.Single, s.Control = true, &Attempt{Handshake: true, Class: ClassVerify}, &Attempt{}
 		}), block: BlockWrongParams, notes: []string{NoteTLSCert}},
 		{name: "unreachable: nobody to ask", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Relay = &noTCP, &yes, &RelayResult{} }), block: BlockUnreachable},
-		{name: "unreachable: uplink down", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
+		{name: "unreachable: uplink down", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &noTCP, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
+		{name: "a whitelist: another server carries requests, this one does not answer through it", stages: stagesOf(KindFingerprint, func(s *Stages) {
+			s.TCP, s.Uplink, s.Others, s.Relay = &noTCP, &no, &yes, &RelayResult{Tested: 1}
+		}), block: BlockUnreachable, notes: []string{NoteRelaySilent}, n: 1},
+		{name: "a whitelist: another server carries requests, this one answers through it", stages: stagesOf(KindTLS, func(s *Stages) {
+			s.TCP, s.Uplink, s.Others, s.Relay = &noTCP, &no, &yes, &RelayResult{Tested: 1, Proven: true, Via: "b"}
+		}), block: BlockPathBlock, via: "b"},
+		{name: "a whitelist: the name does not resolve", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &dns, &no, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed}},
 		// NaiveProxy with quic: its dial returns before anything goes out
 		{name: "unreachable: a lazy dial over UDP, no answer to the request", stages: stagesOf(KindUDP, func(s *Stages) {
 			s.LazyDial, s.Single, s.Uplink = true, &Attempt{Handshake: true, Class: ClassNoHello}, &yes
@@ -608,8 +615,8 @@ func TestClassifyStages(t *testing.T) {
 		{name: "a lazy dial over UDP: an answer in full", stages: stagesOf(KindUDP, func(s *Stages) { s.LazyDial, s.Single = true, &full }), block: BlockNone},
 		{name: "unreachable: the name does not resolve", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &dns, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed}},
 		{name: "unreachable: the name does not resolve for the dial", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &Attempt{Class: ClassDNS}, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed}},
-		{name: "unreachable: no name under an outage is the outage", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &dns, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
-		{name: "unreachable: no name for the dial under an outage is the outage", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &Attempt{Class: ClassDNS}, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
+		{name: "unreachable: no name under an outage is the outage", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &dns, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
+		{name: "unreachable: no name for the dial under an outage is the outage", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink, s.Others = &Attempt{Class: ClassDNS}, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
 		{name: "unreachable: no relay can prove UDP", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &zero, &yes }), block: BlockUnreachable},
 		{name: "unreachable: no relay can prove what has no TLS", stages: stagesOf(KindPlain, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &yes }), block: BlockUnreachable},
 		{name: "not applicable: through a tunnel", stages: &Stages{Kind: KindNone}, block: BlockUnknown, notes: []string{NoteNotApplicable}},
@@ -850,6 +857,12 @@ func TestClassifyStagesSteps(t *testing.T) {
 	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.CutApplies, s.TCP = true, &noTCP })), "no TCP: no cut")
 	require.Equal(t, StepUplink, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP = &noTCP })))
 	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &yes })))
+	no := false
+	require.Equal(t, StepOthers, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &no })), "no uplink: the other servers before no internet")
+	require.Equal(t, StepRelay, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &noTCP, &no, &yes })))
+	require.Equal(t, StepDone, step(stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &noTCP, &no, &no })))
+	require.Equal(t, StepOthers, step(stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &zero, &no })))
+	require.Equal(t, StepOthers, step(stagesOf(KindPlain, func(s *Stages) { s.TCP, s.Uplink = &noTCP, &no })))
 	require.Equal(t, StepUplink, step(stagesOf(KindUDP, func(s *Stages) { s.Single = &zero })))
 	require.Equal(t, StepUplink, step(stagesOf(KindUDP, func(s *Stages) { s.LazyDial, s.Single = true, &Attempt{Handshake: true, Class: ClassNoHello} })))
 	require.Equal(t, StepControl, step(stagesOf(KindFingerprint, func(s *Stages) { s.Single = &Attempt{Class: ClassVerify} })))

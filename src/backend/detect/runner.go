@@ -95,6 +95,9 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 		verdict, step := ClassifyStages(stages, policy)
 		if step == StepDone {
 			verdict.Burst = stages.burstSent()
+			if stages.Others != nil && *stages.Others {
+				verdict.Why += "; the addresses of the uplink check do not answer, another server carries a request"
+			}
 			return verdict
 		}
 		runStep(ctx, prober, server, options, stages, step)
@@ -145,6 +148,9 @@ func runStep(ctx context.Context, prober Prober, server Server, options RunOptio
 	case StepUplink:
 		up := uplinkUp(ctx, prober)
 		stages.Uplink = &up
+	case StepOthers:
+		carried := othersCarry(ctx, prober, options.Relays)
+		stages.Others = &carried
 	case StepRelay:
 		// without TLS (ServerName is set exactly with it) what goes through a relay is the secret of
 		// the server in the clear, in the hands of another operator: the base verdict stands
@@ -218,6 +224,33 @@ func uplinkUp(ctx context.Context, prober Prober) bool {
 		up := prober.Reachable(attemptCtx, address)
 		cancel()
 		if up {
+			return true
+		}
+	}
+	return false
+}
+
+// othersCarry tells that a request goes through another server of the user, which has an address of
+// its own to be let through at. They are asked at once: one that answers is enough, and a router
+// without internet waits for one of them, not for each.
+func othersCarry(ctx context.Context, prober Prober, relays []Server) bool {
+	ctx, cancel := context.WithTimeout(ctx, singleTimeout)
+	defer cancel()
+	candidates := relays[:min(len(relays), relayCandidates)]
+	answers := make(chan bool, len(candidates))
+	for _, candidate := range candidates {
+		go func() {
+			carried := false
+			// as in burst: a fault here is out of reach of the worker's guard
+			defer func() {
+				_ = recover()
+				answers <- carried
+			}()
+			carried = prober.Control(ctx, candidate.Tag, ProbeSecondTarget).Bytes > 0
+		}()
+	}
+	for range candidates {
+		if <-answers {
 			return true
 		}
 	}

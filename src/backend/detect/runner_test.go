@@ -376,13 +376,42 @@ func TestRunRelay(t *testing.T) {
 			return probeZero
 		}
 	}
-	t.Run("uplink down ends it", func(t *testing.T) {
-		prober := &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull}}
-		verdict := runAll(prober, testA, relayOne)
+	t.Run("no uplink and no other server that carries a request end it", func(t *testing.T) {
+		prober := &fakeProber{tcp: ClassNoTCP, reachable: false}
+		verdict := runAll(prober, testA, relayOne, relayTwo, relayThree)
 		require.Equal(t, BlockUnreachable, verdict.Block)
 		require.Equal(t, []string{NoteUplinkDown}, verdict.Notes)
 		require.Equal(t, len(uplinkAddresses), prober.uplinks)
-		require.Empty(t, prober.controls)
+		require.ElementsMatch(t, []string{relayOne.Tag, relayTwo.Tag}, prober.controls, "two at most, each once")
+		require.Empty(t, prober.requests, "nothing goes through a server that carries nothing")
+	})
+	// a whitelist: 1.1.1.1 and 8.8.8.8 do not answer, a server at an address it allows does
+	t.Run("an address of the uplink check does not answer, another server does", func(t *testing.T) {
+		prober := &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayTwo.Tag: probeFull}, fetch: proof(Attempt{Handshake: true})}
+		verdict := runAll(prober, testA, relayOne, relayTwo)
+		require.Equal(t, BlockPathBlock, verdict.Block)
+		require.Equal(t, relayTwo.Tag, verdict.Via)
+		require.Empty(t, verdict.Notes)
+		require.Contains(t, verdict.Why, "the addresses of the uplink check do not answer, another server carries a request")
+
+		prober = &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull, relayTwo.Tag: probeFull}, fetch: proof(Attempt{Class: ClassNoHello})}
+		require.Equal(t, BlockDead, runAll(prober, testA, relayOne, relayTwo).Block)
+
+		plain := Server{Tag: "s", Kind: KindPlain, Destination: "192.0.2.8:8388"}
+		prober = &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull}}
+		verdict = runAll(prober, plain, relayOne)
+		require.Equal(t, BlockUnreachable, verdict.Block)
+		require.Empty(t, verdict.Notes, "the router has internet")
+		require.Empty(t, prober.requests, "a server without TLS is not asked for through another one")
+
+		udp := Server{Tag: "u", Kind: KindUDP, Destination: "192.0.2.9:443"}
+		prober = &fakeProber{reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull}, fetch: always(probeZero)}
+		verdict = runAll(prober, udp, relayOne)
+		require.Equal(t, BlockUnreachable, verdict.Block)
+		require.Empty(t, verdict.Notes)
+
+		prober = &fakeProber{tcp: ClassDNS, reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull}}
+		require.Equal(t, []string{NoteDNSFailed}, runAll(prober, testA, relayOne).Notes)
 	})
 	t.Run("the name does not resolve", func(t *testing.T) {
 		prober := &fakeProber{tcp: ClassDNS, reachable: true}
@@ -399,7 +428,7 @@ func TestRunRelay(t *testing.T) {
 		require.Equal(t, BlockUnreachable, verdict.Block)
 		require.Equal(t, []string{NoteUplinkDown}, verdict.Notes)
 		require.Equal(t, len(uplinkAddresses), prober.uplinks)
-		require.Empty(t, prober.controls)
+		require.Equal(t, []string{relayOne.Tag}, prober.controls)
 		require.Empty(t, prober.requests)
 	})
 	t.Run("the name does not resolve for the dial, the uplink is down", func(t *testing.T) {
@@ -611,7 +640,8 @@ func TestProbeTimesFitTheBudget(t *testing.T) {
 	// the second try of the cut comes only in the time left (cutAgainDue, CutRoom)
 	// a single, the alternate, the control of a verification that failed
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout, Budget)
-	require.Less(t, tcpTimeout+time.Duration(len(uplinkAddresses))*tcpTimeout+relays, Budget)
+	// no answer of the uplink check: the other servers, asked at once
+	require.Less(t, tcpTimeout+time.Duration(len(uplinkAddresses))*tcpTimeout+singleTimeout+relays, Budget)
 }
 
 // A hello drop is asked once more with the hello cut, the server's own fingerprint, before the
