@@ -64,15 +64,29 @@ func pickOutbounds(t *testing.T, configuration []byte, tags ...string) []json.Ra
 	return picked
 }
 
+// storeResult gives a server of a group that was started after began a result of its own. The first
+// round of the group tests the server and does not reach it, and that failure takes away a result
+// stored before. A server that has a result already, of the same server in the test before, is
+// not tested in that round.
+func storeResult(t *testing.T, began time.Time, tag string, delay uint16) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		at, failed := history.storage.LoadURLTestFailure(tag)
+		return failed && at.After(began) || history.storage.LoadURLTestHistory(tag) != nil
+	}, 5*time.Second, time.Millisecond)
+	history.storage.StoreURLTestHistory(tag, &adapter.URLTestHistory{Time: time.Now(), Delay: delay})
+}
+
 // A server renamed while sing-box runs: replaced with its group and selector, and its result
 // goes with it.
 func TestInstanceSwap(t *testing.T) {
 	before := swapConfiguration(t, "DE 113d", "NL")
 	instance, err := Build(before)
 	require.NoError(t, err)
+	began := time.Now()
 	require.NoError(t, instance.Start())
 	t.Cleanup(func() { instance.Close(10 * time.Second) })
-	history.storage.StoreURLTestHistory("prov: DE 113d", &adapter.URLTestHistory{Time: time.Now(), Delay: 120})
+	storeResult(t, began, "prov: DE 113d", 120)
 	// the server chosen in the dashboard
 	selector, _ := instance.box.Outbound().Outbound("yt-out")
 	require.True(t, selector.(interface{ SelectOutbound(string) bool }).SelectOutbound("prov: DE 113d"))
@@ -390,9 +404,10 @@ func TestInstanceSwapRefusedKeepsTheHistory(t *testing.T) {
 	before := swapConfiguration(t, "SE 113d", "FI")
 	instance, err := Build(before)
 	require.NoError(t, err)
+	began := time.Now()
 	require.NoError(t, instance.Start())
 	t.Cleanup(func() { instance.Close(10 * time.Second) })
-	history.storage.StoreURLTestHistory("prov: SE 113d", &adapter.URLTestHistory{Time: time.Now(), Delay: 130})
+	storeResult(t, began, "prov: SE 113d", 130)
 
 	after := swapConfiguration(t, "SE 112d", "FI")
 	// the group and the selector that stay go through the server taken out: sing-box refuses
