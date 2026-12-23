@@ -287,8 +287,8 @@ msgstr "Прочее"
 msgid "AES (as a desktop browser)"
 msgstr "AES (как у настольного браузера)"
 
-msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
-msgstr "после перезагрузки имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор серверов теряются. Путь во флеш-памяти их сохраняет (Настройки, Путь к файлу кэша)"
+msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)"
+msgstr "после перезагрузки имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор серверов теряются. Путь во флеш-памяти их сохраняет (Настройки → Прочее → Путь к файлу кэша)"
 
 msgid "all"
 msgstr "все"

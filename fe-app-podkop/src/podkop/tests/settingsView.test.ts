@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import * as constants from '../../constants';
+import { cacheNote } from '../tabs/dashboard/helpers/statusLine';
 import { FakeSection, loadView, type Settings, type View } from './viewHarness';
 
 // The tab Settings (view/podkop/settings.js): four inner tabs, and what a save leaves in the file.
@@ -279,6 +280,14 @@ describe('the texts of Settings', () => {
         key,
         (field.vallist as string[])[at],
       ]),
+    );
+  });
+
+  it('are found where the dashboard says: the cache file on the tab Advanced', () => {
+    const { section } = open();
+    expect(section.lookup('cache_path').tab).toBe('advanced');
+    expect(cacheNote({ ram: '/tmp/cache.db' })?.title).toContain(
+      '(Settings → Advanced → Cache File Path)',
     );
   });
 });

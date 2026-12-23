@@ -5390,7 +5390,7 @@ function cacheNote(cache) {
         "The settings put the cache file in RAM: it is lost at every reboot"
       ),
       title: `${cache.ram}: ${_(
-        "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
+        "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings \u2192 Advanced \u2192 Cache File Path)"
       )}`,
       warning: true
     };
