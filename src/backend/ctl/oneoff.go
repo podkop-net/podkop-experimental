@@ -175,6 +175,13 @@ func serverDelay(caller *engineCaller, tag string, deadline time.Time) oneOff {
 		result.Message = "no answer " + within + ", the test goes on"
 	case api.TestNotTested:
 		result.Message = noNetwork
+		if answer.Tag == blockTag {
+			// what the tag of a rule stands for when nothing of the rule answers and its fallback is Block
+			result.Message = "the rule is on Block: its connections are refused"
+			if answer.Round {
+				result.Message += "; its servers are being tested again"
+			}
+		}
 	case api.TestUnknown:
 		result.Message = "there is no such server"
 	default:

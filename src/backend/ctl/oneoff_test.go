@@ -110,6 +110,10 @@ func TestProxyLatencyOfAServer(t *testing.T) {
 		`{"result":"not_finished","tag":"s1"}`:                                                          {Result: "not_finished", Tag: "s1", Message: "no answer within 12 s, the test goes on"},
 		`{"result":"not_tested","tag":"s1"}`:                                                            {Result: "not_tested", Tag: "s1", Message: "the router has no network"},
 		`{"result":"unknown"}`:                                                                          {Result: "unknown", Message: "there is no such server"},
+		// what the tag of a rule stands for when nothing of it answers and its fallback is Block: that is not
+		// the network
+		`{"result":"not_tested","tag":"block"}`:              {Result: "not_tested", Tag: "block", Message: "the rule is on Block: its connections are refused"},
+		`{"result":"not_tested","tag":"block","round":true}`: {Result: "not_tested", Tag: "block", Round: true, Message: "the rule is on Block: its connections are refused; its servers are being tested again"},
 	} {
 		fake := &fakeClash{proxies: map[string]map[string]any{"main-out": {"type": "Selector", "now": "s1", "all": []string{"s1"}}}, answers: map[string]string{"main-out": answer}}
 		got, status := latencyOf(t, fake, "main-out")
