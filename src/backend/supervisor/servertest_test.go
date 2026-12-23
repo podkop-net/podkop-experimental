@@ -94,6 +94,13 @@ func (p *uplinkProber) Reachable(context.Context, string) bool {
 	return !p.down.Load()
 }
 
+// bothAsked waits until each of the two addresses was asked: the first that answers ends a look, and the
+// other one may be asked, and counted, after it.
+func (p *uplinkProber) bothAsked(t *testing.T) {
+	t.Helper()
+	require.Eventually(t, func() bool { return p.looks.Load() == 2 }, 5*time.Second, time.Millisecond)
+}
+
 // lineKnown waits until the addresses of the uplink check were asked.
 func lineKnown(t *testing.T, s *Supervisor) {
 	t.Helper()
@@ -127,6 +134,7 @@ func TestTestServerWithTheLineOut(t *testing.T) {
 		fake.prober = prober
 		s.learnLine()
 		lineKnown(t, s)
+		prober.bothAsked(t)
 		require.Equal(t, seen, s.line.seen)
 		lineForgotten(s)
 		fake.tested, fake.rounds, fake.roundTests = nil, nil, []string{test}
@@ -238,6 +246,7 @@ func TestRulesTellThatTheLineIsOut(t *testing.T) {
 	}
 	s.learnLine()
 	lineKnown(t, s)
+	prober.bothAsked(t)
 	looked := prober.looks.Load()
 	require.False(t, told())
 	require.Equal(t, looked, prober.looks.Load(), "nothing is asked while the line works")
