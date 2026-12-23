@@ -147,3 +147,185 @@ describe('the devices an interface source and the output offer', () => {
     expect(offered('lan')).toEqual(['br-lan', 'wg0', 'tun0', 'csqtt0']);
   });
 });
+
+// The networks of a router and its firewall zones, as the field "Source Network Interface" asks
+// LuCI for them: which devices it offers. route is a default route netifd has now.
+interface RouterNetwork {
+  device: string;
+  proto: string;
+  ipv4?: string;
+  gateway?: string;
+  route?: boolean;
+  type?: string;
+  // the kernel's state of a device that is no ethernet
+  dev?: Record<string, unknown>;
+}
+
+interface Zone {
+  networks: string[];
+  masq: boolean;
+}
+
+async function sources(
+  networks: Record<string, RouterNetwork>,
+  zones: Zone[],
+): Promise<string[]> {
+  const names = [...new Set(Object.values(networks).map((n) => n.device))];
+  const devices = names.map((name) => {
+    const own = Object.entries(networks).filter(([, n]) => n.device === name);
+    return device(
+      name,
+      own[0][1].type ?? 'ethernet',
+      own.map(([network, { proto }]) => ({ name: network, proto })),
+      own[0][1].dev ?? { flags: ETHER, macaddr: '02:00:00:00:00:01' },
+      own.flatMap(([, { ipv4 }]) => (ipv4 ? [ipv4] : [])),
+    );
+  });
+  class DeviceSelect {
+    devices: unknown[] = [];
+    load() {
+      this.devices = devices;
+      return Promise.resolve('');
+    }
+  }
+  const view = loadView(
+    'devices.js',
+    {},
+    {},
+    {
+      widgets: { DeviceSelect },
+      firewall: {
+        getZones: () =>
+          Promise.resolve(
+            zones.map((zone) => ({
+              isMasquerade: () => zone.masq,
+              getNetworks: () => zone.networks,
+            })),
+          ),
+      },
+      network: {
+        flushCache: () => Promise.resolve(),
+        getNetworks: () =>
+          Promise.resolve(
+            Object.entries(networks).map(([name, network]) => ({
+              getName: () => name,
+              getProtocol: () => network.proto,
+              getGatewayAddr: () => (network.route ? '100.64.0.1' : null),
+              get: (option: string) =>
+                ({ proto: network.proto, gateway: network.gateway })[option],
+            })),
+          ),
+      },
+    },
+  );
+  const option = new DeviceSelect() as unknown as {
+    load: (sid: string) => Promise<unknown>;
+    filter: (sid: string, name: string) => boolean;
+  };
+  view.exports.forRole(option, 'lan');
+  await option.load('settings');
+  return names.filter((name) => option.filter('settings', name));
+}
+
+const LAN = { device: 'br-lan', proto: 'static', ipv4: '192.168.1.1/24' };
+const GUEST = { device: 'br-guest', proto: 'static', ipv4: '192.168.3.1/24' };
+const WAN = {
+  device: 'eth0',
+  proto: 'dhcp',
+  ipv4: '100.64.0.2/24',
+  route: true,
+};
+const PPPOE = {
+  device: 'pppoe-wan',
+  proto: 'pppoe',
+  ipv4: '100.64.0.2/32',
+  route: true,
+  dev: { flags: P2P },
+};
+const WG = {
+  device: 'wg0',
+  proto: 'wireguard',
+  ipv4: '10.8.0.2/32',
+  type: 'wireguard',
+  dev: { flags: P2P },
+};
+const plain = (...networks: string[]) => ({ networks, masq: false });
+const masq = (...networks: string[]) => ({ networks, masq: true });
+
+describe('Source Network Interface when a zone of the LAN has masquerading', () => {
+  it('offers the LAN and the network of the guests, not the WAN', async () => {
+    const networks = { lan: LAN, guest: GUEST, wan: WAN };
+    const today = [plain('lan'), plain('guest'), masq('wan')];
+    expect(await sources(networks, today)).toEqual(['br-lan', 'br-guest']);
+    const both = [masq('lan'), masq('guest'), masq('wan')];
+    expect(await sources(networks, both)).toEqual(['br-lan', 'br-guest']);
+  });
+
+  it('leaves out every WAN: several, without a route now, with a gateway in the settings', async () => {
+    const networks = {
+      lan: LAN,
+      wan: WAN,
+      wanb: { ...WAN, device: 'eth2', route: false },
+      wanc: {
+        device: 'eth3',
+        proto: 'static',
+        ipv4: '100.65.0.2/24',
+        gateway: '100.65.0.1',
+      },
+      wand: {
+        device: 'eth4',
+        proto: 'static',
+        ipv4: '100.66.0.2/24',
+        route: true,
+      },
+    };
+    const zones = [
+      masq('lan'),
+      masq('wan'),
+      masq('wanb'),
+      masq('wanc'),
+      masq('wand'),
+    ];
+    expect(await sources(networks, zones)).toEqual(['br-lan']);
+  });
+
+  it('leaves out the page of a modem behind PPPoE and behind L2TP, up or down', async () => {
+    const modem = { device: 'eth0', proto: 'static', ipv4: '192.168.100.2/24' };
+    const zones = [masq('lan'), masq('wan', 'modem')];
+    const down = { ...PPPOE, ipv4: undefined, route: false };
+    for (const wan of [PPPOE, down, { ...down, proto: 'l2tp' }]) {
+      expect(await sources({ lan: LAN, wan, modem }, zones)).toEqual([
+        'br-lan',
+      ]);
+    }
+  });
+
+  it('keeps what was offered without masquerading: a LAN with a gateway, a VPN with the default route', async () => {
+    const networks = {
+      lan: { ...LAN, gateway: '192.168.1.254', route: true },
+      vpn: { ...WG, route: true },
+      wan: WAN,
+    };
+    const zones = [plain('lan'), plain('vpn'), masq('wan')];
+    expect(await sources(networks, zones)).toEqual(['br-lan', 'wg0']);
+  });
+
+  it('does not offer a tunnel or a device of another program whose zone has masquerading, alone or in the zone of the LAN', async () => {
+    const gre = {
+      device: 'gre4-tun',
+      proto: 'static',
+      ipv4: '10.9.0.2/30',
+      type: 'tunnel',
+      dev: { flags: P2P },
+    };
+    // an address a program gave to a port netifd does not manage
+    const other = { device: 'eth5', proto: 'none', ipv4: '10.10.0.2/24' };
+    const networks = { lan: LAN, vpn: WG, gre, other };
+    for (const zones of [
+      [masq('lan'), masq('vpn'), masq('gre'), masq('other')],
+      [masq('lan', 'vpn', 'gre', 'other')],
+    ]) {
+      expect(await sources(networks, zones)).toEqual(['br-lan']);
+    }
+  });
+});

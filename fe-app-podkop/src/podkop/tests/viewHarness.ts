@@ -466,11 +466,13 @@ export interface View {
   elements: Record<string, FakeNode>;
 }
 
-// loadView runs the view of this name with the settings, and the bundle with main over it
+// loadView runs the view of this name with the settings, and the bundle with main over it, the
+// modules of LuCI with luci over them
 export function loadView(
   name: string,
   settings: Settings,
   main: Record<string, unknown> = {},
+  luci: Record<string, unknown> = {},
 ): View {
   const text = readFileSync(join(VIEWS, name), 'utf8');
   const form = fakeForm();
@@ -521,6 +523,7 @@ export function loadView(
       getElementById: (id: string) => elements[id] ?? null,
       hidden: false,
     },
+    ...luci,
   };
   const run = new Function(...Object.keys(modules), text);
   const exports = run(...Object.values(modules)) as Record<string, Fn>;

@@ -11,7 +11,8 @@
 // it can be taken off.
 //   lan     where the traffic of the LAN comes in: a device with an IPv4 address, not of
 //           the WAN (bridges of the LAN and of the guests, a Wi-Fi network without a bridge,
-//           a VLAN, a WireGuard server); podkop takes IPv4 only
+//           a VLAN, a WireGuard server); podkop takes IPv4 only. A LAN whose firewall zone has
+//           masquerading is one too (wanSide)
 //   yacd    where YACD is opened from: a device with an address, the WAN's included
 //   out     where podkop's own connections go out (the output, a VPN section): the devices
 //           of the networks of the WAN and tunnels, whether they have an address now or
@@ -48,6 +49,9 @@ const TUNNEL_PROTOCOLS = [
   "zerotier",
   "tailscale",
 ];
+
+// the tunnels among them that dial a provider as PPPoE does: a WAN (L2TP) or a VPN
+const DIALLED_PROTOCOLS = ["l2tp", "pptp", "sstp"];
 
 // a tunnel without an interface of netifd: the tun of OpenVPN or of another program
 const TUNNEL_NAME = /^(tun|tap|wg|awg|ovpn|tailscale|zt)/;
@@ -104,8 +108,43 @@ function isTunnel(device) {
   );
 }
 
+// leadsOut tells a network of the WAN: it has the default route now, or it would have one if it
+// were up: a gateway in its settings, or a protocol that is given its address and the route by
+// the other side (DHCP, PPPoE, a modem)
+function leadsOut(network) {
+  const protocol = network.get("proto") || "none";
+  return (
+    network.getGatewayAddr() != null ||
+    Boolean(network.get("gateway")) ||
+    DIALLED_PROTOCOLS.includes(protocol) ||
+    !["static", "none", ...TUNNEL_PROTOCOLS].includes(protocol)
+  );
+}
+
+// wanSide returns the networks of the zones with masquerading that are not of the LAN.
+// Masquerading alone does not make a WAN: it can be on for the LAN too, whose device was then
+// missing in the list. A zone with a network that leads out is the WAN's with all it has (such
+// as the address for the page of a modem behind PPPoE). In any other a network with an address
+// set by hand is of the LAN; a tunnel is left out, as it was.
+function wanSide(zones, networks) {
+  return zones.flatMap((zone) => {
+    const own = networks.filter((network) =>
+      zone.getNetworks().includes(network.getName()),
+    );
+    return (
+      own.some(leadsOut)
+        ? own
+        : own.filter((network) => network.get("proto") !== "static")
+    ).map((network) => network.getName());
+  });
+}
+
 const ACCEPTS = {
-  lan: (device, wanNetworks) => hasIPv4(device) && !ofWAN(device, wanNetworks),
+  // the address set by hand can be that of a tunnel (GRE), which masquerading makes a way out
+  lan: (device, wanNetworks, masqueraded) =>
+    hasIPv4(device) &&
+    !ofWAN(device, wanNetworks) &&
+    !(isTunnel(device) && ofWAN(device, masqueraded)),
   yacd: (device) => hasAddress(device),
   out: (device, wanNetworks) => ofWAN(device, wanNetworks) || isTunnel(device),
 };
@@ -125,17 +164,20 @@ function forRole(option, role) {
       fresh.then(() =>
         widgets.DeviceSelect.prototype.load.call(this, section_id),
       ),
-    ]).then(([zones, value]) => {
-      // the networks of the WAN: those of the zones with masquerading
-      this.wanNetworks = zones
-        .filter((zone) => zone.isMasquerade())
-        .flatMap((zone) => zone.getNetworks());
+      network.getNetworks(),
+    ]).then(([zones, value, networks]) => {
+      const masquerading = zones.filter((zone) => zone.isMasquerade());
+      this.masqueraded = masquerading.flatMap((zone) => zone.getNetworks());
+      this.wanNetworks =
+        role === "lan" ? wanSide(masquerading, networks) : this.masqueraded;
       return value;
     });
   };
   option.filter = function (section_id, value) {
     const device = this.devices.find((dev) => dev.getName() === value);
-    return device ? ACCEPTS[role](device, this.wanNetworks || []) : false;
+    return device
+      ? ACCEPTS[role](device, this.wanNetworks || [], this.masqueraded || [])
+      : false;
   };
   if (role === "out") {
     option.renderWidget = function (section_id, option_index, cfgvalue) {

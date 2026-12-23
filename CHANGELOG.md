@@ -108,6 +108,9 @@ The details are in
   A file of WireGuard or a key of AmneziaVPN pasted as a link is told as what it is.
 - **A save no longer deletes hidden options:** 0.8.28 deleted, for example, the list of domains in the other
   form, or the addresses of the lists of masks. A DNS server typed in Settings is not lost when a window opens.
+- **Source Network Interface offers the LAN also when its firewall zone has masquerading.** `br-lan` was missing
+  in the list, and a value already set was shown as absent, though podkop worked with it. A LAN that has a
+  gateway of its own or takes its address by DHCP is still shown so: it looks like a WAN.
 - **A new rule below another one with the same list** is told, with a button that puts it above.
 - **"Applied in part"** is a result of its own: the new settings run, but the firewall, the routes or the DNS
   could not be set up, or the file of a list could not be written because `/tmp` is full. podkop tries again by
