@@ -2022,8 +2022,7 @@ function emptyReport() {
     verdicts: {},
     probing: "",
     queued: [],
-    noprobe: [],
-    fallback: false
+    noprobe: []
   };
 }
 function noteFailure(message) {
@@ -3547,16 +3546,16 @@ function passiveLimitLine(notes, kb) {
 function freezeLine(notes, fp) {
   if (notes.includes("cured")) {
     return _(
-      "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. The uTLS fallback already gets around it, nothing needs changing."
+      "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server already use another fingerprint, nothing needs changing."
     ).format(fp);
   }
-  if (notes.includes("stand_in")) {
+  if (notes.includes("hello_in_use")) {
     return _(
-      "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint."
+      "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
     ).format(fp);
   }
   return _(
-    "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings."
+    "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint."
   ).format(fp);
 }
 function helloDropLine(notes, relays) {
@@ -3709,10 +3708,14 @@ function noteLine(note, verdict) {
       return _("Also check the clock of the router.");
     case "uplink_down":
       return _(
-        "The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers."
+        "The router seems to have no internet connection: neither the addresses of the check nor your other servers answer."
       );
     case "dns_failed":
-      return _("The address of the server could not be resolved by its name.");
+      return verdict.notes?.includes("dns_silent") ? _(
+        "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings."
+      ) : _(
+        "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
+      );
     case "needs_mlkem":
       return verdict.block === "none" || verdict.block === "unknown" ? _(
         "The server accepts only connections with ML-KEM (Xray \u2265 26.9.8). This is not a block."
@@ -3815,13 +3818,12 @@ function cureChoice(verdict, via, viaInterface = false) {
   }
   if (verdict.block === "freeze") {
     if (notes.includes("cured")) return none;
-    const options = [
-      { kind: "record_fragment", enabled: true, recommended: true }
-    ];
-    if (notes.includes("fallback_off")) {
-      options.push({ kind: "fallback", enabled: true });
-    }
-    return { show: true, options, default: "record_fragment", mask: false };
+    return {
+      show: true,
+      options: [{ kind: "record_fragment", enabled: true, recommended: true }],
+      default: "record_fragment",
+      mask: false
+    };
   }
   if (verdict.block === "pathblock") {
     if (!verdict.via) return none;
@@ -3889,15 +3891,14 @@ function cureLabel(kind, through = "") {
       return _("Keep the fingerprint, split the TLS record");
     case "hello_cut":
       return _("Cut the TLS hello into small records");
-    case "fallback":
-      return _("Turn on the uTLS fallback (switch the fingerprint)");
+    case "none":
+      return _("No treatment");
   }
 }
 function cureHint(opt) {
   if (!opt.enabled)
     return opt.kind === "hello_cut" ? _("only for a server reached directly") : _("unavailable through a relay");
   if (opt.recommended) return _("recommended");
-  if (opt.kind === "fallback") return _("simplest");
   return void 0;
 }
 function throughName(through, servers) {
@@ -6997,16 +6998,6 @@ function renderStaleCures(count) {
     ])
   ]);
 }
-function handleTurnOnFallback() {
-  ui.hideModal();
-  showToast(
-    _(
-      "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one."
-    ),
-    "success",
-    6e3
-  );
-}
 function handleCheckProblems(section) {
   const detect = store.get().detectWidget;
   const servers = problemServers(section, detect);
@@ -7095,7 +7086,7 @@ function renderTreatment(outbound, verdict) {
     );
   };
   const rows = [
-    option("none", _("No treatment"), true),
+    option("none", cureLabel("none"), true),
     ...choice.options.map(
       (o) => option(o.kind, cureLabel(o.kind, verdict?.via), o.enabled)
     )
@@ -7142,7 +7133,6 @@ function renderTreatment(outbound, verdict) {
       if (!info.cure) return ui.hideModal();
       return handleClearCure(outbound);
     }
-    if (picked === "fallback") return handleTurnOnFallback();
     if (picked === "spoof" && !sni) {
       showToast(
         _("Enter a whitelisted name, or press \u201CFind a mask\u201D."),

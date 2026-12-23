@@ -142,20 +142,21 @@ function passiveLimitLine(notes: Podkop.VerdictNote[], kb: number): string {
   ).format(kb);
 }
 
-// with a stand-in the configured fingerprint was not tried, so the fallback is not advised
+// What the connections to the server send now is said where the backend knows it. Nothing is set for all
+// the servers at once any more: a freeze of the hello in use leaves the treatments of the window.
 function freezeLine(notes: Podkop.VerdictNote[], fp: string): string {
   if (notes.includes('cured')) {
     return _(
-      'Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. The uTLS fallback already gets around it, nothing needs changing.',
+      'Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server already use another fingerprint, nothing needs changing.',
     ).format(fp);
   }
-  if (notes.includes('stand_in')) {
+  if (notes.includes('hello_in_use')) {
     return _(
-      'Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint.',
+      'Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below.',
     ).format(fp);
   }
   return _(
-    'Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings.',
+    'Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint.',
   ).format(fp);
 }
 
@@ -334,10 +335,16 @@ function noteLine(
       return _('Also check the clock of the router.');
     case 'uplink_down':
       return _(
-        'The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers.',
+        'The router seems to have no internet connection: neither the addresses of the check nor your other servers answer.',
       );
     case 'dns_failed':
-      return _('The address of the server could not be resolved by its name.');
+      return verdict.notes?.includes('dns_silent')
+        ? _(
+            'No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings.',
+          )
+        : _(
+            'A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used.',
+          );
     case 'needs_mlkem':
       // beside a verdict of a block "not a block" would contradict it
       return verdict.block === 'none' || verdict.block === 'unknown'
@@ -444,7 +451,7 @@ export function stopsChecks(
 // carried through either. hello_cut (a hello drop: a hellodrop, or a pathblock whose cut passed)
 // needs the server's own dialer: only directly.
 
-export type CureOptionKind = Podkop.CureKind | 'fallback';
+export type CureOptionKind = Podkop.CureKind | 'none';
 
 export interface CureOption {
   kind: CureOptionKind;
@@ -493,15 +500,14 @@ export function cureChoice(
         };
   }
   if (verdict.block === 'freeze') {
-    // the uTLS fallback already gets around a cured freeze: nothing to set
+    // the connections send another hello than the frozen one: nothing to set
     if (notes.includes('cured')) return none;
-    const options: CureOption[] = [
-      { kind: 'record_fragment', enabled: true, recommended: true },
-    ];
-    if (notes.includes('fallback_off')) {
-      options.push({ kind: 'fallback', enabled: true });
-    }
-    return { show: true, options, default: 'record_fragment', mask: false };
+    return {
+      show: true,
+      options: [{ kind: 'record_fragment', enabled: true, recommended: true }],
+      default: 'record_fragment',
+      mask: false,
+    };
   }
   if (verdict.block === 'pathblock') {
     // the server answered through a working one: connect through that server, of any source. A
@@ -583,8 +589,8 @@ export function cureLabel(kind: CureOptionKind, through = ''): string {
       return _('Keep the fingerprint, split the TLS record');
     case 'hello_cut':
       return _('Cut the TLS hello into small records');
-    case 'fallback':
-      return _('Turn on the uTLS fallback (switch the fingerprint)');
+    case 'none':
+      return _('No treatment');
   }
 }
 
@@ -595,7 +601,6 @@ export function cureHint(opt: CureOption): string | undefined {
       ? _('only for a server reached directly')
       : _('unavailable through a relay');
   if (opt.recommended) return _('recommended');
-  if (opt.kind === 'fallback') return _('simplest');
   return undefined;
 }
 

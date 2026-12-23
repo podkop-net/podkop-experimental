@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 01:52+0000\n"
-"PO-Revision-Date: 2026-12-23 01:52+0000\n"
+"POT-Creation-Date: 2026-12-23 04:41+0000\n"
+"PO-Revision-Date: 2026-12-23 04:41+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -187,6 +187,9 @@ msgstr "0 из %d, проверьте слова и протоколы"
 
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr "Проверка сейчас невозможна: этот адрес недавно проверялся или уже стоит в очереди, либо очередь заполнена. Повторите через %d с."
+
+msgid "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
+msgstr "DNS-сервер не дал адреса для имени сервера. Возможно, имя в ссылке неверное или больше не используется."
 
 msgid "A dynamic key of Outline: it is loaded as a subscription"
 msgstr "Динамический ключ Outline: загружается как подписка"
@@ -848,14 +851,14 @@ msgstr "Искать клиенты, которые прячутся"
 msgid "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent"
 msgstr "Находит клиенты, настроенные не выдавать себя (без DHT, uTP и обмена пирами, только с шифрованием). Если устройство разом открывает соединения ко многим новым адресам, podkop проверяет их и после трёх соединений BitTorrent закрывает прежние соединения устройства. Проверяемые соединения не ускоряются (flow offloading). Небольшие раздачи (до 20 пиров) не находит, роутер I2P принимает за BitTorrent"
 
-msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint."
-msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку."
+msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint."
+msgstr "Отпечаток %s не проходит или зависает при нескольких соединениях сразу, другой проходит. Похоже на блокировку ТСПУ по отпечатку."
 
-msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. The uTLS fallback already gets around it, nothing needs changing."
-msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку. uTLS-fallback её уже обходит, менять ничего не нужно."
+msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server already use another fingerprint, nothing needs changing."
+msgstr "Отпечаток %s не проходит или зависает при нескольких соединениях сразу, другой проходит. Похоже на блокировку ТСПУ по отпечатку. Соединения с этим сервером уже идут с другим отпечатком, менять ничего не нужно."
 
-msgid "Fingerprint %s does not pass or hangs with several connections at once, the fallback one passes. It looks like a DPI block by fingerprint. Turn on the uTLS fallback in the settings."
-msgstr "Отпечаток %s не проходит или зависает при нескольких подключениях сразу, запасной проходит. Похоже на блокировку ТСПУ по отпечатку. Включите uTLS-fallback в настройках."
+msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
+msgstr "Отпечаток %s не проходит или зависает при нескольких соединениях сразу, другой проходит. Похоже на блокировку ТСПУ по отпечатку. Соединения с этим сервером идут именно с этим отпечатком, поэтому страницы могут зависать, когда открывается много соединений сразу. Выберите обход ниже."
 
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr "Только для HTTP/3: «Отключить QUIC» в настройках (для всех правил)."
@@ -1210,6 +1213,9 @@ msgstr "Трафика BitTorrent пока не было"
 
 msgid "no connection in %d s"
 msgstr "нет соединения за %d с"
+
+msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers in Settings."
+msgstr "Ни один DNS-сервер не ответил, поэтому адрес сервера неизвестен. О самом сервере это ничего не говорит: проверьте DNS-серверы в настройках."
 
 msgid "No DNS server: add one."
 msgstr "Нет ни одного DNS-сервера: добавьте сервер."
@@ -1799,9 +1805,6 @@ msgstr "Показать sing-box конфигурацию"
 msgid "Show the log"
 msgstr "Показать лог"
 
-msgid "simplest"
-msgstr "проще всего"
-
 msgid "since %s"
 msgstr "за %s"
 
@@ -1933,9 +1936,6 @@ msgstr "Проверочный адрес не ответил, сервер зд
 
 msgid "The address of the client is the router's own: %s cannot be set"
 msgstr "Адрес клиента — это адрес самого роутера: %s задать нельзя"
-
-msgid "The address of the server could not be resolved by its name."
-msgstr "Не удалось получить адрес сервера по имени."
 
 msgid "The address your provider gave for apps (often /sub/… or /api/sub/…). It is a secret: podkop masks it where it shows the settings"
 msgstr "Адрес, который провайдер дал для приложений (часто /sub/… или /api/sub/…). Это секрет: podkop скрывает его там, где показывает настройки"
@@ -2222,8 +2222,8 @@ msgstr "Роутер сейчас не знает ни одного DNS-серв
 msgid "The router looks up the address of a site of the lists itself (at the DNS servers of the settings), and the server connects to that address. Without it, the server looks the name up. Lists of subnets are matched the same either way"
 msgstr "Адрес сайта из списков узнаёт сам роутер (у DNS-серверов из настроек), и сервер подключается к этому адресу. Без этого имя разрешает сервер. На списки подсетей это не влияет"
 
-msgid "The router seems to have no internet connection: neither 1.1.1.1 nor 8.8.8.8 answers."
-msgstr "Похоже, у роутера нет связи с интернетом: не отвечают ни 1.1.1.1, ни 8.8.8.8."
+msgid "The router seems to have no internet connection: neither the addresses of the check nor your other servers answer."
+msgstr "Похоже, у роутера нет интернета: не отвечают ни адреса проверки, ни другие ваши серверы."
 
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr "Идентификатор устройства роутер отправляет сам: %s задать нельзя"
@@ -2512,12 +2512,6 @@ msgstr "TTL должен быть целым числом секунд"
 
 msgid "TTL value cannot be empty"
 msgstr "Значение TTL не может быть пустым"
-
-msgid "Turn on the uTLS fallback (switch the fingerprint)"
-msgstr "Включить uTLS-fallback (сменить отпечаток)"
-
-msgid "Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one."
-msgstr "Включите uTLS-fallback в настройках; он меняет отпечаток для всех серверов, а не только для этого."
 
 msgid "Turn on when “Check server” says “no TLS” for these servers: some networks drop the start of a TLS connection unless it comes in small pieces. Acts only on servers with TLS over TCP reached directly. A finalmask of the server's own and a treatment set on the dashboard stay"
 msgstr "Включите, если «Проверить» пишет у этих серверов «нет TLS»: некоторые сети отбрасывают начало TLS-соединения, если оно не разбито на мелкие части. Действует только на серверы с TLS поверх TCP, к которым роутер подключается напрямую. Собственный finalmask сервера и обход, выбранный на дашборде, сохраняются"

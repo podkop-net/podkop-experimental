@@ -140,12 +140,16 @@ export namespace Podkop {
     | 'needs_mlkem'
     | 'fp_switched'
     | 'handshake_failed'
+    // with a freeze: the connections to the server send another hello than the frozen one, or that
+    // very one; neither when it is not known
     | 'cured'
-    | 'fallback_off'
+    | 'hello_in_use'
     | 'clock_suspect'
     | 'burst_any_fp'
     | 'uplink_down'
     | 'dns_failed'
+    // with dns_failed: no DNS server answered at all
+    | 'dns_silent'
     | 'target_failed'
     | 'download_test'
     | 'inconclusive'
@@ -229,7 +233,6 @@ export namespace Podkop {
     probing: string;
     queued: string[];
     noprobe: string[];
-    fallback: boolean;
     // every probe-eligible server, and any server that merely has a cure stored (so the badge
     // renders without a verdict); parallel to verdicts, keyed by tag
     servers?: Record<string, ServerCure>;

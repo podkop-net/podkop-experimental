@@ -506,19 +506,6 @@ function renderStaleCures(count: number) {
   ]);
 }
 
-// the uTLS fallback is a global setting (all servers), not a per-server cure; the dashboard cannot
-// write the config, so point the user to Settings rather than silently flip a global switch
-function handleTurnOnFallback() {
-  ui.hideModal();
-  showToast(
-    _(
-      'Turn on the uTLS fallback in Settings; it switches the fingerprint for every server, not just this one.',
-    ),
-    'success',
-    6000,
-  );
-}
-
 function handleCheckProblems(section: Podkop.OutboundGroup) {
   const detect = store.get().detectWidget;
   const servers = problemServers(section, detect);
@@ -630,7 +617,7 @@ function renderTreatment(
   };
 
   const rows: unknown[] = [
-    option('none', _('No treatment'), true),
+    option('none', cureLabel('none'), true),
     ...choice.options.map((o) =>
       option(o.kind, cureLabel(o.kind, verdict?.via), o.enabled),
     ),
@@ -686,7 +673,6 @@ function renderTreatment(
       if (!info.cure) return ui.hideModal();
       return handleClearCure(outbound);
     }
-    if (picked === 'fallback') return handleTurnOnFallback();
     if (picked === 'spoof' && !sni) {
       showToast(
         _('Enter a whitelisted name, or press “Find a mask”.'),

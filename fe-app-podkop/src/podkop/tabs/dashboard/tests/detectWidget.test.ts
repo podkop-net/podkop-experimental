@@ -32,7 +32,6 @@ const report = (change: Partial<Podkop.DetectReport> = {}) => ({
   probing: '',
   queued: [],
   noprobe: [],
-  fallback: false,
   ...change,
 });
 
@@ -449,11 +448,6 @@ describe('widgetOfReport', () => {
       kb: 18,
     });
     expect(JSON.stringify(second)).toBe(JSON.stringify(first));
-  });
-
-  it('keeps the fallback of the report out of the store', () => {
-    const next = widgetOfReport(widget(), report({ fallback: true }), 1000);
-    expect(next).not.toHaveProperty('fallback');
   });
 
   it('keeps how many tiles a cut batch was taken from', () => {

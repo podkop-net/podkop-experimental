@@ -14,7 +14,6 @@ const REPLY = {
   probing: 'sub: IT',
   queued: ['sub: ES'],
   noprobe: ['prov: X via own'],
-  fallback: true,
 };
 
 describe('getVerdicts', () => {
@@ -50,13 +49,13 @@ describe('getVerdicts', () => {
   });
 
   it('fills what a report lacks', async () => {
-    calls.detect.call.mockResolvedValue({ fallback: true });
+    calls.detect.call.mockResolvedValue({ stale_cures: 1 });
     expect(await getVerdicts()).toEqual({
       verdicts: {},
       probing: '',
       queued: [],
       noprobe: [],
-      fallback: true,
+      stale_cures: 1,
     });
   });
 

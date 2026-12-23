@@ -31,7 +31,7 @@ describe('verdictChip', () => {
     ['limit', 'passive', [], 'limit?', 'warn'],
     ['limit', 'active', [], 'limit', 'warn'],
     ['freeze', 'active', ['cured'], 'freeze', 'warn'],
-    ['freeze', 'active', ['fallback_off'], 'freeze', 'error'],
+    ['freeze', 'active', ['hello_in_use'], 'freeze', 'error'],
     ['freeze', 'active', ['stand_in'], 'freeze', 'warn'],
     ['freeze', 'active', ['stand_in', 'cured'], 'freeze', 'warn'],
     ['wrongparams', 'active', [], 'settings', 'error'],
@@ -195,38 +195,30 @@ describe('verdictLines', () => {
     expect(lines[1]).toContain('Some of the test connections');
   });
 
-  it('tells what to do with a freeze by the fallback', () => {
-    const cured = verdict('freeze', 'active', {
-      fp: 'chrome',
-      notes: ['cured'],
-    });
-    const off = verdict('freeze', 'active', {
-      fp: 'chrome',
-      notes: ['fallback_off'],
-    });
-    expect(verdictLines(cured).join(' ')).toContain('nothing needs changing');
-    expect(verdictLines(cured)).toHaveLength(1);
-    expect(verdictLines(off).join(' ')).toContain('Turn on the uTLS fallback');
-    expect(verdictLines(off)).toHaveLength(1);
-  });
-
-  it('gives no advice on the fallback when another fingerprint stood in', () => {
-    const lines = verdictLines(
-      verdict('freeze', 'active', { fp: 'chrome', notes: ['stand_in'] }),
-    );
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('It looks like a DPI block');
-    expect(lines[0]).not.toContain('fallback in the settings');
-    expect(lines[1]).toContain('stood in for it');
-    const cured = verdictLines(
-      verdict('freeze', 'active', {
-        fp: 'chrome',
-        notes: ['stand_in', 'cured'],
-      }),
-    );
-    expect(cured).toHaveLength(2);
-    expect(cured[0]).toContain('nothing needs changing');
-    expect(cured[1]).toContain('stood in for it');
+  // engine r35: the search for a hello that passes is always on, so there is nothing to turn on. What
+  // matters is whether the connections send the frozen hello
+  it('tells of a freeze whether the connections send the frozen hello', () => {
+    const line = (...notes: Podkop.VerdictNote[]) => {
+      const lines = verdictLines(
+        verdict('freeze', 'active', { fp: 'chrome', notes }),
+      );
+      expect(lines[0]).toContain('Fingerprint chrome does not pass or hangs');
+      expect(lines.join(' ')).not.toMatch(/fallback/i);
+      return lines;
+    };
+    expect(line('cured')).toEqual([
+      expect.stringContaining('already use another fingerprint, nothing needs'),
+    ]);
+    expect(line('hello_in_use')).toEqual([
+      expect.stringMatching(
+        /use this very fingerprint, so pages may hang .* Choose a treatment below\.$/,
+      ),
+    ]);
+    expect(line()).toEqual([
+      expect.stringMatching(/It looks like a DPI block by fingerprint\.$/),
+    ]);
+    const [, stoodIn] = line('stand_in');
+    expect(stoodIn).toContain('stood in for it');
   });
 
   it('tells a certificate apart from REALITY', () => {
@@ -447,6 +439,26 @@ describe('verdictLines', () => {
     }
   });
 
+  it('tells a DNS server that is silent from a name that is not there', () => {
+    const line = (...notes: Podkop.VerdictNote[]) =>
+      verdictLines(verdict('unreachable', 'active', { notes }));
+    expect(line('dns_failed')).toEqual([
+      expect.stringContaining('The name in the link may be wrong'),
+    ]);
+    expect(line('dns_failed', 'dns_silent')).toEqual([
+      expect.stringContaining('check the DNS servers in Settings'),
+    ]);
+  });
+
+  // the backend asks through the other servers too before it says so (0.8.29)
+  it('names all that was asked before "no internet connection"', () => {
+    const [line] = verdictLines(
+      verdict('unreachable', 'active', { notes: ['uplink_down'] }),
+    );
+    expect(line).toContain('nor your other servers answer');
+    expect(line).not.toContain('1.1.1.1');
+  });
+
   it('never tells the English why of the backend', () => {
     const lines = verdictLines({
       ...verdict('limit', 'passive', { kb: 18 }),
@@ -535,7 +547,7 @@ describe('cureChoice', () => {
     ['limit', 'active', ['no_mask'], '', false],
     ['limit', 'passive', [], '', false],
     ['freeze', 'active', ['cured'], '', false],
-    ['freeze', 'active', ['fallback_off'], '', true],
+    ['freeze', 'active', ['hello_in_use'], '', true],
     ['freeze', 'active', ['stand_in'], '', true],
     ['freeze', 'active', [], '', true],
     ['none', 'active', [], '', false],
@@ -613,36 +625,25 @@ describe('cureChoice', () => {
     expect(c.mask).toBe(false);
   });
 
-  it('freeze + fallback_off direct: record_fragment*, fallback, both enabled', () => {
-    expect(kinds('', 'freeze', ['fallback_off'])).toEqual([
-      'record_fragment',
-      'fallback',
-    ]);
-    expect(enabled('', 'freeze', ['fallback_off'])).toEqual([true, true]);
+  it('freeze: the records split, for a server reached any way, and nothing for all the servers', () => {
+    const noteSets: Podkop.VerdictNote[][] = [
+      [],
+      ['hello_in_use'],
+      ['stand_in'],
+    ];
+    for (const notes of noteSets) {
+      for (const via of ['', 'relay-nl']) {
+        expect(kinds(via, 'freeze', notes)).toEqual(['record_fragment']);
+        expect(enabled(via, 'freeze', notes)).toEqual([true]);
+      }
+    }
     const c = cureChoice(
-      verdict('freeze', 'active', { notes: ['fallback_off'] }),
+      verdict('freeze', 'active', { notes: ['hello_in_use'] }),
       '',
     );
     expect(c.default).toBe('record_fragment');
     expect(c.options[0].recommended).toBe(true);
     expect(c.mask).toBe(false);
-  });
-
-  it('freeze + fallback_off detour: record_fragment/fallback enabled (carried by a relay)', () => {
-    expect(kinds('relay-nl', 'freeze', ['fallback_off'])).toEqual([
-      'record_fragment',
-      'fallback',
-    ]);
-    expect(enabled('relay-nl', 'freeze', ['fallback_off'])).toEqual([
-      true,
-      true,
-    ]);
-  });
-
-  it('freeze bare / stand_in: record_fragment only, no fallback option', () => {
-    expect(kinds('', 'freeze', [])).toEqual(['record_fragment']);
-    expect(kinds('', 'freeze', ['stand_in'])).toEqual(['record_fragment']);
-    expect(enabled('relay-nl', 'freeze', ['stand_in'])).toEqual([true]);
   });
 
   it('a server the report gives no via is direct (omitempty): its cures are enabled', () => {
@@ -744,7 +745,7 @@ describe('cureChoice', () => {
     const blocks: Podkop.Block[] = ['limit', 'freeze'];
     const noteSets: Podkop.VerdictNote[][] = [
       [],
-      ['fallback_off'],
+      ['hello_in_use'],
       ['stand_in'],
       ['cured'],
     ];

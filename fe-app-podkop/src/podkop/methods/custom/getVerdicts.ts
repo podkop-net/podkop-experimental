@@ -16,7 +16,6 @@ function emptyReport(): Podkop.DetectReport {
     probing: '',
     queued: [],
     noprobe: [],
-    fallback: false,
   };
 }
 
