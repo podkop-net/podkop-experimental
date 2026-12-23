@@ -94,8 +94,8 @@ func notIncluded(told string, message string, advice string) error {
 
 // CheckJSON builds an outbound JSON alone, as CheckLink does a link: without the parts of it that
 // name something of the configuration around it (its detour, its DNS server), which is not there,
-// and with the values the user wrote left out of the message, but for those that are words of
-// sing-box (plainKeys).
+// with a stand-in for each outbound a group chooses from, and with the values the user wrote left
+// out of the message, but for those that are words of sing-box (plainKeys).
 func CheckJSON(outbound []byte) error {
 	var fields map[string]json.RawMessage
 	err := json.Unmarshal(outbound, &fields)
@@ -108,11 +108,36 @@ func CheckJSON(outbound []byte) error {
 	if err != nil {
 		return E.New("it is not a JSON object")
 	}
-	_, err = checkOutbound(content, false)
+	_, err = checkOutbound(append(content, standIns(fields)...), false)
 	if err != nil {
 		return refused(err, Values(outbound))
 	}
 	return nil
+}
+
+// standIns are direct outbounds by the names of those a group (selector, urltest) chooses from, to
+// follow it in a list: sing-box builds no group whose outbounds are not there ("dependency[a] not
+// found for outbound[b]"), and that is no fault of the group. Whether the configuration has them is
+// for the plan to see (builder.lostWays).
+func standIns(group map[string]json.RawMessage) []byte {
+	var own string
+	_ = json.Unmarshal(group["tag"], &own)
+	seen := map[string]bool{"": true, own: true}
+	var list []byte
+	for _, key := range []string{"outbounds", "fallbacks"} {
+		var names []string
+		_ = json.Unmarshal(group[key], &names)
+		for _, name := range names {
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			if outbound, err := json.Marshal(map[string]string{"type": "direct", "tag": name}); err == nil {
+				list = append(append(list, ','), outbound...)
+			}
+		}
+	}
+	return list
 }
 
 // Plain is a message of sing-box on one line, without the values (Values).

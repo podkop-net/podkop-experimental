@@ -209,6 +209,15 @@ func TestCheckJSON(t *testing.T) {
 		require.NotContains(t, err.Error(), "outbound[0]", test.outbound)
 		require.NotContains(t, err.Error(), "outbounds[0]", test.outbound)
 	}
+	// a group is no worse for being alone: what it chooses from is the plan's to see
+	for _, group := range []string{
+		`{"type":"selector","tag":"own","outbounds":["a","b","direct-out"],"default":"b"}`,
+		`{"type":"urltest","tag":"own","outbounds":["a","b"],"fallbacks":["c"],"detour":"gone"}`,
+	} {
+		require.NoError(t, CheckJSON([]byte(group)), group)
+	}
+	require.ErrorContains(t, CheckJSON([]byte(`{"type":"urltest","outbounds":[]}`)), "missing")
+	require.Error(t, CheckJSON([]byte(`{"type":"selector","tag":"own","outbounds":["own"]}`)), "a group of itself")
 	err := CheckJSON([]byte(`{"type":"ssh","server":"192.0.2.2","server_port":22,"user":"u","password":"p"}`))
 	if podkop.Build != "slim" {
 		require.NoError(t, err)

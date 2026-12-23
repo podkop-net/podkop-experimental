@@ -133,6 +133,40 @@ func TestBootLeavesServersOut(t *testing.T) {
 	require.Empty(t, s.refusals.known, "what no setting holds any more is forgotten")
 }
 
+// An outbound JSON that is a group is no worse for a bad server beside it: sing-box, asked about it
+// alone, does not find the servers it chooses from, and the rule lost it for that. One that did lose
+// its server, and names the direct outbound too, does not go out directly.
+func TestBootKeepsGroup(t *testing.T) {
+	f := newFixture(t)
+	s := f.supervisor
+	boot := func(own string, group string) (Result, string) {
+		text := leftOutSettings(f.directory, map[string][]string{"own": {own}, "json": {group}, "spare": {goodLink}},
+			[][]string{{"one", "server own"}, {"two", "server json", "fallback direct"}, {"three", "server json"}, {"four", "server spare"}})
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(text), 0o644))
+		result := s.Boot()
+		require.True(t, result.OK, "%s %v", result.Message, f.lines())
+		config := string(s.current.result.Config)
+		s.Stop()
+		return result, config
+	}
+	for _, group := range []string{`{"type":"selector","outbounds":["spare","direct-out"]}`, `{"type":"urltest","outbounds":["spare"]}`} {
+		result, config := boot(badRealityLink, group)
+		require.Equal(t, 2, result.LeftOut, "the bad link and the rule it was the server of: %v", result.Notices)
+		require.Contains(t, config, `"tag": "json"`, group)
+		for _, item := range result.Notices {
+			require.NotEqual(t, "json", item.Section, "%v", item)
+		}
+	}
+	// a link no decoder reads: sing-box is not asked about it
+	result, config := boot("vless://nothing", `{"type":"selector","outbounds":["own","direct-out"],"default":"own"}`)
+	require.NotContains(t, config, `"tag": "json"`)
+	found := make(map[string]notice.Code)
+	for _, item := range result.Notices {
+		found[item.Section] = item.Code
+	}
+	require.Equal(t, map[string]notice.Code{"own": notice.ServerRefused, "one": notice.RuleLeftRefused, "json": notice.ServerThroughLeftOut, "two": notice.RuleLeftDirect, "three": notice.RuleLeftRefused}, found)
+}
+
 // refusedServers is the error of the check of a configuration for servers of it.
 func refusedServers(servers ...render.RefusedServer) error { return &render.Refused{Servers: servers} }
 
