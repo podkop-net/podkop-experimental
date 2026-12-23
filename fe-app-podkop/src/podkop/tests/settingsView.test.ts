@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import * as constants from '../../constants';
 import { FakeSection, loadView, type Settings, type View } from './viewHarness';
 
 // The tab Settings (view/podkop/settings.js): four inner tabs, and what a save leaves in the file.
@@ -271,6 +272,13 @@ describe('the texts of Settings', () => {
     );
     (field.vallist as string[]).forEach((label) =>
       expect(catalogue).toContain(`msgid "${label}"`),
+    );
+    // the settings.js of 0.8.28, which a browser may still hold, asks the bundle for them
+    expect(Object.entries(constants.UPDATE_INTERVAL_OPTIONS)).toEqual(
+      (field.keylist as string[]).map((key, at) => [
+        key,
+        (field.vallist as string[])[at],
+      ]),
     );
   });
 });

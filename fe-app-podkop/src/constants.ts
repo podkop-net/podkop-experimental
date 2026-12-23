@@ -59,6 +59,16 @@ export const DOMAIN_LIST_OPTIONS = {
   google_meet: 'Google Meet',
 };
 
+// The page takes these from settings.js itself. The settings.js of 0.8.28 the browser may still hold
+// takes them from here, and without them it does not open the page at all.
+export const UPDATE_INTERVAL_OPTIONS = {
+  '1h': 'Every hour',
+  '3h': 'Every 3 hours',
+  '12h': 'Every 12 hours',
+  '1d': 'Every day',
+  '3d': 'Every 3 days',
+};
+
 export const DNS_SERVER_OPTIONS = {
   '1.1.1.1': '1.1.1.1 (Cloudflare)',
   '8.8.8.8': '8.8.8.8 (Google)',

@@ -2293,6 +2293,13 @@ var DOMAIN_LIST_OPTIONS = {
   cloudfront: "CloudFront ASN",
   google_meet: "Google Meet"
 };
+var UPDATE_INTERVAL_OPTIONS = {
+  "1h": "Every hour",
+  "3h": "Every 3 hours",
+  "12h": "Every 12 hours",
+  "1d": "Every day",
+  "3d": "Every 3 days"
+};
 var DNS_SERVER_OPTIONS = {
   "1.1.1.1": "1.1.1.1 (Cloudflare)",
   "8.8.8.8": "8.8.8.8 (Google)",
@@ -10888,6 +10895,7 @@ return baseclass.extend({
   STATUS_COLORS,
   TabService,
   TabServiceInstance,
+  UPDATE_INTERVAL_OPTIONS,
   URLTEST_DOWNLOAD_URL_OPTIONS,
   agentPreset,
   asList,
