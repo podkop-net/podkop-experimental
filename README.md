@@ -67,10 +67,11 @@ There are two packages of the same service, settings and page; install one of th
   Per-domain forwardings (Tailscale) are kept.
 - **BitTorrent:** a setting sends it past podkop, blocks it or sends it through the servers of a
   rule, for what podkop takes or for the whole LAN, and for a client on the router itself. Its
-  settings and statistics have a tab of their own. What it cannot do is in the [guide](docs/GUIDE.md#bittorrent).
+  settings and statistics have a tab of their own. What it cannot do is in the
+  [guide](docs/GUIDE.md#bittorrent).
 - **Dashboard and diagnostics:** the first line says whether podkop works; below it are the way of
-  each rule's traffic and its servers with their delay and loss. The global check also covers the router's clock, the running state
-  of dnsmasq, the server choice and an MTU hint for VPN interfaces.
+  each rule's traffic and its servers with their delay and loss. The global check also covers the
+  router's clock, the running state of dnsmasq, the server choice and an MTU hint for VPN interfaces.
 - **IPv6:** past podkop, or through it for the IPv6 subnets of the lists, as IPv4
   ([guide](docs/GUIDE.md#ipv6)).
 - **Several uplinks:** PPPoE, routes to single hosts and Tailscale work. mwan3 works for a backup

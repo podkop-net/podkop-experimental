@@ -61,6 +61,8 @@ A source is one of:
   [examples](../String-example.md));
 - an **Outbound JSON** of sing-box;
 - an **interface**: a tunnel set up on the router (WireGuard, AmneziaWG …), a modem or a second WAN.
+  The file of a WireGuard or AmneziaWG connection is not a link: make an interface of it first (LuCI,
+  Network → Interfaces).
 
 **Ask as** of a subscription: some providers give the servers only to the apps they name, and send
 podkop a web page or notes like "open this link in the app". Choose such an app and press **Download the list**:
@@ -662,7 +664,7 @@ browser remembers which blocks you left open.
 - **A grey number is old.** Nobody tests this server now, and the tile says how long ago the last test
   was ("12 min ago"). That is no fault: podkop does not test the servers of a rule that nothing has used
   for half an hour, of a rule kept on one server by hand, and of a rule with one server. While the
-  dashboard is open, it has the server in use of such a rule tested once an interval.
+  dashboard is open, the server in use of such a rule is tested once an interval.
 - **Test latency** tests the servers of the rule now, and their numbers are of now again. For a rule of
   several servers this is a round of the server check, as the rule's own rounds go (each server with the
   URL of the round, the next one when that does not answer). A rule of one server has it tested with the
