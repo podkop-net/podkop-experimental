@@ -75,7 +75,7 @@ The details are in
   fallback is **Directly**, calls and games leave from your own address. The dashboard and the global check
   have a line for it. The dashboard also says so when no server answers at all and the connections go directly.
 - **The page open twice**, on a phone and a computer: a new rule or source no longer takes the name of one that
-  the other page has added since: the two could become one. The dashboard shows the rules the other page has
+  the other page has applied since: the two could become one. The dashboard shows the rules the other page has
   applied. The report of the global check waits until the window you have opened meanwhile is closed; it used to
   take its place, and what was typed there was lost.
 - **The name of a server in the title of a window is only text.** The title took a name with HTML in it for HTML,
