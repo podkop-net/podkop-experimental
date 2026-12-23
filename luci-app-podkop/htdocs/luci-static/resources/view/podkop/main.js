@@ -3076,16 +3076,17 @@ async function lastLines(count) {
   const reply = await readLog(count, false);
   return (Array.isArray(reply?.log) ? reply.log : []).map(toLine).filter((line) => line !== void 0);
 }
-function watchLog(onLine) {
+function watchLog(onLine, waits = () => false) {
   let cursor = readCursor();
   let first = true;
   let busy = false;
   const turn = async () => {
-    if (busy || document.hidden) return;
+    if (busy || document.hidden || waits()) return;
     busy = true;
     try {
       let lines = await lastLines(first ? MANY_LINES : FEW_LINES);
       if (missedSome(lines, cursor)) lines = await lastLines(MANY_LINES);
+      if (waits()) return;
       first = false;
       const fresh = catchUp(lines, cursor);
       if (fresh.cursor !== void 0 && fresh.cursor !== cursor) {
@@ -3109,21 +3110,13 @@ function watchLog(onLine) {
 // src/podkop/toldByBar.ts
 var waiting = false;
 var told = "";
-var held = [];
 var plain = (text) => text.replace(/^.*?\[(error|fatal)\]\s*/i, "").replace(/\s+/g, " ").trim();
-var isTold = (text) => !!told && told.includes(plain(text));
 function barTells(state) {
   waiting = state.waiting;
   if (state.message) told = state.message.replace(/\s+/g, " ").trim();
-  if (waiting) return;
-  const lines = held;
-  held = [];
-  lines.forEach(({ text, raise }) => raiseUntold(text, raise));
 }
-function raiseUntold(text, raise) {
-  if (waiting) held.push({ text, raise });
-  else if (!isTold(text)) raise();
-}
+var barWaits = () => waiting;
+var toldByBar = (text) => !!told && told.includes(plain(text));
 
 // src/podkop/services/core.service.ts
 function coreService() {
@@ -3139,11 +3132,9 @@ function coreService() {
   watchLog((line) => {
     if (!isPodkopError(line)) return;
     const text = line.msg.replace(/^podkop(\[\d+\])?:\s*/, "");
-    raiseUntold(
-      text,
-      () => ui.addNotification("Podkop Error", E("div", {}, [text]), "error")
-    );
-  });
+    if (!toldByBar(text))
+      ui.addNotification("Podkop Error", E("div", {}, [text]), "error");
+  }, barWaits);
 }
 
 // src/podkop/tabs/tabController.ts
@@ -7236,7 +7227,7 @@ function hasUnsaved(uci2) {
 }
 function unsavedRecords(uci2) {
   const part = (of) => Object.entries(uci2.state?.[of]?.[CONFIG] ?? {});
-  const options = (operation, [section, held2]) => held2 && typeof held2 === "object" ? Object.keys(held2).map(
+  const options = (operation, [section, held]) => held && typeof held === "object" ? Object.keys(held).map(
     (option) => operation === "set" ? [operation, section, option, ""] : [operation, section, option]
   ) : [[operation, section]];
   return [

@@ -114,18 +114,24 @@ async function lastLines(count: number): Promise<LogLine[]> {
 }
 
 // watchLog calls onLine for every new line of the system log while the page is open; a hidden
-// page asks nothing and catches up when it is shown again.
-export function watchLog(onLine: (line: LogLine) => void): void {
+// page asks nothing and catches up when it is shown again. While waits tells so the lines stay in
+// the log for a later turn, of this page or of the next one.
+export function watchLog(
+  onLine: (line: LogLine) => void,
+  waits: () => boolean = () => false,
+): void {
   let cursor = readCursor();
   let first = true;
   let busy = false;
 
   const turn = async () => {
-    if (busy || document.hidden) return;
+    if (busy || document.hidden || waits()) return;
     busy = true;
     try {
       let lines = await lastLines(first ? MANY_LINES : FEW_LINES);
       if (missedSome(lines, cursor)) lines = await lastLines(MANY_LINES);
+      // an apply was asked while the answer was on its way
+      if (waits()) return;
       first = false;
       const fresh = catchUp(lines, cursor);
       if (fresh.cursor !== undefined && fresh.cursor !== cursor) {

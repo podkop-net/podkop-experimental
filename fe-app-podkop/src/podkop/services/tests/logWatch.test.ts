@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   catchUp,
   isPodkopError,
   missedSome,
+  watchLog,
   type LogLine,
 } from '../logWatch.service';
 
@@ -73,5 +74,57 @@ describe('isPodkopError', () => {
     expect(isPodkopError(line(1, 0, 'podkop[42]: [warn] x'))).toBe(false);
     expect(isPodkopError(line(1, 0, 'uhttpd[7]: [error] podkop'))).toBe(false);
     expect(isPodkopError(line(1, 0, 'podkop-guard: [error] x'))).toBe(false);
+  });
+});
+
+describe('watchLog', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  // LuCI loads the page again some seconds after an apply was asked: a line taken out of the log before was
+  // held in the memory of that page, and gone with it
+  it('leaves the lines in the log while an apply is waited for, for this page or the next one', async () => {
+    vi.useFakeTimers();
+    const kept: Record<string, string> = {};
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept[key] ?? null,
+      setItem: (key: string, value: string) => void (kept[key] = value),
+    });
+    vi.stubGlobal('document', { hidden: false, addEventListener: () => {} });
+    const log = [line(1, 0)];
+    let asked = 0;
+    let answered = () => {};
+    vi.stubGlobal('rpc', {
+      declare: () => async () => {
+        asked++;
+        answered();
+        return { log: [...log] };
+      },
+    });
+    let waits = false;
+    const seen: number[] = [];
+    watchLog(
+      ({ id }) => seen.push(id),
+      () => waits,
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen).toEqual([1]);
+
+    log.push(line(2, 1, 'podkop: [error] x'));
+    // the apply is asked while an answer of the log is on its way
+    answered = () => (waits = true);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(asked).toBe(2);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(asked).toBe(2);
+    expect(seen).toEqual([1]);
+    expect(kept['podkop-log-id']).toBe('1');
+
+    answered = () => {};
+    waits = false;
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(seen).toEqual([1, 2]);
   });
 });
