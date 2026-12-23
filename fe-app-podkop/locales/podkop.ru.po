@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:48+0000\n"
-"PO-Revision-Date: 2026-12-23 06:48+0000\n"
+"POT-Creation-Date: 2026-12-23 08:29+0000\n"
+"PO-Revision-Date: 2026-12-23 08:29+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1385,6 +1385,9 @@ msgstr "нет ответа от %s"
 msgid "no answer in %d s"
 msgstr "нет ответа за %d с"
 
+msgid "no answer yet, the test is not finished. Run the checks again in half a minute"
+msgstr "ответа пока нет, проверка не закончена. Запустите проверки снова через полминуты"
+
 msgid "No BitTorrent traffic seen yet"
 msgstr "Трафика BitTorrent пока не было"
 
@@ -1564,6 +1567,12 @@ msgstr "Не запущено"
 
 msgid "Not saved"
 msgstr "Не сохранено"
+
+msgid "not tested"
+msgstr "не проверено"
+
+msgid "not tested: the router has no internet connection now"
+msgstr "не проверено: у роутера сейчас нет подключения к интернету"
 
 msgid "Not tested: the router has no internet connection now."
 msgstr "Не проверено: у роутера сейчас нет подключения к интернету."

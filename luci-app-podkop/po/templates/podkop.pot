@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:48+0000\n"
-"PO-Revision-Date: 2026-12-23 06:48+0000\n"
+"POT-Creation-Date: 2026-12-23 08:29+0000\n"
+"PO-Revision-Date: 2026-12-23 08:29+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -715,7 +715,7 @@ msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:113
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:150
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:188
 #: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40
 msgid "Cannot receive checks result"
 msgstr ""
@@ -773,7 +773,7 @@ msgstr ""
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:101
 #: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:13
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:138
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:176
 #: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28
 msgid "Checking, please wait"
 msgstr ""
@@ -840,7 +840,7 @@ msgstr ""
 msgid "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not."
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:79
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:121
 msgid "connections are refused"
 msgstr ""
 
@@ -931,7 +931,7 @@ msgstr ""
 msgid "Diagnostics"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:34
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:76
 msgid "Direct (without a proxy)"
 msgstr ""
 
@@ -1941,12 +1941,16 @@ msgstr ""
 msgid "no answer"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:44
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:86
 msgid "no answer from %s"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:162
 msgid "no answer in %d s"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:44
+msgid "no answer yet, the test is not finished. Run the checks again in half a minute"
 msgstr ""
 
 #: src/podkop/tabs/bittorrent/renderBitTorrent.ts:135
@@ -2184,10 +2188,9 @@ msgstr ""
 msgid "Not recognized"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:37
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:85
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:108
-#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:175
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:59
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:79
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:146
 msgid "Not responding"
 msgstr ""
 
@@ -2201,6 +2204,14 @@ msgstr ""
 
 #: src/podkop/windowSave.ts:179
 msgid "Not saved"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:50
+msgid "not tested"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:39
+msgid "not tested: the router has no internet connection now"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/testAge.ts:67

@@ -15,6 +15,8 @@ let groups: Record<string, Record<string, number>> = {};
 let delays: Record<string, number> = {};
 // the check URLs that did not answer a test of the outbound
 let silent: Record<string, string[]> = {};
+// the ends of the tests that are no delay (clash_api get_proxy_latency, "result")
+let ends: Record<string, string> = {};
 const groupsAsked: string[] = [];
 const proxiesAsked: string[] = [];
 // what a test of one outbound changes in what the URL tests have chosen
@@ -29,6 +31,7 @@ vi.mock('../../../../methods', () => ({
     getClashApiProxyLatency: async (tag: string) => {
       proxiesAsked.push(tag);
       onProxyTest(tag);
+      if (ends[tag]) return { success: true, data: { result: ends[tag] } };
       return delays[tag]
         ? { success: true, data: { delay: delays[tag], silent: silent[tag] } }
         : { success: true, data: { message: 'timeout', silent: silent[tag] } };
@@ -108,6 +111,36 @@ describe('runSectionsCheck', () => {
     groups = { 'msk-urltest-out': { ru: 275 } };
     delays = { ru: 275, de: 150, us: 426, 'direct-out': 234 };
     silent = {};
+    ends = {};
+  });
+
+  // both were "Not responding" in red: of the server itself they tell nothing
+  it('does not call a server dead that was not tested, or whose test goes on', async () => {
+    selector('msk', 'msk-urltest-out', ['msk-urltest-out', 'ru', 'de', 'us']);
+    selector('one', 'us', ['us']);
+    ends = { ru: 'not_tested', us: 'not_finished' };
+    const result = await check();
+    expect(result.items.slice(0, 2)).toEqual([
+      {
+        state: 'warning',
+        key: 'msk',
+        value:
+          'Fastest: ru — not tested: the router has no internet connection now',
+      },
+      {
+        state: 'warning',
+        key: 'one',
+        value:
+          'us — no answer yet, the test is not finished. Run the checks again in half a minute',
+      },
+    ]);
+    expect(result.state).toBe('warning');
+
+    ends = { ru: 'failed', us: 'unknown' };
+    expect((await check()).items.slice(0, 2)).toEqual([
+      { state: 'error', key: 'msk', value: 'Fastest: ru — Not responding' },
+      { state: 'warning', key: 'one', value: 'us — not tested' },
+    ]);
   });
 
   it('names the check URLs that do not answer without a proxy', async () => {

@@ -18,6 +18,48 @@ function responded(answer: Answer): number {
   return Number.isFinite(delay) && delay > 0 ? delay : 0;
 }
 
+// The test of a server as its row tells it: the delay, 0 for a server that did not answer, and what to
+// say instead when the test tells nothing of the server
+interface Tested {
+  delay: number;
+  untested?: string;
+}
+
+function testedOf(answer: Answer): Tested {
+  const delay = responded(answer);
+  if (delay) return { delay };
+  // (no result: the answer of a server without one, as the backend before 0.8.29 gave it)
+  switch (answer.success ? (answer.data?.result ?? 'failed') : undefined) {
+    case 'passed':
+    case 'failed':
+      return { delay };
+    case 'not_tested':
+      return {
+        delay,
+        untested: _('not tested: the router has no internet connection now'),
+      };
+    case 'not_finished':
+      return {
+        delay,
+        untested: _(
+          'no answer yet, the test is not finished. Run the checks again in half a minute',
+        ),
+      };
+  }
+  // the server is gone with an apply, or podkop does not answer the command
+  return { delay, untested: _('not tested') };
+}
+
+// valueOf is a tested server in its row, name in front of it: a server nobody could ask is no error
+function valueOf({ delay, untested }: Tested, name = ''): Latency {
+  if (delay)
+    return { state: 'success', value: `${name ? name + ' ' : ''}${delay} ms` };
+  return {
+    state: untested ? 'warning' : 'error',
+    value: `${name ? name + ' — ' : ''}${untested ?? _('Not responding')}`,
+  };
+}
+
 // hostOf names a check URL by its host, as the global check does: "www.gstatic.com"
 function hostOf(link: string): string {
   try {
@@ -47,7 +89,7 @@ export function directRow(answer: Answer): IDiagnosticsChecksItem {
 
 // ask tests an outbound once a run, however many rules go through it, the direct one too
 type Ask = (tag: string) => Promise<Answer>;
-type Measure = (tag: string) => Promise<number>;
+type Measure = (tag: string) => Promise<Tested>;
 
 function oncePerTag(): Ask {
   const runs = new Map<string, Promise<Answer>>();
@@ -80,14 +122,10 @@ async function routeLatency(
         : route.displayName,
     };
   }
-  const delay = await measure(route.code);
-  if (!delay) {
-    return { state: 'error', value: `${name} — ${_('Not responding')}` };
-  }
-  return {
-    state: route.mode === 'auto' && route.tier ? 'warning' : 'success',
-    value: `${name} ${delay} ms`,
-  };
+  const line = valueOf(await measure(route.code), name);
+  return line.state === 'success' && route.mode === 'auto' && route.tier
+    ? { ...line, state: 'warning' }
+    : line;
 }
 
 // how often and how long what a rule goes through is read again after its server failed
@@ -157,7 +195,7 @@ export async function runSectionsCheck() {
 
   const model = await getConfigModel();
   const ask = oncePerTag();
-  const measure: Measure = (tag) => ask(tag).then(responded);
+  const measure: Measure = (tag) => ask(tag).then(testedOf);
   // what goes without a proxy, through the WAN of the router: tested at once with the rules
   const direct = ask('direct-out');
 
@@ -168,11 +206,7 @@ export async function runSectionsCheck() {
           return ruleLatency(section, measure, model);
         }
 
-        const delay = await measure(section.code);
-
-        return delay
-          ? { state: 'success', value: `${delay} ms` }
-          : { state: 'error', value: _('Not responding') };
+        return valueOf(await measure(section.code));
       }
 
       return { key: section.displayName, ...(await getLatency()) };

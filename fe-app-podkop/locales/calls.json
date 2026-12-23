@@ -1203,7 +1203,7 @@
     "places": [
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:113",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25",
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:150",
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:188",
       "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40"
     ]
   },
@@ -1300,7 +1300,7 @@
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:101",
       "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:13",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13",
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:138",
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:176",
       "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28"
     ]
   },
@@ -1415,7 +1415,7 @@
     "call": "connections are refused",
     "key": "connections are refused",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:79"
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:121"
     ]
   },
   {
@@ -1572,7 +1572,7 @@
     "call": "Direct (without a proxy)",
     "key": "Direct (without a proxy)",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:34"
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:76"
     ]
   },
   {
@@ -3290,7 +3290,7 @@
     "call": "no answer from %s",
     "key": "no answer from %s",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:44"
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:86"
     ]
   },
   {
@@ -3298,6 +3298,13 @@
     "key": "no answer in %d s",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:162"
+    ]
+  },
+  {
+    "call": "no answer yet, the test is not finished. Run the checks again in half a minute",
+    "key": "no answer yet, the test is not finished. Run the checks again in half a minute",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:44"
     ]
   },
   {
@@ -3710,10 +3717,9 @@
     "call": "Not responding",
     "key": "Not responding",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:37",
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:85",
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:108",
-      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:175"
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:59",
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:79",
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:146"
     ]
   },
   {
@@ -3732,6 +3738,20 @@
     "key": "Not saved",
     "places": [
       "src/podkop/windowSave.ts:179"
+    ]
+  },
+  {
+    "call": "not tested",
+    "key": "not tested",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:50"
+    ]
+  },
+  {
+    "call": "not tested: the router has no internet connection now",
+    "key": "not tested: the router has no internet connection now",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:39"
     ]
   },
   {

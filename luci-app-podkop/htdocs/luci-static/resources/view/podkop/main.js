@@ -10094,6 +10094,36 @@ function responded(answer) {
   const delay = Number(answer.data.delay);
   return Number.isFinite(delay) && delay > 0 ? delay : 0;
 }
+function testedOf(answer) {
+  const delay = responded(answer);
+  if (delay) return { delay };
+  switch (answer.success ? answer.data?.result ?? "failed" : void 0) {
+    case "passed":
+    case "failed":
+      return { delay };
+    case "not_tested":
+      return {
+        delay,
+        untested: _("not tested: the router has no internet connection now")
+      };
+    case "not_finished":
+      return {
+        delay,
+        untested: _(
+          "no answer yet, the test is not finished. Run the checks again in half a minute"
+        )
+      };
+  }
+  return { delay, untested: _("not tested") };
+}
+function valueOf({ delay, untested }, name = "") {
+  if (delay)
+    return { state: "success", value: `${name ? name + " " : ""}${delay} ms` };
+  return {
+    state: untested ? "warning" : "error",
+    value: `${name ? name + " \u2014 " : ""}${untested ?? _("Not responding")}`
+  };
+}
 function hostOf2(link) {
   try {
     return new URL(link).host || link;
@@ -10135,14 +10165,8 @@ async function routeLatency(route, measure) {
       value: label ? `${label}: ${_("connections are refused")}` : route.displayName
     };
   }
-  const delay = await measure(route.code);
-  if (!delay) {
-    return { state: "error", value: `${name} \u2014 ${_("Not responding")}` };
-  }
-  return {
-    state: route.mode === "auto" && route.tier ? "warning" : "success",
-    value: `${name} ${delay} ms`
-  };
+  const line = valueOf(await measure(route.code), name);
+  return line.state === "success" && route.mode === "auto" && route.tier ? { ...line, state: "warning" } : line;
 }
 var REREAD_MS = 300;
 var REREADS = 4;
@@ -10194,7 +10218,7 @@ async function runSectionsCheck() {
   }
   const model = await getConfigModel();
   const ask2 = oncePerTag();
-  const measure = (tag) => ask2(tag).then(responded);
+  const measure = (tag) => ask2(tag).then(testedOf);
   const direct = ask2("direct-out");
   const items2 = await Promise.all(
     sections.data.map(async (section) => {
@@ -10202,8 +10226,7 @@ async function runSectionsCheck() {
         if (section.withTagSelect) {
           return ruleLatency(section, measure, model);
         }
-        const delay = await measure(section.code);
-        return delay ? { state: "success", value: `${delay} ms` } : { state: "error", value: _("Not responding") };
+        return valueOf(await measure(section.code));
       }
       return { key: section.displayName, ...await getLatency() };
     })
