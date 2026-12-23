@@ -183,6 +183,27 @@ func TestHTTPSTime(t *testing.T) {
 	require.Error(t, err)
 }
 
+// The header of the answer is read before the certificate is checked: a long one is taken up to the
+// limit, and one beyond it is not read to its end.
+func TestHTTPSTimeLongAnswer(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	now := time.Now()
+	roots, certificate := certificateAuthority(t, now.Add(-time.Hour), now.Add(time.Hour))
+	ask := func(filler int) error {
+		server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Filler", strings.Repeat("x", filler))
+		}))
+		server.TLS = &tls.Config{Certificates: []tls.Certificate{certificate}}
+		server.StartTLS()
+		defer server.Close()
+		_, err := HTTPSTime(ctx, server.Listener.Addr().String(), "127.0.0.1", "/dns-query", roots)
+		return err
+	}
+	require.NoError(t, ask(maxAnswer/2))
+	require.ErrorContains(t, ask(maxAnswer), "read the answer")
+}
+
 func TestSplitDoH(t *testing.T) {
 	for server, want := range map[string][3]string{
 		"1.1.1.1":                           {"1.1.1.1", "443", "/dns-query"},

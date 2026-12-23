@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
@@ -13,6 +14,10 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	E "github.com/sagernet/sing/common/exceptions"
 )
+
+// maxAnswer bounds the answer of an HTTPS server. Its certificate is checked only after the time was read
+// from the header, so anybody on the way could send a header without end. No server needs that much for one.
+const maxAnswer = 64 << 10
 
 // HTTPSTime is the time an HTTPS server tells in the Date header of its answer, the server
 // at address (host:port, connected directly, never through the proxy) under the name host.
@@ -52,7 +57,7 @@ func HTTPSTime(ctx context.Context, address string, host string, path string, ro
 	if err != nil {
 		return time.Time{}, E.Cause(err, "send the request")
 	}
-	response, err := http.ReadResponse(bufio.NewReader(conn), request)
+	response, err := http.ReadResponse(bufio.NewReader(io.LimitReader(conn, maxAnswer)), request)
 	if err != nil {
 		return time.Time{}, E.Cause(err, "read the answer")
 	}
