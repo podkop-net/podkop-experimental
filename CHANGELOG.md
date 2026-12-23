@@ -97,6 +97,8 @@ The details are in
   the other page has applied since: the two could become one. The dashboard shows the rules the other page has
   applied. The report of the global check waits until the window you have opened meanwhile is closed; it used to
   take its place, and what was typed there was lost.
+- **Delete pressed twice** deletes one rule, source or DNS server. The next one moves under the finger, and the
+  second press deleted it too. A second after the removal the button works again.
 - **The name of a server in the title of a window is only text.** The title took a name with HTML in it for HTML,
   so a link or an outbound JSON made for it could run a script in the page when its source was opened.
 - **A window that is not saved says why:** the field, its tab and the reason. **Dismiss** leaves nothing behind.

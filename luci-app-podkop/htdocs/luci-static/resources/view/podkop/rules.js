@@ -722,9 +722,11 @@ function rowsTable(section, tab, option, role, description, placeholder) {
       );
     });
   };
-  table.handleRemove = function (section_id) {
+  // (the bundle of an older version the browser may still hold has no guard)
+  const guardRemoval = main.guardRemoval || ((remove) => remove);
+  table.handleRemove = guardRemoval(function (section_id) {
     return redrawWith(this.map, () => uci.remove("podkop", section_id));
-  };
+  });
 
   let column = table.option(form.ListValue, "source", _("Source"));
   column.rmempty = false;

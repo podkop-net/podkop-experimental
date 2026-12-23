@@ -192,13 +192,16 @@ function gridSection(grid, prefix, hooks) {
       return form.GridSection.prototype.renderMoreOptionsModal.call(this, name);
     });
   };
-  grid.handleRemove = function (section_id) {
+  // a second press on Delete meets another row (removeGuard.ts). (The bundle of an older version the
+  // browser may still hold has no guard.)
+  const guardRemoval = main.guardRemoval || ((remove) => remove);
+  grid.handleRemove = guardRemoval(function (section_id) {
     if (hooks.removed) {
       hooks.removed(section_id);
     }
     map.data.remove("podkop", section_id);
     return stage(map, true);
-  };
+  });
   grid.renderMoreOptionsModal = function (section_id, ev) {
     if (this.getActiveModalMap()) {
       return form.GridSection.prototype.renderMoreOptionsModal.call(

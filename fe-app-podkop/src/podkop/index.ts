@@ -9,5 +9,6 @@ export * from './devices';
 export * from './applyBar';
 export * from './versionBar';
 export * from './communityLists';
+export * from './removeGuard';
 export * from './windowSave';
 export * from './unsaved';

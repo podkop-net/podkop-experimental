@@ -154,8 +154,10 @@ function dnsServersTable(section) {
     );
     return this.map.save(null, true);
   };
-  // one server is left at least: without the list the server of the options would come back
-  table.handleRemove = function () {
+  // one server is left at least: without the list the server of the options would come back. (The
+  // bundle of an older version the browser may still hold has no guard.)
+  const guardRemoval = main.guardRemoval || ((remove) => remove);
+  table.handleRemove = guardRemoval(function () {
     if (this.cfgsections().length > 1) {
       return form.TableSection.prototype.handleRemove.apply(this, arguments);
     }
@@ -170,7 +172,7 @@ function dnsServersTable(section) {
       "warning",
     );
     return Promise.resolve();
-  };
+  });
   table.renderSectionPlaceholder = function () {
     return E("em", {}, [_("No DNS server: add one.")]);
   };

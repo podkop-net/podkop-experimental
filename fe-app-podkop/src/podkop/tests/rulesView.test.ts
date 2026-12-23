@@ -511,6 +511,22 @@ describe('a row added or removed in the window', () => {
     expect([rows, save.mock.calls.length]).toEqual([2, 0]);
   });
 
+  // the row below takes the place of the one removed
+  it('is one row for a Delete pressed twice', async () => {
+    const view = rowsOfRule({}, links(VLESS), { redrawWindow: undefined });
+    const save = vi.fn(() => Promise.resolve());
+    Object.assign(view.map, { save });
+    view.servers.rule = 'rule1';
+    const remove = (view.servers.handleRemove as Handler).bind(view.servers);
+    await (view.servers.handleAdd as Handler).call(view.servers);
+    const rows = () =>
+      view.uci.sections('podkop', 'member').map((row) => row['.name']);
+    const [first, second] = rows();
+    await Promise.all([remove(first), remove(second)]);
+    await remove(second);
+    expect(rows()).toEqual([second]);
+  });
+
   // right after an upgrade the browser may still hold the main.js of 0.8.28
   it('is drawn by LuCI where the bundle is older than the page', async () => {
     const { save, rows } = await press({ redrawWindow: undefined });

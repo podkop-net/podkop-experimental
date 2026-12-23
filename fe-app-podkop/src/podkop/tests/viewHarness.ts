@@ -5,6 +5,7 @@ import * as validators from '../../validators';
 import * as devices from '../devices';
 import * as sources from '../sources';
 import * as communityLists from '../communityLists';
+import * as removeGuard from '../removeGuard';
 import { cleanDomain, cleanDomainText } from '../../helpers/cleanDomain';
 import { parseValueList } from '../../helpers/parseValueList';
 
@@ -485,6 +486,7 @@ export function loadView(
       ...devices,
       ...sources,
       ...communityLists,
+      ...removeGuard,
       cleanDomain,
       cleanDomainText,
       parseValueList,

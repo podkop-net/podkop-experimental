@@ -203,6 +203,17 @@ describe('the table of the DNS servers', () => {
     expect(map.save).toHaveBeenCalledOnce();
   });
 
+  // the row below takes the place of the one removed
+  it('removes one row for a Delete pressed twice', async () => {
+    const { method } = await table({
+      ...LISTED,
+      two: { '.type': 'dns_server', type: 'doh', server: '1.1.1.1' },
+      three: { '.type': 'dns_server', type: 'doh', server: '8.8.8.8' },
+    });
+    expect(await method('handleRemove', 'one')).toBe('removed');
+    expect(await method('handleRemove', 'two')).toBeUndefined();
+  });
+
   it('shows the rows of the settings where there are some', async () => {
     const { rows, method, servers } = await table(LISTED);
     expect(method('cfgsections')).toEqual(['one']);
