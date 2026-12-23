@@ -53,13 +53,28 @@ describe('testServers', () => {
         server: ok({ result: 'passed' as const, tag: 'a', delay: 5 }),
       }),
     ).toEqual({ waits: ['a', 'b'] });
-    // the rule is on Block: nothing to test, but the backend began a round
-    expect(
-      await testServers(rule(server('a'), server('b')), {
-        group: ok({}),
-        server: ok({ result: 'not_tested' as const, round: true }),
-      }),
-    ).toEqual({ waits: ['a', 'b'] });
+  });
+
+  // the answers of the backend to a rule whose servers are all dead and whose fallback is Block: the round
+  // names no server, and there is nothing in use to test, whether another round is begun or not
+  it('does not blame the network for a rule on Block, or for one without servers', async () => {
+    for (const round of [{ round: true }, {}]) {
+      expect(
+        await testServers(rule(server('a'), server('b')), {
+          group: ok({}),
+          server: ok({ result: 'not_tested' as const, tag: 'block', ...round }),
+        }),
+      ).toEqual({ waits: ['a', 'b'] });
+    }
+    const calls = {
+      group: vi.fn(ok({})),
+      server: vi.fn(ok({ result: 'not_tested' as const, tag: 'block' })),
+    };
+    expect(await testServers(rule(server('block', false)), calls)).toEqual({
+      waits: [],
+    });
+    expect(calls.group).not.toHaveBeenCalled();
+    expect(calls.server).not.toHaveBeenCalled();
   });
 
   it('says that the router is without a network when no round was made for that', async () => {

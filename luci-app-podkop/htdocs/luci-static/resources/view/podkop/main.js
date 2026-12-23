@@ -6379,7 +6379,8 @@ function createPressGuard() {
 
 // src/podkop/tabs/dashboard/helpers/latencyTest.ts
 async function testServers({ code, outbounds }, calls) {
-  if (!outbounds.length) return { waits: [] };
+  if (outbounds.every((outbound) => outbound.code === BLOCK_TAG))
+    return { waits: [] };
   if (outbounds.length === 1) {
     const reply = await calls.server(outbounds[0].code);
     return {
@@ -6392,7 +6393,7 @@ async function testServers({ code, outbounds }, calls) {
     return { problem: testNotStarted(), waits: [] };
   if (Object.keys(round.data).length) return { waits: [] };
   const one = await calls.server(code);
-  if (one.success && one.data?.result === "not_tested" && !one.data.round)
+  if (one.success && one.data?.result === "not_tested" && one.data.tag !== BLOCK_TAG)
     return { problem: testProblem(one), waits: [] };
   return {
     waits: outbounds.filter(({ test }) => test).map((server) => server.code)

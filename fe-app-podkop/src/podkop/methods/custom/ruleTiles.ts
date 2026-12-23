@@ -44,7 +44,7 @@ function outboundName(
 }
 
 const DIRECT_TAG = 'direct-out';
-const BLOCK_TAG = 'block';
+export const BLOCK_TAG = 'block';
 
 // the name of a mode of a URL test
 function modeName(mode?: string): string {
