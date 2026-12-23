@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	mDNS "github.com/miekg/dns"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/sagernet/sing-box/adapter"
 	boxdialer "github.com/sagernet/sing-box/common/dialer"
@@ -324,10 +325,10 @@ func ProbeErrorClass(err error) detect.ErrorClass {
 	// the words of dns.Router.Lookup, whose causes are errors of connections of their own
 	var dnsError *net.DNSError
 	if errors.As(err, &dnsError) || strings.Contains(text, "lookup ") {
-		if lookupUnanswered(err, text) {
-			return detect.ClassDNSSilent
+		if lookupAnswered(err, text) {
+			return detect.ClassDNS
 		}
-		return detect.ClassDNS
+		return detect.ClassDNSSilent
 	}
 	var opError *net.OpError
 	if errors.As(err, &opError) && opError.Op == "dial" {
@@ -357,26 +358,24 @@ func ProbeErrorClass(err error) detect.ErrorClass {
 	return detect.ClassOther
 }
 
-// lookupUnanswered tells a lookup that failed for want of an answer (the time ran out, the queries
-// to a server that has stopped answering fail at once, the connection to it did not come about) from
-// one a DNS server answered: with a code (NXDOMAIN, SERVFAIL, dns.RcodeError) or with no address. By
-// the text where the type is lost (hideHTTPError of the XHTTP transport).
-func lookupUnanswered(err error, text string) bool {
-	var answered dns.RcodeError
-	if errors.As(err, &answered) {
-		return false
+// lookupAnswered tells a lookup a DNS server answered, with a code (NXDOMAIN, SERVFAIL: dns.RcodeError)
+// or with no address, from one that failed for want of an answer: the time ran out, the queries to a
+// server that has stopped answering fail at once, the connection to it was refused or cut, or what
+// came was not from it (a foreign certificate, a page in place of DNS). There is no list of those: what
+// is not known for an answer is none. By the text where the type is lost: "lookup a.example:
+// (exchange4: NXDOMAIN | exchange6: NXDOMAIN)".
+func lookupAnswered(err error, text string) bool {
+	var code dns.RcodeError
+	if errors.As(err, &code) {
+		return true
 	}
 	var ofGo *net.DNSError
 	if errors.As(err, &ofGo) {
-		return ofGo.IsTimeout
+		return !ofGo.IsTimeout
 	}
-	var timeout net.Error
-	var connection *net.OpError
-	if errors.As(err, &timeout) && timeout.Timeout() || errors.As(err, &connection) {
-		return true
-	}
-	for _, silence := range []error{dns.ErrServerSilent, context.DeadlineExceeded, os.ErrDeadlineExceeded} {
-		if errors.Is(err, silence) || strings.Contains(text, silence.Error()) {
+	for _, part := range strings.FieldsFunc(text, func(character rune) bool { return strings.ContainsRune(":|()", character) }) {
+		part = strings.TrimSpace(part)
+		if _, isCode := mDNS.StringToRcode[part]; isCode || part == "empty result" {
 			return true
 		}
 	}

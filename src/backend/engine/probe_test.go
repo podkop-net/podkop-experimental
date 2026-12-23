@@ -287,9 +287,19 @@ func TestProbeErrorClass(t *testing.T) {
 		{E.Cause(dns.ErrServerSilent, "lookup x.example"), detect.ClassDNSSilent},
 		{E.Cause(&net.OpError{Op: "read", Net: "udp", Err: syscall.ECONNREFUSED}, "lookup x.example"), detect.ClassDNSSilent},
 		{&net.DNSError{Err: "i/o timeout", Name: "x.example", IsTimeout: true}, detect.ClassDNSSilent},
+		// nor was it one that answered: the connection to it was cut, or led to somebody else
+		{E.Cause(io.EOF, "lookup x.example"), detect.ClassDNSSilent},
+		{E.Cause(E.Cause(io.ErrUnexpectedEOF, "read response"), "lookup x.example"), detect.ClassDNSSilent},
+		{E.Cause(x509.UnknownAuthorityError{}, "lookup x.example: tls: failed to verify certificate"), detect.ClassDNSSilent},
+		{E.Cause(E.New("unexpected status: 502 Bad Gateway"), "lookup x.example"), detect.ClassDNSSilent},
 		// the text alone, as xhttp passes it on (hideHTTPError)
 		{errors.New(E.Cause(context.DeadlineExceeded, "xhttp: upload: lookup x.example").Error()), detect.ClassDNSSilent},
 		{errors.New("xhttp: upload: lookup x.example: NXDOMAIN"), detect.ClassDNS},
+		{errors.New("xhttp: upload: lookup x.example: empty result"), detect.ClassDNS},
+		{errors.New("lookup x.example: (exchange4: NXDOMAIN | exchange6: NXDOMAIN)"), detect.ClassDNS},
+		{errors.New("lookup x.example: (exchange4: read response: EOF | exchange6: SERVFAIL)"), detect.ClassDNS},
+		{errors.New("lookup x.example: (exchange4: read response: EOF | exchange6: dial tcp 192.0.2.1:853: connect: connection refused)"), detect.ClassDNSSilent},
+		{errors.New("xhttp: upload: lookup x.example: EOF"), detect.ClassDNSSilent},
 		// by its type, through what wraps it (XHTTP hides the types of its transport but this one);
 		// a text alone tells nothing
 		{boxTLS.ErrRealityVerification, detect.ClassVerify},
@@ -395,6 +405,47 @@ func TestProbeSilentResolver(t *testing.T) {
 	defer cancel()
 	content := probeServer("a", "server.example.test", 443, "")
 	require.Equal(t, detect.ClassDNSSilent, instance.Prober().TCP(ctx, detect.Server{Tag: "a", Content: []byte(content)}))
+}
+
+// A line that is filtered cuts the connection to a DNS server, or has another one answer in its
+// place: no DNS server answered then either.
+func TestProbeResolverCut(t *testing.T) {
+	cut, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer cut.Close()
+	go func() {
+		for {
+			connection, err := cut.Accept()
+			if err != nil {
+				return
+			}
+			_, _ = connection.Read(make([]byte, 4096))
+			connection.Close()
+		}
+	}()
+	page := httptest.NewUnstartedServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(writer, "a page") }))
+	page.EnableHTTP2 = true
+	page.StartTLS()
+	defer page.Close()
+	port := func(listener net.Listener) int { return listener.Addr().(*net.TCPAddr).Port }
+	for name, server := range map[string]string{
+		"DoT cut":               fmt.Sprintf(`"type": "tls", "server_port": %d`, port(cut)),
+		"DoH cut":               fmt.Sprintf(`"type": "https", "server_port": %d`, port(cut)),
+		"TCP cut":               fmt.Sprintf(`"type": "tcp", "server_port": %d`, port(cut)),
+		"a foreign certificate": fmt.Sprintf(`"type": "https", "server_port": %d`, port(page.Listener)),
+		"a page":                fmt.Sprintf(`"type": "https", "server_port": %d, "tls": {"enabled": true, "insecure": true}`, port(page.Listener)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			instance, err := Build([]byte(`{"log": {"disabled": true}, "dns": {"servers": [{"tag": "d", "server": "127.0.0.1", ` + server + `}]},
+	 "outbounds": [{"type": "direct", "tag": "direct-out"}], "route": {"final": "direct-out", "default_domain_resolver": "d"}}`))
+			require.NoError(t, err)
+			require.NoError(t, instance.Start())
+			t.Cleanup(func() { instance.Close(10 * time.Second) })
+			ctx, cancel := within(3 * time.Second)
+			defer cancel()
+			require.Equal(t, detect.ClassDNSSilent, instance.Prober().TCP(ctx, detect.Server{Tag: "a", Content: []byte(probeServer("a", "server.example.test", 443, ""))}))
+		})
+	}
 }
 
 func TestProbeNameNotThere(t *testing.T) {
