@@ -48,6 +48,7 @@ const (
 	CheckURLLeftOut      Code = "check_url_left_out"
 	MixedProxyNoAddress  Code = "mixed_proxy_no_address"
 	MixedProxyLogin      Code = "mixed_proxy_login"
+	MixedProxyPortTaken  Code = "mixed_proxy_port_taken"
 	OnlyDevicesUseless   Code = "only_devices_useless"
 	RoutedOutsideDevices Code = "routed_outside_devices"
 
@@ -222,6 +223,7 @@ var kinds = map[Code]kind{
 	CheckURLLeftOut:      {text: "Check URLs left out: {count}. A URL with http or https and a host is needed."},
 	MixedProxyNoAddress:  {text: "The mixed proxy is not made: the address to listen on is not known."},
 	MixedProxyLogin:      {text: "The mixed proxy is not made: its login has {1}.", word: 1},
+	MixedProxyPortTaken:  {text: "The mixed proxy is not made: another program of the router has its port ({1}). podkop makes it by itself, within half a minute after the port is free."},
 	OnlyDevicesUseless:   {text: "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing.", note: true},
 	RoutedOutsideDevices: {text: "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."},
 

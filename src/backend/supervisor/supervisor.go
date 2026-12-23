@@ -73,6 +73,11 @@ type System interface {
 	// Listening are the sockets of the system that listen (sockets.Bound); nil when they
 	// cannot be read, and then they are not looked at.
 	Listening() []sockets.Listener
+	// PortTaken tells whether another program has a TCP address a mixed proxy is to listen on, and
+	// names it (portTaken).
+	PortTaken(at netip.AddrPort) (program string, taken bool)
+	// PortFree tells whether sing-box could listen on a TCP address now (portFree).
+	PortFree(at netip.AddrPort) bool
 	// DNSAtRouter are the addresses the dnsmasq of the router answers at, port 53
 	// (netcfg.OwnAddresses); none when dnsmasq has another port (dnsmasq.HasDNSPort).
 	DNSAtRouter() []netip.Prefix
@@ -1537,6 +1542,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 				s.allowBridged()
 				s.bitTorrent.tick(s.current)
 				s.keepDataplane()
+				s.keepProxies()
 			}
 		case <-s.checkDue:
 			if ctx.Err() == nil {
@@ -1593,8 +1599,9 @@ const (
 // checkInterval is how often a running backend looks at what other programs may change under
 // it: whether one has let bridged packets through the IP firewall hooks again (dockerd does at
 // its start), whether the users of the router's torrent clients changed (bitTorrentRuntime.
-// tick), and whether the firewall table, the routing or the take-over of the DNS of the LAN
-// went (keepDataplane). One schedule for the three. What goes is gone for 15 s on average:
+// tick), whether the firewall table, the routing or the take-over of the DNS of the LAN went
+// (keepDataplane), and whether the port of a mixed proxy left out for another program is free
+// (keepProxies). One schedule for all. What goes is gone for 15 s on average:
 // a check every 30 s is 0.02-0.09% of the emulated MIPS 24Kc, the slow end of the routers,
 // where podkop alone takes 0.25-2.9% with nothing asked of it (notes/2026-12-09-dataplane-
 // check.md); the script include of fw4 asks at once after each start of the firewall, the
@@ -1782,7 +1789,9 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 			TorRestricted: engine.TorRestricted,
 			// sing-box runs in this process: a program it starts is found on this PATH
 			LookPath: exec.LookPath,
-			Refused:  s.refusals.of}
+			// a port another program has keeps one proxy from being made, not all of sing-box
+			PortTaken: s.options.System.PortTaken,
+			Refused:   s.refusals.of}
 		if s.options.Watcher != nil {
 			options.CheckNames = plan.CheckNames{Suffix: probe.Suffix, DeadEndAddress: probe.DeadEndAddress, DeadEndPort: probe.DeadEndPort}
 		}

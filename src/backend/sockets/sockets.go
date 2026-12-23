@@ -218,7 +218,8 @@ func owners(root string, inodes map[uint64][]int, listeners []Listener) {
 
 // Holding returns the listeners that take a protocol's port at an address: one bound to
 // that address, and one bound to every address of the system (0.0.0.0, or :: for IPv6,
-// which takes IPv4 too unless it is IPv6 only, which /proc/net does not tell).
+// which takes IPv4 too unless it is IPv6 only, which /proc/net does not tell). When the
+// address is itself every address of the system, one bound to any of them.
 func Holding(listeners []Listener, protocol string, at netip.AddrPort) []Listener {
 	var holding []Listener
 	for _, listener := range listeners {
@@ -229,6 +230,7 @@ func Holding(listeners []Listener, protocol string, at netip.AddrPort) []Listene
 		switch {
 		case address == at.Addr():
 		case address.IsUnspecified() && (address.Is4() == at.Addr().Is4() || address.Is6()):
+		case at.Addr().IsUnspecified() && (address.Is4() == at.Addr().Is4() || at.Addr().Is6()):
 		default:
 			continue
 		}

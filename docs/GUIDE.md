@@ -333,6 +333,8 @@ is the proxy without a login, as before 0.8.21.
 - The login travels unencrypted, like the app's traffic to the router. It keeps strangers and
   programs of your LAN off the port; it does not make a port forwarded from the internet safe.
   To use the proxy from outside, connect to the router over a VPN (WireGuard).
+- The port must be free. When another program of the router has it, podkop leaves the proxy out, says so at the
+  rule, and makes it within half a minute after the port is free.
 - In a proxy address the login is written `socks5h://user:password@192.168.1.1:2080` or
   `http://user:password@192.168.1.1:2080`. A sign of the password other than letters, digits and
   `-._~` is written as `%` and its code (`@` is `%40`); generated passwords have none.

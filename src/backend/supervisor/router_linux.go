@@ -45,6 +45,10 @@ func (Router) DNSAtRouter() []netip.Prefix {
 	return netcfg.OwnAddresses()
 }
 
+func (Router) PortTaken(at netip.AddrPort) (string, bool) { return portTaken(at) }
+
+func (Router) PortFree(at netip.AddrPort) bool { return portFree(at) }
+
 func (Router) ApplyRouting(ipv6 bool) error { return netcfg.Apply(ipv6) }
 
 func (Router) AllowBridgedTraffic() []string { return netcfg.AllowBridgedTraffic() }

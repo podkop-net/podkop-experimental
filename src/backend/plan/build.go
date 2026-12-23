@@ -182,6 +182,10 @@ type Options struct {
 	// refused for that is left out, and the user is told. None: it is not asked, and sing-box keeps
 	// such an outbound closed.
 	TorRestricted func(outbound []byte) string
+	// PortTaken tells whether another program of the router has a TCP address a mixed proxy is to
+	// listen on, and names it ("" when it is not known): that proxy is left out, with which sing-box
+	// would not start at all. None: it is not looked at.
+	PortTaken func(at netip.AddrPort) (program string, taken bool)
 	// Refused tells why sing-box is known to refuse the server of a proxy link or of an outbound
 	// JSON, by its text in the settings; nil for one it takes, or that was not asked about. Such a
 	// server is left out (leftout.go) in place of the whole configuration being refused. The
@@ -219,6 +223,9 @@ type Result struct {
 	// knows has, left out of their rules: a release asked for later may bring them (the
 	// supervisor applies the settings again then).
 	MissingCommunityLists []string
+	// TakenPorts are the addresses of the mixed proxies left out for a port another program has
+	// (Options.PortTaken): once one is free, the settings applied again make its proxy.
+	TakenPorts []netip.AddrPort
 	// RuleSets are the rule sets of the configuration, in its order.
 	RuleSets []RuleSet
 	// Links are the proxy links the outbounds were decoded from, and the servers of the outbound
@@ -623,6 +630,8 @@ type builder struct {
 	awaited    map[string]bool
 	// missingCommunity are the community lists left out of their rules (communityListURLs)
 	missingCommunity []string
+	// takenPorts are the addresses of the mixed proxies whose port another program has (portTaken)
+	takenPorts []netip.AddrPort
 
 	clashAPI    string
 	clashSecret string
@@ -796,7 +805,7 @@ func build(config *model.Config, facts Facts, options Options) (*Result, *builde
 	// BitTorrent), and the warnings are read after it. In one composite literal the call and the
 	// read of b.warnings would come in an order the language does not fix.
 	intent := b.dataplane()
-	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, Notices: b.notices, MissingCommunityLists: b.missingCommunity, Links: b.links, Dataplane: intent, Facts: b.facts,
+	result := &Result{Config: content, Files: make(map[string][]byte), FileOrder: b.fileOrder, Warnings: b.warnings, Notices: b.notices, MissingCommunityLists: b.missingCommunity, TakenPorts: b.takenPorts, Links: b.links, Dataplane: intent, Facts: b.facts,
 		Swappable: b.swappable, Tags: b.tags, Rules: b.ruleExits(), UDPThrough: b.udpThrough(), AnyHostKey: b.anyHostKey, Legacy: b.legacyTags()}
 	for _, entry := range b.ruleSets {
 		fields := entry.(*object)
@@ -1448,6 +1457,9 @@ func (b *builder) buildAdditionalInbounds() error {
 			return E.New("rules ", other, " and ", b.names.RuleText(section.Name), ": the mixed proxies have the same port ", port)
 		}
 		ports[fmt.Sprint(port)] = b.names.RuleText(section.Name)
+		if b.portTaken(section, address, fmt.Sprint(port)) {
+			continue
+		}
 		tag := b.names.Rule(section.Name) + "-mixed-in"
 		inbound := newObject("type", "mixed", "tag", tag, "listen", address, "listen_port", port)
 		// with a login, SOCKS5 asks for it (RFC 1929), HTTP for Basic authentication, and
@@ -1459,6 +1471,27 @@ func (b *builder) buildAdditionalInbounds() error {
 		b.addRouteRule("", b.sectionRoute(section, tag))
 	}
 	return nil
+}
+
+// portTaken tells whether another program of the router has the port of the mixed proxy of a rule, and
+// says so then: the proxy is left out, and the rest runs.
+func (b *builder) portTaken(section *model.Section, address string, port string) bool {
+	at, err := netip.ParseAddrPort(net.JoinHostPort(address, port))
+	if err != nil || b.options.PortTaken == nil {
+		return false
+	}
+	program, taken := b.options.PortTaken(at)
+	if !taken {
+		return false
+	}
+	b.takenPorts = append(b.takenPorts, at)
+	holder, shown := "another program", port
+	if program != "" {
+		holder, shown = "another program ("+program+")", port+", "+program
+	}
+	b.tell(notice.Notice{Code: notice.MixedProxyPortTaken, Section: section.Name, Field: "mixed_proxy_port", Args: []string{shown}},
+		"rule ", b.names.RuleText(section.Name), ": ", holder, " has the port ", port, " of the mixed proxy: the proxy is not created until the port is free")
+	return true
 }
 
 // loginWord is what is wrong with the login of a mixed proxy that cannot be used, as a word.

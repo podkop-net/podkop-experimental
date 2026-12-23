@@ -64,6 +64,10 @@ The details are in
   sent every question round between dnsmasq and podkop: no new name was resolved in the whole network, and the
   dashboard stayed green. The other servers of the list are asked, or those of the provider when it has no other.
   AdGuard Home on another port of the router works as before, and so does **Dont Touch My DHCP!**.
+- **A mixed proxy whose port another program has** no longer stops podkop. One such port (80 of the router's web
+  page, 22 of ssh, that of a program installed later) kept podkop from starting after a reboot, and the sites of
+  all rules opened directly. Now only this proxy is left out, the page says so at the rule, and podkop makes the
+  proxy within half a minute after the port is free. That starts sing-box anew, so open connections break once.
 - **The dashboard begins with one line** that says whether podkop works, or what is wrong and what to press.
   Each rule is a closed block with the way its traffic goes; **Servers ▾** opens its servers.
 - **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of

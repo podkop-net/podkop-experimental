@@ -77,6 +77,8 @@ type recorder struct {
 	noLAN bool
 	// listening are the sockets that listen; nil: not known
 	listening []sockets.Listener
+	// portsTaken are the programs that hold the TCP addresses of mixed proxies (System.PortTaken)
+	portsTaken map[string]string
 	// dnsAtRouter are the addresses dnsmasq answers at (System.DNSAtRouter)
 	dnsAtRouter []netip.Prefix
 	// ntpNames are the names of the NTP servers of the router
@@ -99,6 +101,14 @@ func (r *recorder) Devices(names []string) map[string]string { return r.devices 
 func (r *recorder) Forwarding() ([]string, bool)             { return r.forwarding, true }
 func (r *recorder) Listening() []sockets.Listener            { return r.listening }
 func (r *recorder) DNSAtRouter() []netip.Prefix              { return r.dnsAtRouter }
+func (r *recorder) PortTaken(at netip.AddrPort) (string, bool) {
+	program, taken := r.portsTaken[at.String()]
+	return program, taken
+}
+func (r *recorder) PortFree(at netip.AddrPort) bool {
+	_, taken := r.portsTaken[at.String()]
+	return !taken
+}
 
 func (r *recorder) AllowBridgedTraffic() []string {
 	if !r.bridged {

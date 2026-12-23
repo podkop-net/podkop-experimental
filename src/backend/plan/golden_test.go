@@ -43,6 +43,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/netip"
 	"os"
 	"path"
 	"path/filepath"
@@ -387,6 +388,9 @@ type goldenTags struct {
 	FileOrder   []string               `json:"file_order"`
 	// Missing are the community lists left out of their rules (plan.Result.MissingCommunityLists)
 	Missing []string `json:"missing_community_lists,omitempty"`
+	// Taken are the addresses of the mixed proxies left out for a port another program has
+	// (plan.Result.TakenPorts)
+	Taken []netip.AddrPort `json:"taken_ports,omitempty"`
 }
 
 type goldenRule struct {
@@ -433,6 +437,7 @@ func tagsOf(settings *model.Config, result *plan.Result) goldenTags {
 		Links:       []goldenLink{},
 		FileOrder:   orEmpty(result.FileOrder),
 		Missing:     result.MissingCommunityLists,
+		Taken:       result.TakenPorts,
 	}
 	for section, rule := range result.Tags.Rules {
 		tags.Rules[section] = goldenRule{Name: rule.Name, Selector: rule.Selector, Test: rule.Test, Pool: rule.Pool, Only: rule.Only}
@@ -472,7 +477,7 @@ func TestGoldenMapsTheResult(t *testing.T) {
 		value  any
 		fields int
 	}{
-		{plan.Result{}, 16}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 8},
+		{plan.Result{}, 17}, {dataplane.Intent{}, 11}, {dataplane.BitTorrent{}, 4}, {dataplane.Fan{}, 5}, {plan.Tags{}, 2}, {plan.RuleTags{}, 5}, {plan.TagOf{}, 8},
 		{plan.RuleSet{}, 4}, {plan.Link{}, 7},
 	} {
 		if fields := reflect.TypeOf(known.value).NumField(); fields != known.fields {

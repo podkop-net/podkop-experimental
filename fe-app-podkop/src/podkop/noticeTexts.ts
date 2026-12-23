@@ -90,6 +90,9 @@ const codeTexts = (): Record<string, string> => ({
     'The mixed proxy is not made: the address to listen on is not known.',
   ),
   mixed_proxy_login: _('The mixed proxy is not made: its login has {1}.'),
+  mixed_proxy_port_taken: _(
+    'The mixed proxy is not made: another program of the router has its port ({1}). podkop makes it by itself, within half a minute after the port is free.',
+  ),
   only_devices_useless: _(
     'The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing.',
   ),

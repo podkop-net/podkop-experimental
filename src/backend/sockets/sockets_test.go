@@ -87,6 +87,12 @@ func TestList(t *testing.T) {
 	udp := Holding(listeners, "udp", netip.MustParseAddrPort("127.0.0.42:53"))
 	require.Len(t, udp, 2)
 	require.Empty(t, Holding(listeners, "tcp", netip.MustParseAddrPort("127.0.0.1:1603")))
+	// every address of the system: a socket on any of them has the port
+	every := Holding(listeners, "tcp", netip.MustParseAddrPort("0.0.0.0:1602"))
+	require.Len(t, every, 1)
+	require.Equal(t, 4388, every[0].PID)
+	require.Len(t, Holding(listeners, "tcp", netip.MustParseAddrPort("[::]:1602")), 1)
+	require.Empty(t, Holding(listeners, "udp", netip.MustParseAddrPort("0.0.0.0:1602")))
 	// a process once, with its addresses once each, whatever the protocol
 	dnsmasq := func(protocol string, address string) Listener {
 		return Listener{Protocol: protocol, Address: netip.MustParseAddrPort(address), PID: 7600, Program: "dnsmasq"}

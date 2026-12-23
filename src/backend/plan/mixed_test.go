@@ -3,8 +3,13 @@ package plan
 import (
 	"bytes"
 	"encoding/json"
+	"net/netip"
 	"strings"
 	"testing"
+
+	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
+	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 
 	"github.com/stretchr/testify/require"
 )
@@ -88,4 +93,42 @@ func TestMixedProxyUsers(t *testing.T) {
 	result = buildText(t, mixedHead+mixedRule("main", "2080", "\toption mixed_proxy_username 'pdk-user'\n")+mixedRule("other", "2080", login), facts)
 	inbounds, _ = mixedInbounds(t, result.Config)
 	require.Contains(t, inbounds, `{"type":"mixed","tag":"other-mixed-in","listen":"192.168.1.1","listen_port":2080,"users":[{"username":"pdk-user","password":"Zx9-\"secret\\"}]}`)
+}
+
+// A mixed proxy whose port another program of the router has is left out with its route rule and told;
+// the other proxies and everything else are built, and the address is kept for the look whether the port
+// is free (Result.TakenPorts).
+func TestMixedProxyPortTaken(t *testing.T) {
+	t.Parallel()
+	parsed, err := uci.Parse([]byte(mixedHead + mixedRule("main", "80", "") + mixedRule("second", "2080", "")))
+	require.NoError(t, err)
+	config, err := model.Load(parsed)
+	require.NoError(t, err)
+	var asked []string
+	build := func(program string, taken string) *Result {
+		asked = nil
+		result, err := Build(config, Facts{LANAddress: "192.168.1.1"}, Options{DecodeLink: decodeTestLink, PortTaken: func(at netip.AddrPort) (string, bool) {
+			asked = append(asked, at.String())
+			return program, at.String() == taken
+		}})
+		require.NoError(t, err)
+		return result
+	}
+	result := build("uhttpd", "192.168.1.1:80")
+	require.Equal(t, []string{"192.168.1.1:80", "192.168.1.1:2080"}, asked)
+	inbounds, routed := mixedInbounds(t, result.Config)
+	require.NotContains(t, strings.Join(inbounds, "\n"), "main-mixed-in")
+	require.NotContains(t, routed, "main-mixed-in")
+	require.Contains(t, inbounds, `{"type":"mixed","tag":"second-mixed-in","listen":"192.168.1.1","listen_port":2080}`)
+	require.Contains(t, routed, "second-mixed-in")
+	require.Equal(t, []netip.AddrPort{netip.MustParseAddrPort("192.168.1.1:80")}, result.TakenPorts)
+	require.Equal(t, []notice.Notice{{Code: notice.MixedProxyPortTaken, Section: "main", Field: "mixed_proxy_port", Args: []string{"80, uhttpd"}}}, result.Notices)
+	require.Contains(t, result.Warnings, "rule main: another program (uhttpd) has the port 80 of the mixed proxy: the proxy is not created until the port is free")
+
+	// the control: no port is taken
+	result = build("", "")
+	inbounds, _ = mixedInbounds(t, result.Config)
+	require.Contains(t, inbounds, `{"type":"mixed","tag":"main-mixed-in","listen":"192.168.1.1","listen_port":80}`)
+	require.Empty(t, result.TakenPorts)
+	require.Empty(t, result.Notices)
 }
