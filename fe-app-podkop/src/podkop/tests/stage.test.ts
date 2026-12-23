@@ -12,11 +12,16 @@ class SectionValue {}
 
 type Fields = Record<string, { saved?: string; shown: string }>;
 
+// an option of LuCI: cfgvalue() is what the form holds of the settings, set by a second argument
 function field(name: string, { saved, shown }: Fields[string]) {
+  let held: unknown = saved;
   return {
     option: name,
     isActive: () => true,
-    cfgvalue: () => saved,
+    cfgvalue: (_section_id: string, ...value: unknown[]) => {
+      if (value.length) held = value[0];
+      return held;
+    },
     formvalue: () => shown,
     parse: vi.fn(() => Promise.resolve()),
   };
@@ -61,5 +66,21 @@ describe('what is staged before a window opens', () => {
     [same, type, table].forEach(({ parse }) =>
       expect(parse).not.toHaveBeenCalled(),
     );
+  });
+
+  it('is what the form holds then: a value typed back later differs from it and is written', async () => {
+    const typed = field('server', { saved: '77.88.8.8', shown: '8.8.8.8' });
+    const wrong = field('dns_rewrite_ttl', { saved: '60', shown: '1.5' });
+    wrong.parse.mockRejectedValue(new Error('not a number'));
+    await stageOf([
+      {
+        sectiontype: 'settings',
+        cfgsections: () => ['settings'],
+        children: [typed, wrong],
+      },
+    ]);
+    expect(typed.cfgvalue('settings')).toBe('8.8.8.8');
+    // what did not pass its check is not staged
+    expect(wrong.cfgvalue('settings')).toBe('60');
   });
 });

@@ -966,7 +966,7 @@
     "key": "BitTorrent",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:308",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:315",
       "src/podkop/tabs/dashboard/partials/renderStatus.ts:46"
     ]
   },
@@ -1267,7 +1267,7 @@
     "call": "Configuration for Podkop service",
     "key": "Configuration for Podkop service",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:236"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:243"
     ]
   },
   {
@@ -1394,7 +1394,7 @@
     "call": "Dashboard",
     "key": "Dashboard",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:340"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:347"
     ]
   },
   {
@@ -1451,7 +1451,7 @@
     "call": "Diagnostics",
     "key": "Diagnostics",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:324",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:331",
       "src/podkop/tabs/dashboard/partials/renderStatus.ts:48"
     ]
   },
@@ -1986,7 +1986,7 @@
     "call": "Fallback",
     "key": "Fallback",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:423",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:793"
     ]
   },
@@ -3928,7 +3928,7 @@
     "call": "Podkop Settings",
     "key": "Podkop Settings",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:235"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:242"
     ]
   },
   {
@@ -4155,7 +4155,7 @@
     "call": "Rules",
     "key": "Rules",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:265",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:272",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:782"
     ]
   },
@@ -4382,8 +4382,8 @@
     "call": "Servers",
     "key": "Servers",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:245",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:252",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:423",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:791",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:820",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1280",
@@ -4480,7 +4480,7 @@
     "call": "Settings",
     "key": "Settings",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:290"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:297"
     ]
   },
   {
@@ -4574,7 +4574,7 @@
     "call": "Some rows of the rules cannot be used",
     "key": "Some rows of the rules cannot be used",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:408"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:415"
     ]
   },
   {
@@ -4692,7 +4692,7 @@
     "call": "Subscriptions, links of servers and interfaces. The rules take their servers from here. Drag ☰ to put them in the order you like: it changes nothing else.",
     "key": "Subscriptions, links of servers and interfaces. The rules take their servers from here. Drag ☰ to put them in the order you like: it changes nothing else.",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:246"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:253"
     ]
   },
   {
@@ -5827,7 +5827,7 @@
     "call": "The settings are not saved. These rows connect through a source that cannot be used:",
     "key": "The settings are not saved. These rows connect through a source that cannot be used:",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:409"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416"
     ]
   },
   {
@@ -6695,7 +6695,7 @@
     "call": "Which sites go through which servers. When a site is in several rules, the upper one works. Drag ☰ to change the order. The server in use is shown on the dashboard.",
     "key": "Which sites go through which servers. When a site is in several rules, the upper one works. Drag ☰ to change the order. The server in use is shown on the dashboard.",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:266"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:273"
     ]
   },
   {

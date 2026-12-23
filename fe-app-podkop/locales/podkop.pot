@@ -574,7 +574,7 @@ msgid "best of %s"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:308
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:315
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:46
 msgid "BitTorrent"
 msgstr ""
@@ -755,7 +755,7 @@ msgstr ""
 msgid "Community Lists"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:236
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:243
 msgid "Configuration for Podkop service"
 msgstr ""
 
@@ -828,7 +828,7 @@ msgstr ""
 msgid "Cut the TLS hello of its servers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:340
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:347
 msgid "Dashboard"
 msgstr ""
 
@@ -861,7 +861,7 @@ msgstr ""
 msgid "DHT and trackers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:324
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:331
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:48
 msgid "Diagnostics"
 msgstr ""
@@ -1180,7 +1180,7 @@ msgstr ""
 msgid "FakeIP checks"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:423
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:793
 msgid "Fallback"
 msgstr ""
@@ -2318,7 +2318,7 @@ msgstr ""
 msgid "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:235
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:242
 msgid "Podkop Settings"
 msgstr ""
 
@@ -2449,7 +2449,7 @@ msgstr ""
 msgid "Rule “%s”: this server is chosen by hand."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:265
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:272
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:782
 msgid "Rules"
 msgstr ""
@@ -2580,8 +2580,8 @@ msgstr ""
 msgid "Server links: %d (%s)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:245
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:252
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:423
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:791
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:820
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1280
@@ -2639,7 +2639,7 @@ msgstr ""
 msgid "settings"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:290
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:297
 msgid "Settings"
 msgstr ""
 
@@ -2694,7 +2694,7 @@ msgstr ""
 msgid "Some proxy links cannot be used"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:408
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:415
 msgid "Some rows of the rules cannot be used"
 msgstr ""
 
@@ -2764,7 +2764,7 @@ msgstr ""
 msgid "Subscription: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:246
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:253
 msgid "Subscriptions, links of servers and interfaces. The rules take their servers from here. Drag ☰ to put them in the order you like: it changes nothing else."
 msgstr ""
 
@@ -3416,7 +3416,7 @@ msgstr ""
 msgid "The settings are not saved. The engine of the router refuses these links:"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:409
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:416
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr ""
 
@@ -3927,7 +3927,7 @@ msgstr ""
 msgid "Which addresses the devices and the router get for names outside the lists. The names of the lists always get an IPv4 address of podkop (FakeIP), never an IPv6 one"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:266
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:273
 msgid "Which sites go through which servers. When a site is in several rules, the upper one works. Drag ☰ to change the order. The server in use is shown on the dashboard."
 msgstr ""
 

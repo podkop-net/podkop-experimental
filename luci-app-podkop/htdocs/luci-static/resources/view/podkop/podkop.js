@@ -108,7 +108,14 @@ function stage(map, render) {
         const saved = option.cfgvalue(section_id);
         const shown = option.formvalue(section_id);
         if (!sameValue(shown, saved != null ? saved : option.default)) {
-          tasks.push(Promise.resolve(option.parse(section_id)).catch(() => {}));
+          // The form holds what is staged now, as after a load. LuCI writes a field at a save only
+          // when it differs from what the form holds: typed back to the value of the file after a
+          // dismissed window, a field stayed as it was staged, not as the page showed it.
+          tasks.push(
+            Promise.resolve(option.parse(section_id))
+              .then(() => option.cfgvalue(section_id, shown))
+              .catch(() => {}),
+          );
         }
       });
     });
