@@ -293,6 +293,44 @@ func TestKeeperFromNTP(t *testing.T) {
 	require.Equal(t, 1, fixture.restarts())
 }
 
+// C with several DoH servers: one that takes the connection and says nothing (blocked), one that
+// refuses it and one with a certificate of another authority hold back none that answers, whatever
+// their order; when none tells the time, each is told with its reason, in the order of the settings.
+func TestKeeperFromHTTPSSeveral(t *testing.T) {
+	future := time.Now().Add(90 * 24 * time.Hour)
+	roots, certificate := certificateAuthority(t, future.Add(-24*time.Hour), future.Add(24*time.Hour))
+	_, foreign := certificateAuthority(t, future.Add(-24*time.Hour), future.Add(24*time.Hour))
+	good, other := dohServer(t, certificate, future), dohServer(t, foreign, future)
+	mute, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer mute.Close()
+	closed, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	require.NoError(t, closed.Close())
+	silent, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer silent.Close()
+	fixture := newKeeperFixture(t, silent.LocalAddr().String(), func(string) []netip.Addr { return nil })
+	fixture.keeper.roots = roots
+	check := func(servers ...string) string {
+		fixture.keeper.DoH = func() []string { return servers }
+		fixture.keeper.due.Store(true)
+		fixture.keeper.run.Lock()
+		fixture.keeper.check(context.Background(), false)
+		fixture.keeper.run.Unlock()
+		return (*fixture.lines)[len(*fixture.lines)-1]
+	}
+	last := check(mute.Addr().String(), closed.Addr().String(), other, good)
+	require.Contains(t, last, "it is set from the HTTPS answer of the DoH server 127.0.0.1")
+	require.WithinDuration(t, future, *fixture.setTo, 2*time.Second)
+
+	last = check(mute.Addr().String(), "dns.lab.example/dns-query")
+	require.Contains(t, last, "info the clock is not checked: no NTP server of sysntpd answered")
+	first, second := strings.Index(last, "no time from the DoH server 127.0.0.1"), strings.Index(last, "the DoH server dns.lab.example is not resolved")
+	require.Positive(t, first)
+	require.Greater(t, second, first, last)
+}
+
 // C: no NTP server answers (UDP 123 closed), the time of the HTTPS answer of the DoH
 // server of the settings sets a clock months behind. B waits for the DNS of the router:
 // a name answered from FakeIP is not an answer, and sysntpd is not restarted.
@@ -306,7 +344,7 @@ func TestKeeperFromHTTPS(t *testing.T) {
 	routerDNS := func(name string) []netip.Addr { return []netip.Addr{netip.MustParseAddr("198.18.0.7")} }
 	fixture := newKeeperFixture(t, silent.LocalAddr().String(), routerDNS)
 	fixture.keeper.roots = roots
-	fixture.keeper.DoH = func() string { return doh + "/dns-query" }
+	fixture.keeper.DoH = func() []string { return []string{doh + "/dns-query"} }
 	fixture.keeper.run.Lock()
 	fixture.keeper.check(context.Background(), true)
 	fixture.keeper.run.Unlock()
@@ -322,7 +360,7 @@ func TestKeeperFromHTTPS(t *testing.T) {
 	fixture.keeper.run.Unlock()
 	last := (*fixture.lines)[len(*fixture.lines)-1]
 	require.Contains(t, last, "info the clock is not checked: no NTP server of sysntpd answered")
-	require.Contains(t, last, "the DNS server of the settings is not DoH")
+	require.Contains(t, last, "there is no DoH server")
 
 	// the same failure while sing-box runs (an uplink that comes up again and again): told at
 	// the warning level once, then at info

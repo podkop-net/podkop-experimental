@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -94,7 +95,7 @@ var commandDaemon = &cobra.Command{
 		// the clock, before sing-box downloads lists and speaks TLS (see clock)
 		keeper := &clock.Keeper{
 			Log:       say,
-			DoH:       func() string { return dohServer(commandDaemonFlagUCI) },
+			DoH:       func() []string { return clockServers(commandDaemonFlagUCI) },
 			UplinkDNS: netcfg.UplinkDNSServers,
 		}
 		keeper.AtStart(ctx)
@@ -226,22 +227,41 @@ func processSettings() {
 	}
 }
 
-// dohServer is the DNS server of the settings when it is DoH (host[:port][/path]): the time
-// of its HTTPS answers sets a clock no NTP server could (clock.Keeper.DoH).
-func dohServer(path string) string {
+// clockServers are the DoH servers (host[:port][/path]) whose HTTPS answers set a clock no NTP
+// server could (clock.Keeper.DoH): the DoH rows of the table "DNS servers", or, without a table, the
+// server of the old options. Settings with none of them name plain DNS servers alone, which tell no
+// time: the DoH server podkop had before the table is asked then (that of the old options, or their
+// default), for the clock only; a router whose NTP servers do not answer would keep a wrong clock,
+// and TLS and REALITY refuse what it says.
+func clockServers(path string) []string {
 	content, err := os.ReadFile(path)
 	if err != nil {
-		return ""
+		return nil
 	}
 	parsed, err := uci.Parse(content)
 	if err != nil {
-		return ""
+		return nil
 	}
 	config, err := model.Load(parsed)
-	if err != nil || config.Settings.DNSType != "doh" {
-		return ""
+	if err != nil {
+		return nil
 	}
-	return config.Settings.DNSServer
+	var servers []string
+	add := func(kind string, server string) {
+		if kind == "doh" && server != "" && !slices.Contains(servers, server) {
+			servers = append(servers, server)
+		}
+	}
+	for _, upstream := range config.Settings.DNSUpstreams {
+		add(upstream.Type, upstream.Server)
+	}
+	if len(servers) == 0 {
+		add(config.Settings.DNSType, config.Settings.DNSServer)
+	}
+	if len(servers) == 0 {
+		servers = []string{model.DefaultDNSServer}
+	}
+	return servers
 }
 
 // lockPath is the file a running backend holds locked.

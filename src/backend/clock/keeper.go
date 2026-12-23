@@ -19,9 +19,9 @@ import (
 type Keeper struct {
 	// Log takes what was done, a line an event.
 	Log func(level string, message string)
-	// DoH tells the DoH server of the settings, host[:port][/path]; empty when the DNS
-	// server of the settings is not DoH.
-	DoH func() string
+	// DoH tells the DoH servers whose HTTPS answers may tell the time, host[:port][/path]: those
+	// of the settings, or a fixed one when the settings have none.
+	DoH func() []string
 	// UplinkDNS tells the DNS servers of the uplinks (netcfg.UplinkDNSServers).
 	UplinkDNS func() []string
 
@@ -225,40 +225,69 @@ func (k *Keeper) fromNTP(ctx context.Context, servers []string) (bool, string) {
 	return true, ""
 }
 
-// fromHTTPS is C: the time of the HTTPS answer of the DoH server of the settings.
+// fromHTTPS is C: the time of the HTTPS answer of a DoH server. All are asked at once, as the NTP
+// servers are, and the first answer is taken: one after another, a server that is silent (blocked)
+// would take the time of the next, which holds the start.
 func (k *Keeper) fromHTTPS(ctx context.Context) (bool, string) {
-	server := ""
+	var servers []string
 	if k.DoH != nil {
-		server = k.DoH()
+		servers = k.DoH()
 	}
-	if server == "" {
-		return false, "the DNS server of the settings is not DoH, whose HTTPS answer would tell the time"
+	if len(servers) == 0 {
+		return false, "there is no DoH server, whose HTTPS answer would tell the time"
 	}
 	ctx, cancel := context.WithTimeout(ctx, k.askWait)
 	defer cancel()
-	host, port, path := splitDoH(server)
+	type answer struct {
+		index   int
+		host    string
+		told    time.Time
+		problem string
+	}
+	answers := make(chan answer, len(servers))
+	for index, server := range servers {
+		go func() {
+			host, port, path := splitDoH(server)
+			told, problem := k.askHTTPS(ctx, host, port, path)
+			answers <- answer{index, host, told, problem}
+		}()
+	}
+	problems := make([]string, len(servers))
+	for range servers {
+		answer := <-answers
+		if answer.problem != "" {
+			problems[answer.index] = answer.problem
+			continue
+		}
+		offset := time.Until(answer.told)
+		if offset > Threshold || offset < -Threshold {
+			err := k.set(answer.told)
+			if err != nil {
+				k.log("warn", "set the clock: "+err.Error())
+				return true, ""
+			}
+			k.log("warn", "the clock was "+describe(offset)+"; it is set from the HTTPS answer of the DoH server "+answer.host+" (no NTP server of sysntpd answered)")
+		}
+		return true, ""
+	}
+	return false, strings.Join(problems, "; ")
+}
+
+// askHTTPS is the time a DoH server tells, or why it told none.
+func (k *Keeper) askHTTPS(ctx context.Context, host string, port string, path string) (time.Time, string) {
 	address := host
 	if _, err := netip.ParseAddr(host); err != nil {
 		resolved := k.resolve(ctx, []string{host})
 		if len(resolved) == 0 {
-			return false, "the DoH server " + host + " is not resolved by the DNS servers of the uplinks"
+			return time.Time{}, "the DoH server " + host + " is not resolved by the DNS servers of the uplinks"
 		}
 		address, _, _ = net.SplitHostPort(resolved[0])
 	}
 	told, err := HTTPSTime(ctx, net.JoinHostPort(address, port), host, path, k.roots)
 	if err != nil {
-		return false, "no time from the DoH server " + host + ": " + err.Error()
+		return time.Time{}, "no time from the DoH server " + host + ": " + err.Error()
 	}
-	offset := time.Until(told)
-	if offset > Threshold || offset < -Threshold {
-		err = k.set(told)
-		if err != nil {
-			k.log("warn", "set the clock: "+err.Error())
-			return true, ""
-		}
-		k.log("warn", "the clock was "+describe(offset)+"; it is set from the HTTPS answer of the DoH server "+host+" (no NTP server of sysntpd answered)")
-	}
-	return true, ""
+	return told, ""
 }
 
 // dnsAnswers is the condition of B: the DNS of the router (dnsmasq, then sing-box) answers

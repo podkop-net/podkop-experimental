@@ -10,8 +10,8 @@
 //
 //   - A: the servers of sysntpd itself are asked once, their names resolved by the DNS
 //     servers of the uplinks directly, and a clock more than Threshold off is set;
-//   - C: when none of them answers, the time of the HTTPS answer of the DoH server of the
-//     settings, its certificate verified at that time;
+//   - C: when none of them answers, the time of the HTTPS answer of a DoH server of the
+//     settings (a fixed one when they have none), its certificate verified at that time;
 //   - B: once sing-box answers DNS, sysntpd is restarted, as LuCI's "Sync with NTP-Server"
 //     does: it asks at once instead of at its next try.
 //
