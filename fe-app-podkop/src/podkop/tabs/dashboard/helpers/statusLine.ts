@@ -71,6 +71,8 @@ export interface StatusInput {
   answer?: RulesAnswer;
   // the last read got no answer
   failed: boolean;
+  // the page is about to test a rule that has old results only
+  checking?: boolean;
   // when the answer came, and the time now, by the clock of the browser
   at: number;
   now: number;
@@ -388,7 +390,9 @@ function running(input: StatusInput, report: Podkop.RulesReport): State {
   }
   if (none.length) return noServers(input, none);
   if (fallback.length) return throughFallback(input, report, fallback);
-  if (of('untested').length) {
+  // (old results are no news: without this the line said "podkop works" over dead servers from the
+  // moment the page was opened until its own first test was back)
+  if (input.checking || of('untested').length) {
     return {
       kind: 'untested',
       tone: 'notice',

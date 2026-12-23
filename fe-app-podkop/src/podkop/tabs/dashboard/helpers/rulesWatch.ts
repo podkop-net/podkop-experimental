@@ -41,6 +41,17 @@ export interface DueTest {
   group: boolean;
 }
 
+// pageTests tells whether the page tests a rule itself when nobody else does: one that takes nothing
+// has nothing to test for, and without a URL test there has to be a server to ask
+function pageTests(rule: Podkop.RuleState): boolean {
+  return (
+    rule.exit === 'servers' &&
+    !!rule.selector &&
+    !rule.takes_nothing &&
+    (!!rule.mode || rule.now?.kind === 'server')
+  );
+}
+
 // dueTest is the next test the page has to make itself, if any. settled are the last states the
 // rules had with a result of its time.
 export function dueTest(
@@ -52,9 +63,7 @@ export function dueTest(
   const interval = report.interval_s ?? 0;
   if (!interval) return undefined;
   for (const rule of report.rules ?? []) {
-    // a rule that takes nothing has nothing to test for
-    if (rule.exit !== 'servers' || !rule.selector || rule.takes_nothing)
-      continue;
+    if (!pageTests(rule)) continue;
     const own = tests.get(rule.rule);
     const at = rule.now;
     const test = (kind: DueTest['kind'], group = !!rule.mode): DueTest => ({
@@ -77,11 +86,10 @@ export function dueTest(
       continue;
     }
     if (!rule.mode) {
-      if (at?.kind !== 'server') continue;
       if (
-        at.result === 'untested' ||
-        at.result === 'old' ||
-        (at.age_s ?? 0) >= interval
+        at?.result === 'untested' ||
+        at?.result === 'old' ||
+        (at?.age_s ?? 0) >= interval
       )
         return test('server');
       continue;
@@ -178,6 +186,20 @@ export function createRulesView() {
       });
       return { ...report, rules };
     },
+    // whether a test of the page is still to tell of a rule that is shown with old results. One that was
+    // tested since and is as it was is not waited for: the account may not be let to test.
+    checking(shown: Podkop.RulesReport, now: number): boolean {
+      const interval = (shown.interval_s ?? 0) * 1000;
+      if (!interval) return false;
+      return (shown.rules ?? []).some((rule) => {
+        if (rule.state !== 'old' || !pageTests(rule)) return false;
+        const at = tests.get(rule.rule)?.at;
+        return (
+          at === undefined ||
+          (at <= (oldSince.get(rule.rule) ?? 0) && now - at >= interval)
+        );
+      });
+    },
   };
 }
 
@@ -202,6 +224,8 @@ export interface RulesShown {
   // when the answer came
   at: number;
   answer?: RulesAnswer;
+  // a rule has old results only, and the page is about to test it
+  checking?: boolean;
 }
 
 export interface RulesWatchOptions {
@@ -256,7 +280,12 @@ export function createRulesWatch(options: RulesWatchOptions) {
     const now = Date.now();
     if (answer) {
       const report = view.show(answer.report, now);
-      shown = { failed: false, at: now, answer: { ...answer, report } };
+      shown = {
+        failed: false,
+        at: now,
+        answer: { ...answer, report },
+        checking: view.checking(report, now),
+      };
     } else {
       shown = { ...shown, failed: true };
     }

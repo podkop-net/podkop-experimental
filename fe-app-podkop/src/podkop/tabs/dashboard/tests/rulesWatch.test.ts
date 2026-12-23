@@ -149,6 +149,46 @@ describe('createRulesView: what is shown', () => {
   });
 });
 
+describe('createRulesView: whether a test of the page is still to come', () => {
+  const opened = (report: Podkop.RulesReport) => {
+    const view = createRulesView();
+    return { view, checking: view.checking(view.show(report, 1000), 1000) };
+  };
+
+  it('waits for the first test of a rule with old results', () => {
+    expect(opened(recorded('old')).checking).toBe(true);
+    expect(opened(recorded('fine')).checking).toBe(false);
+    expect(opened(recorded('stopped')).checking).toBe(false);
+  });
+
+  it('does not wait where the page tests nothing', () => {
+    const nothing = recorded('old');
+    nothing.rules![0].takes_nothing = 'no_list';
+    expect(opened(nothing).checking).toBe(false);
+    const blocked = recorded('old');
+    delete blocked.rules![0].mode;
+    blocked.rules![0].now!.kind = 'block';
+    expect(opened(blocked).checking).toBe(false);
+  });
+
+  it('waits once: a test that told nothing is not awaited at every interval', () => {
+    const { view } = opened(recorded('old'));
+    view.tests.set('a', { at: 2000, round: true, last: 'round' });
+    for (const now of [2000, 12000, 60000])
+      expect(view.checking(view.show(recorded('old'), now), now)).toBe(false);
+    // the tab opened again within the interval: nothing is about to be tested
+    view.begin();
+    expect(view.checking(view.show(recorded('old'), 11999), 11999)).toBe(false);
+    view.begin();
+    expect(view.checking(view.show(recorded('old'), 12000), 12000)).toBe(true);
+  });
+
+  it('does not wait for a rule that was good a moment ago', () => {
+    const { view } = opened(recorded('fine'));
+    expect(view.checking(view.show(recorded('old'), 9000), 9000)).toBe(false);
+  });
+});
+
 describe('createRulesWatch', () => {
   let shown: RulesShown[];
   let answer: Podkop.RulesReport | undefined;
@@ -256,6 +296,23 @@ describe('createRulesWatch', () => {
     expect(testServer).not.toHaveBeenCalled();
     expect(read).toHaveBeenCalledTimes(2);
     expect(shown[1].answer?.report.rules![0].state).toBe('silent');
+    watch.stop();
+  });
+
+  it('tells that it checks until its first test is back', async () => {
+    answer = recorded('old');
+    let end: (value?: unknown) => void = () => undefined;
+    testRound.mockImplementationOnce(
+      () => new Promise((resolve) => (end = resolve)),
+    );
+    const watch = make();
+    watch.start();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(shown.map((item) => item.checking)).toEqual([true]);
+    answer = recorded('fine');
+    end();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown.map((item) => item.checking)).toEqual([true, false]);
     watch.stop();
   });
 

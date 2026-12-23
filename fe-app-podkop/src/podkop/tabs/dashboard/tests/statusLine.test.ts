@@ -136,6 +136,22 @@ describe('statusLine, of the answers recorded from the backend', () => {
     ]);
   });
 
+  // the stand of 2026-12-23: the one server of a rule was cut off, and the line was green for the
+  // first 10 s of the page
+  it('does not say that podkop works before the page has tested a rule with old results', () => {
+    const view = line(recorded('old'), { checking: true });
+    expect(view?.title).toBe('Checking the servers');
+    expect(view?.tone).toBe('notice');
+    expect(view?.notes).toHaveLength(1);
+    // a failure that is known already is told at once
+    expect(line(recorded('some silent'), { checking: true })?.kind).toBe(
+      'some-silent',
+    );
+    expect(line(recorded('fallback'), { checking: true })?.kind).toBe(
+      'fallback',
+    );
+  });
+
   it('gives the way back for a pinned server that does not answer, with the others that do', () => {
     const view = line(recorded('pinned silent'));
     expect(view?.buttons).toEqual(['automatic', 'diagnostics']);

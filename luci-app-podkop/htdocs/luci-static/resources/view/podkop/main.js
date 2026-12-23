@@ -4807,12 +4807,14 @@ function ratesOf(current, previous) {
 }
 
 // src/podkop/tabs/dashboard/helpers/rulesWatch.ts
+function pageTests(rule) {
+  return rule.exit === "servers" && !!rule.selector && !rule.takes_nothing && (!!rule.mode || rule.now?.kind === "server");
+}
 function dueTest(report, tests, settled, now) {
   const interval = report.interval_s ?? 0;
   if (!interval) return void 0;
   for (const rule of report.rules ?? []) {
-    if (rule.exit !== "servers" || !rule.selector || rule.takes_nothing)
-      continue;
+    if (!pageTests(rule)) continue;
     const own = tests.get(rule.rule);
     const at = rule.now;
     const test = (kind, group = !!rule.mode) => ({
@@ -4828,8 +4830,7 @@ function dueTest(report, tests, settled, now) {
       continue;
     }
     if (!rule.mode) {
-      if (at?.kind !== "server") continue;
-      if (at.result === "untested" || at.result === "old" || (at.age_s ?? 0) >= interval)
+      if (at?.result === "untested" || at?.result === "old" || (at?.age_s ?? 0) >= interval)
         return test("server");
       continue;
     }
@@ -4897,6 +4898,17 @@ function createRulesView() {
         return last && !tested && last.now?.tag === rule.now?.tag ? last : rule;
       });
       return { ...report, rules };
+    },
+    // whether a test of the page is still to tell of a rule that is shown with old results. One that was
+    // tested since and is as it was is not waited for: the account may not be let to test.
+    checking(shown, now) {
+      const interval = (shown.interval_s ?? 0) * 1e3;
+      if (!interval) return false;
+      return (shown.rules ?? []).some((rule) => {
+        if (rule.state !== "old" || !pageTests(rule)) return false;
+        const at = tests.get(rule.rule)?.at;
+        return at === void 0 || at <= (oldSince.get(rule.rule) ?? 0) && now - at >= interval;
+      });
     }
   };
 }
@@ -4937,7 +4949,12 @@ function createRulesWatch(options) {
     const now = Date.now();
     if (answer) {
       const report = view.show(answer.report, now);
-      shown = { failed: false, at: now, answer: { ...answer, report } };
+      shown = {
+        failed: false,
+        at: now,
+        answer: { ...answer, report },
+        checking: view.checking(report, now)
+      };
     } else {
       shown = { ...shown, failed: true };
     }
@@ -5243,7 +5260,7 @@ function running(input, report) {
   }
   if (none.length) return noServers(input, none);
   if (fallback.length) return throughFallback(input, report, fallback);
-  if (of("untested").length) {
+  if (input.checking || of("untested").length) {
     return {
       kind: "untested",
       tone: "notice",
