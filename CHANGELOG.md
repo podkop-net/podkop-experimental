@@ -65,10 +65,12 @@ The details are in
 - **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of
   the whole rule. **Check server** tests the delay again when its result does not fit the number, so a dead
   server no longer keeps its old one.
-- **While the dashboard is open it also tests the server of a rule nobody uses.** When the provider's line is
-  out, the rule keeps what it knew. When only the way to the servers is lost (1.1.1.1 or 8.8.8.8 still take a
-  connection) and the fallback of the rule is **Block**, the first connection within seconds of its return can
-  be refused; the next one gets through.
+- **While the dashboard is open it also tests the server of a rule nobody uses.** Before each such test podkop looks
+  whether the provider's line carries anything. When it does not, nothing is tested, the rule keeps its server and
+  its last results, and the first line of the dashboard says that the line is out. One case remains: only the way
+  to the servers is lost (1.1.1.1 or 8.8.8.8 still take a connection), or neither address has answered since podkop
+  started. If the fallback of the rule is **Block**, its first connection in about the first minute after the return
+  can be refused then; the next one, some seconds later, gets through.
 - **A window for each server:** its state, the check, the treatment, and **Use only this server**. A rule
   kept on one server by hand stays there also when the server dies. The dashboard now says so and offers
   **Back to automatic choice**.
