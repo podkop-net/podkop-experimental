@@ -185,10 +185,24 @@ describe('judge', () => {
       at: AFTER,
       message,
     });
-    // stopped since: nothing is tried again
+    // stopped since: nothing is tried again, and it is said once. It may be a restart: what comes after it
+    // is another result
+    const down = status({ backend: false, running: false });
+    const stopped = afterRepair(record, inPart, down)!;
+    expect(stopped).toEqual({ kind: 'stopped', at: BEFORE });
+    expect(afterRepair(record, stopped, down)).toBeUndefined();
+    expect(afterRepair(record, stopped, null)).toBeUndefined();
     expect(
-      afterRepair(record, inPart, status({ backend: false, running: false })),
-    ).toEqual({ kind: 'stopped' });
+      afterRepair(
+        record,
+        stopped,
+        status({
+          ...running,
+          last: { ok: true, message: 'started in 9 s' },
+          last_at: AFTER,
+        }),
+      ),
+    ).toEqual({ kind: 'applied', at: AFTER, message: 'started in 9 s' });
   });
 
   it('takes what was left out from the result, and its English words from the message', () => {

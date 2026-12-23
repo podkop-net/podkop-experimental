@@ -121,42 +121,93 @@ describe('what is left out of the settings in use', () => {
   });
 });
 
-describe('an apply podkop could finish only in part', () => {
+describe('an apply podkop could not finish', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('is followed until podkop has set up the rest, without a reload of the page', async () => {
+  const inPart = {
+    ...status('2026-12-23T01:00:02Z'),
+    last: {
+      ok: false,
+      code: 'incomplete',
+      message:
+        'sing-box runs the settings, but podkop could not set up the firewall: x; it is tried again by itself',
+    },
+  } as Podkop.GetStatus;
+
+  const down = {
+    ...inPart,
+    backend: false,
+    running: false,
+    last: undefined,
+    last_at: undefined,
+  } as Podkop.GetStatus;
+
+  // the page after the apply, which gets these answers one after the other
+  const page = async (...replies: Podkop.GetStatus[]) => {
     vi.useFakeTimers({ now: Date.parse('2026-12-23T01:00:05Z') });
     session.setItem(
       'podkop-apply',
       JSON.stringify({
         started: Date.now() - 4000,
-        base: '2026-12-23T00:00:00Z',
-        backend: true,
+        base: replies[0].backend ? '2026-12-23T00:00:00Z' : null,
+        backend: replies[0].backend,
       }),
     );
-    const inPart = {
-      ...status('2026-12-23T01:00:02Z'),
-      last: {
-        ok: false,
-        code: 'incomplete',
-        message:
-          'sing-box runs the settings, but podkop could not set up the firewall: x; it is tried again by itself',
-      },
-    } as Podkop.GetStatus;
-    answers = [inPart, inPart, inPart, status('2026-12-23T01:00:35Z')].map(
-      (reply) => Promise.resolve(reply),
-    );
+    answers = replies.map((reply) => Promise.resolve(reply));
     const bar = createApplyBar({
       saveApply: () => {},
       place: () => ({ heading: '' }),
     }) as unknown as Element;
     await vi.advanceTimersByTimeAsync(0);
+    return bar;
+  };
+
+  it('is followed until podkop has set up the rest, without a reload of the page', async () => {
+    const bar = await page(
+      inPart,
+      inPart,
+      inPart,
+      status('2026-12-23T01:00:35Z'),
+    );
     expect(kind(bar)).toBe('incomplete');
     await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
     expect(kind(bar)).toBe('incomplete');
     await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
     expect(kind(bar)).toBe('applied');
     // and nothing is asked any more
+    await vi.advanceTimersByTimeAsync(10 * REPAIR_POLL_MS);
+    expect(answers).toHaveLength(0);
+    expect(kind(bar)).toBe('applied');
+  });
+
+  // the bar told "podkop does not run" from then on, however long it ran again
+  it('is followed past a restart of podkop', async () => {
+    const bar = await page(
+      inPart,
+      inPart,
+      down,
+      down,
+      status('2026-12-23T01:01:10Z'),
+    );
+    expect(kind(bar)).toBe('incomplete');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('stopped');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('stopped');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('applied');
+    await vi.advanceTimersByTimeAsync(10 * REPAIR_POLL_MS);
+    expect(answers).toHaveLength(0);
+    expect(kind(bar)).toBe('applied');
+  });
+
+  it('saved while podkop is stopped is followed until it has started', async () => {
+    const bar = await page(down, down, down, status('2026-12-23T01:01:10Z'));
+    expect(kind(bar)).toBe('stopped');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('stopped');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('applied');
     await vi.advanceTimersByTimeAsync(10 * REPAIR_POLL_MS);
     expect(answers).toHaveLength(0);
     expect(kind(bar)).toBe('applied');

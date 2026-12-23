@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 08:30+0000\n"
-"PO-Revision-Date: 2026-12-23 08:30+0000\n"
+"POT-Creation-Date: 2026-12-23 09:47+0000\n"
+"PO-Revision-Date: 2026-12-23 09:47+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -28,7 +28,7 @@ msgstr ""
 msgid "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names"
 msgstr ""
 
-#: src/podkop/applyBar.ts:275
+#: src/podkop/applyBar.ts:279
 msgid "(and %d on other pages: the buttons take them too)"
 msgstr ""
 
@@ -499,11 +499,11 @@ msgstr ""
 msgid "Applicable for SOCKS and Shadowsocks proxy"
 msgstr ""
 
-#: src/podkop/applyBar.ts:298
+#: src/podkop/applyBar.ts:302
 msgid "Applied %s: %s"
 msgstr ""
 
-#: src/podkop/applyBar.ts:307
+#: src/podkop/applyBar.ts:311
 msgid "Applied in part %s, podkop tries again by itself. %s"
 msgstr ""
 
@@ -515,7 +515,7 @@ msgstr ""
 msgid "Apply the treatment"
 msgstr ""
 
-#: src/podkop/applyBar.ts:266
+#: src/podkop/applyBar.ts:270
 msgid "Applying the settings…"
 msgstr ""
 
@@ -732,7 +732,7 @@ msgstr ""
 msgid "Changed when the settings of the earlier version were converted: {1}."
 msgstr ""
 
-#: src/podkop/applyBar.ts:269
+#: src/podkop/applyBar.ts:273
 msgid "Changes saved but not applied: %d"
 msgstr ""
 
@@ -1677,7 +1677,7 @@ msgstr ""
 msgid "Left out of the request: %s"
 msgstr ""
 
-#: src/podkop/applyBar.ts:285
+#: src/podkop/applyBar.ts:289
 msgid "Left out of the settings in use, or changed: %d"
 msgstr ""
 
@@ -1685,7 +1685,7 @@ msgstr ""
 msgid "Left out or changed"
 msgstr ""
 
-#: src/podkop/applyBar.ts:256
+#: src/podkop/applyBar.ts:260
 msgid "Left out or changed: %d"
 msgstr ""
 
@@ -2124,7 +2124,7 @@ msgstr ""
 msgid "Not an address or a subnet, left out: {names} (in all: {count})."
 msgstr ""
 
-#: src/podkop/applyBar.ts:318
+#: src/podkop/applyBar.ts:322
 msgid "Not applied %s: %s"
 msgstr ""
 
@@ -2461,7 +2461,7 @@ msgstr ""
 msgid "Podkop did not answer. See in the row of the rule which server it uses."
 msgstr ""
 
-#: src/podkop/applyBar.ts:337
+#: src/podkop/applyBar.ts:341
 msgid "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs"
 msgstr ""
 
@@ -2731,7 +2731,7 @@ msgstr ""
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
-#: src/podkop/applyBar.ts:329
+#: src/podkop/applyBar.ts:333
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
@@ -2890,8 +2890,8 @@ msgstr ""
 msgid "Share links: vless, ss, trojan, socks, http(s), hysteria2, tuic, and vmess, anytls, hysteria, naive where the engine has them"
 msgstr ""
 
-#: src/podkop/applyBar.ts:507
-#: src/podkop/applyBar.ts:519
+#: src/podkop/applyBar.ts:511
+#: src/podkop/applyBar.ts:523
 #: src/podkop/linkCheck.ts:129
 msgid "Show"
 msgstr ""

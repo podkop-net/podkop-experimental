@@ -7732,12 +7732,14 @@ function judge(record, status, now) {
   }
   return void 0;
 }
-function afterRepair(record, result, status) {
-  return judge(
-    { ...record, base: result.at ?? null, backend: false },
+function afterRepair(record, shown, status) {
+  const next = judge(
+    { ...record, base: shown.at ?? record.base, backend: false },
     status,
     record.started
   );
+  if (next?.kind !== "stopped") return next;
+  return shown.kind === "stopped" ? void 0 : { ...next, at: shown.at };
 }
 function parseRecord(text, now) {
   if (!text) return null;
@@ -8013,7 +8015,8 @@ function createApplyBar(options) {
     writeRecord(applying ? { ...record2, result } : null);
     render4();
     refreshChanges();
-    if (result.kind === "incomplete") followRepair(record2, result);
+    if (result.kind === "incomplete" || result.kind === "stopped")
+      followRepair(record2, result);
   };
   const followRepair = (record2, result) => {
     const timer2 = setInterval(async () => {

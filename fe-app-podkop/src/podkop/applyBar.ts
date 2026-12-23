@@ -181,19 +181,23 @@ export function judge(
   return undefined;
 }
 
-// afterRepair is the result that came after one applied in part, or undefined while there is none
+// afterRepair is the result that came after one applied in part, or after podkop did not run, or undefined
+// while there is none. shown is what the bar says now.
 export function afterRepair(
   record: ApplyRecord,
-  result: ApplyResult,
+  shown: ApplyResult,
   status: Podkop.GetStatus | null,
 ): ApplyResult | undefined {
-  // (the deadline of an apply does not count here: the clock is that of its start. podkop stopped since
-  // tries nothing again, and takes the settings when it starts)
-  return judge(
-    { ...record, base: result.at ?? null, backend: false },
+  // (the deadline of an apply does not count here: the clock is that of its start)
+  const next = judge(
+    { ...record, base: shown.at ?? record.base, backend: false },
     status,
     record.started,
   );
+  if (next?.kind !== 'stopped') return next;
+  // podkop that does not run tries nothing again, and takes the settings when it starts. A restart looks
+  // the same for some seconds: the time of the result stays with it, and the bar goes on asking.
+  return shown.kind === 'stopped' ? undefined : { ...next, at: shown.at };
 }
 
 // parseRecord reads a record kept by an earlier page of this tab; null when there is none,
@@ -573,11 +577,13 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
     render();
     // an apply that failed or was rolled back leaves its changes staged: they come first
     refreshChanges();
-    if (result.kind === 'incomplete') followRepair(record, result);
+    if (result.kind === 'incomplete' || result.kind === 'stopped')
+      followRepair(record, result);
   };
 
-  // followRepair asks the backend, while the bar shows a result applied in part, whether it is another
-  // one since: set up at last, or another apply. The bar said "in part" until it was dismissed before.
+  // followRepair asks the backend, while the bar shows a result applied in part, or that podkop does not
+  // run, whether there is another one: set up at last, another apply, or a start. The bar said the one or
+  // the other until it was dismissed before.
   const followRepair = (record: ApplyRecord, result: ApplyResult) => {
     const timer = setInterval(async () => {
       if (state.result !== result) {
