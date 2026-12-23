@@ -192,6 +192,8 @@ export interface RulesAnswer {
   report: Podkop.RulesReport;
   // the states of the subscriptions, asked while a rule has no server
   subscriptions?: Podkop.SubscriptionState[];
+  // BitTorrent is to go through a rule that cannot take it now: it goes as the other traffic
+  bitTorrentRuleOff?: boolean;
 }
 
 export interface RulesShown {

@@ -1,4 +1,4 @@
-import { onMount, preserveScrollForPage } from '../../../helpers';
+import { preserveScrollForPage } from '../../../helpers';
 import { runDnsCheck } from './checks/runDnsCheck';
 import { runSingBoxCheck } from './checks/runSingBoxCheck';
 import { runNftCheck } from './checks/runNftCheck';
@@ -28,6 +28,7 @@ import { getLatestRelease } from '../../../helpers/getLatestRelease';
 import { fillInLateOutbounds, lateCheckId } from './lateOutbounds';
 import { showLog } from './showLog';
 import { statsRows } from './helpers/statsRows';
+import { createTabController } from '../tabController';
 
 async function fetchSystemInfo() {
   // the latest release is asked of GitHub by the browser, not by the router, and kept for the
@@ -541,11 +542,7 @@ async function runChecks() {
   }
 }
 
-// The controller starts once a page and mounts at every opening of the tab (see the same
-// in the dashboard: LuCI starts it at every render and after every save).
-let started = false;
 let mounted = false;
-let remounting = false;
 
 function onPageMount() {
   // Cleanup before mount
@@ -596,44 +593,10 @@ function onPageUnmount() {
   ]);
 }
 
-function isCurrent() {
-  return store.get().tabService.current === 'diagnostic';
-}
-
-export async function initController(): Promise<void> {
-  if (started) {
-    if (mounted && !remounting) {
-      remounting = true;
-      onMount(
-        'diagnostic-status',
-        document.getElementById('diagnostic-status'),
-      ).then(() => {
-        remounting = false;
-        if (mounted) onPageMount();
-      });
-    }
-    return;
-  }
-  started = true;
-
-  store.subscribe((next, prev, diff) => {
-    if (
-      !diff.tabService ||
-      next.tabService.current === prev.tabService.current
-    ) {
-      return;
-    }
-    logger.debug('[DIAGNOSTIC]', 'active tab:', next.tabService.current);
-    if (isCurrent()) {
-      onMount('diagnostic-status').then(() => {
-        if (isCurrent() && !mounted) onPageMount();
-      });
-    } else if (mounted) {
-      onPageUnmount();
-    }
-  });
-
-  onMount('diagnostic-status').then(() => {
-    if (isCurrent() && !mounted) onPageMount();
-  });
-}
+export const initController = createTabController({
+  name: 'diagnostic',
+  element: 'diagnostic-status',
+  mounted: () => mounted,
+  mount: onPageMount,
+  unmount: onPageUnmount,
+});

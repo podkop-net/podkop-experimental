@@ -40,6 +40,7 @@ export type StatusButton =
   | 'network'
   | 'update'
   | 'automatic'
+  | 'bittorrent'
   | 'diagnostics';
 
 export interface StatusNote {
@@ -415,6 +416,14 @@ function notesOf(input: StatusInput, report: Podkop.RulesReport): StatusNote[] {
       warning: true,
     });
   }
+  if (status.running && input.answer?.bitTorrentRuleOff) {
+    notes.push({
+      text: _(
+        'The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic',
+      ),
+      warning: true,
+    });
+  }
   const old = (report.rules ?? []).filter(
     (rule) => rule.state === 'old' && !rule.takes_nothing,
   );
@@ -514,5 +523,8 @@ export function statusLine(input: StatusInput): StatusView | undefined {
   const notes = notesOf(input, report);
   const warned = notes.some((note) => note.warning);
   const tone = warned && state.tone === 'success' ? 'warning' : state.tone;
-  return { ...state, tone, notes };
+  const buttons = [...state.buttons];
+  if (report.status.running && input.answer?.bitTorrentRuleOff)
+    buttons.push('bittorrent');
+  return { ...state, buttons, tone, notes };
 }

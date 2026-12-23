@@ -1,15 +1,13 @@
-import { onMount, preserveScrollForPage } from '../../../helpers';
+import { preserveScrollForPage } from '../../../helpers';
 import { CustomPodkopMethods, PodkopShellMethods } from '../../methods';
 import { latencyMembers } from '../../methods/custom/ruleTiles';
 import { logger, store, StoreType } from '../../services';
 import {
-  renderBitTorrent,
   renderRates,
   renderRule,
   renderSections,
   renderStatus,
 } from './partials';
-import { bitTorrentTable } from './helpers/bitTorrentTable';
 import { ratesOf } from './helpers/rates';
 import { createRulesWatch, type RulesAnswer } from './helpers/rulesWatch';
 import {
@@ -20,6 +18,7 @@ import {
 } from './helpers/statusLine';
 import { pageActions } from './pageActions';
 import { showLog } from '../diagnostic/showLog';
+import { createTabController } from '../tabController';
 import { getConfigModel } from '../../methods/custom/getConfigModel';
 import {
   canCheck,
@@ -111,11 +110,9 @@ async function fetchStats() {
 function startStats() {
   stopStats();
   fetchStats();
-  fetchBitTorrent();
   statsTimers = [
     setTimeout(fetchStats, 1000),
     setInterval(fetchStats, STATS_MS),
-    setInterval(fetchBitTorrent, BITTORRENT_MS),
   ];
 }
 
@@ -126,15 +123,23 @@ function stopStats() {
 }
 
 // The state of the rules (helpers/rulesWatch.ts). The states of the subscriptions are asked with it
-// while a rule has no server: they tell whether its list is on its way.
+// while a rule has no server: they tell whether its list is on its way. When BitTorrent goes through a
+// rule, whether that rule can take it is asked too.
 async function readRules(): Promise<RulesAnswer | undefined> {
-  const report = await CustomPodkopMethods.getRules();
+  const throughRule = uci.get('podkop', 'settings', 'bittorrent') === 'section';
+  const [report, bitTorrent] = await Promise.all([
+    CustomPodkopMethods.getRules(),
+    throughRule ? CustomPodkopMethods.getBitTorrent() : undefined,
+  ]);
   if (!report) return undefined;
-  if (!report.rules?.some((rule) => rule.state === 'no_servers'))
-    return { report };
+  const answer: RulesAnswer = {
+    report,
+    ...(bitTorrent?.problem === 'rule' ? { bitTorrentRuleOff: true } : {}),
+  };
+  if (!report.rules?.some((rule) => rule.state === 'no_servers')) return answer;
   const states = await PodkopShellMethods.subscriptionStatus();
   return {
-    report,
+    ...answer,
     subscriptions:
       states.success && Array.isArray(states.data) ? states.data : [],
   };
@@ -171,69 +176,6 @@ const rulesWatch = createRulesWatch({
   busy: awaitsRules,
   show: (shown) => store.set({ rulesWidget: shown }),
 });
-
-// The table of BitTorrent comes from the method bittorrent of the backend, which reads the
-// router's counters of the connections every 5 s (btstats.PollEvery): asked as often.
-const BITTORRENT_MS = 5000;
-let backendBitTorrent:
-  | (() => Promise<Podkop.BitTorrentReport | number>)
-  | undefined;
-
-async function fetchBitTorrent() {
-  if (document.hidden) return;
-  backendBitTorrent ??= rpc.declare<Podkop.BitTorrentReport | number>({
-    object: 'podkop',
-    method: 'bittorrent',
-    nobatch: true,
-  });
-  let report: Podkop.BitTorrentReport | undefined;
-  try {
-    const reply = await backendBitTorrent();
-    report = typeof reply === 'object' && reply !== null ? reply : undefined;
-  } catch {
-    // no object podkop, or a backend before the method: no card
-  }
-  if (!mounted) return;
-  store.set({
-    bitTorrentWidget: { loading: false, failed: !report, data: report },
-  });
-}
-
-// resetBitTorrent starts the statistics of BitTorrent again (the method bittorrent_reset, which
-// answers them) and shows them.
-let backendBitTorrentReset:
-  | (() => Promise<Podkop.BitTorrentReport | number>)
-  | undefined;
-
-async function resetBitTorrent() {
-  backendBitTorrentReset ??= rpc.declare<Podkop.BitTorrentReport | number>({
-    object: 'podkop',
-    method: 'bittorrent_reset',
-    nobatch: true,
-  });
-  try {
-    const reply = await backendBitTorrentReset();
-    if (typeof reply === 'object' && reply !== null) {
-      store.set({
-        bitTorrentWidget: { loading: false, failed: false, data: reply },
-      });
-    }
-  } catch {
-    // a backend before the method: the button does nothing
-  }
-}
-
-function renderBitTorrentWidget() {
-  const container = document.getElementById('dashboard-bittorrent');
-  if (!container) return;
-  const widget = store.get().bitTorrentWidget;
-  container.replaceChildren(
-    renderBitTorrent(
-      widget.failed ? undefined : bitTorrentTable(widget.data),
-      resetBitTorrent,
-    ),
-  );
-}
 
 // The verdicts of the block detector come from the method detect of the backend, on a timer of
 // their own and not with the sections: those ask the Clash API and the configuration, and a hiccup
@@ -918,6 +860,8 @@ async function pressStatus(
         return pageActions().addServer();
       case 'rules':
         return pageActions().openTab('section');
+      case 'bittorrent':
+        return pageActions().openTab('bittorrent');
       case 'diagnostics':
         return pageActions().openTab('diagnostic');
       case 'network':
@@ -1223,20 +1167,9 @@ async function onStoreUpdate(
   if (diff.ratesWidget) {
     renderRatesWidget();
   }
-
-  if (diff.bitTorrentWidget) {
-    renderBitTorrentWidget();
-  }
 }
 
-// The controller starts once a page: LuCI asks the value of the dummy field that starts it
-// at every render and after every save, and each start used to add a listener of the tabs that
-// was never taken away (each opening of the tab did its work as many times). It mounts at
-// every opening of the tab and unmounts when another tab opens; a render of LuCI while the tab
-// is open (after a save) mounts it again once, on the new elements.
-let started = false;
 let mounted = false;
-let remounting = false;
 
 async function onPageMount() {
   // Cleanup before mount
@@ -1273,7 +1206,6 @@ function onPageUnmount() {
     'sectionsWidget',
     'latencyNow',
     'detectWidget',
-    'bitTorrentWidget',
   ]);
   rulesWatch.stop();
   startAsked = 0;
@@ -1281,44 +1213,10 @@ function onPageUnmount() {
   stopDetect();
 }
 
-function isCurrent() {
-  return store.get().tabService.current === 'dashboard';
-}
-
-export async function initController(): Promise<void> {
-  if (started) {
-    if (mounted && !remounting) {
-      remounting = true;
-      onMount(
-        'dashboard-status',
-        document.getElementById('dashboard-status'),
-      ).then(() => {
-        remounting = false;
-        if (mounted) onPageMount();
-      });
-    }
-    return;
-  }
-  started = true;
-
-  store.subscribe((next, prev, diff) => {
-    if (
-      !diff.tabService ||
-      next.tabService.current === prev.tabService.current
-    ) {
-      return;
-    }
-    logger.debug('[DASHBOARD]', 'active tab:', next.tabService.current);
-    if (isCurrent()) {
-      onMount('dashboard-status').then(() => {
-        if (isCurrent() && !mounted) onPageMount();
-      });
-    } else if (mounted) {
-      onPageUnmount();
-    }
-  });
-
-  onMount('dashboard-status').then(() => {
-    if (isCurrent() && !mounted) onPageMount();
-  });
-}
+export const initController = createTabController({
+  name: 'dashboard',
+  element: 'dashboard-status',
+  mounted: () => mounted,
+  mount: onPageMount,
+  unmount: onPageUnmount,
+});

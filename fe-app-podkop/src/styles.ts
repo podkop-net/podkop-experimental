@@ -1,8 +1,9 @@
 // language=CSS
-import { DashboardTab, DiagnosticTab } from './podkop';
+import { BitTorrentTab, DashboardTab, DiagnosticTab } from './podkop';
 import { PartialStyles } from './partials';
 
 export const GlobalStyles = `
+${BitTorrentTab.styles}
 ${DashboardTab.styles}
 ${DiagnosticTab.styles}
 ${PartialStyles}

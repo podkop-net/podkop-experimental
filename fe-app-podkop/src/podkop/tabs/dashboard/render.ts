@@ -1,4 +1,4 @@
-import { renderBitTorrent, renderStatus } from './partials';
+import { renderStatus } from './partials';
 
 export function render() {
   return E(
@@ -12,8 +12,6 @@ export function render() {
       E('div', { id: 'dashboard-status-line' }, [
         renderStatus(undefined, () => {}),
       ]),
-      // BitTorrent, while it does not go as the other traffic
-      E('div', { id: 'dashboard-bittorrent' }, renderBitTorrent(undefined)),
       // the rules, each a block: folded, two lines; the servers inside
       E('div', { id: 'dashboard-rules' }, [
         E('div', {

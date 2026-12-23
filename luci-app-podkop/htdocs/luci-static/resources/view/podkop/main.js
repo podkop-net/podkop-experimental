@@ -2070,6 +2070,34 @@ async function forceDetect(tag, cancel = false) {
   return void 0;
 }
 
+// src/podkop/methods/custom/getBitTorrent.ts
+var backendBitTorrent;
+var backendBitTorrentReset;
+async function answerOf(call) {
+  try {
+    const reply = await call();
+    return typeof reply === "object" && reply !== null ? reply : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function getBitTorrent() {
+  backendBitTorrent ?? (backendBitTorrent = rpc.declare({
+    object: "podkop",
+    method: "bittorrent",
+    nobatch: true
+  }));
+  return answerOf(backendBitTorrent);
+}
+function resetBitTorrent() {
+  backendBitTorrentReset ?? (backendBitTorrentReset = rpc.declare({
+    object: "podkop",
+    method: "bittorrent_reset",
+    nobatch: true
+  }));
+  return answerOf(backendBitTorrentReset);
+}
+
 // src/podkop/methods/custom/getRules.ts
 var backendRules;
 var isReport = (reply) => typeof reply === "object" && reply !== null && typeof reply.status === "object";
@@ -2194,6 +2222,8 @@ var CustomPodkopMethods = {
   getClashApiSecret,
   getSingBoxFeatures,
   getCommunityLists,
+  getBitTorrent,
+  resetBitTorrent,
   getRules,
   getStats,
   getVerdicts,
@@ -2347,12 +2377,12 @@ function newLabel() {
 }
 function knock(url) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3e3);
+  const timer2 = setTimeout(() => controller.abort(), 3e3);
   fetch(url, {
     mode: "no-cors",
     cache: "no-store",
     signal: controller.signal
-  }).catch(() => void 0).finally(() => clearTimeout(timer));
+  }).catch(() => void 0).finally(() => clearTimeout(timer2));
 }
 
 // src/podkop/methods/fakeip/index.ts
@@ -2829,6 +2859,609 @@ function coreService() {
     }
   });
 }
+
+// src/podkop/tabs/tabController.ts
+function createTabController(tab) {
+  let started = false;
+  let remounting = false;
+  const isCurrent = () => store.get().tabService.current === tab.name;
+  const open = () => onMount(tab.element).then(() => {
+    if (isCurrent() && !tab.mounted()) tab.mount();
+  });
+  return async () => {
+    if (started) {
+      if (tab.mounted() && !remounting) {
+        remounting = true;
+        onMount(tab.element, document.getElementById(tab.element)).then(() => {
+          remounting = false;
+          if (tab.mounted()) tab.mount();
+        });
+      }
+      return;
+    }
+    started = true;
+    store.subscribe((next, prev, diff) => {
+      if (!diff.tabService || next.tabService.current === prev.tabService.current) {
+        return;
+      }
+      logger.debug("[TABS]", `${tab.name}, active:`, next.tabService.current);
+      if (isCurrent()) {
+        open();
+      } else if (tab.mounted()) {
+        tab.unmount();
+      }
+    });
+    open();
+  };
+}
+
+// src/helpers/prettyBytes.ts
+function prettyBytes(n) {
+  const UNITS = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
+  if (n < 1e3) {
+    return n + " B";
+  }
+  const exponent = Math.min(Math.floor(Math.log10(n) / 3), UNITS.length - 1);
+  n = Number((n / Math.pow(1e3, exponent)).toPrecision(3));
+  const unit = UNITS[exponent];
+  return n + " " + unit;
+}
+
+// src/podkop/tabs/bittorrent/bitTorrentTable.ts
+function bitTorrentKindName(kind) {
+  switch (kind) {
+    case "discovery":
+      return _("DHT and trackers");
+    case "utp":
+      return _("uTP and the DHT of its socket");
+    case "tcp":
+      return _("TCP to peers");
+    case "late":
+      return _("TCP told by its handshake in podkop");
+    case "checked":
+      return _("TCP to uncommon ports");
+    case "incoming":
+      return _("Incoming through a port forward");
+  }
+  return kind;
+}
+function bitTorrentWayName(way, rule) {
+  switch (way) {
+    case "relay":
+      return _("Through sing-box, straight out");
+    case "past":
+      return _("Past podkop");
+    case "untouched":
+      return _("Not through podkop");
+    case "rule":
+      return _("Through the rule %s").format(rule || "");
+    case "checked":
+      return _("Through sing-box, being checked");
+    case "blocked":
+      return _("Blocked");
+  }
+  return way;
+}
+function bitTorrentModeName(report) {
+  const scope = report.lan ? _("On the whole LAN") : _("Only what podkop takes");
+  switch (report.mode) {
+    case "bypass":
+      return _("Past podkop");
+    case "block":
+      return `${_("Block")} \xB7 ${scope}`;
+    case "section":
+      return `${_("Through the servers of a rule")} \xAB${report.rule || ""}\xBB \xB7 ${scope}`;
+  }
+  return _("As the other traffic");
+}
+function spanText(seconds) {
+  if (seconds < 60) return _("%d s").format(seconds);
+  if (seconds < 3600) return _("%d min").format(Math.floor(seconds / 60));
+  return _("%d h %d min").format(
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60
+  );
+}
+function bitTorrentTable(report) {
+  if (!report) return void 0;
+  if (!report.mode || report.mode === "off") {
+    if (report.problem !== "rule") return void 0;
+    return {
+      mode: _("As the other traffic"),
+      since: "",
+      reset: false,
+      rows: [],
+      blocked: [],
+      notes: [],
+      caption: "",
+      problem: report.rule ? _(
+        "The rule \xAB%s\xBB chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
+      ).format(report.rule) : _(
+        "No rule is chosen above for BitTorrent: it goes as the other traffic"
+      )
+    };
+  }
+  const rows = (report.rows || []).map((row) => ({
+    kind: bitTorrentKindName(row.kind),
+    way: bitTorrentWayName(row.way, report.rule),
+    open: String(row.open),
+    connections: String(row.connections),
+    received: report.counted ? prettyBytes(row.received.bytes) : "\u2014",
+    sent: report.counted ? prettyBytes(row.sent.bytes) : "\u2014",
+    packets: _("Packets: sent %d, received %d").format(
+      row.sent.packets,
+      row.received.packets
+    )
+  }));
+  let total;
+  if (rows.length > 1) {
+    const sum = (pick) => (report.rows || []).reduce((all, row) => all + pick(row), 0);
+    total = {
+      kind: _("In all"),
+      way: "",
+      open: String(sum((row) => row.open)),
+      connections: String(sum((row) => row.connections)),
+      received: report.counted ? prettyBytes(sum((row) => row.received.bytes)) : "\u2014",
+      sent: report.counted ? prettyBytes(sum((row) => row.sent.bytes)) : "\u2014",
+      packets: _("Packets: sent %d, received %d").format(
+        sum((row) => row.sent.packets),
+        sum((row) => row.received.packets)
+      )
+    };
+  }
+  const blocked = (report.blocked || []).map(
+    (item) => _("%s: %d packets (%s) dropped").format(
+      // (the block drops uTP as such: the DHT of its socket is counted with the discovery)
+      item.kind === "utp" ? _("uTP") : bitTorrentKindName(item.kind),
+      item.dropped.packets,
+      prettyBytes(item.dropped.bytes)
+    )
+  );
+  const notes = [];
+  if (report.error) {
+    notes.push(
+      _("The last read of the connections failed: %s").format(report.error)
+    );
+  }
+  if (!report.counted && rows.length > 0) {
+    notes.push(
+      _(
+        "The router does not count the bytes of connections (net.netfilter.nf_conntrack_acct is 0)"
+      )
+    );
+  }
+  if (report.utp_to_tcp?.packets > 0) {
+    notes.push(
+      _("uTP connects turned to TCP (on a flow of the DHT): %d").format(
+        report.utp_to_tcp.packets
+      )
+    );
+  }
+  const limits = report.limits;
+  const full = (limits?.devices ?? 0) + (limits?.sockets ?? 0) + (limits?.utp ?? 0) + (limits?.peers ?? 0) + (report.module?.set_full ?? 0);
+  if (full > 0) {
+    notes.push(
+      _(
+        "The sets of the BitTorrent detector are full, it tells less: %d packets and peers found no room"
+      ).format(full)
+    );
+  }
+  if ((limits?.foreign ?? 0) > 0) {
+    notes.push(
+      _(
+        "Packets from addresses that do not belong to their interface, not checked for BitTorrent: %d"
+      ).format(limits?.foreign ?? 0)
+    );
+  }
+  const module = report.module;
+  if (module) {
+    if ((module.replies ?? 0) + (module.announces ?? 0) > 0) {
+      notes.push(
+        _(
+          "Peers learned: %d (replies of trackers and the DHT read: %d, announces: %d)"
+        ).format(
+          module.learned ?? 0,
+          module.replies ?? 0,
+          module.announces ?? 0
+        )
+      );
+    }
+    if ((module.watched ?? 0) > 0) {
+      notes.push(
+        _(
+          "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
+        ).format(
+          module.watched ?? 0,
+          module.confirmed ?? 0,
+          (module.rejected ?? 0) + (module.reset ?? 0),
+          module.kept_open ?? 0,
+          (module.not_shaped ?? 0) + (module.refuted ?? 0) + (module.far_first ?? 0),
+          (module.no_data ?? 0) + (module.unanswered ?? 0)
+        )
+      );
+    }
+  }
+  if (module && (module.early_confirmed ?? 0) > 0) {
+    notes.push(
+      _(
+        "Devices with no other sign of a client: connections confirmed as BitTorrent: %d, devices told by them: %d"
+      ).format(module.early_confirmed ?? 0, module.early_self ?? 0)
+    );
+  }
+  if (module && (module.early_suspects ?? 0) > 0) {
+    notes.push(
+      _(
+        "Clients that hide: devices told by the burst of their connections: %d, connections they had opened before, closed: %d"
+      ).format(module.early_suspects ?? 0, module.early_ended ?? 0)
+    );
+  }
+  return {
+    mode: bitTorrentModeName(report),
+    since: spanText(report.since),
+    reset: (report.reset_at ?? 0) > 0,
+    rows,
+    total,
+    blocked,
+    notes,
+    caption: _(
+      "Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named above."
+    )
+  };
+}
+
+// src/podkop/tabs/bittorrent/renderBitTorrent.ts
+function renderRow(row, modifier) {
+  const cell = (name, children) => E("div", { class: name, role: "cell" }, [...children]);
+  return E(
+    "div",
+    {
+      class: `pdk_bittorrent__row${modifier}`,
+      role: "row",
+      title: row.packets
+    },
+    [
+      E("div", { class: "pdk_bittorrent__what", role: "presentation" }, [
+        cell("pdk_bittorrent__kind", [row.kind]),
+        cell("pdk_bittorrent__way", [row.way])
+      ]),
+      E(
+        "div",
+        {
+          class: "pdk_bittorrent__numbers",
+          role: "presentation"
+        },
+        [
+          cell("pdk_bittorrent__number", [row.sent]),
+          cell("pdk_bittorrent__number", [row.received]),
+          cell("pdk_bittorrent__number", [
+            row.connections,
+            E("div", { class: "pdk_bittorrent__open" }, [
+              _("%s open").format(row.open)
+            ])
+          ])
+        ]
+      )
+    ]
+  );
+}
+function renderHead() {
+  const cell = (name, text) => E("div", { class: name, role: "columnheader" }, [text]);
+  return E(
+    "div",
+    {
+      class: "pdk_bittorrent__row pdk_bittorrent__row--head",
+      role: "row"
+    },
+    [
+      E("div", { class: "pdk_bittorrent__what", role: "presentation" }, [
+        cell("pdk_bittorrent__kind", _("Traffic")),
+        cell("pdk_bittorrent__way", _("Way"))
+      ]),
+      E(
+        "div",
+        {
+          class: "pdk_bittorrent__numbers",
+          role: "presentation"
+        },
+        [
+          cell("pdk_bittorrent__number", _("Sent")),
+          cell("pdk_bittorrent__number", _("Received")),
+          cell("pdk_bittorrent__number", _("Connections"))
+        ]
+      )
+    ]
+  );
+}
+function renderSentence(text, modifier = "empty") {
+  return E("div", { class: "pdk_bittorrent" }, [
+    E("b", {}, [_("Statistics")]),
+    E("div", { class: `pdk_bittorrent__${modifier}` }, [text])
+  ]);
+}
+function renderBitTorrent({ loading, failed, data }, onReset) {
+  if (loading) {
+    return E("div", {
+      class: "pdk_bittorrent skeleton",
+      style: "height: 60px"
+    });
+  }
+  if (failed) {
+    return renderSentence(
+      _("None now: podkop does not run, or the router did not answer")
+    );
+  }
+  const table = bitTorrentTable(data);
+  if (!table) {
+    return renderSentence(
+      _("podkop does not count BitTorrent while it goes as the other traffic")
+    );
+  }
+  if (table.problem) return renderSentence(table.problem, "problem");
+  const rows = table.rows.length ? [
+    E(
+      "div",
+      {
+        class: "pdk_bittorrent__rows",
+        role: "table",
+        "aria-label": "BitTorrent"
+      },
+      [
+        renderHead(),
+        ...table.rows.map((row) => renderRow(row, "")),
+        ...table.total ? [renderRow(table.total, " pdk_bittorrent__row--total")] : []
+      ]
+    )
+  ] : table.blocked.length ? [] : [
+    E("div", { class: "pdk_bittorrent__empty" }, [
+      _("No BitTorrent traffic seen yet")
+    ])
+  ];
+  return E("div", { class: "pdk_bittorrent" }, [
+    E("div", { class: "pdk_bittorrent__title" }, [
+      E("b", {}, [_("Statistics")]),
+      E("span", { class: "pdk_bittorrent__mode" }, [
+        `${table.mode} \xB7 ${(table.reset ? _("%s since the reset") : _("since %s")).format(table.since)}`
+      ]),
+      ...onReset ? [
+        E(
+          "button",
+          {
+            class: "cbi-button pdk_bittorrent__reset",
+            title: _("Start the statistics again from now"),
+            click: onReset
+          },
+          [_("Count again")]
+        )
+      ] : []
+    ]),
+    ...rows,
+    ...table.blocked.map(
+      (line) => E("div", { class: "pdk_bittorrent__blocked" }, [line])
+    ),
+    ...table.notes.map(
+      (line) => E("div", { class: "pdk_bittorrent__note" }, [line])
+    ),
+    ...table.rows.length ? [E("div", { class: "pdk_bittorrent__caption" }, [table.caption])] : []
+  ]);
+}
+
+// src/podkop/tabs/bittorrent/initController.ts
+var BITTORRENT_MS = 5e3;
+var timer;
+var mounted = false;
+async function fetchBitTorrent() {
+  if (document.hidden) return;
+  const data = await CustomPodkopMethods.getBitTorrent();
+  if (!mounted) return;
+  store.set({ bitTorrentWidget: { loading: false, failed: !data, data } });
+}
+async function countAgain() {
+  const data = await CustomPodkopMethods.resetBitTorrent();
+  if (!mounted || !data) return;
+  store.set({ bitTorrentWidget: { loading: false, failed: false, data } });
+}
+function draw() {
+  document.getElementById("podkop-bittorrent")?.replaceChildren(
+    renderBitTorrent(store.get().bitTorrentWidget, countAgain)
+  );
+}
+function onStoreUpdate(_next, _prev, diff) {
+  if (diff.bitTorrentWidget) draw();
+}
+function onPageMount() {
+  onPageUnmount();
+  mounted = true;
+  store.subscribe(onStoreUpdate);
+  fetchBitTorrent();
+  timer = setInterval(fetchBitTorrent, BITTORRENT_MS);
+}
+function onPageUnmount() {
+  mounted = false;
+  clearInterval(timer);
+  store.unsubscribe(onStoreUpdate);
+  store.reset(["bitTorrentWidget"]);
+}
+var initController = createTabController({
+  name: "bittorrent",
+  element: "podkop-bittorrent",
+  mounted: () => mounted,
+  mount: onPageMount,
+  unmount: onPageUnmount
+});
+
+// src/podkop/tabs/bittorrent/render.ts
+function render() {
+  return E("div", { id: "podkop-bittorrent" }, [
+    renderBitTorrent({ loading: true, failed: false })
+  ]);
+}
+
+// src/podkop/tabs/bittorrent/styles.ts
+var styles = `
+/* The field that holds the statistics takes the whole width of its row, as that of the dashboard does
+   (tabs/dashboard/styles.ts). It is a field of the section "settings", whose options the tab shows. */
+#cbi-podkop-settings-_mount_node > output,
+#cbi-podkop-settings-_mount_node > div {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#cbi-podkop-bittorrent > h3 {
+    display: none;
+}
+
+.pdk_bittorrent {
+    margin-top: 10px;
+    border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
+    border-radius: 4px;
+    padding: 10px;
+    min-width: 0;
+}
+
+.pdk_bittorrent__title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+    margin-bottom: 6px;
+}
+
+.pdk_bittorrent__mode {
+    opacity: 0.8;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pdk_bittorrent__reset {
+    margin-left: auto;
+}
+
+/* The rows of the statistics: blocks, not a table (renderBitTorrent). A row is "what" (the
+   kind and the way) and "numbers" (sent, received, connections) on a wrapping flex line; every row
+   has the same bases, so all of them wrap at the same width of the card and the numbers stay under
+   the heads of their columns. Nothing here is wider than a word: the card never widens the page. */
+.pdk_bittorrent__rows {
+    min-width: 0;
+}
+
+.pdk_bittorrent__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
+}
+
+.pdk_bittorrent__what {
+    flex: 1 1 18em;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+}
+
+.pdk_bittorrent__kind,
+.pdk_bittorrent__way {
+    flex: 1 1 10em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.pdk_bittorrent__way {
+    opacity: 0.8;
+}
+
+.pdk_bittorrent__numbers {
+    flex: 0 1 21em;
+    min-width: 0;
+    margin-left: auto;
+    display: flex;
+    gap: 0 8px;
+}
+
+.pdk_bittorrent__number {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pdk_bittorrent__open {
+    font-size: 0.8em;
+    opacity: 0.7;
+    white-space: normal;
+}
+
+/* (the heads keep the font size of the rows: the bases above are in em, and a smaller font would
+   wrap the heads at another width than the rows, their columns apart) */
+.pdk_bittorrent__row--head {
+    font-weight: 600;
+    opacity: 0.85;
+}
+
+.pdk_bittorrent__row--head .pdk_bittorrent__way {
+    opacity: 1;
+}
+
+/* a head is a word: smaller, so that it fits its third of a phone's card whole at the 16 px
+   some themes have (the cells share their row evenly: their own font size moves no column), and
+   it may break where the card is narrower still; a number may not */
+.pdk_bittorrent__row--head .pdk_bittorrent__number {
+    font-size: 0.85em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.pdk_bittorrent__row--total {
+    font-weight: 600;
+    border-bottom: 0;
+}
+
+.pdk_bittorrent__empty {
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+/* what was blocked, and a mode that does not work: the text keeps the colour of the page's text, the
+   colour is on the border (the warning colours of the themes are too pale to read) */
+.pdk_bittorrent__blocked,
+.pdk_bittorrent__problem {
+    margin-top: 6px;
+    padding-left: 8px;
+    border-left: 3px solid var(--error-color-medium, red);
+    overflow-wrap: anywhere;
+}
+
+.pdk_bittorrent__problem {
+    border-left-color: var(--warn-color-medium, orange);
+}
+
+.pdk_bittorrent__note {
+    margin-top: 4px;
+    opacity: 0.85;
+    overflow-wrap: anywhere;
+}
+
+.pdk_bittorrent__caption {
+    margin-top: 6px;
+    font-size: 0.85em;
+    opacity: 0.7;
+    overflow-wrap: anywhere;
+}
+`;
+
+// src/podkop/tabs/bittorrent/index.ts
+var BitTorrentTab = {
+  render,
+  initController,
+  styles
+};
 
 // src/podkop/tabs/dashboard/helpers/verdictText.ts
 var QUIET_PASSIVE_NOTES = [
@@ -3404,14 +4037,14 @@ function oncePerControl(wait = USED_READ_MS) {
   return async (control, read, then) => {
     if (pending.has(control)) return;
     pending.add(control);
-    let timer;
+    let timer2;
     const value = await Promise.race([
       (async () => read())().catch(() => void 0),
       new Promise((resolve) => {
-        timer = setTimeout(() => resolve(void 0), wait);
+        timer2 = setTimeout(() => resolve(void 0), wait);
       })
     ]);
-    clearTimeout(timer);
+    clearTimeout(timer2);
     pending.delete(control);
     then(value);
   };
@@ -4031,18 +4664,6 @@ function renderLoaderCircleIcon24() {
   );
 }
 
-// src/helpers/prettyBytes.ts
-function prettyBytes(n) {
-  const UNITS = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-  if (n < 1e3) {
-    return n + " B";
-  }
-  const exponent = Math.min(Math.floor(Math.log10(n) / 3), UNITS.length - 1);
-  n = Number((n / Math.pow(1e3, exponent)).toPrecision(3));
-  const unit = UNITS[exponent];
-  return n + " " + unit;
-}
-
 // src/podkop/tabs/dashboard/partials/renderStatus.ts
 var icon = ({ tone, kind }) => {
   switch (tone) {
@@ -4076,6 +4697,8 @@ function buttonText(name) {
       return _("Update the subscriptions");
     case "automatic":
       return _("Back to automatic choice");
+    case "bittorrent":
+      return _("BitTorrent");
     case "diagnostics":
       return _("Diagnostics");
   }
@@ -4147,155 +4770,8 @@ function renderStatus(view, press, rates) {
   );
 }
 
-// src/podkop/tabs/dashboard/partials/renderBitTorrent.ts
-function renderRow(row, modifier) {
-  const cell = (name, children) => E("div", { class: name, role: "cell" }, [...children]);
-  return E(
-    "div",
-    {
-      class: `pdk_dashboard-page__bittorrent__row${modifier}`,
-      role: "row",
-      title: row.packets
-    },
-    [
-      E(
-        "div",
-        { class: "pdk_dashboard-page__bittorrent__what", role: "presentation" },
-        [
-          cell("pdk_dashboard-page__bittorrent__kind", [row.kind]),
-          cell("pdk_dashboard-page__bittorrent__way", [row.way])
-        ]
-      ),
-      E(
-        "div",
-        {
-          class: "pdk_dashboard-page__bittorrent__numbers",
-          role: "presentation"
-        },
-        [
-          cell("pdk_dashboard-page__bittorrent__number", [row.sent]),
-          cell("pdk_dashboard-page__bittorrent__number", [row.received]),
-          cell("pdk_dashboard-page__bittorrent__number", [
-            row.connections,
-            E("div", { class: "pdk_dashboard-page__bittorrent__open" }, [
-              _("%s open").format(row.open)
-            ])
-          ])
-        ]
-      )
-    ]
-  );
-}
-function renderHead() {
-  const cell = (name, text) => E("div", { class: name, role: "columnheader" }, [text]);
-  return E(
-    "div",
-    {
-      class: "pdk_dashboard-page__bittorrent__row pdk_dashboard-page__bittorrent__row--head",
-      role: "row"
-    },
-    [
-      E(
-        "div",
-        { class: "pdk_dashboard-page__bittorrent__what", role: "presentation" },
-        [
-          cell("pdk_dashboard-page__bittorrent__kind", _("Traffic")),
-          cell("pdk_dashboard-page__bittorrent__way", _("Way"))
-        ]
-      ),
-      E(
-        "div",
-        {
-          class: "pdk_dashboard-page__bittorrent__numbers",
-          role: "presentation"
-        },
-        [
-          cell("pdk_dashboard-page__bittorrent__number", _("Sent")),
-          cell("pdk_dashboard-page__bittorrent__number", _("Received")),
-          cell("pdk_dashboard-page__bittorrent__number", _("Connections"))
-        ]
-      )
-    ]
-  );
-}
-function renderBitTorrent(table, onReset) {
-  if (!table) {
-    return E("div", { class: "pdk_dashboard-page__bittorrent hidden" }, []);
-  }
-  if (table.problem) {
-    return E("div", { class: "pdk_dashboard-page__bittorrent" }, [
-      E("div", { class: "pdk_dashboard-page__bittorrent__title" }, [
-        E("b", {}, "BitTorrent"),
-        E("span", { class: "pdk_dashboard-page__bittorrent__mode" }, [
-          table.mode
-        ])
-      ]),
-      E("div", { class: "pdk_dashboard-page__bittorrent__blocked" }, [
-        `\u26A0\uFE0F ${table.problem}`
-      ])
-    ]);
-  }
-  const rows = table.rows.length ? [
-    E(
-      "div",
-      {
-        class: "pdk_dashboard-page__bittorrent__rows",
-        role: "table",
-        "aria-label": "BitTorrent"
-      },
-      [
-        renderHead(),
-        ...table.rows.map((row) => renderRow(row, "")),
-        ...table.total ? [
-          renderRow(
-            table.total,
-            " pdk_dashboard-page__bittorrent__row--total"
-          )
-        ] : []
-      ]
-    )
-  ] : table.blocked.length ? [] : [
-    E(
-      "div",
-      { class: "pdk_dashboard-page__bittorrent__empty" },
-      _("No BitTorrent traffic seen yet")
-    )
-  ];
-  return E("div", { class: "pdk_dashboard-page__bittorrent" }, [
-    E("div", { class: "pdk_dashboard-page__bittorrent__title" }, [
-      E("b", {}, "BitTorrent"),
-      E("span", { class: "pdk_dashboard-page__bittorrent__mode" }, [
-        `${table.mode} \xB7 ${(table.reset ? _("%s since the reset") : _("since %s")).format(table.since)}`
-      ]),
-      ...onReset ? [
-        E(
-          "button",
-          {
-            class: "btn cbi-button pdk_dashboard-page__bittorrent__reset",
-            title: _("Start the statistics again from now"),
-            click: onReset
-          },
-          [_("Reset")]
-        )
-      ] : []
-    ]),
-    ...rows,
-    ...table.blocked.map(
-      (line) => E("div", { class: "pdk_dashboard-page__bittorrent__blocked" }, [line])
-    ),
-    ...table.notes.map(
-      (line) => E("div", { class: "pdk_dashboard-page__bittorrent__note" }, [line])
-    ),
-    ...table.rows.length ? [
-      E("div", { class: "pdk_dashboard-page__bittorrent__caption" }, [
-        table.caption
-      ])
-    ] : []
-  ]);
-}
-
 // src/podkop/tabs/dashboard/render.ts
-function render() {
+function render2() {
   return E(
     "div",
     {
@@ -4308,8 +4784,6 @@ function render() {
         renderStatus(void 0, () => {
         })
       ]),
-      // BitTorrent, while it does not go as the other traffic
-      E("div", { id: "dashboard-bittorrent" }, renderBitTorrent(void 0)),
       // the rules, each a block: folded, two lines; the servers inside
       E("div", { id: "dashboard-rules" }, [
         E("div", {
@@ -4321,208 +4795,6 @@ function render() {
       E("div", { id: "dashboard-stale-cures" })
     ]
   );
-}
-
-// src/podkop/tabs/dashboard/helpers/bitTorrentTable.ts
-function bitTorrentKindName(kind) {
-  switch (kind) {
-    case "discovery":
-      return _("DHT and trackers");
-    case "utp":
-      return _("uTP and the DHT of its socket");
-    case "tcp":
-      return _("TCP to peers");
-    case "late":
-      return _("TCP told by its handshake in podkop");
-    case "checked":
-      return _("TCP to uncommon ports");
-    case "incoming":
-      return _("Incoming through a port forward");
-  }
-  return kind;
-}
-function bitTorrentWayName(way, rule) {
-  switch (way) {
-    case "relay":
-      return _("Through sing-box, straight out");
-    case "past":
-      return _("Past podkop");
-    case "untouched":
-      return _("Not through podkop");
-    case "rule":
-      return _("Through the rule %s").format(rule || "");
-    case "checked":
-      return _("Through sing-box, being checked");
-    case "blocked":
-      return _("Blocked");
-  }
-  return way;
-}
-function bitTorrentModeName(report) {
-  const scope = report.lan ? _("On the whole LAN") : _("Only what podkop takes");
-  switch (report.mode) {
-    case "bypass":
-      return _("Past podkop");
-    case "block":
-      return `${_("Block")} \xB7 ${scope}`;
-    case "section":
-      return `${_("Through the servers of a rule")} \xAB${report.rule || ""}\xBB \xB7 ${scope}`;
-  }
-  return _("As the other traffic");
-}
-function spanText(seconds) {
-  if (seconds < 60) return _("%d s").format(seconds);
-  if (seconds < 3600) return _("%d min").format(Math.floor(seconds / 60));
-  return _("%d h %d min").format(
-    Math.floor(seconds / 3600),
-    Math.floor(seconds / 60) % 60
-  );
-}
-function bitTorrentTable(report) {
-  if (!report) return void 0;
-  if (!report.mode || report.mode === "off") {
-    if (report.problem !== "rule") return void 0;
-    return {
-      mode: _("As the other traffic"),
-      since: "",
-      reset: false,
-      rows: [],
-      blocked: [],
-      notes: [],
-      caption: "",
-      problem: report.rule ? _(
-        "The rule \xAB%s\xBB chosen for BitTorrent in the settings is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
-      ).format(report.rule) : _(
-        "No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic"
-      )
-    };
-  }
-  const rows = (report.rows || []).map((row) => ({
-    kind: bitTorrentKindName(row.kind),
-    way: bitTorrentWayName(row.way, report.rule),
-    open: String(row.open),
-    connections: String(row.connections),
-    received: report.counted ? prettyBytes(row.received.bytes) : "\u2014",
-    sent: report.counted ? prettyBytes(row.sent.bytes) : "\u2014",
-    packets: _("Packets: sent %d, received %d").format(
-      row.sent.packets,
-      row.received.packets
-    )
-  }));
-  let total;
-  if (rows.length > 1) {
-    const sum = (pick) => (report.rows || []).reduce((all, row) => all + pick(row), 0);
-    total = {
-      kind: _("In all"),
-      way: "",
-      open: String(sum((row) => row.open)),
-      connections: String(sum((row) => row.connections)),
-      received: report.counted ? prettyBytes(sum((row) => row.received.bytes)) : "\u2014",
-      sent: report.counted ? prettyBytes(sum((row) => row.sent.bytes)) : "\u2014",
-      packets: _("Packets: sent %d, received %d").format(
-        sum((row) => row.sent.packets),
-        sum((row) => row.received.packets)
-      )
-    };
-  }
-  const blocked = (report.blocked || []).map(
-    (item) => _("%s: %d packets (%s) dropped").format(
-      // (the block drops uTP as such: the DHT of its socket is counted with the discovery)
-      item.kind === "utp" ? _("uTP") : bitTorrentKindName(item.kind),
-      item.dropped.packets,
-      prettyBytes(item.dropped.bytes)
-    )
-  );
-  const notes = [];
-  if (report.error) {
-    notes.push(
-      _("The last read of the connections failed: %s").format(report.error)
-    );
-  }
-  if (!report.counted && rows.length > 0) {
-    notes.push(
-      _(
-        "The router does not count the bytes of connections (net.netfilter.nf_conntrack_acct is 0)"
-      )
-    );
-  }
-  if (report.utp_to_tcp?.packets > 0) {
-    notes.push(
-      _("uTP connects turned to TCP (on a flow of the DHT): %d").format(
-        report.utp_to_tcp.packets
-      )
-    );
-  }
-  const limits = report.limits;
-  const full = (limits?.devices ?? 0) + (limits?.sockets ?? 0) + (limits?.utp ?? 0) + (limits?.peers ?? 0) + (report.module?.set_full ?? 0);
-  if (full > 0) {
-    notes.push(
-      _(
-        "The sets of the BitTorrent detector are full, it tells less: %d packets and peers found no room"
-      ).format(full)
-    );
-  }
-  if ((limits?.foreign ?? 0) > 0) {
-    notes.push(
-      _(
-        "Packets from addresses that do not belong to their interface, not checked for BitTorrent: %d"
-      ).format(limits?.foreign ?? 0)
-    );
-  }
-  const module = report.module;
-  if (module) {
-    if ((module.replies ?? 0) + (module.announces ?? 0) > 0) {
-      notes.push(
-        _(
-          "Peers learned: %d (replies of trackers and the DHT read: %d, announces: %d)"
-        ).format(
-          module.learned ?? 0,
-          module.replies ?? 0,
-          module.announces ?? 0
-        )
-      );
-    }
-    if ((module.watched ?? 0) > 0) {
-      notes.push(
-        _(
-          "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
-        ).format(
-          module.watched ?? 0,
-          module.confirmed ?? 0,
-          (module.rejected ?? 0) + (module.reset ?? 0),
-          module.kept_open ?? 0,
-          (module.not_shaped ?? 0) + (module.refuted ?? 0) + (module.far_first ?? 0),
-          (module.no_data ?? 0) + (module.unanswered ?? 0)
-        )
-      );
-    }
-  }
-  if (module && (module.early_confirmed ?? 0) > 0) {
-    notes.push(
-      _(
-        "Devices with no other sign of a client: connections confirmed as BitTorrent: %d, devices told by them: %d"
-      ).format(module.early_confirmed ?? 0, module.early_self ?? 0)
-    );
-  }
-  if (module && (module.early_suspects ?? 0) > 0) {
-    notes.push(
-      _(
-        "Clients that hide: devices told by the burst of their connections: %d, connections they had opened before, closed: %d"
-      ).format(module.early_suspects ?? 0, module.early_ended ?? 0)
-    );
-  }
-  return {
-    mode: bitTorrentModeName(report),
-    since: spanText(report.since),
-    reset: (report.reset_at ?? 0) > 0,
-    rows,
-    total,
-    blocked,
-    notes,
-    caption: _(
-      "Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named in the settings."
-    )
-  };
 }
 
 // src/podkop/tabs/dashboard/helpers/rates.ts
@@ -4635,15 +4907,15 @@ var RULES_BUSY_MS = 2e3;
 function createRulesWatch(options) {
   const view = createRulesView();
   let running2 = false;
-  let timer;
+  let timer2;
   let asking = false;
   let askAgain = false;
   let testing = false;
   let visit = 0;
   let shown = { failed: false, at: 0 };
   function schedule(wait) {
-    clearTimeout(timer);
-    timer = setTimeout(ask2, wait);
+    clearTimeout(timer2);
+    timer2 = setTimeout(ask2, wait);
   }
   async function ask2() {
     if (!running2) return;
@@ -4718,8 +4990,8 @@ function createRulesWatch(options) {
     stop() {
       running2 = false;
       visit++;
-      clearTimeout(timer);
-      timer = void 0;
+      clearTimeout(timer2);
+      timer2 = void 0;
     },
     // after a press, or when something else tells that the state changed
     refresh: ask2
@@ -4999,6 +5271,14 @@ function notesOf(input, report) {
       warning: true
     });
   }
+  if (status.running && input.answer?.bitTorrentRuleOff) {
+    notes.push({
+      text: _(
+        "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
+      ),
+      warning: true
+    });
+  }
   const old = (report.rules ?? []).filter(
     (rule) => rule.state === "old" && !rule.takes_nothing
   );
@@ -5079,7 +5359,10 @@ function statusLine(input) {
   const notes = notesOf(input, report);
   const warned = notes.some((note) => note.warning);
   const tone = warned && state.tone === "success" ? "warning" : state.tone;
-  return { ...state, tone, notes };
+  const buttons = [...state.buttons];
+  if (report.status.running && input.answer?.bitTorrentRuleOff)
+    buttons.push("bittorrent");
+  return { ...state, buttons, tone, notes };
 }
 
 // src/podkop/tabs/dashboard/pageActions.ts
@@ -5093,7 +5376,7 @@ function setPageActions(own) {
 var pageActions = () => actions;
 
 // src/partials/button/styles.ts
-var styles = `
+var styles2 = `
 .pdk-partial-button {
     text-align: center;
 }
@@ -5127,7 +5410,7 @@ var styles = `
 `;
 
 // src/partials/modal/styles.ts
-var styles2 = `
+var styles3 = `
 
 .pdk-partial-modal__body {}
 
@@ -5621,8 +5904,8 @@ function renderModal(text, name) {
 
 // src/partials/index.ts
 var PartialStyles = `
-${styles}
 ${styles2}
+${styles3}
 `;
 
 // src/podkop/tabs/diagnostic/showLog.ts
@@ -5645,9 +5928,9 @@ function createKeyedDrawing() {
   return (container, parts) => {
     const here = drawn.every(({ node }) => node.parentNode === container);
     const last = new Map(here ? drawn.map((part) => [part.id, part]) : []);
-    const next = parts.map(({ id, key, draw }) => {
+    const next = parts.map(({ id, key, draw: draw2 }) => {
       const old = last.get(id);
-      return old?.key === key ? old : { id, key, node: draw() };
+      return old?.key === key ? old : { id, key, node: draw2() };
     });
     const sameList = here && next.length === drawn.length && container.childNodes.length === drawn.length && next.every((part, i) => part.id === drawn[i].id);
     if (sameList) {
@@ -6208,10 +6491,10 @@ function createApplyBar(options) {
     dismiss: () => button(luciText("Dismiss"), "cbi-button-neutral", () => {
       state.result = void 0;
       writeRecord(null);
-      render3();
+      render4();
     })
   };
-  const render3 = () => {
+  const render4 = () => {
     const view = barView(state);
     bar.className = ["alert-message", BAR_CLASSES[view.kind]].join(" ").trim();
     bar.setAttribute("data-kind", view.kind);
@@ -6236,14 +6519,14 @@ function createApplyBar(options) {
     Promise.resolve(uci.changes()).then((changes) => {
       if (asked !== changesAsked) return;
       state.changes = countChanges(changes);
-      render3();
+      render4();
     }).catch((err) => logger.warn("[APPLY]", "uci changes:", err));
   };
   const show = (record2, result) => {
     state.waiting = false;
     state.result = result;
     writeRecord(applying ? { ...record2, result } : null);
-    render3();
+    render4();
     refreshChanges();
   };
   const follow = async (record2) => {
@@ -6295,7 +6578,7 @@ function createApplyBar(options) {
     writeRecord(record2);
     state.waiting = true;
     state.result = void 0;
-    render3();
+    render4();
     follow(record2);
   };
   const changesUI = luciChanges();
@@ -6307,7 +6590,7 @@ function createApplyBar(options) {
     show(record, record.result);
   } else if (record) {
     state.waiting = true;
-    render3();
+    render4();
     follow(record);
   }
   readStatus().then((status) => {
@@ -6324,7 +6607,7 @@ async function fetchDashboardSections() {
   if (!success) {
     logger.error("[DASHBOARD]", "fetchDashboardSections: failed to fetch");
   }
-  if (!mounted) return;
+  if (!mounted2) return;
   sectionsFailed = !success;
   const last = store.get().sectionsWidget;
   store.set({
@@ -6345,7 +6628,7 @@ async function fetchStats() {
     return;
   }
   const current = await CustomPodkopMethods.getStats();
-  if (!mounted) return;
+  if (!mounted2) return;
   store.set({ ratesWidget: { rates: ratesOf(current, lastStats) } });
   lastStats = current;
   const status = store.get().rulesWidget.answer?.report.status;
@@ -6355,26 +6638,31 @@ async function fetchStats() {
 function startStats() {
   stopStats();
   fetchStats();
-  fetchBitTorrent();
   statsTimers = [
     setTimeout(fetchStats, 1e3),
-    setInterval(fetchStats, STATS_MS),
-    setInterval(fetchBitTorrent, BITTORRENT_MS)
+    setInterval(fetchStats, STATS_MS)
   ];
 }
 function stopStats() {
-  statsTimers.forEach((timer) => clearTimeout(timer));
+  statsTimers.forEach((timer2) => clearTimeout(timer2));
   statsTimers = [];
   lastStats = void 0;
 }
 async function readRules() {
-  const report = await CustomPodkopMethods.getRules();
+  const throughRule = uci.get("podkop", "settings", "bittorrent") === "section";
+  const [report, bitTorrent] = await Promise.all([
+    CustomPodkopMethods.getRules(),
+    throughRule ? CustomPodkopMethods.getBitTorrent() : void 0
+  ]);
   if (!report) return void 0;
-  if (!report.rules?.some((rule) => rule.state === "no_servers"))
-    return { report };
+  const answer = {
+    report,
+    ...bitTorrent?.problem === "rule" ? { bitTorrentRuleOff: true } : {}
+  };
+  if (!report.rules?.some((rule) => rule.state === "no_servers")) return answer;
   const states = await PodkopShellMethods.subscriptionStatus();
   return {
-    report,
+    ...answer,
     subscriptions: states.success && Array.isArray(states.data) ? states.data : []
   };
 }
@@ -6400,54 +6688,6 @@ var rulesWatch = createRulesWatch({
   busy: awaitsRules,
   show: (shown) => store.set({ rulesWidget: shown })
 });
-var BITTORRENT_MS = 5e3;
-var backendBitTorrent;
-async function fetchBitTorrent() {
-  if (document.hidden) return;
-  backendBitTorrent ?? (backendBitTorrent = rpc.declare({
-    object: "podkop",
-    method: "bittorrent",
-    nobatch: true
-  }));
-  let report;
-  try {
-    const reply = await backendBitTorrent();
-    report = typeof reply === "object" && reply !== null ? reply : void 0;
-  } catch {
-  }
-  if (!mounted) return;
-  store.set({
-    bitTorrentWidget: { loading: false, failed: !report, data: report }
-  });
-}
-var backendBitTorrentReset;
-async function resetBitTorrent() {
-  backendBitTorrentReset ?? (backendBitTorrentReset = rpc.declare({
-    object: "podkop",
-    method: "bittorrent_reset",
-    nobatch: true
-  }));
-  try {
-    const reply = await backendBitTorrentReset();
-    if (typeof reply === "object" && reply !== null) {
-      store.set({
-        bitTorrentWidget: { loading: false, failed: false, data: reply }
-      });
-    }
-  } catch {
-  }
-}
-function renderBitTorrentWidget() {
-  const container = document.getElementById("dashboard-bittorrent");
-  if (!container) return;
-  const widget = store.get().bitTorrentWidget;
-  container.replaceChildren(
-    renderBitTorrent(
-      widget.failed ? void 0 : bitTorrentTable(widget.data),
-      resetBitTorrent
-    )
-  );
-}
 var DETECT_IDLE_MS = 15e3;
 var DETECT_BUSY_MS = 2e3;
 var detectTimer;
@@ -6471,7 +6711,7 @@ async function fetchDetect() {
   const run = checksRun;
   const report = await CustomPodkopMethods.getVerdicts();
   detectAsking = false;
-  if (!mounted) return;
+  if (!mounted2) return;
   if (run !== checksRun) {
     scheduleDetect(DETECT_BUSY_MS);
     return;
@@ -6578,7 +6818,7 @@ function checkAfterRead(control, servers, warning, check) {
       store.get().sectionsWidget.data.map(({ code }) => code)
     ),
     (used) => {
-      if (!mounted) return;
+      if (!mounted2) return;
       if (!servers.some((server) => mayHang(server, used))) return check();
       askToCheck(warning, check);
     }
@@ -6618,7 +6858,7 @@ async function doApplyCure(outbound, kind, sni, through) {
     outbound.hash ?? "",
     through
   );
-  if (!mounted) return;
+  if (!mounted2) return;
   if (reply?.state === "ok") {
     showToast(_("Treatment applied."), "success");
     fetchDetect();
@@ -6644,7 +6884,7 @@ function handleApplyCure(outbound, kind, sni, through = "") {
 async function handleClearCure(outbound) {
   ui.hideModal();
   const reply = await CustomPodkopMethods.clearCure(outbound.code);
-  if (!mounted) return;
+  if (!mounted2) return;
   if (reply?.state === "ok") {
     showToast(_("Treatment removed."), "success");
     fetchDetect();
@@ -6661,11 +6901,11 @@ async function handleSuggestMask(outbound, button, setSni) {
   button.textContent = _("Searching\u2026");
   const giveUp = Date.now() + SUGGEST_GIVE_UP_MS;
   let reply = await CustomPodkopMethods.suggestMask(outbound.code);
-  while (mounted && reply?.state === "running" && Date.now() < giveUp) {
+  while (mounted2 && reply?.state === "running" && Date.now() < giveUp) {
     await new Promise((resolve) => setTimeout(resolve, SUGGEST_POLL_MS));
     reply = await CustomPodkopMethods.suggestMask(outbound.code);
   }
-  if (!mounted) return;
+  if (!mounted2) return;
   button.disabled = false;
   button.textContent = label;
   if (reply?.state === "found" && reply.sni) {
@@ -6681,7 +6921,7 @@ async function handleSuggestMask(outbound, button, setSni) {
 }
 async function handleDropStaleCures() {
   const reply = await CustomPodkopMethods.dropStaleCures();
-  if (!mounted) return;
+  if (!mounted2) return;
   if (reply?.state === "ok") {
     showToast(_("Treatments removed."), "success");
     fetchDetect();
@@ -6736,7 +6976,7 @@ async function handleCancelChecks() {
     await CustomPodkopMethods.forceDetect("", true)
   );
   if (problem) showToast(problem, "error");
-  if (mounted) fetchDetect();
+  if (mounted2) fetchDetect();
 }
 function renderTreatment(outbound, verdict) {
   const info = store.get().detectWidget.servers[outbound.code] ?? {
@@ -6988,6 +7228,8 @@ async function pressStatus(name, button, view) {
         return pageActions().addServer();
       case "rules":
         return pageActions().openTab("section");
+      case "bittorrent":
+        return pageActions().openTab("bittorrent");
       case "diagnostics":
         return pageActions().openTab("diagnostic");
       case "network":
@@ -7201,7 +7443,7 @@ function renderRatesWidget() {
   document.getElementById("podkop-status-rates")?.replaceChildren(...renderRates(store.get().ratesWidget.rates));
 }
 var pageModel = { rules: [], sources: [], members: [] };
-async function onStoreUpdate(next, prev, diff) {
+async function onStoreUpdate2(next, prev, diff) {
   if (diff.rulesWidget || diff.openRules || diff.sectionsWidget || diff.latencyNow || diff.detectWidget) {
     renderRulesWidget();
   }
@@ -7217,20 +7459,15 @@ async function onStoreUpdate(next, prev, diff) {
   if (diff.ratesWidget) {
     renderRatesWidget();
   }
-  if (diff.bitTorrentWidget) {
-    renderBitTorrentWidget();
-  }
 }
-var started = false;
-var mounted = false;
-var remounting = false;
-async function onPageMount() {
-  onPageUnmount();
-  mounted = true;
-  store.subscribe(onStoreUpdate);
+var mounted2 = false;
+async function onPageMount2() {
+  onPageUnmount2();
+  mounted2 = true;
+  store.subscribe(onStoreUpdate2);
   fetchDetect();
   pageModel = await getConfigModel();
-  if (!mounted) return;
+  if (!mounted2) return;
   drawnStatus = "";
   drawRules = createKeyedDrawing();
   sectionsFailed = false;
@@ -7239,61 +7476,32 @@ async function onPageMount() {
   startStats();
   await fetchDashboardSections();
 }
-function onPageUnmount() {
-  mounted = false;
-  store.unsubscribe(onStoreUpdate);
+function onPageUnmount2() {
+  mounted2 = false;
+  store.unsubscribe(onStoreUpdate2);
   store.reset([
     "rulesWidget",
     "openRules",
     "ratesWidget",
     "sectionsWidget",
     "latencyNow",
-    "detectWidget",
-    "bitTorrentWidget"
+    "detectWidget"
   ]);
   rulesWatch.stop();
   startAsked = 0;
   stopStats();
   stopDetect();
 }
-function isCurrent() {
-  return store.get().tabService.current === "dashboard";
-}
-async function initController() {
-  if (started) {
-    if (mounted && !remounting) {
-      remounting = true;
-      onMount(
-        "dashboard-status",
-        document.getElementById("dashboard-status")
-      ).then(() => {
-        remounting = false;
-        if (mounted) onPageMount();
-      });
-    }
-    return;
-  }
-  started = true;
-  store.subscribe((next, prev, diff) => {
-    if (!diff.tabService || next.tabService.current === prev.tabService.current) {
-      return;
-    }
-    logger.debug("[DASHBOARD]", "active tab:", next.tabService.current);
-    if (isCurrent()) {
-      onMount("dashboard-status").then(() => {
-        if (isCurrent() && !mounted) onPageMount();
-      });
-    } else if (mounted) {
-      onPageUnmount();
-    }
-  });
-  onMount("dashboard-status").then(() => {
-    if (isCurrent() && !mounted) onPageMount();
-  });
-}
+var initController2 = createTabController({
+  name: "dashboard",
+  element: "dashboard-status",
+  mounted: () => mounted2,
+  mount: onPageMount2,
+  unmount: onPageUnmount2
+});
 
 // src/podkop/tabs/dashboard/styles.ts
-var styles3 = `
+var styles4 = `
 /* The field that holds the dashboard takes the whole width of its option's row, whatever its
    content asks, and no more. LuCI puts the field in an <output> in the row (.cbi-value), and most
    themes (bootstrap, openwrt2020, argon, aurora) lay the row out as a flex line, where an item is
@@ -7417,149 +7625,6 @@ var styles3 = `
     opacity: 0.55;
 }
 
-/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
-   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
-   first rule stays for a browser without min() and max(), which drops the second when it reads
-   it. */
-
-.pdk_dashboard-page__bittorrent {
-    margin-top: 10px;
-    border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
-    border-radius: 4px;
-    padding: 10px;
-    min-width: 0;
-}
-
-.pdk_dashboard-page__bittorrent.hidden {
-    display: none;
-}
-
-.pdk_dashboard-page__bittorrent__title {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-    margin-bottom: 6px;
-}
-
-.pdk_dashboard-page__bittorrent__mode {
-    opacity: 0.8;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__reset {
-    margin-left: auto;
-}
-
-/* The rows of the card of BitTorrent: blocks, not a table (renderBitTorrent). A row is "what" (the
-   kind and the way) and "numbers" (sent, received, connections) on a wrapping flex line; every row
-   has the same bases, so all of them wrap at the same width of the card and the numbers stay under
-   the heads of their columns. Nothing here is wider than a word: the card never widens the page. */
-.pdk_dashboard-page__bittorrent__rows {
-    min-width: 0;
-}
-
-.pdk_dashboard-page__bittorrent__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    padding: 5px 0;
-    border-bottom: 1px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
-}
-
-.pdk_dashboard-page__bittorrent__what {
-    flex: 1 1 18em;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
-}
-
-.pdk_dashboard-page__bittorrent__kind,
-.pdk_dashboard-page__bittorrent__way {
-    flex: 1 1 10em;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__way {
-    opacity: 0.8;
-}
-
-.pdk_dashboard-page__bittorrent__numbers {
-    flex: 0 1 21em;
-    min-width: 0;
-    margin-left: auto;
-    display: flex;
-    gap: 0 8px;
-}
-
-.pdk_dashboard-page__bittorrent__number {
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.pdk_dashboard-page__bittorrent__open {
-    font-size: 0.8em;
-    opacity: 0.7;
-    white-space: normal;
-}
-
-/* (the heads keep the font size of the rows: the bases above are in em, and a smaller font would
-   wrap the heads at another width than the rows, their columns apart) */
-.pdk_dashboard-page__bittorrent__row--head {
-    font-weight: 600;
-    opacity: 0.85;
-}
-
-.pdk_dashboard-page__bittorrent__row--head .pdk_dashboard-page__bittorrent__way {
-    opacity: 1;
-}
-
-/* a head is a word: smaller, so that it fits its third of a phone's card whole at the 16 px
-   some themes have (the cells share their row evenly: their own font size moves no column), and
-   it may break where the card is narrower still; a number may not */
-.pdk_dashboard-page__bittorrent__row--head .pdk_dashboard-page__bittorrent__number {
-    font-size: 0.85em;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__row--total {
-    font-weight: 600;
-    border-bottom: 0;
-}
-
-.pdk_dashboard-page__bittorrent__empty {
-    padding: 8px 0;
-    text-align: center;
-    opacity: 0.7;
-}
-
-.pdk_dashboard-page__bittorrent__blocked {
-    margin-top: 6px;
-    color: var(--error-color-medium, red);
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__note {
-    margin-top: 4px;
-    opacity: 0.85;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__caption {
-    margin-top: 6px;
-    font-size: 0.85em;
-    opacity: 0.7;
-    overflow-wrap: anywhere;
-}
-
 /* The block of a rule: its name and how many of its servers answer, where its connections go, and the
    notes. The servers are inside it, unfolded by the button. */
 .pdk_dashboard-page__rule {
@@ -7653,6 +7718,10 @@ var styles3 = `
     gap: 6px 10px;
 }
 
+/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
+   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
+   first rule stays for a browser without min() and max(), which drops the second when it reads
+   it. */
 .pdk_dashboard-page__outbound-grid {
     margin-top: 5px;
     display: grid;
@@ -7931,14 +8000,14 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
 
 // src/podkop/tabs/dashboard/index.ts
 var DashboardTab = {
-  render,
-  initController,
+  render: render2,
+  initController: initController2,
   setPageActions,
-  styles: styles3
+  styles: styles4
 };
 
 // src/podkop/tabs/diagnostic/renderDiagnostic.ts
-function render2() {
+function render3() {
   return E("div", { id: "diagnostic-status", class: "pdk_diagnostic-page" }, [
     E("div", { class: "pdk_diagnostic-page__left-bar" }, [
       E("div", { id: "pdk_diagnostic-page-run-check" }),
@@ -8936,7 +9005,7 @@ function keep(tag, page) {
 }
 async function ask() {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5e3);
+  const timer2 = setTimeout(() => controller.abort(), 5e3);
   try {
     const response = await fetch(RELEASE_URL, {
       signal: controller.signal,
@@ -8948,7 +9017,7 @@ async function ask() {
   } catch {
     return "";
   } finally {
-    clearTimeout(timer);
+    clearTimeout(timer2);
   }
 }
 async function getLatestRelease(page) {
@@ -9060,7 +9129,7 @@ var statsTimer;
 async function fetchStats2() {
   if (document.hidden) return;
   const stats = await CustomPodkopMethods.getStats();
-  if (!mounted2) return;
+  if (!mounted3) return;
   store.set({ diagnosticsStats: { stats } });
 }
 function renderDiagnosticsChecks() {
@@ -9424,7 +9493,7 @@ function renderDiagnosticSystemInfoWidget() {
     container.replaceChildren(renderedSystemInfo);
   });
 }
-async function onStoreUpdate2(next, prev, diff) {
+async function onStoreUpdate3(next, prev, diff) {
   if (diff.diagnosticsChecks) {
     renderDiagnosticsChecks();
     renderWikiDisclaimerWidget();
@@ -9464,13 +9533,11 @@ async function runChecks() {
     store.set({ diagnosticsRunAction: { loading: false } });
   }
 }
-var started2 = false;
-var mounted2 = false;
-var remounting2 = false;
-function onPageMount2() {
-  onPageUnmount2();
-  mounted2 = true;
-  store.subscribe(onStoreUpdate2);
+var mounted3 = false;
+function onPageMount3() {
+  onPageUnmount3();
+  mounted3 = true;
+  store.subscribe(onStoreUpdate3);
   renderDiagnosticsChecks();
   renderDiagnosticRunActionWidget();
   renderDiagnosticAvailableActionsWidget();
@@ -9481,10 +9548,10 @@ function onPageMount2() {
   fetchStats2();
   statsTimer = setInterval(fetchStats2, STATS_MS2);
 }
-function onPageUnmount2() {
-  mounted2 = false;
+function onPageUnmount3() {
+  mounted3 = false;
   clearInterval(statsTimer);
-  store.unsubscribe(onStoreUpdate2);
+  store.unsubscribe(onStoreUpdate3);
   store.reset([
     "diagnosticsStats",
     "diagnosticsActions",
@@ -9493,44 +9560,16 @@ function onPageUnmount2() {
     "diagnosticsRunAction"
   ]);
 }
-function isCurrent2() {
-  return store.get().tabService.current === "diagnostic";
-}
-async function initController2() {
-  if (started2) {
-    if (mounted2 && !remounting2) {
-      remounting2 = true;
-      onMount(
-        "diagnostic-status",
-        document.getElementById("diagnostic-status")
-      ).then(() => {
-        remounting2 = false;
-        if (mounted2) onPageMount2();
-      });
-    }
-    return;
-  }
-  started2 = true;
-  store.subscribe((next, prev, diff) => {
-    if (!diff.tabService || next.tabService.current === prev.tabService.current) {
-      return;
-    }
-    logger.debug("[DIAGNOSTIC]", "active tab:", next.tabService.current);
-    if (isCurrent2()) {
-      onMount("diagnostic-status").then(() => {
-        if (isCurrent2() && !mounted2) onPageMount2();
-      });
-    } else if (mounted2) {
-      onPageUnmount2();
-    }
-  });
-  onMount("diagnostic-status").then(() => {
-    if (isCurrent2() && !mounted2) onPageMount2();
-  });
-}
+var initController3 = createTabController({
+  name: "diagnostic",
+  element: "diagnostic-status",
+  mounted: () => mounted3,
+  mount: onPageMount3,
+  unmount: onPageUnmount3
+});
 
 // src/podkop/tabs/diagnostic/styles.ts
-var styles4 = `
+var styles5 = `
 
 /* (the field takes the whole row of its option: see the dashboard's styles) */
 #cbi-podkop-diagnostic-_mount_node > output,
@@ -9761,9 +9800,9 @@ var styles4 = `
 
 // src/podkop/tabs/diagnostic/index.ts
 var DiagnosticTab = {
-  render: render2,
-  initController: initController2,
-  styles: styles4
+  render: render3,
+  initController: initController3,
+  styles: styles5
 };
 
 // src/podkop/linkCheck.ts
@@ -10024,6 +10063,7 @@ function withRussiaInsideLabels(options) {
 
 // src/styles.ts
 var GlobalStyles = `
+${BitTorrentTab.styles}
 ${DashboardTab.styles}
 ${DiagnosticTab.styles}
 ${PartialStyles}
@@ -10383,6 +10423,7 @@ return baseclass.extend({
   APPLY_DEADLINE_MS,
   APPLY_POLL_MS,
   BUTTON_FEEDBACK_TIMEOUT,
+  BitTorrentTab,
   CACHE_TIMEOUT,
   CLASH_API_PORT,
   COMMAND_SCHEDULING,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitTorrentTable, spanText } from '../helpers/bitTorrentTable';
+import { bitTorrentTable, spanText } from '../bitTorrentTable';
 import type { Podkop } from '../../../types';
 
 function report(
@@ -19,7 +19,7 @@ function report(
 }
 
 describe('bitTorrentTable', () => {
-  it('has no card while BitTorrent goes as the other traffic', () => {
+  it('is not there while BitTorrent goes as the other traffic', () => {
     expect(bitTorrentTable(undefined)).toBeUndefined();
     expect(bitTorrentTable(report({ mode: '' }))).toBeUndefined();
   });
@@ -160,7 +160,7 @@ describe('bitTorrentTable', () => {
       report({ mode: '', problem: 'rule', rule: 'Torrents' }),
     );
     expect(table?.problem).toBe(
-      'The rule «Torrents» chosen for BitTorrent in the settings is switched off, deleted or has no servers: BitTorrent goes as the other traffic',
+      'The rule «Torrents» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic',
     );
     expect(table?.rows).toEqual([]);
     const told = bitTorrentTable(

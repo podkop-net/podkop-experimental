@@ -123,149 +123,6 @@ export const styles = `
     opacity: 0.55;
 }
 
-/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
-   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
-   first rule stays for a browser without min() and max(), which drops the second when it reads
-   it. */
-
-.pdk_dashboard-page__bittorrent {
-    margin-top: 10px;
-    border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
-    border-radius: 4px;
-    padding: 10px;
-    min-width: 0;
-}
-
-.pdk_dashboard-page__bittorrent.hidden {
-    display: none;
-}
-
-.pdk_dashboard-page__bittorrent__title {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-    margin-bottom: 6px;
-}
-
-.pdk_dashboard-page__bittorrent__mode {
-    opacity: 0.8;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__reset {
-    margin-left: auto;
-}
-
-/* The rows of the card of BitTorrent: blocks, not a table (renderBitTorrent). A row is "what" (the
-   kind and the way) and "numbers" (sent, received, connections) on a wrapping flex line; every row
-   has the same bases, so all of them wrap at the same width of the card and the numbers stay under
-   the heads of their columns. Nothing here is wider than a word: the card never widens the page. */
-.pdk_dashboard-page__bittorrent__rows {
-    min-width: 0;
-}
-
-.pdk_dashboard-page__bittorrent__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-    padding: 5px 0;
-    border-bottom: 1px solid var(--background-color-low, rgba(128, 128, 128, 0.35));
-}
-
-.pdk_dashboard-page__bittorrent__what {
-    flex: 1 1 18em;
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 12px;
-}
-
-.pdk_dashboard-page__bittorrent__kind,
-.pdk_dashboard-page__bittorrent__way {
-    flex: 1 1 10em;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__way {
-    opacity: 0.8;
-}
-
-.pdk_dashboard-page__bittorrent__numbers {
-    flex: 0 1 21em;
-    min-width: 0;
-    margin-left: auto;
-    display: flex;
-    gap: 0 8px;
-}
-
-.pdk_dashboard-page__bittorrent__number {
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.pdk_dashboard-page__bittorrent__open {
-    font-size: 0.8em;
-    opacity: 0.7;
-    white-space: normal;
-}
-
-/* (the heads keep the font size of the rows: the bases above are in em, and a smaller font would
-   wrap the heads at another width than the rows, their columns apart) */
-.pdk_dashboard-page__bittorrent__row--head {
-    font-weight: 600;
-    opacity: 0.85;
-}
-
-.pdk_dashboard-page__bittorrent__row--head .pdk_dashboard-page__bittorrent__way {
-    opacity: 1;
-}
-
-/* a head is a word: smaller, so that it fits its third of a phone's card whole at the 16 px
-   some themes have (the cells share their row evenly: their own font size moves no column), and
-   it may break where the card is narrower still; a number may not */
-.pdk_dashboard-page__bittorrent__row--head .pdk_dashboard-page__bittorrent__number {
-    font-size: 0.85em;
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__row--total {
-    font-weight: 600;
-    border-bottom: 0;
-}
-
-.pdk_dashboard-page__bittorrent__empty {
-    padding: 8px 0;
-    text-align: center;
-    opacity: 0.7;
-}
-
-.pdk_dashboard-page__bittorrent__blocked {
-    margin-top: 6px;
-    color: var(--error-color-medium, red);
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__note {
-    margin-top: 4px;
-    opacity: 0.85;
-    overflow-wrap: anywhere;
-}
-
-.pdk_dashboard-page__bittorrent__caption {
-    margin-top: 6px;
-    font-size: 0.85em;
-    opacity: 0.7;
-    overflow-wrap: anywhere;
-}
-
 /* The block of a rule: its name and how many of its servers answer, where its connections go, and the
    notes. The servers are inside it, unfolded by the button. */
 .pdk_dashboard-page__rule {
@@ -359,6 +216,10 @@ export const styles = `
     gap: 6px 10px;
 }
 
+/* The columns of the grid go by the width the dashboard has, not the window's (a theme with a
+   side menu leaves less): as many tiles of 150 px as fit, four at most (two fit a phone). The
+   first rule stays for a browser without min() and max(), which drops the second when it reads
+   it. */
 .pdk_dashboard-page__outbound-grid {
     margin-top: 5px;
     display: grid;

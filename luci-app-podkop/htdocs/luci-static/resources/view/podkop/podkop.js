@@ -14,6 +14,9 @@
 "require view.podkop.source as source";
 "require view.podkop.rules as rules";
 
+// BitTorrent content
+"require view.podkop.bittorrent as bittorrent";
+
 // Dashboard content
 "require view.podkop.dashboard as dashboard";
 
@@ -92,8 +95,11 @@ function stage(map, render) {
     )
     .forEach((section) => {
       const grid = section instanceof form.GridSection;
-      const options = section.children.filter(
-        (option) => !grid || (option.editable && !option.modalonly),
+      // (a DummyValue holds no setting; to ask the value of one that shows a page starts that page)
+      const options = section.children.filter((option) =>
+        grid
+          ? option.editable && !option.modalonly
+          : !(option instanceof form.DummyValue),
       );
       section.cfgsections().forEach((section_id) => {
         options.forEach((option) => {
@@ -289,6 +295,23 @@ const EntryPoint = {
 
     // Render settings content
     settings.createSettingsContent(settingsSection, singBoxFeatures);
+
+    // BitTorrent tab: its options are of the section "settings" too, but LuCI names a tab by the
+    // type of its section, so that has a name of its own
+    const bitTorrentSection = podkopMap.section(
+      form.TypedSection,
+      "bittorrent",
+      _("BitTorrent"),
+    );
+    bitTorrentSection.hidetitle = true;
+    bitTorrentSection.anonymous = true;
+    bitTorrentSection.addremove = false;
+    bitTorrentSection.cfgsections = function () {
+      return ["settings"];
+    };
+
+    // Render BitTorrent content
+    bittorrent.createBitTorrentContent(bitTorrentSection);
 
     // Diagnostic tab
     const diagnosticSection = podkopMap.section(

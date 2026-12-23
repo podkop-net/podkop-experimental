@@ -42,6 +42,8 @@ function buttonText(name: StatusButton): string {
       return _('Update the subscriptions');
     case 'automatic':
       return _('Back to automatic choice');
+    case 'bittorrent':
+      return _('BitTorrent');
     case 'diagnostics':
       return _('Diagnostics');
   }

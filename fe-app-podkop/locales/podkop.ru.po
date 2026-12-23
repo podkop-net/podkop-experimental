@@ -554,6 +554,9 @@ msgstr "Копировать"
 msgid "Copy all links"
 msgstr "Копировать все ссылки"
 
+msgid "Count again"
+msgstr "Считать заново"
+
 msgid "Custom URL"
 msgstr "Своя ссылка"
 
@@ -1238,8 +1241,8 @@ msgstr "Нет записи: запрос не уходит с роутера (�
 msgid "no reply"
 msgstr "нет ответа"
 
-msgid "No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic"
-msgstr "Правило для BitTorrent в настройках не выбрано: BitTorrent идёт как остальной трафик"
+msgid "No rule is chosen above for BitTorrent: it goes as the other traffic"
+msgstr "Выше не выбрано правило для BitTorrent: он идёт как остальной трафик"
 
 msgid "No rule is on"
 msgstr "Ни одно правило не включено"
@@ -1285,6 +1288,9 @@ msgstr "Без обхода"
 
 msgid "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help."
 msgstr "Ни одно имя из белого списка не сняло лимит на этом сервере. Сеть может резать и по адресу — тогда маскировка не поможет."
+
+msgid "None now: podkop does not run, or the router did not answer"
+msgstr "Сейчас её нет: podkop не работает или роутер не ответил"
 
 msgid "Not applied %s: %s"
 msgstr "Не применено %s: %s"
@@ -1487,6 +1493,9 @@ msgstr "podkop не запустился, следующая попытка в %
 msgid "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs"
 msgstr "podkop не сообщил за %d с, применены ли настройки: см. Диагностика → Посмотреть логи"
 
+msgid "podkop does not count BitTorrent while it goes as the other traffic"
+msgstr "podkop не считает BitTorrent, пока он идёт как остальной трафик"
+
 msgid "podkop does not route anything: the settings cannot be used"
 msgstr "podkop ничего не маршрутизирует: настройки не подходят"
 
@@ -1586,9 +1595,6 @@ msgstr "Убрать обход"
 msgid "replies %s"
 msgstr "отвечает %s"
 
-msgid "Reset"
-msgstr "Сбросить"
-
 msgid "Resolve real IP for routing"
 msgstr "Разрешение реальных IP-адресов"
 
@@ -1682,8 +1688,8 @@ msgstr "Выберите сетевой интерфейс, с которого 
 msgid "Sent"
 msgstr "Отправлено"
 
-msgid "Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named in the settings."
-msgstr "Отправлено и получено — со стороны устройств сети; считает роутер, вместе с заголовками пакетов (1 GB = 1000 MB). Только IPv4; клиент на самом роутере учитывается, только если его пользователь указан в настройках."
+msgid "Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named above."
+msgstr "Отправлено и получено — со стороны устройств сети; считает роутер, вместе с заголовками пакетов (1 GB = 1000 MB). Только IPv4; клиент на самом роутере учитывается, только если его пользователь указан выше."
 
 msgid "Sent unencrypted: never the router's password. Generate fills in 16 random letters and digits"
 msgstr "Передаётся без шифрования — не используйте пароль роутера. «Создать» подставит 16 случайных букв и цифр"
@@ -1822,6 +1828,9 @@ msgstr "Начать статистику заново с этого момен�
 
 msgid "State"
 msgstr "Состояние"
+
+msgid "Statistics"
+msgstr "Статистика"
 
 msgid "Stop podkop"
 msgstr "Остановить podkop"
@@ -2210,8 +2219,11 @@ msgstr "Идентификатор устройства роутер отпра�
 msgid "The row connects through its own source"
 msgstr "Строка подключается через свой же источник"
 
-msgid "The rule «%s» chosen for BitTorrent in the settings is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
-msgstr "Правило «%s», выбранное для BitTorrent в настройках, выключено, удалено или без серверов: BitTorrent идёт как остальной трафик"
+msgid "The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
+msgstr "Правило «%s», выбранное выше для BitTorrent, выключено, удалено или без серверов: BitTorrent идёт как остальной трафик"
+
+msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
+msgstr "Правило, выбранное для BitTorrent, выключено, удалено или без серверов: BitTorrent идёт как остальной трафик"
 
 msgid "The rule for BitTorrent"
 msgstr "Правило для BitTorrent"

@@ -286,6 +286,20 @@ describe('what is told besides the state', () => {
     expect(line(silent)?.tone).toBe('error');
   });
 
+  it('tells that BitTorrent does not go through the rule chosen for it', () => {
+    const view = line(undefined, {
+      answer: { report: recorded('fine'), bitTorrentRuleOff: true },
+    });
+    expect(view?.tone).toBe('warning');
+    expect(view?.notes[0].text).toContain('The rule chosen for BitTorrent');
+    expect(view?.buttons).toEqual(['bittorrent']);
+    const stopped = line(undefined, {
+      answer: { report: recorded('stopped'), bitTorrentRuleOff: true },
+    });
+    expect(stopped?.notes).toEqual([]);
+    expect(stopped?.buttons).not.toContain('bittorrent');
+  });
+
   it('tells a cache file that is not on flash', () => {
     expect(cacheNote(undefined)).toBeUndefined();
     expect(cacheNote({})).toBeUndefined();

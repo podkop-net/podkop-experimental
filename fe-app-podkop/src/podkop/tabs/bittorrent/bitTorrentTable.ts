@@ -1,7 +1,7 @@
-import type { Podkop } from '../../../types';
-import { prettyBytes } from '../../../../helpers/prettyBytes';
+import type { Podkop } from '../../types';
+import { prettyBytes } from '../../../helpers/prettyBytes';
 
-// The dashboard's table of BitTorrent: what the backend's report (the method bittorrent) came to,
+// The statistics of BitTorrent: what the backend's report (the method bittorrent) came to,
 // a line for each kind of traffic and the way the mode sent it, then what the mode blocked and
 // what the module of sing-box did. The backend reads the router's counters of the connections
 // every 5 s (btstats.PollEvery).
@@ -29,8 +29,8 @@ export interface BitTorrentTable {
   notes: string[];
   // what the numbers are, under the table
   caption: string;
-  // BitTorrent goes as the other traffic although the settings ask otherwise: the card says why
-  // and shows nothing else
+  // BitTorrent goes as the other traffic although the settings ask otherwise: this is said and
+  // nothing else
   problem?: string;
 }
 
@@ -100,7 +100,7 @@ export function spanText(seconds: number): string {
 }
 
 // bitTorrentTable makes the table of a report; undefined when BitTorrent goes as the other
-// traffic (no card).
+// traffic, which podkop does not count.
 export function bitTorrentTable(
   report: Podkop.BitTorrentReport | undefined,
 ): BitTorrentTable | undefined {
@@ -117,10 +117,10 @@ export function bitTorrentTable(
       caption: '',
       problem: report.rule
         ? _(
-            'The rule «%s» chosen for BitTorrent in the settings is switched off, deleted or has no servers: BitTorrent goes as the other traffic',
+            'The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic',
           ).format(report.rule)
         : _(
-            'No rule is chosen for BitTorrent in the settings: BitTorrent goes as the other traffic',
+            'No rule is chosen above for BitTorrent: it goes as the other traffic',
           ),
     };
   }
@@ -263,7 +263,7 @@ export function bitTorrentTable(
     blocked,
     notes,
     caption: _(
-      'Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named in the settings.',
+      'Sent and received as the devices of the LAN see it, counted by the router with packet headers (1 GB = 1000 MB). IPv4 only; a client on the router itself is counted only when its user is named above.',
     ),
   };
 }
