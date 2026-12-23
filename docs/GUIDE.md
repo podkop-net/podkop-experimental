@@ -22,6 +22,7 @@ Most fields have a hint under them; this guide covers what the hints do not.
   - [A rule for some devices](#a-rule-for-some-devices)
   - [Mixed proxy](#mixed-proxy)
 - [Settings](#settings)
+- [What was left out](#what-was-left-out)
 - [BitTorrent](#bittorrent)
 - [IPv6](#ipv6)
 - [Other DNS records](#other-dns-records)
@@ -365,6 +366,31 @@ of the forwardings counts after the firewall is reloaded. Two limits: a network 
 pbr (policy routing by source address) and not by a zone still goes out directly for those names;
 and the connections that go out so are opened anew by the router, so they are not offloaded and
 rules by source address (pbr, mwan3, SQM per IP, nlbwmon) do not see them as that device's.
+
+## What was left out
+
+One thing podkop cannot use does not stop the rest. A broken link, a server whose protocol this package
+does not have, a mistyped domain, a row of a rule that finds no server: podkop leaves it out and runs with
+everything else, after a reboot too.
+
+**Where you see it:**
+
+- The bar above the tabs says "Left out or changed: 3" after Save & Apply, and "Left out of the settings in
+  use, or changed: 3" when you open the page later. **Show** lists what it was and why, by source and rule,
+  with a button that opens the place. **Dismiss** takes the bar away until something else is left out.
+- The same words stand at the source, the rule or the field itself. In the window of a source podkop checks
+  the links or the outbound JSON as you type. You can save all the same: only what it does not take is left
+  out.
+- The global check and the log have them too.
+
+**A rule that loses all its servers this way** goes through its fallbacks. Without fallbacks its connections
+are refused, they do not go past your servers. Only with the fallback **Directly** do they leave from your own
+address.
+
+**What is still refused as a whole:** a DNS server without an address or of an unknown type, a tolerance of
+the checks that is no number, two mixed proxies on one port, outbound JSON that connect through each other in
+a circle. The bar then says "Not applied" with the reason, and the settings of before stay in use. After a
+reboot podkop does not start with such settings, and the sites of the lists open directly.
 
 ## BitTorrent
 
