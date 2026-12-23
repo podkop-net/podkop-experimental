@@ -1,9 +1,11 @@
 package ctl
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
@@ -41,4 +43,42 @@ func TestForeignMarkLines(t *testing.T) {
 	t.Parallel()
 	require.Equal(t, []string{"✅ No other marking rules found"}, foreignMarkLines(nil))
 	require.Equal(t, []string{"⚠️  Additional marking rules found:", "\tchain inet fw4 mangle_prerouting sets a packet mark"}, foreignMarkLines([]string{"inet fw4 mangle_prerouting"}))
+}
+
+// What check_links tells of what a person pastes: the name of the server, why it is not taken as a
+// code, and never the text itself.
+func TestCheckLink(t *testing.T) {
+	t.Parallel()
+	const vmess = "vmess://eyJwcyI6IkZyYW5rZnVydCAxIiwiYWRkIjoiYS5leGFtcGxlIiwiaWQiOiJiODMxMzgxZC02MzI0LTRkNTMtYWQ0Zi04Y2RhNDhiMzA4MTEifQ=="
+	call := &Call{env: Environment{
+		CheckLink: func(link string) error {
+			switch link {
+			case vmess:
+				return &engine.NotIncluded{Protocol: "vmess", Full: true}
+			case "vless://b":
+				return errors.New("missing server port")
+			}
+			return nil
+		},
+		CheckJSON: func([]byte) error { return &engine.NotIncluded{Protocol: "naive"} },
+	}}
+	file := "[Interface]\nPrivateKey = SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB+ed4eEE7YnRc=\n[Peer]"
+	for _, test := range []struct {
+		text   string
+		ofFile bool
+		result LinkCheck
+	}{
+		{"socks5://a.example:1080#My%20VPS", false, LinkCheck{OK: true, Name: "My VPS"}},
+		{vmess, false, LinkCheck{Error: "vmess outbound is not included in this build: podkop-exp-full has it", Code: notice.ServerNotInBuild, Args: []string{"vmess", "full"}, Name: "Frankfurt 1"}},
+		{"vless://b", false, LinkCheck{Error: "missing server port", Code: notice.ServerRefused, Args: []string{"missing server port"}}},
+		{file, false, LinkCheck{Error: notice.WireGuardFile.Text(), Code: notice.WireGuardFile}},
+		{"PrivateKey", true, LinkCheck{Error: notice.WireGuardFile.Text(), Code: notice.WireGuardFile}},
+		{"socks5://a.example:1080", true, LinkCheck{OK: true}},
+		{"vpn://AAAAAAAAAAAA", false, LinkCheck{Error: notice.AmneziaKey.Text(), Code: notice.AmneziaKey}},
+		{" {\"type\":\"naive\"}", false, LinkCheck{Error: "naive outbound is not included in this build: no podkop-exp package has it for this router's architecture", Code: notice.ServerNotInBuild, Args: []string{"naive", "nowhere"}}},
+		{"{\"type\":", false, LinkCheck{Error: notice.OutboundUnreadable.Text(), Code: notice.OutboundUnreadable}},
+	} {
+		require.Equal(t, test.result, call.checkLink(test.text, test.ofFile), test.text)
+	}
+	require.False(t, (&Call{}).checkLink("socks5://a.example:1080", false).OK)
 }

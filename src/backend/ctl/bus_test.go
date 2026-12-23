@@ -83,7 +83,7 @@ func TestBusObject(t *testing.T) {
 	}
 	answer, status = BusObject(env, direct, Methods).Methods["run"].Call(ctx, map[string]any{"command": "check_links", "params": []any{"vless://a@b:1?type=kcp", "socks5://c:1080"}})
 	require.Equal(t, ubus.StatusOK, status)
-	require.Equal(t, ExecResult{Stdout: `[{"ok":false,"error":"the mKCP transport is not supported"},{"ok":true}]` + "\n"}, answer)
+	require.Equal(t, ExecResult{Stdout: `[{"ok":false,"error":"the mKCP transport is not supported","code":"server_refused","args":["the mKCP transport is not supported"]},{"ok":true}]` + "\n"}, answer)
 
 	// calls at once, as the bus makes them (run with -race)
 	var group sync.WaitGroup

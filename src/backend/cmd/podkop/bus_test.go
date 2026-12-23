@@ -19,6 +19,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/ctl"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/supervisor"
 	"github.com/podkop-net/podkop-experimental/src/backend/ubus"
 	"github.com/stretchr/testify/require"
@@ -321,4 +322,26 @@ func TestResidentMemory(t *testing.T) {
 	require.Greater(t, after.Memory, before.Memory+24<<20)
 	require.Less(t, after.MemoryGo, before.MemoryGo+8<<20)
 	require.Greater(t, after.Memory, after.MemoryGo)
+}
+
+// The settings may hold an outbound JSON too, which the page has checked as a link is.
+func TestCheckJSONWithTheEngine(t *testing.T) {
+	var output, errorOutput bytes.Buffer
+	status := ctl.Run(ctl.Environment{CheckLink: engine.CheckLink, CheckJSON: engine.CheckJSON}, []string{"check_links",
+		`{"type":"socks","server":"192.0.2.1","server_port":1080,"detour":"another"}`,
+		`{"type":"ssh","server":"192.0.2.1","server_port":22,"user":"canary7","password":"p"}`,
+		`{"type":"trojan","server":"192.0.2.1","server_port":443,"password":"canary7","transport":{"type":"nonsense"}}`,
+	}, &output, &errorOutput)
+	require.Zero(t, status)
+	require.NotContains(t, output.String(), "canary")
+	var results []ctl.LinkCheck
+	require.NoError(t, json.Unmarshal(output.Bytes(), &results))
+	require.True(t, results[0].OK, results[0].Error)
+	require.Equal(t, podkop.Build != "slim", results[1].OK)
+	if !results[1].OK {
+		require.Equal(t, notice.ServerNotInBuild, results[1].Code)
+		require.Equal(t, []string{"ssh", "full"}, results[1].Args)
+	}
+	require.False(t, results[2].OK)
+	require.Equal(t, notice.ServerRefused, results[2].Code)
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/lists"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/probe"
 	"github.com/podkop-net/podkop-experimental/src/backend/subscription"
@@ -56,6 +57,8 @@ type Environment struct {
 	// CheckLink tells why the engine of this build cannot use a proxy link, as the
 	// configuration would refuse it (engine.CheckLink); nil returns are links it can use.
 	CheckLink func(link string) error
+	// CheckJSON tells the same of the outbound JSON of a source (engine.CheckJSON).
+	CheckJSON func(outbound []byte) error
 	// IPv6 tells whether the router has IPv6, the address ::1 the inbound of IPv6 listens on
 	// (netcfg.IPv6Loopback when nil): podkop device builds the route rules with it, as the
 	// backend does.
@@ -66,10 +69,20 @@ type Environment struct {
 	CommunityListsPath string
 }
 
-// LinkCheck is what check_links tells of a link: whether the engine takes it, and why not.
+// LinkCheck is what check_links tells of a link, or of the outbound JSON of a source: whether the
+// engine takes it, and why not. The settings can be saved with one that is not taken: its server is
+// left out, and the rest runs (plan, leftout.go).
 type LinkCheck struct {
-	OK    bool   `json:"ok"`
+	OK bool `json:"ok"`
+	// Error is why, in English.
 	Error string `json:"error,omitempty"`
+	// Code is the same for a page, with its arguments, as the notice of the last result has them:
+	// server_not_in_build (nothing is wrong with the link), server_refused, wireguard_file,
+	// amnezia_key, outbound_unreadable.
+	Code notice.Code `json:"code,omitempty"`
+	Args []string    `json:"args,omitempty"`
+	// Name is what the link calls its server: a link is named by it, never by its text.
+	Name string `json:"name,omitempty"`
 }
 
 // PageFeatures are the names get_sing_box_features gives: those the user interface of
@@ -308,21 +321,58 @@ func (c *Call) getSingBoxFeatures() (any, error) {
 }
 
 func (c *Call) checkLinks() (any, error) {
-	// the page asks before it saves the settings: the reason of a link the configuration
-	// would be refused for, by the field it is in, and not in the log after the apply
+	// the page asks before it saves the settings: what is wrong with a link, by the field it is
+	// in, and not in the log after the apply
 	results := make([]LinkCheck, 0, len(c.Arguments))
+	// one file of WireGuard comes as its words, when it was pasted where links are parted by spaces
+	file := model.IsWireGuardFile(strings.Join(c.Arguments, " "))
 	for _, link := range c.Arguments {
-		result := LinkCheck{OK: true}
-		if c.env.CheckLink == nil {
-			result = LinkCheck{Error: "links are not checked by this program"}
-		} else if err := c.env.CheckLink(link); err != nil {
-			// worded for podkop by engine.CheckLink: an outbound the build leaves out names
-			// podkop-exp-full, not the engine's own packages
-			result = LinkCheck{Error: err.Error()}
-		}
-		results = append(results, result)
+		results = append(results, c.checkLink(link, file))
 	}
 	return results, nil
+}
+
+// checkLink is what check_links tells of one text; file tells that the texts are those of a
+// WireGuard file, and this one a word of it unless it is a link.
+func (c *Call) checkLink(link string, file bool) LinkCheck {
+	if c.env.CheckLink == nil {
+		return LinkCheck{Error: "links are not checked by this program"}
+	}
+	refused := func(code notice.Code) LinkCheck {
+		return LinkCheck{Code: code, Error: notice.Item{Code: code}.Text()}
+	}
+	text := strings.TrimSpace(strings.TrimPrefix(link, "\ufeff"))
+	switch {
+	case model.IsWireGuardFile(text), file && !strings.Contains(text, "://"):
+		return refused(notice.WireGuardFile)
+	case plan.IsAmneziaKey(text):
+		return refused(notice.AmneziaKey)
+	}
+	check := c.env.CheckLink
+	var name string
+	if strings.HasPrefix(text, "{") && c.env.CheckJSON != nil {
+		if !json.Valid([]byte(text)) {
+			return refused(notice.OutboundUnreadable)
+		}
+		check = func(text string) error { return c.env.CheckJSON([]byte(text)) }
+	} else {
+		name = notice.Name(model.LinkName(text))
+	}
+	err := check(link)
+	if err == nil {
+		return LinkCheck{OK: true, Name: name}
+	}
+	// worded for podkop by engine.CheckLink: an outbound the build leaves out names
+	// podkop-exp-full, not the engine's own packages
+	result := LinkCheck{Error: err.Error(), Name: name, Code: notice.ServerRefused}
+	why := refusal(err)
+	if why.Protocol != "" {
+		result.Code = notice.ServerNotInBuild
+	}
+	for _, arg := range why.Args() {
+		result.Args = append(result.Args, notice.Reason(arg))
+	}
+	return result
 }
 
 func (c *Call) loadSubscription() (any, error) {

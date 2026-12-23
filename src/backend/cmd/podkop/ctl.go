@@ -60,6 +60,7 @@ func ctlEnvironment() ctl.Environment {
 		AutostartPath:  "/etc/rc.d/S99podkop",
 		ServicePath:    "/etc/init.d/podkop",
 		CheckLink:      engine.CheckLink,
+		CheckJSON:      engine.CheckJSON,
 		// the names of the community lists the backend keeps (supervisor.Options.CommunityListsPath)
 		CommunityListsPath: dataplane.DataDir + "/" + lists.CommunityFile,
 	}

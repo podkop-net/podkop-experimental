@@ -119,7 +119,7 @@ var Methods = []Method{
 	{Name: "device", Class: Read, Print: (*Call).showDevice,
 		Help: "<address>: the rules that take the traffic of the device of that IPv4 or IPv6 address, in the order they are matched: by their Only for devices, with the devices excluded from routing and those routed whole (for a device that cannot open the page)"},
 	{Name: "check_links", Class: Read, InProcess: true, Form: Compact, Answer: (*Call).checkLinks,
-		Help: "<link>...: each proxy link as the engine of this build takes it when the settings run, as JSON: [{ok, error}]"},
+		Help: "<link>...: each proxy link (or outbound JSON) as the engine of this build takes it when the settings run, as JSON: [{ok, error, code, args, name}]"},
 	{Name: "subscription_load", Class: Write, InProcess: true, Form: Compact, Answer: (*Call).loadSubscription,
 		Help: "<address> [JSON {user_agent_preset, user_agent, headers}]: download the list of a subscription to be shown, not taken, asked as that preset (podkop, happ, incy, sing-box, custom), with that User-Agent of custom and those headers (Name: value), as JSON: {route, error, error_code, took_ms, attempts, provider, agent, preset, format, configs, servers: [{name, scheme, address, link, reason, notes, made}]}"},
 	{Name: "subscription_load_start", Class: Write, InProcess: true, Form: Compact, Answer: (*Call).startLoad,
