@@ -40,9 +40,6 @@ Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
   (25.4.30 and older) may refuse it once and is remembered. Each new connection sends about 1.2 kB more and
   costs about 15 % more CPU time (3.50 to 3.85 ms in place of 3.10 to 3.20, on an ARM server).
 - ChaCha20 first on a CPU without AES holds for Firefox's fingerprint, for REALITY in every case and for SSH.
-- When all servers of a rule were down and the one it used is back, it is found sooner: 0.1 to 0.8 s after its
-  return on a virtual machine, before 4.8 to 56.3 s. When another one is back, the search takes some seconds,
-  22 s in the worst run (containers).
 
 Only in podkop-exp-full:
 - VMess: calls and games that use several addresses at once work with Xray and sing-box servers.
@@ -68,6 +65,10 @@ The details are in
 - **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of
   the whole rule. **Check server** tests the delay again when its result does not fit the number, so a dead
   server no longer keeps its old one.
+- **While the dashboard is open it also tests the server of a rule nobody uses.** When the provider's line is
+  out, the rule keeps what it knew. When only the way to the servers is lost (1.1.1.1 or 8.8.8.8 still take a
+  connection) and the fallback of the rule is **Block**, the first connection within seconds of its return can
+  be refused; the next one gets through.
 - **A window for each server:** its state, the check, the treatment, and **Use only this server**. A rule
   kept on one server by hand stays there also when the server dies. The dashboard now says so and offers
   **Back to automatic choice**.
