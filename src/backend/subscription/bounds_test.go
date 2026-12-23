@@ -3,6 +3,7 @@ package subscription
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 )
 
 // made is what the servers of a list take: their links, names, IDs, reasons, notes and outbounds.
@@ -91,10 +93,20 @@ func TestBoundsBudget(t *testing.T) {
 	require.Equal(t, "oversize", reading.failure.Code)
 }
 
+// threadTime is the time of a CPU this thread has had. A clock on the wall also counts the time other
+// tests and other programs of the host had it: 3.7 s of work took 16.7 s beside eight busy loops on 4 CPUs.
+func threadTime(t *testing.T) time.Duration {
+	var usage unix.Rusage
+	require.NoError(t, unix.Getrusage(unix.RUSAGE_THREAD, &usage))
+	return time.Duration(usage.Utime.Nano() + usage.Stime.Nano())
+}
+
 // Shapes that once took time quadratic in their size: thousands of keys of an outbound, headers,
 // settings of XHTTP, prefixes of selectors, options of sing-box. Each is read in a bounded time.
 func TestBoundsTime(t *testing.T) {
 	t.Parallel()
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	const count = 40000
 	keys := func(prefix string, value string, separator bool) string {
 		var text strings.Builder
@@ -132,12 +144,13 @@ func TestBoundsTime(t *testing.T) {
 		{"sing-box headers", `{"outbounds":[{"type":"vless","tag":"s","server":"a.example.net","server_port":443,"uuid":"c0ffee00-0000-4000-8000-000000000040","transport":{"type":"ws","headers":{` +
 			keys("h", `"v"`, false) + `}}}]}`, 8 * time.Second},
 	} {
-		started := time.Now()
+		started, before := time.Now(), threadTime(t)
 		_, err := ParseList(context.Background(), []byte(shape.body), realCodec)
-		t.Logf("%s: %v (%v)", shape.name, time.Since(started).Round(time.Millisecond), err)
+		took := threadTime(t) - before
+		t.Logf("%s: %v of a CPU, %v (%v)", shape.name, took.Round(time.Millisecond), time.Since(started).Round(time.Millisecond), err)
 		// the race detector slows the code many times: the shapes run (and must end), but their
 		// time is told only without it
-		if took := time.Since(started); took > shape.most && !raceDetector {
+		if took > shape.most && !raceDetector {
 			t.Errorf("%s took %v, more than %v", shape.name, took.Round(time.Millisecond), shape.most)
 		}
 	}
