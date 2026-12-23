@@ -4810,6 +4810,9 @@ function ratesOf(current, previous) {
 function pageTests(rule) {
   return rule.exit === "servers" && !!rule.selector && !rule.takes_nothing && (!!rule.mode || rule.now?.kind === "server");
 }
+function isOld(rule) {
+  return rule.state === "old" || rule.now?.result === "old";
+}
 function dueTest(report, tests, settled, now) {
   const interval = report.interval_s ?? 0;
   if (!interval) return void 0;
@@ -4834,8 +4837,10 @@ function dueTest(report, tests, settled, now) {
         return test("server");
       continue;
     }
-    if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server" && at.result === "silent")
-      return test("round");
+    if ((rule.state === "answers" || rule.state === "fallback") && !rule.pinned && at?.kind === "server") {
+      if (at.result === "silent") return test("round");
+      if (at.result === "old") return test("server");
+    }
     if (rule.state !== "old") continue;
     const passes = own?.round && settled.get(rule.rule)?.state === "answers" && at?.kind === "server" && at.tier === 0;
     return test(passes ? "server" : "round");
@@ -4847,6 +4852,17 @@ function ownResult(rule, own, freshFor, now) {
     return void 0;
   const age = Math.floor((now - own.at) / 1e3);
   if (age > freshFor) return void 0;
+  if (rule.state !== "old") {
+    return {
+      ...rule,
+      now: {
+        ...rule.now,
+        result: own.delay ? "answer" : "silent",
+        delay: own.delay || void 0,
+        age_s: age
+      }
+    };
+  }
   if (!own.delay) {
     return {
       ...rule,
@@ -4879,7 +4895,7 @@ function createRulesView() {
     show(report, now) {
       if (!report.rules) return report;
       const rules = report.rules.map((rule) => {
-        if (rule.state !== "old") {
+        if (!isOld(rule)) {
           oldSince.delete(rule.rule);
           if (rule.state && rule.state !== "untested")
             settled.set(rule.rule, rule);
@@ -4895,7 +4911,8 @@ function createRulesView() {
         if (!oldSince.has(rule.rule)) oldSince.set(rule.rule, now);
         const last = settled.get(rule.rule);
         const tested = (own?.at ?? 0) > oldSince.get(rule.rule);
-        return last && !tested && last.now?.tag === rule.now?.tag ? last : rule;
+        if (!last || tested || last.now?.tag !== rule.now?.tag) return rule;
+        return rule.state === "old" ? last : { ...rule, now: last.now };
       });
       return { ...report, rules };
     },
@@ -4905,7 +4922,7 @@ function createRulesView() {
       const interval = (shown.interval_s ?? 0) * 1e3;
       if (!interval) return false;
       return (shown.rules ?? []).some((rule) => {
-        if (rule.state !== "old" || !pageTests(rule)) return false;
+        if (!isOld(rule) || !pageTests(rule)) return false;
         const at = tests.get(rule.rule)?.at;
         return at === void 0 || at <= (oldSince.get(rule.rule) ?? 0) && now - at >= interval;
       });
@@ -5260,7 +5277,8 @@ function running(input, report) {
   }
   if (none.length) return noServers(input, none);
   if (fallback.length) return throughFallback(input, report, fallback);
-  if (input.checking || of("untested").length) {
+  const moves = of("answers").some((rule) => rule.now?.result === "silent");
+  if (input.checking || moves || of("untested").length) {
     return {
       kind: "untested",
       tone: "notice",
@@ -6123,9 +6141,12 @@ function wayOf(rule, input) {
         tone: "warning"
       };
     }
+    const tone = rule.state === "fallback" ? "warning" : "";
+    if (now?.result === "old")
+      return { way: [goes, ...how, checked(now.age_s)], tone };
     return {
       way: [now?.delay ? _("%s, %d ms").format(goes, now.delay) : goes, ...how],
-      tone: rule.state === "fallback" ? "warning" : ""
+      tone
     };
   }
   return {

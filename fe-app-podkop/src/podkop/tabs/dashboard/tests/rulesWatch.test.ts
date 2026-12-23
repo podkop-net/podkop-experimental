@@ -75,6 +75,18 @@ describe('dueTest: what only the page tests', () => {
     expect(due(report)).toBeUndefined();
   });
 
+  it('tests the server in use alone when others of the rule answer and its own result is old', () => {
+    const report = recorded('fine');
+    report.rules![0].now!.result = 'old';
+    expect(due(report)).toMatchObject({
+      rule: 'a',
+      kind: 'server',
+      tag: 'own: vless1',
+      // a round when it does not answer: the rule leaves it so
+      group: true,
+    });
+  });
+
   it('tests a rule at most once a check interval', () => {
     const report = recorded('old');
     const { settled } = none();
@@ -137,6 +149,38 @@ describe('createRulesView: what is shown', () => {
     expect(view.show(old, 26000).rules![0].state).toBe('old');
     view.tests.set('a', { at: 0, round: true, tag: 'another', delay: 42 });
     expect(view.show(old, 5000).rules![0].state).toBe('old');
+  });
+
+  // others of the rule answer by the tests of another rule; that of the server in use is old
+  const standsOnOld = () => {
+    const report = recorded('fine');
+    Object.assign(report.rules![0].now!, { result: 'old', age_s: 150 });
+    return report;
+  };
+
+  it('counts what it found of the server in use of a rule whose others answer', () => {
+    const view = createRulesView();
+    const own = { at: 0, round: false, tag: 'own: vless1' };
+    view.tests.set('a', { ...own, delay: 42 });
+    let [rule] = view.show(standsOnOld(), 5000).rules!;
+    expect(rule.state).toBe('answers');
+    expect(rule.now).toMatchObject({ result: 'answer', delay: 42, age_s: 5 });
+    view.tests.set('a', { ...own, delay: 0 });
+    [rule] = view.show(standsOnOld(), 5000).rules!;
+    expect(rule.state).toBe('answers');
+    expect(rule.now).toMatchObject({ result: 'silent', age_s: 5 });
+    expect(rule.now!.delay).toBeUndefined();
+  });
+
+  it('keeps what was known of that server until it is tested, and waits for the first test', () => {
+    const view = createRulesView();
+    const first = view.show(standsOnOld(), 0);
+    expect(first.rules![0].now!.result).toBe('old');
+    expect(view.checking(first, 0)).toBe(true);
+    view.show(recorded('fine'), 1000);
+    const later = view.show(standsOnOld(), 2000);
+    expect(later.rules![0].now).toMatchObject({ result: 'answer', delay: 1 });
+    expect(view.checking(later, 2000)).toBe(false);
   });
 
   it('tells of a server chosen by hand that the page found dead, others answering', () => {

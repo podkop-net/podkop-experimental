@@ -152,6 +152,12 @@ describe('statusLine, of the answers recorded from the backend', () => {
     );
   });
 
+  it('is not green while a rule stands on a dead server and is about to leave it', () => {
+    const report = recorded('fine');
+    report.rules![0].now!.result = 'silent';
+    expect(line(report)?.title).toBe('Checking the servers');
+  });
+
   it('gives the way back for a pinned server that does not answer, with the others that do', () => {
     const view = line(recorded('pinned silent'));
     expect(view?.buttons).toEqual(['automatic', 'diagnostics']);

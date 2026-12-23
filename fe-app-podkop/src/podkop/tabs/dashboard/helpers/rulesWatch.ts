@@ -52,6 +52,12 @@ function pageTests(rule: Podkop.RuleState): boolean {
   );
 }
 
+// isOld tells that nothing recent is known of where a rule goes: its results are old, or it answers by
+// another server of its own, which a rule that shares it had tested, and that of the one in use is old
+function isOld(rule: Podkop.RuleState): boolean {
+  return rule.state === 'old' || rule.now?.result === 'old';
+}
+
 // dueTest is the next test the page has to make itself, if any. settled are the last states the
 // rules had with a result of its time.
 export function dueTest(
@@ -94,15 +100,16 @@ export function dueTest(
         return test('server');
       continue;
     }
-    // its server in use failed a test another rule made, and others of its own answer: a rule at
-    // rest leaves such a server only after a round of its own
+    // others of its servers answer, by the tests of another rule, and its server in use failed one or
+    // was not tested lately: a rule at rest leaves a dead server only after a round of its own
     if (
       (rule.state === 'answers' || rule.state === 'fallback') &&
       !rule.pinned &&
-      at?.kind === 'server' &&
-      at.result === 'silent'
-    )
-      return test('round');
+      at?.kind === 'server'
+    ) {
+      if (at.result === 'silent') return test('round');
+      if (at.result === 'old') return test('server');
+    }
     // (an untested one is in the first round of its URL test)
     if (rule.state !== 'old') continue;
     const passes =
@@ -115,8 +122,8 @@ export function dueTest(
   return undefined;
 }
 
-// ownResult is what the page found itself of the server in use of a rule whose results in the engine
-// are old: as good as a result of its URL test, for as long.
+// ownResult is what the page found itself of the server in use of a rule whose result in the engine
+// is old: as good as a result of its URL test, for as long.
 function ownResult(
   rule: Podkop.RuleState,
   own: OwnTest | undefined,
@@ -127,6 +134,18 @@ function ownResult(
     return undefined;
   const age = Math.floor((now - own.at) / 1000);
   if (age > freshFor) return undefined;
+  // (others of its servers answer: its state stands)
+  if (rule.state !== 'old') {
+    return {
+      ...rule,
+      now: {
+        ...rule.now,
+        result: own.delay ? 'answer' : 'silent',
+        delay: own.delay || undefined,
+        age_s: age,
+      },
+    };
+  }
   if (!own.delay) {
     return {
       ...rule,
@@ -165,7 +184,7 @@ export function createRulesView() {
     show(report: Podkop.RulesReport, now: number): Podkop.RulesReport {
       if (!report.rules) return report;
       const rules = report.rules.map((rule) => {
-        if (rule.state !== 'old') {
+        if (!isOld(rule)) {
           oldSince.delete(rule.rule);
           if (rule.state && rule.state !== 'untested')
             settled.set(rule.rule, rule);
@@ -182,7 +201,8 @@ export function createRulesView() {
         const last = settled.get(rule.rule);
         const tested = (own?.at ?? 0) > oldSince.get(rule.rule)!;
         // (another server in use now: the last state is not of it)
-        return last && !tested && last.now?.tag === rule.now?.tag ? last : rule;
+        if (!last || tested || last.now?.tag !== rule.now?.tag) return rule;
+        return rule.state === 'old' ? last : { ...rule, now: last.now };
       });
       return { ...report, rules };
     },
@@ -192,7 +212,7 @@ export function createRulesView() {
       const interval = (shown.interval_s ?? 0) * 1000;
       if (!interval) return false;
       return (shown.rules ?? []).some((rule) => {
-        if (rule.state !== 'old' || !pageTests(rule)) return false;
+        if (!isOld(rule) || !pageTests(rule)) return false;
         const at = tests.get(rule.rule)?.at;
         return (
           at === undefined ||

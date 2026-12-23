@@ -121,9 +121,13 @@ function wayOf(
         tone: 'warning',
       };
     }
+    const tone = rule.state === 'fallback' ? 'warning' : '';
+    // others answer; what this one had says nothing of now
+    if (now?.result === 'old')
+      return { way: [goes, ...how, checked(now.age_s)], tone };
     return {
       way: [now?.delay ? _('%s, %d ms').format(goes, now.delay) : goes, ...how],
-      tone: rule.state === 'fallback' ? 'warning' : '',
+      tone,
     };
   }
   // old or untested: the delay it had says nothing of now

@@ -392,7 +392,9 @@ function running(input: StatusInput, report: Podkop.RulesReport): State {
   if (fallback.length) return throughFallback(input, report, fallback);
   // (old results are no news: without this the line said "podkop works" over dead servers from the
   // moment the page was opened until its own first test was back)
-  if (input.checking || of('untested').length) {
+  // (a rule on a dead server while others of its own answer: a round is about to move it)
+  const moves = of('answers').some((rule) => rule.now?.result === 'silent');
+  if (input.checking || moves || of('untested').length) {
     return {
       kind: 'untested',
       tone: 'notice',

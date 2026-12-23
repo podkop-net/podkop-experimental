@@ -93,6 +93,19 @@ describe('the block of a rule, of the answers recorded from the backend', () => 
     ]);
   });
 
+  // the stand of 2026-12-23: a rule at rest stood on a server cut off two and a half minutes before,
+  // others of its servers answered by the tests of another rule, and the block said "102 ms"
+  it('gives no delay of a server in use that was not checked lately', () => {
+    const found = block('fine', 'a', (rule) => {
+      Object.assign(rule.now!, { result: 'old', age_s: 150 });
+    });
+    expect(says(found)).toEqual([
+      '2 of 2 answer',
+      'Own: vless1 · not checked since 13:57',
+      '',
+    ]);
+  });
+
   it('names the rule and the devices it is only for', () => {
     const report = recorded('fine');
     report.rules![0].name = 'YouTube';
