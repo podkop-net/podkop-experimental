@@ -13,12 +13,15 @@ export function createPressGuard() {
     },
     // Wraps the handler of a button. The time of a press is when the finger was there: on a slow phone the
     // page comes to it later. (performance.now: the clock of the page only goes forward, whatever the
-    // time of day does; a browser whose events have another clock is far ahead of it.)
+    // time of day does; a browser whose events have another clock is far ahead of it. Some give an event
+    // the time 0 or less, as Safari of iOS 9 and QtWebEngine did: that is no time of a finger, and every
+    // press would be too early.)
     guard<Args extends unknown[]>(
       press: (event: Event, ...args: Args) => unknown,
     ) {
       return (event: Event, ...args: Args): void => {
-        const at = Math.min(event.timeStamp, performance.now());
+        const now = performance.now();
+        const at = event.timeStamp > 0 ? Math.min(event.timeStamp, now) : now;
         if (at - armedAt < PRESS_GUARD_MS) return;
         press(event, ...args);
       };

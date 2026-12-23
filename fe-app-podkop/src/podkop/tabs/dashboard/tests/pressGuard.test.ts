@@ -43,4 +43,18 @@ describe('createPressGuard', () => {
     guard.guard(press)(at(1.8e12));
     expect(press).toHaveBeenCalledTimes(1);
   });
+
+  it('goes by its own clock where an event has no time: the buttons would do nothing for good', () => {
+    const guard = createPressGuard();
+    for (const timeStamp of [0, -5000]) {
+      press.mockClear();
+      guard.arm();
+      clock += PRESS_GUARD_MS - 1;
+      guard.guard(press)(at(timeStamp));
+      expect(press).not.toHaveBeenCalled();
+      clock += 1;
+      guard.guard(press)(at(timeStamp));
+      expect(press).toHaveBeenCalledTimes(1);
+    }
+  });
 });
