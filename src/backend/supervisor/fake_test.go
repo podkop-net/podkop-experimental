@@ -88,11 +88,12 @@ type fakeEngine struct {
 	offline bool
 	// tests are what a test of a server comes to, by its tag (TestServer; none: no such outbound), hold,
 	// when set, runs in each, tested are those made, with their URLs and whether they came after a
-	// probe; roundTests are the URL tests that begin a round when asked (ExtraRound), rounds what was
-	// asked of them
+	// probe; givenBack are those whose result was given back (GiveBack); roundTests are the URL tests
+	// that begin a round when asked (ExtraRound), rounds what was asked of them
 	tests      map[string]engine.ServerTest
 	hold       func(tag string)
 	tested     []string
+	givenBack  []string
 	roundTests []string
 	rounds     []string
 	// onClose, when set, runs in the Close of an instance
@@ -390,6 +391,13 @@ func (i *fakeInstance) TestServer(tag string, links []string, probed time.Time) 
 		return engine.ServerTest{}, engine.ErrNoOutbound
 	}
 	return tested, nil
+}
+
+func (i *fakeInstance) GiveBack(tag string, before engine.OutboundState) bool {
+	i.engine.access.Lock()
+	defer i.engine.access.Unlock()
+	i.engine.givenBack = append(i.engine.givenBack, tag)
+	return true
 }
 
 func (i *fakeInstance) ExtraRound(tag string, repeat bool) bool {

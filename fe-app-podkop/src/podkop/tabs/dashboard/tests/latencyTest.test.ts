@@ -82,7 +82,7 @@ describe('testServers', () => {
     const calls = {
       group: ok({
         result: 'not_tested' as const,
-        message: 'the router has no network',
+        message: 'the router has no internet connection',
       }),
       server: vi.fn(none),
     };

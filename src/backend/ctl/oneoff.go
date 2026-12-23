@@ -225,8 +225,9 @@ func directDelay(caller *engineCaller, links []string, try time.Duration, deadli
 	return result
 }
 
-// noNetwork is why a server or the servers of a rule were not tested (api.TestNotTested)
-const noNetwork = "the router has no network"
+// noNetwork is why a server or the servers of a rule were not tested (api.TestNotTested): the router has no
+// network, or the line of the provider is out
+const noNetwork = "the router has no internet connection"
 
 // medianOf is the median of delays as the engine takes it: of an even count, the mean of the
 // middle two, rounded up.

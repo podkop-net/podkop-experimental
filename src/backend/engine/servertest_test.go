@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/sagernet/sing-box/adapter"
+	"github.com/sagernet/sing-box/common/urltest"
 	"github.com/sagernet/sing/service"
 	"github.com/sagernet/sing/service/pause"
 
@@ -380,6 +381,37 @@ func storeDead(fixture *testedFixture) error {
 	}
 	fixture.tell("/a", "/b")
 	return err
+}
+
+// Who finds that a failure tells nothing of a server gives it back the result it had, with its time, and
+// the group goes to it again. Not over a newer result, nor of a server that had none, nor of one the rounds
+// test.
+func TestGiveBack(t *testing.T) {
+	fixture := newTested(t, "1h")
+	require.NoError(t, fixture.instance.Choose("tested-out", "tested-urltest-out"))
+	other := outboundState(t, fixture.instance, "tested two")
+	history.storage.StoreURLTestHistory("tested two", &adapter.URLTestHistory{Time: other.Passed, Delay: 60000})
+	history.storage.StoreUDPResult("tested one", urltest.UDPResult{At: other.Passed, Passed: true})
+	before := outboundState(t, fixture.instance, "tested one")
+	require.False(t, fixture.instance.GiveBack("tested one", before), "it did not fail")
+	require.NoError(t, storeDead(fixture))
+	require.Equal(t, "tested two", outboundState(t, fixture.instance, "tested-urltest-out").Now)
+	dead := outboundState(t, fixture.instance, "tested one")
+	require.False(t, fixture.instance.GiveBack("tested one", dead), "it had none")
+	require.True(t, fixture.instance.GiveBack("tested one", before))
+	require.Equal(t, before, outboundState(t, fixture.instance, "tested one"))
+	require.Eventually(t, func() bool { return outboundState(t, fixture.instance, "tested-urltest-out").Now == "tested one" }, 5*time.Second, 5*time.Millisecond)
+	require.Empty(t, fixture.requests(), "nothing is tested for it")
+	require.False(t, fixture.instance.GiveBack("no such", before))
+
+	// a connection through the URL test starts its rounds
+	require.NoError(t, storeDead(fixture))
+	conn, err := fixture.instance.Dial(context.Background(), "tested-out", strings.TrimPrefix(fixture.site, "http://"))
+	require.NoError(t, err)
+	defer conn.Close()
+	require.False(t, fixture.instance.GiveBack("tested one", before))
+	require.NoError(t, fixture.instance.Close(10*time.Second))
+	require.False(t, fixture.instance.GiveBack("tested one", before))
 }
 
 // Without a network a round of a rule tests nothing and takes no delay: "Test latency" with the line down

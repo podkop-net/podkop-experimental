@@ -190,11 +190,7 @@ func (i *Instance) TestOutbound(tag string, link string, wait time.Duration) (ui
 	default:
 		history.storage.StoreURLTestHistory(tested, &adapter.URLTestHistory{Time: time.Now(), Delay: delay})
 	}
-	for _, other := range manager.Outbounds() {
-		if test, isTest := other.(adapter.URLTestGroup); isTest && holds(manager, test, tested, map[string]bool{other.Tag(): true}) {
-			test.PerformUpdateCheck()
-		}
-	}
+	chooseAgain(manager, tested)
 	switch {
 	case ctx.Err() != nil:
 		return 0, ErrTestTimeout
@@ -202,6 +198,15 @@ func (i *Instance) TestOutbound(tag string, link string, wait time.Duration) (ui
 		return 0, ErrTestFailed
 	}
 	return delay, nil
+}
+
+// chooseAgain has the URL tests that hold the outbound of a tag choose by the results there are now.
+func chooseAgain(manager adapter.OutboundManager, tag string) {
+	for _, other := range manager.Outbounds() {
+		if test, isTest := other.(adapter.URLTestGroup); isTest && holds(manager, test, tag, map[string]bool{other.Tag(): true}) {
+			test.PerformUpdateCheck()
+		}
+	}
 }
 
 // holds tells whether a group has the outbound of a tag among its members, itself or through a

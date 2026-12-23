@@ -232,9 +232,10 @@ type Instance interface {
 	// OutboundStates is where the groups send what goes through them now and what the URL tests
 	// last found of each outbound (rules.go).
 	OutboundStates(tags []string) (map[string]engine.OutboundState, error)
-	// TestServer tests a server as its URL test does, ExtraRound has a URL test at rest make a round
-	// within its limit (servertest.go).
+	// TestServer tests a server as its URL test does, GiveBack gives one the result it had before such a
+	// test, ExtraRound has a URL test at rest make a round within its limit (servertest.go).
 	TestServer(tag string, links []string, probed time.Time) (engine.ServerTest, error)
+	GiveBack(tag string, before engine.OutboundState) bool
 	ExtraRound(tag string, repeat bool) bool
 	TestOutbound(tag string, link string, wait time.Duration) (uint16, error)
 	TestGroup(ctx context.Context, tag string, wait time.Duration) (map[string]uint16, error)
@@ -499,6 +500,8 @@ type Supervisor struct {
 
 	// detector is the block detector and the treatments of the servers, with locks of their own
 	detector *detectorRuntime
+	// line is what the tests of the rules at rest found of the line of the provider, with a lock of its own
+	line lineRuntime
 	// subscriptions are the lists of the subscriptions and their downloads, with a lock of their own
 	subscriptions *subscriptionRuntime
 	// community is the names of the community lists of the latest release of allow-domains and

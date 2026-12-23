@@ -214,9 +214,9 @@ func TestOutboundLinesOfAPinnedRule(t *testing.T) {
 	}, outboundLines(dead.caller(t), config, checkLinks))
 	offline := &fakeClash{proxies: proxies, groups: map[string]string{"tier-fallback-1-out": `{"not_tested":true}`}, answers: map[string]string{"s-de": `{"result":"not_tested","tag":"s-de"}`}}
 	require.Equal(t, []string{
-		"⚠️ pin (pinned s-de): not tested (the router has no network)",
-		"⚠️ tier (pinned tier-fallback-1-out, urltest): not tested (the router has no network)",
-		"⚠️ one: not tested (the router has no network)",
+		"⚠️ pin (pinned s-de): not tested (the router has no internet connection)",
+		"⚠️ tier (pinned tier-fallback-1-out, urltest): not tested (the router has no internet connection)",
+		"⚠️ one: not tested (the router has no internet connection)",
 	}, outboundLines(offline.caller(t), config, checkLinks))
 }
 

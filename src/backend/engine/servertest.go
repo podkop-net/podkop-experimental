@@ -61,7 +61,7 @@ const (
 // TestServer has the URL test that holds the outbound of a tag test it now, as one of its rounds
 // would: with its check URLs, a second one when the first does not answer, and its limits; the groups
 // choose again by the result. A server no URL test holds (the one server of a rule) is tested the same
-// way with links. The tag of a group is that of the outbound its connections go to.
+// way with links. The tag of a group is that of the outbound it has chosen.
 //
 // probed is zero for a test somebody waits for. Else it is when a probe of the block detector last
 // connected to the server, and the test is the one after it: 2 s from that connection, one such test at
@@ -189,6 +189,31 @@ func (i *Instance) askAlone(manager adapter.OutboundManager, outbound adapter.Ou
 		history.storage.StoreURLTestFailure(tested.Tag, time.Now())
 	}
 	return tested, nil
+}
+
+// GiveBack forgets the failure a test of a server just found (TestServer), and gives the server the result
+// it had before, with its time: whoever asked for the test found that it tells nothing of the server, as
+// the line was out. The URL tests that hold it choose again. It tells whether it did: not when it had no
+// result before, when it has a new one since, when the server of the tag was replaced, whose results are
+// forgotten with it, or when rounds test it again, which know better.
+func (i *Instance) GiveBack(tag string, before OutboundState) bool {
+	if !i.enter() {
+		return false
+	}
+	defer i.leave()
+	manager := service.FromContext[adapter.OutboundManager](i.ctx)
+	if manager == nil || before.Passed.IsZero() || !before.Failed.IsZero() || urltestgroup.RoundsRun(manager, tag) {
+		return false
+	}
+	if _, failed := history.storage.LoadURLTestFailure(tag); !failed {
+		return false
+	}
+	history.storage.StoreURLTestHistory(tag, &adapter.URLTestHistory{Time: before.Passed, Delay: before.Delay})
+	if !before.UDPTested.IsZero() {
+		history.storage.StoreUDPResult(tag, urltest.UDPResult{At: before.UDPTested, Passed: before.UDPPassed})
+	}
+	chooseAgain(manager, tag)
+	return true
 }
 
 // ExtraRound has a URL test at rest make a round nobody asked for, and tells whether it began one. The

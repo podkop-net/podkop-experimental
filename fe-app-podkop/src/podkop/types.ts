@@ -831,7 +831,7 @@ export namespace Podkop {
   }
 
   // what came of a test that was asked for: not_finished: the server has not answered yet and the test
-  // goes on; not_tested: nothing was sent and nothing changed
+  // goes on; not_tested: it tells nothing of the server, and nothing changed
   // (unknown: the settings were applied meanwhile, and the server is not there any more)
   export type TestResult =
     | 'passed'

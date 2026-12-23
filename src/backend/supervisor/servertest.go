@@ -20,7 +20,11 @@ import (
 // tells whether the others would do. The engine holds the limit (ExtraRound): once when the server turns
 // silent, and for a rule that chooses by itself also once an interval while none of its servers answers,
 // on a fallback too, as it learns no other way that they are back. A rule on a server chosen by hand
-// stays there whatever a round finds, and has that one round until the user asks for another.
+// stays there whatever a round finds, and has that one round until the user asks for another. After a
+// server of the rule itself answered there is none: the rule goes through it.
+//
+// With the line of the provider out (lineRuntime) no server of a rule at rest is tested, or what the test
+// found is taken back, and the rule keeps what it knew.
 func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest, bool) {
 	live, rules := s.liveRuleSet()
 	if live == nil {
@@ -40,10 +44,17 @@ func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest,
 		running bool
 	}
 	ended := make(chan answer, 1)
+	rest, before := atRest(through, look), look(server)
 	go func() {
 		var got answer
 		defer func() { ended <- got }()
 		defer s.survive("the test of a server", nil)
+		notTested := answer{api.ServerTest{Result: api.TestNotTested, Tag: server}, true}
+		// a server that is silent already has no result to give back, and the group would leave it
+		if rest && (s.line.wasOut() || !before.Failed.IsZero()) && s.line.isOut(live, s.detectSnapshot().servers) {
+			got = notTested
+			return
+		}
 		tested, err := live.TestServer(tag, rules.links, time.Time{})
 		s.detector.testEnded()
 		switch {
@@ -53,9 +64,17 @@ func (s *Supervisor) TestServer(tag string, wait time.Duration) (api.ServerTest,
 		case err != nil:
 			return
 		}
+		switch {
+		case tested.End == engine.TestPassed:
+			s.line.learn(live, s.survive)
+		case tested.End == engine.TestFailed && rest && s.line.isOut(live, s.detectSnapshot().servers):
+			live.GiveBack(server, before)
+			got = notTested
+			return
+		}
 		got = answer{serverTestOf(tested), true}
 		for _, rule := range through {
-			if !rule.pinned || tested.End == engine.TestFailed {
+			if tested.End == engine.TestFailed || !rule.pinned && (rule.fallback || tested.End != engine.TestPassed) {
 				got.test.Round = live.ExtraRound(rule.test, !rule.pinned) || got.test.Round
 			}
 		}
@@ -83,11 +102,11 @@ func serverTestOf(tested engine.ServerTest) api.ServerTest {
 	return answer
 }
 
-// throughRule is a rule whose connections go to a server: its URL test, and whether that server was
-// chosen by hand.
+// throughRule is a rule whose connections go to a server: its URL test, whether that server was chosen by
+// hand, and whether it is one of a fallback.
 type throughRule struct {
-	test   string
-	pinned bool
+	test             string
+	pinned, fallback bool
 }
 
 // through are the rules with a URL test whose connections go to the server of a tag, or the rule the tag
@@ -101,8 +120,9 @@ func (r *ruleSet) through(tag string, look func(tag string) engine.OutboundState
 			continue
 		}
 		view := &ruleView{ruleSet: r, exit: exit, names: names, look: look}
-		if tag == names.Selector || tag == names.Test || view.goes(false).tag == tag {
-			found = append(found, throughRule{test: names.Test, pinned: view.pinned()})
+		goes := view.goes(false)
+		if tag == names.Selector || tag == names.Test || goes.tag == tag {
+			found = append(found, throughRule{test: names.Test, pinned: view.pinned(), fallback: goes.tier > 0})
 		}
 	}
 	return found

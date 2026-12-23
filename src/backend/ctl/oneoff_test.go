@@ -108,7 +108,7 @@ func TestProxyLatencyOfAServer(t *testing.T) {
 		`{"result":"failed","tag":"s1"}`:                                                                {Result: "failed", Tag: "s1", Message: "no answer"},
 		`{"result":"failed","tag":"s1","round":true}`:                                                   {Result: "failed", Tag: "s1", Round: true, Message: "no answer"},
 		`{"result":"not_finished","tag":"s1"}`:                                                          {Result: "not_finished", Tag: "s1", Message: "no answer within 12 s, the test goes on"},
-		`{"result":"not_tested","tag":"s1"}`:                                                            {Result: "not_tested", Tag: "s1", Message: "the router has no network"},
+		`{"result":"not_tested","tag":"s1"}`:                                                            {Result: "not_tested", Tag: "s1", Message: "the router has no internet connection"},
 		`{"result":"unknown"}`:                                                                          {Result: "unknown", Message: "there is no such server"},
 		// what the tag of a rule stands for when nothing of it answers and its fallback is Block: that is not
 		// the network
@@ -230,7 +230,7 @@ func TestGroupLatency(t *testing.T) {
 	offline := &fakeClash{proxies: proxies, groups: map[string]string{"main-urltest-out": `{"not_tested":true}`}}
 	output, status := run(Environment{Socket: offline.caller(t).client.(api.Client).Path}, "clash_api", "get_group_latency", "main-out", "12000")
 	require.Zero(t, status)
-	require.JSONEq(t, `{"result":"not_tested","message":"the router has no network"}`, output)
+	require.JSONEq(t, `{"result":"not_tested","message":"the router has no internet connection"}`, output)
 
 	// one server: alone, by the test the engine makes of it; 0 when it does not answer, and nothing when
 	// that is not known yet, or it was not tested
@@ -293,7 +293,7 @@ func TestOutboundLinesDirectAndServer(t *testing.T) {
 		`{"result":"passed","tag":"s1","delay":120,"asked":"` + second + `","silent":["` + first + `"]}`: "✅ main: 120 ms with cp.cloudflare.com; www.gstatic.com did not answer through it",
 		`{"result":"failed","tag":"s1","silent":["` + first + `","` + second + `"]}`:                     "❌ main: does not work (no answer; tried www.gstatic.com, cp.cloudflare.com)",
 		`{"result":"failed","tag":"s1"}`:     "❌ main: does not work (no answer)",
-		`{"result":"not_tested","tag":"s1"}`: "⚠️ main: not tested (the router has no network)",
+		`{"result":"not_tested","tag":"s1"}`: "⚠️ main: not tested (the router has no internet connection)",
 	} {
 		require.Equal(t, want, lines(checkLinks, server)[0], server)
 	}

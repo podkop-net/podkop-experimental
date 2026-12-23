@@ -1,8 +1,10 @@
 package supervisor
 
 import (
+	"context"
 	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -47,8 +49,8 @@ func TestTestServer(t *testing.T) {
 }
 
 // Which test asks for a round of the rule: one of the server its connections go to; of a rule that
-// chooses by itself whatever it came to (the engine makes one while none of the servers answers), of one
-// on a server chosen by hand after a failure, and never again for it.
+// chooses by itself unless a server of its own passed it (the engine makes one while none of the servers
+// answers), of one on a server chosen by hand after a failure, and never again for it.
 func TestTestServerAsksForARound(t *testing.T) {
 	const n1, n2, s1, test = "own: n1", "own: n2", "spare: s1", "Video-urltest-out"
 	failed, passed := engine.ServerTest{End: engine.TestFailed}, engine.ServerTest{End: engine.TestPassed, Delay: 5}
@@ -58,7 +60,7 @@ func TestTestServerAsksForARound(t *testing.T) {
 		want              []string
 	}{
 		"its server failed":                     {goes: n1, tag: n1, found: failed, want: []string{test + " repeat"}},
-		"its server passed":                     {goes: n1, tag: n1, found: passed, want: []string{test + " repeat"}},
+		"its server passed":                     {goes: n1, tag: n1, found: passed},
 		"by the selector of the rule":           {goes: n1, tag: "Video-out", found: failed, want: []string{test + " repeat"}},
 		"by its URL test":                       {goes: n1, tag: test, found: failed, want: []string{test + " repeat"}},
 		"a server the rule does not go through": {goes: n1, tag: n2, found: failed},
@@ -78,6 +80,93 @@ func TestTestServerAsksForARound(t *testing.T) {
 			require.Equal(t, len(c.want) > 0, got.Round)
 		})
 	}
+}
+
+// uplinkProber is a line that works or not, and counts how often it is looked at.
+type uplinkProber struct {
+	hungProber
+	down  atomic.Bool
+	looks atomic.Int64
+}
+
+func (p *uplinkProber) Reachable(context.Context, string) bool {
+	p.looks.Add(1)
+	return !p.down.Load()
+}
+
+// In an outage of the line the test of a server fails and says nothing of it: a rule at rest keeps the
+// result, no round of it is made, and while the line is out nothing is tested. The open page asks for such
+// a test once an interval, and a rule with Block lost every server to the round after it: the first
+// connection after the return was refused.
+func TestTestServerWithTheLineOut(t *testing.T) {
+	const n1, n2, selector, test = "own: n1", "own: n2", "Video-out", "Video-urltest-out"
+	failure, pass := map[string]engine.ServerTest{selector: {Tag: n1, End: engine.TestFailed}}, map[string]engine.ServerTest{selector: {Tag: n1, End: engine.TestPassed, Delay: 54}}
+	notTested := api.ServerTest{Result: api.TestNotTested, Tag: n1}
+	fixture := func(t *testing.T, chosen string, seen bool) (*Supervisor, *fakeEngine, *uplinkProber) {
+		s, fake := testedRule(t, n1, chosen)
+		prober := new(uplinkProber)
+		prober.down.Store(!seen)
+		fake.states[n1], fake.states[n2] = passed(2*time.Minute, 54), passed(time.Hour, 80)
+		fake.prober, fake.tests = prober, pass
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, api.ServerTest{Result: "passed", Tag: n1, Delay: 54}, got)
+		require.Eventually(t, func() bool {
+			s.line.access.Lock()
+			defer s.line.access.Unlock()
+			return !s.line.looking && prober.looks.Load() > 0
+		}, 5*time.Second, time.Millisecond, "the line is known to work once a server answered")
+		fake.tested, fake.rounds, fake.roundTests = nil, nil, []string{test}
+		return s, fake, prober
+	}
+	for name, chosen := range map[string]string{"by itself": "", "by hand": n1} {
+		t.Run(name, func(t *testing.T) {
+			s, fake, prober := fixture(t, chosen, true)
+			prober.down.Store(true)
+			fake.tests = failure
+			got, running := s.TestServer(selector, time.Minute)
+			require.True(t, running)
+			require.Equal(t, notTested, got)
+			require.Equal(t, []string{n1}, fake.givenBack)
+			require.Empty(t, fake.rounds)
+			got, _ = s.TestServer(selector, time.Minute)
+			require.Equal(t, notTested, got)
+			require.Len(t, fake.tested, 1, "one test an outage")
+
+			// the line is back, and the server is really dead
+			prober.down.Store(false)
+			got, _ = s.TestServer(selector, time.Minute)
+			require.Equal(t, api.ServerTest{Result: "failed", Tag: n1, Round: true}, got)
+			require.Len(t, fake.tested, 2)
+			require.Len(t, fake.givenBack, 1)
+			require.Len(t, fake.rounds, 1)
+		})
+	}
+	t.Run("a server silent already", func(t *testing.T) {
+		s, fake, prober := fixture(t, "", true)
+		prober.down.Store(true)
+		fake.states[n1] = failed(time.Minute)
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, notTested, got)
+		require.Empty(t, fake.tested, "a test of it would have the rule leave it, for a fallback at last")
+		require.Empty(t, fake.rounds)
+	})
+	t.Run("the addresses never answered", func(t *testing.T) {
+		s, fake, _ := fixture(t, "", false)
+		fake.tests = failure
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, api.ServerTest{Result: "failed", Tag: n1, Round: true}, got)
+		require.Empty(t, fake.givenBack)
+	})
+	t.Run("a rule in use", func(t *testing.T) {
+		s, fake, prober := fixture(t, "", true)
+		prober.down.Store(true)
+		looked := prober.looks.Load()
+		fake.states[test], fake.states[n1], fake.tests = renewed(groupOf(n1)), renewed(fake.states[n1]), failure
+		got, _ := s.TestServer(selector, time.Minute)
+		require.Equal(t, "failed", got.Result)
+		require.Empty(t, fake.givenBack)
+		require.Equal(t, looked, prober.looks.Load())
+	})
 }
 
 // A rule of one server with check URLs of its own has a URL test and nothing a round of it could find that

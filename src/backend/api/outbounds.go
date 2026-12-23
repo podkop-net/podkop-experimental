@@ -46,8 +46,8 @@ const (
 	// TestNotFinished: the server had not answered when the time of the call was over. The test goes on
 	// and writes what it finds.
 	TestNotFinished = "not_finished"
-	// TestNotTested: nothing was tested and nothing changed: the router has no network, or the rounds of
-	// its URL test test it.
+	// TestNotTested: nothing changed: the router has no network, the line of the provider is out (also when
+	// that was found after the test failed), or the rounds of its URL test test it.
 	TestNotTested = "not_tested"
 	// TestUnknown: there is no such outbound any more.
 	TestUnknown = "unknown"
