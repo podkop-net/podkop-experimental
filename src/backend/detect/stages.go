@@ -148,9 +148,16 @@ func (s *Stages) noBytes() (Verdict, Step) {
 	case ClassDNS:
 		return s.noName()
 	case ClassNoTCP:
-		return s.noWay(BlockUnreachable, "no TCP to the server")
+		if s.Kind != KindUDP {
+			return s.noWay(BlockUnreachable, "no TCP to the server")
+		}
 	case ClassCanceled:
 		return inconclusive("the probe was stopped"), StepDone
+	}
+	// a server over UDP whose dial is lazy (NaiveProxy with quic): the first request makes the
+	// connection, so none of it answered is the server's port, as with a dial that is a handshake
+	if s.Kind == KindUDP && (single.Class == ClassNoTCP || (s.LazyDial && single.Class == ClassNoHello)) {
+		return s.noWay(BlockUnreachable, "no answer over UDP")
 	}
 	if s.LazyDial && single.Class == ClassCut {
 		return inconclusive("no way to tell a closed hello from a closed request"), StepDone

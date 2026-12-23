@@ -307,6 +307,37 @@ func TestProbeErrorClass(t *testing.T) {
 	}
 }
 
+// cronetError is an error of NaiveProxy's network library as the engine passes it on.
+type cronetError string
+
+func (e cronetError) Error() string { return "stream failed" }
+func (e cronetError) Name() string  { return string(e) }
+
+// What NaiveProxy over QUIC tells of a server that does not answer, and of one that does: the same
+// error, told apart by the time.
+func TestQUICUnanswered(t *testing.T) {
+	require.True(t, quicUnanswered(cronetError("ERR_QUIC_HANDSHAKE_FAILED"), time.Millisecond), "a closed port")
+	require.True(t, quicUnanswered(E.Cause(cronetError("ERR_QUIC_PROTOCOL_ERROR"), "write"), 4*time.Second), "silence")
+	require.False(t, quicUnanswered(cronetError("ERR_QUIC_PROTOCOL_ERROR"), 200*time.Millisecond), "a certificate, or another server")
+	require.False(t, quicUnanswered(cronetError("ERR_CERT_AUTHORITY_INVALID"), time.Minute))
+	require.False(t, quicUnanswered(errors.New("ERR_QUIC_HANDSHAKE_FAILED"), time.Minute))
+
+	client, server := net.Pipe()
+	defer server.Close()
+	ctx, cancel := within(5 * time.Second)
+	defer cancel()
+	attempt := exchange(ctx, failingConn{client, cronetError("ERR_QUIC_HANDSHAKE_FAILED")}, "http://probe.test/")
+	require.Equal(t, detect.Attempt{Handshake: true, Class: detect.ClassNoHello}, attempt)
+}
+
+// failingConn fails its first write, as a connection of a lazy dial does.
+type failingConn struct {
+	net.Conn
+	err error
+}
+
+func (c failingConn) Write([]byte) (int, error) { return 0, c.err }
+
 // A deadline that ends a lookup is no failure of TCP; of anything else, the context tells.
 func TestClassAt(t *testing.T) {
 	lookup := E.Cause(context.DeadlineExceeded, "lookup x.example")

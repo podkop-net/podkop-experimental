@@ -366,6 +366,33 @@ func classAt(ctx context.Context, err error) detect.ErrorClass {
 	return ProbeErrorClass(err)
 }
 
+// quicSilence is the least time after which NaiveProxy's ERR_QUIC_PROTOCOL_ERROR is taken for a
+// server that did not answer over QUIC. Its network library ends in that one error a handshake
+// nothing answered, after 4.0 s, and one the server did answer, at once: 5 ms with a certificate
+// it does not trust, 2 ms with a server of another protocol (cronet 154, a container of OpenWrt
+// 24.10.8, 2026-12-23).
+const quicSilence = 3 * time.Second
+
+// quicUnanswered tells an error of NaiveProxy over QUIC after waited of a server that did not answer:
+// its port is closed, or silent. It goes by the name of the error, which has a type of a library
+// only some builds have.
+func quicUnanswered(err error, waited time.Duration) bool {
+	var named interface {
+		error
+		Name() string
+	}
+	if !errors.As(err, &named) {
+		return false
+	}
+	switch named.Name() {
+	case "ERR_QUIC_HANDSHAKE_FAILED":
+		return true
+	case "ERR_QUIC_PROTOCOL_ERROR":
+		return waited >= quicSilence
+	}
+	return false
+}
+
 // exchange asks for the address over a connection and counts the raw bytes of the answer. It
 // reads no further than the answer, or the first end of it: probeHeaderLimit of headers, then
 // probeReadLimit of the body. The body is not closed: closing one read by http.ReadResponse reads
@@ -381,16 +408,24 @@ func exchange(ctx context.Context, conn net.Conn, address string) detect.Attempt
 		return attempt
 	}
 	request.Close = true
+	started := time.Now()
+	// a lazy dial connects for the first bytes, so an error here may be of the server's port
+	class := func(err error) detect.ErrorClass {
+		if ctx.Err() == nil && quicUnanswered(err, time.Since(started)) {
+			return detect.ClassNoHello
+		}
+		return classAt(ctx, err)
+	}
 	err = request.Write(conn)
 	if err != nil {
-		attempt.Class = classAt(ctx, err)
+		attempt.Class = class(err)
 		return attempt
 	}
 	counted := &countingReader{reader: conn}
 	bounded := &boundedReader{reader: counted, left: probeHeaderLimit}
 	response, err := http.ReadResponse(bufio.NewReader(bounded), request)
 	if err != nil {
-		attempt.Bytes, attempt.Class = counted.count, classAt(ctx, err)
+		attempt.Bytes, attempt.Class = counted.count, class(err)
 		return attempt
 	}
 	// the body has its own limit, of what it decodes to; its framing is bounded by net/http

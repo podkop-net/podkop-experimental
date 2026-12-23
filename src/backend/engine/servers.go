@@ -21,7 +21,9 @@ type serverHead struct {
 	Server     string `json:"server"`
 	ServerPort uint16 `json:"server_port"`
 	Detour     string `json:"detour"`
-	TLS        *struct {
+	// QUIC: a NaiveProxy server over HTTP/3, which takes no TCP (its field is of the outbound)
+	QUIC bool `json:"quic"`
+	TLS  *struct {
 		Enabled    bool     `json:"enabled"`
 		ServerName string   `json:"server_name"`
 		ALPN       alpnList `json:"alpn"`
@@ -150,19 +152,20 @@ func (h serverHead) transportIs(kinds ...string) bool {
 	return h.Transport != nil && slices.Contains(kinds, h.Transport.Type)
 }
 
-// overQUIC tells a server that takes no TCP. xhttp goes by its own rule (v2rayxhttp
-// decideHTTPVersion): a single ALPN of h3, unless it is REALITY.
+// overQUIC tells an outbound that asks its server over UDP alone. NaiveProxy does with quic on: what
+// answers over TCP on that port, if anything, is another server. xhttp goes by its own rule
+// (v2rayxhttp decideHTTPVersion): a single ALPN of h3, unless it is REALITY.
 func (h serverHead) overQUIC() bool {
-	if isUDPType(h.Type) || h.transportIs(C.V2RayTransportTypeQUIC) {
+	if isUDPType(h.Type) || h.transportIs(C.V2RayTransportTypeQUIC) || (h.Type == C.TypeNaive && h.QUIC) {
 		return true
 	}
 	return h.transportIs(C.V2RayTransportTypeXHTTP) && h.TLS != nil && h.TLS.Enabled && !h.reality() && len(h.TLS.ALPN) == 1 && h.TLS.ALPN[0] == "h3"
 }
 
-// lazyDial tells a transport whose dial returns before anything goes out: a connection of its pool
-// is made for the first request.
+// lazyDial tells a server whose dial returns before anything goes out: a connection of its pool is
+// made for the first request. So do two transports, and NaiveProxy (cronet's DialEarly).
 func (h serverHead) lazyDial() bool {
-	return h.transportIs(C.V2RayTransportTypeGRPC, C.V2RayTransportTypeHTTP)
+	return h.Type == C.TypeNaive || h.transportIs(C.V2RayTransportTypeGRPC, C.V2RayTransportTypeHTTP)
 }
 
 // upgradeInDial tells a dial that ends after the upgrade to WebSocket or HTTP, over TLS.
