@@ -182,9 +182,14 @@
     "call": "%s does not answer",
     "key": "%s does not answer",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:98",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:105",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148"
+    ]
+  },
+  {
+    "call": "%s does not answer. The rule stays on it because it was chosen by hand.",
+    "key": "%s does not answer. The rule stays on it because it was chosen by hand.",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:78"
     ]
   },
   {
@@ -346,7 +351,7 @@
     "call": "%s, %d ms",
     "key": "%s, %d ms",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:129"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:157"
     ]
   },
   {
@@ -891,7 +896,7 @@
     "call": "balance, servers: %d",
     "key": "balance, servers: %d",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:82"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:116"
     ]
   },
   {
@@ -955,8 +960,8 @@
     "call": "blocked",
     "key": "blocked",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:69",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:104",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:142"
     ]
   },
   {
@@ -1033,14 +1038,14 @@
     "call": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "key": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:172"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200"
     ]
   },
   {
     "call": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "key": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:177"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:205"
     ]
   },
   {
@@ -1178,13 +1183,6 @@
     "key": "Checks passed",
     "places": [
       "src/podkop/tabs/diagnostic/helpers/getMeta.ts:13"
-    ]
-  },
-  {
-    "call": "chosen by hand",
-    "key": "chosen by hand",
-    "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:79"
     ]
   },
   {
@@ -1443,8 +1441,8 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:651",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:67",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:112"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:102",
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140"
     ]
   },
   {
@@ -1602,7 +1600,7 @@
     "call": "does nothing yet: no row of it names a source with servers",
     "key": "does nothing yet: no row of it names a source with servers",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:72"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:107"
     ]
   },
   {
@@ -1945,7 +1943,7 @@
     "call": "fallback %d",
     "key": "fallback %d",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:80"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114"
     ]
   },
   {
@@ -2065,7 +2063,7 @@
     "call": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "key": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:208"
     ]
   },
   {
@@ -3093,7 +3091,7 @@
     "call": "no server answers",
     "key": "no server answers",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:106"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:137"
     ]
   },
   {
@@ -3143,7 +3141,7 @@
     "call": "no servers now: its connections are refused",
     "key": "no servers now: its connections are refused",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:93"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:126"
     ]
   },
   {
@@ -3193,14 +3191,14 @@
     "call": "not applied yet",
     "key": "not applied yet",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:320"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:348"
     ]
   },
   {
     "call": "not applied yet: the settings switch this rule off or delete it",
     "key": "not applied yet: the settings switch this rule off or delete it",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:260"
     ]
   },
   {
@@ -3221,14 +3219,14 @@
     "call": "not checked since %s",
     "key": "not checked since %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:86"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120"
     ]
   },
   {
     "call": "not checked yet",
     "key": "not checked yet",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:85"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:119"
     ]
   },
   {
@@ -3437,10 +3435,31 @@
     ]
   },
   {
+    "call": "Only %s, %d ms, chosen by hand",
+    "key": "Only %s, %d ms, chosen by hand",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:87"
+    ]
+  },
+  {
+    "call": "Only %s, chosen by hand",
+    "key": "Only %s, chosen by hand",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:91"
+    ]
+  },
+  {
     "call": "Only directly",
     "key": "Only directly",
     "places": [
       "src/podkop/tabs/dashboard/partials/renderServerWindow.ts:113"
+    ]
+  },
+  {
+    "call": "Only directly, chosen by hand",
+    "key": "Only directly, chosen by hand",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:70"
     ]
   },
   {
@@ -4629,14 +4648,14 @@
     "call": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "key": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:222"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:250"
     ]
   },
   {
     "call": "takes nothing: it has no list",
     "key": "takes nothing: it has no list",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:225"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:253"
     ]
   },
   {
@@ -5645,7 +5664,7 @@
     "call": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "key": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:255"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:283"
     ]
   },
   {
@@ -5673,14 +5692,14 @@
     "call": "The servers of this rule carry only TCP.",
     "key": "The servers of this rule carry only TCP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:152"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180"
     ]
   },
   {
     "call": "The servers of this rule that answer now carry only TCP.",
     "key": "The servers of this rule that answer now carry only TCP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176"
     ]
   },
   {
@@ -5800,7 +5819,7 @@
     "call": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
     "key": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:203"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:231"
     ]
   },
   {
@@ -6192,42 +6211,42 @@
     "call": "UDP does not get through %s",
     "key": "UDP does not get through %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:210"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:238"
     ]
   },
   {
     "call": "UDP does not get through the servers of this rule.",
     "key": "UDP does not get through the servers of this rule.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:150"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:178"
     ]
   },
   {
     "call": "UDP goes directly, past the proxy",
     "key": "UDP goes directly, past the proxy",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:167"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195"
     ]
   },
   {
     "call": "UDP goes through the fallback %s.",
     "key": "UDP goes through the fallback %s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:189"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:217"
     ]
   },
   {
     "call": "UDP is refused: the chosen server %s carries only TCP",
     "key": "UDP is refused: the chosen server %s carries only TCP",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223"
     ]
   },
   {
     "call": "UDP is refused.",
     "key": "UDP is refused.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:198"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:226"
     ]
   },
   {

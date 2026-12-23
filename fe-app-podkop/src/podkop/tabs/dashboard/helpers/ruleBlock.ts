@@ -58,6 +58,41 @@ function countText(servers?: Podkop.RuleServers): string {
     : known;
 }
 
+// pinnedWay is the way of a rule whose server was chosen by hand: the choice is part of the sentence, as
+// the rule stays on the server whatever becomes of it
+function pinnedWay(
+  rule: Podkop.RuleState,
+  name: string,
+  checked: string,
+): Pick<RuleBlock, 'way' | 'tone'> {
+  const { now, state } = rule;
+  if (now?.kind === 'direct')
+    return { way: [_('Only directly, chosen by hand')], tone: '' };
+  if (
+    state === 'pinned_silent' ||
+    state === 'silent' ||
+    now?.result === 'silent'
+  ) {
+    return {
+      way: [
+        _(
+          '%s does not answer. The rule stays on it because it was chosen by hand.',
+        ).format(name),
+      ],
+      tone: 'error',
+    };
+  }
+  if (now?.result === 'answer' && now.delay)
+    return {
+      way: [_('Only %s, %d ms, chosen by hand').format(name, now.delay)],
+      tone: '',
+    };
+  return {
+    way: [_('Only %s, chosen by hand').format(name), checked],
+    tone: '',
+  };
+}
+
 function wayOf(
   rule: Podkop.RuleState,
   input: RuleBlocksInput,
@@ -76,9 +111,8 @@ function wayOf(
   const now = rule.now;
   const name = serverName(now?.tag ?? '', input.model, input.report);
   const how: string[] = [];
-  if (rule.pinned) how.push(_('chosen by hand'));
-  else if (now?.tier) how.push(_('fallback %d').format(now.tier));
-  if (!rule.pinned && rule.balance && rule.balance.length > 1)
+  if (now?.tier) how.push(_('fallback %d').format(now.tier));
+  if (rule.balance && rule.balance.length > 1)
     how.push(_('balance, servers: %d').format(rule.balance.length));
   const checked = (when?: number) =>
     when === undefined
@@ -87,26 +121,20 @@ function wayOf(
           clockAt(input.at - when * 1000, input.now),
         );
 
-  switch (rule.state) {
-    case 'no_servers':
-      return {
-        way: [_('no servers now: its connections are refused')],
-        tone: 'error',
-      };
-    case 'pinned_silent':
-      return {
-        way: [_('%s does not answer').format(name), ...how],
-        tone: 'error',
-      };
-    case 'silent':
-      return {
-        // (without a choice by hand the server named is only where the failures ended)
-        way: rule.pinned
-          ? [_('%s does not answer').format(name), ...how]
-          : [_('no server answers')],
-        tone: 'error',
-      };
-  }
+  if (rule.state === 'no_servers')
+    return {
+      way: [_('no servers now: its connections are refused')],
+      tone: 'error',
+    };
+  if (rule.pinned)
+    return pinnedWay(
+      rule,
+      name,
+      checked(now?.result === 'untested' ? undefined : now?.age_s),
+    );
+  // (the server named is only where the failures ended)
+  if (rule.state === 'silent')
+    return { way: [_('no server answers')], tone: 'error' };
   const goes =
     now?.kind === 'direct'
       ? _('directly')

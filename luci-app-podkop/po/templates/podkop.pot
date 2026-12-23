@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:57+0000\n"
-"PO-Revision-Date: 2026-12-23 04:57+0000\n"
+"POT-Creation-Date: 2026-12-23 04:58+0000\n"
+"PO-Revision-Date: 2026-12-23 04:58+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -120,10 +120,12 @@ msgstr ""
 msgid "%s belongs to the connection: podkop sets it itself"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:98
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:105
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148
 msgid "%s does not answer"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:78
+msgid "%s does not answer. The rule stays on it because it was chosen by hand."
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:325
@@ -215,7 +217,7 @@ msgstr ""
 msgid "%s via %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:129
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:157
 msgid "%s, %d ms"
 msgstr ""
 
@@ -532,7 +534,7 @@ msgstr ""
 msgid "Balance between the best"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:82
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:116
 msgid "balance, servers: %d"
 msgstr ""
 
@@ -572,8 +574,8 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:69
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:104
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:142
 msgid "blocked"
 msgstr ""
 
@@ -617,11 +619,11 @@ msgstr ""
 msgid "Cache file path cannot be empty"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:172
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200
 msgid "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:177
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:205
 msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
 msgstr ""
 
@@ -706,10 +708,6 @@ msgstr ""
 
 #: src/podkop/tabs/diagnostic/helpers/getMeta.ts:13
 msgid "Checks passed"
-msgstr ""
-
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:79
-msgid "chosen by hand"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:159
@@ -859,8 +857,8 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:651
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:67
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:112
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:102
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140
 msgid "directly"
 msgstr ""
 
@@ -955,7 +953,7 @@ msgstr ""
 msgid "Do not use for downloading lists and subscriptions"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:72
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:107
 msgid "does nothing yet: no row of it names a source with servers"
 msgstr ""
 
@@ -1157,7 +1155,7 @@ msgstr ""
 msgid "Fallback"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:80
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:114
 msgid "fallback %d"
 msgstr ""
 
@@ -1229,7 +1227,7 @@ msgstr ""
 msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:208
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
 
@@ -1828,7 +1826,7 @@ msgstr ""
 msgid "no secure connection in %d s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:106
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:137
 msgid "no server answers"
 msgstr ""
 
@@ -1857,7 +1855,7 @@ msgstr ""
 msgid "No servers now: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:93
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:126
 msgid "no servers now: its connections are refused"
 msgstr ""
 
@@ -1886,11 +1884,11 @@ msgstr ""
 msgid "Not applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:320
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:348
 msgid "not applied yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:260
 msgid "not applied yet: the settings switch this rule off or delete it"
 msgstr ""
 
@@ -1902,11 +1900,11 @@ msgstr ""
 msgid "Not checked lately: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:86
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:120
 msgid "not checked since %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:85
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:119
 msgid "not checked yet"
 msgstr ""
 
@@ -2034,8 +2032,20 @@ msgstr ""
 msgid "only %s"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:87
+msgid "Only %s, %d ms, chosen by hand"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:91
+msgid "Only %s, chosen by hand"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/partials/renderServerWindow.ts:113
 msgid "Only directly"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:70
+msgid "Only directly, chosen by hand"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:642
@@ -2728,11 +2738,11 @@ msgstr ""
 msgid "Table exists"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:222
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:250
 msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:225
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:253
 msgid "takes nothing: it has no list"
 msgstr ""
 
@@ -3312,7 +3322,7 @@ msgstr ""
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:255
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:283
 msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
 msgstr ""
 
@@ -3328,11 +3338,11 @@ msgstr ""
 msgid "The servers of the provider's configuration would take much more than the configuration itself: it is not read"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:152
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180
 msgid "The servers of this rule carry only TCP."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176
 msgid "The servers of this rule that answer now carry only TCP."
 msgstr ""
 
@@ -3401,7 +3411,7 @@ msgstr ""
 msgid "The treatment does not fit this server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:203
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:231
 msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
 msgstr ""
 
@@ -3628,27 +3638,27 @@ msgstr ""
 msgid "UDP (Unprotected DNS)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:210
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:238
 msgid "UDP does not get through %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:150
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:178
 msgid "UDP does not get through the servers of this rule."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:167
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195
 msgid "UDP goes directly, past the proxy"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:189
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:217
 msgid "UDP goes through the fallback %s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223
 msgid "UDP is refused: the chosen server %s carries only TCP"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:198
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:226
 msgid "UDP is refused."
 msgstr ""
 

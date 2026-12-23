@@ -6211,6 +6211,30 @@ function countText(servers) {
   const known = _("%d of %d answer").format(answer, all);
   return old + untested ? `${known}, ${_("not checked lately: %d").format(old + untested)}` : known;
 }
+function pinnedWay(rule, name, checked) {
+  const { now, state } = rule;
+  if (now?.kind === "direct")
+    return { way: [_("Only directly, chosen by hand")], tone: "" };
+  if (state === "pinned_silent" || state === "silent" || now?.result === "silent") {
+    return {
+      way: [
+        _(
+          "%s does not answer. The rule stays on it because it was chosen by hand."
+        ).format(name)
+      ],
+      tone: "error"
+    };
+  }
+  if (now?.result === "answer" && now.delay)
+    return {
+      way: [_("Only %s, %d ms, chosen by hand").format(name, now.delay)],
+      tone: ""
+    };
+  return {
+    way: [_("Only %s, chosen by hand").format(name), checked],
+    tone: ""
+  };
+}
 function wayOf(rule, input) {
   switch (rule.exit) {
     case "direct":
@@ -6226,31 +6250,25 @@ function wayOf(rule, input) {
   const now = rule.now;
   const name = serverName(now?.tag ?? "", input.model, input.report);
   const how = [];
-  if (rule.pinned) how.push(_("chosen by hand"));
-  else if (now?.tier) how.push(_("fallback %d").format(now.tier));
-  if (!rule.pinned && rule.balance && rule.balance.length > 1)
+  if (now?.tier) how.push(_("fallback %d").format(now.tier));
+  if (rule.balance && rule.balance.length > 1)
     how.push(_("balance, servers: %d").format(rule.balance.length));
   const checked = (when) => when === void 0 ? _("not checked yet") : _("not checked since %s").format(
     clockAt(input.at - when * 1e3, input.now)
   );
-  switch (rule.state) {
-    case "no_servers":
-      return {
-        way: [_("no servers now: its connections are refused")],
-        tone: "error"
-      };
-    case "pinned_silent":
-      return {
-        way: [_("%s does not answer").format(name), ...how],
-        tone: "error"
-      };
-    case "silent":
-      return {
-        // (without a choice by hand the server named is only where the failures ended)
-        way: rule.pinned ? [_("%s does not answer").format(name), ...how] : [_("no server answers")],
-        tone: "error"
-      };
-  }
+  if (rule.state === "no_servers")
+    return {
+      way: [_("no servers now: its connections are refused")],
+      tone: "error"
+    };
+  if (rule.pinned)
+    return pinnedWay(
+      rule,
+      name,
+      checked(now?.result === "untested" ? void 0 : now?.age_s)
+    );
+  if (rule.state === "silent")
+    return { way: [_("no server answers")], tone: "error" };
   const goes = now?.kind === "direct" ? _("directly") : now?.kind === "block" ? _("blocked") : name;
   if (rule.state === "answers" || rule.state === "fallback") {
     if (now?.kind === "server" && now.result === "silent") {

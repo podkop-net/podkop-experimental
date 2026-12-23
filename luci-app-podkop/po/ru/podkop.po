@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:57+0000\n"
-"PO-Revision-Date: 2026-12-23 04:57+0000\n"
+"POT-Creation-Date: 2026-12-23 04:58+0000\n"
+"PO-Revision-Date: 2026-12-23 04:58+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -94,6 +94,9 @@ msgstr "%s относится к самому соединению: podkop за�
 
 msgid "%s does not answer"
 msgstr "%s не отвечает"
+
+msgid "%s does not answer. The rule stays on it because it was chosen by hand."
+msgstr "%s не отвечает. Правило остаётся на нём, потому что он выбран вручную."
 
 msgid "%s goes directly, as its fallback says: it has no servers now"
 msgstr "%s: трафик идёт напрямую, так задано в запасных, потому что серверов сейчас нет"
@@ -505,9 +508,6 @@ msgstr "Проверки не пройдены"
 
 msgid "Checks passed"
 msgstr "Проверки пройдены"
-
-msgid "chosen by hand"
-msgstr "выбран вручную"
 
 msgid "Chosen inside the fallback"
 msgstr "Выбран внутри запасного"
@@ -1436,8 +1436,17 @@ msgstr "Один запрос проходит, следующие за ним �
 msgid "only %s"
 msgstr "только %s"
 
+msgid "Only %s, %d ms, chosen by hand"
+msgstr "Только %s, %d мс, выбран вручную"
+
+msgid "Only %s, chosen by hand"
+msgstr "Только %s, выбран вручную"
+
 msgid "Only directly"
 msgstr "Только напрямую"
+
+msgid "Only directly, chosen by hand"
+msgstr "Только напрямую, выбрано вручную"
 
 msgid "only for a server reached directly"
 msgstr "только для сервера, к которому подключаются напрямую"

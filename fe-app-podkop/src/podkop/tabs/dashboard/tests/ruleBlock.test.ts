@@ -28,12 +28,18 @@ const says = ({ count, way, tone }: RuleBlock) => [
 describe('the block of a rule, of the answers recorded from the backend', () => {
   it.each([
     ['fine', 'a', '2 of 2 answer', 'Own: vless1, 1 ms', ''],
-    ['pinned', 'a', '2 of 2 answer', 'Own: vless2, 1 ms · chosen by hand', ''],
+    [
+      'pinned',
+      'a',
+      '2 of 2 answer',
+      'Only Own: vless2, 1 ms, chosen by hand',
+      '',
+    ],
     [
       'pinned silent',
       'a',
       '1 of 2 answer',
-      'Own: vless2 does not answer · chosen by hand',
+      'Own: vless2 does not answer. The rule stays on it because it was chosen by hand.',
       'error',
     ],
     ['some silent', 'a', '1 of 1 answer', 'Own, 1 ms', ''],
@@ -102,6 +108,37 @@ describe('the block of a rule, of the answers recorded from the backend', () => 
     expect(says(found)).toEqual([
       '2 of 2 answer',
       'Own: vless1 · not checked since 13:57',
+      '',
+    ]);
+  });
+
+  it('names the choice by hand as the reason whatever the server of it does', () => {
+    const pinned = (change: Partial<Podkop.RuleNow>, state?: string) =>
+      says(
+        block('pinned', 'a', (rule) => {
+          Object.assign(rule.now!, change);
+          if (state) rule.state = state as Podkop.RuleState['state'];
+        }),
+      ).slice(1);
+    const dead =
+      'Own: vless2 does not answer. The rule stays on it because it was chosen by hand.';
+    expect(pinned({}, 'pinned_silent')).toEqual([dead, 'error']);
+    // (no other server answers either)
+    expect(pinned({}, 'silent')).toEqual([dead, 'error']);
+    expect(pinned({ result: 'silent', delay: undefined })).toEqual([
+      dead,
+      'error',
+    ]);
+    expect(pinned({ result: 'old', age_s: 150 })).toEqual([
+      'Only Own: vless2, chosen by hand · not checked since 13:57',
+      '',
+    ]);
+    expect(pinned({ result: 'untested' }, 'untested')).toEqual([
+      'Only Own: vless2, chosen by hand · not checked yet',
+      '',
+    ]);
+    expect(pinned({ tag: 'direct-out', kind: 'direct' })).toEqual([
+      'Only directly, chosen by hand',
       '',
     ]);
   });
