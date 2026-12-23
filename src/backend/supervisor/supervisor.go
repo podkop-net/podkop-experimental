@@ -450,6 +450,9 @@ type Supervisor struct {
 	// excluded is the configuration whose sources the engine was told last to keep off the
 	// downloads (excludeDownloads), nil before the first and once nothing runs (release)
 	excluded *plan.Result
+	// written is what the rule-set files hold, by path, as this process wrote them (writeFiles): one
+	// that could not be written differs from what the settings ask. Nil once nothing runs (release).
+	written map[string][]byte
 	// clashSecret is the key of the Clash API the settings had last, or the one this
 	// process made when they had none (see clashKey)
 	clashSecret string
@@ -517,10 +520,21 @@ type running struct {
 	// firewall or the take-over of the DNS could not be set up (surround), or the firewall not brought
 	// to what a rule set holds now. It is tried again (finish); nil: nothing is missing.
 	unfinished error
+	// notWritten is why a rule-set file does not hold what the settings ask: with a full /tmp a name or
+	// an address added to a list goes on as before the change. It is tried again too (finish).
+	notWritten error
 	// noIPv6 tells that the routing or the firewall of IPv6 failed when the state was brought up
 	// (surround): IPv6 goes past podkop for its life, IPv4 as the settings say. A state that was not
 	// brought up whole has it tried again with the rest (finish).
 	noIPv6 bool
+}
+
+// missing is what of the settings of a state is not done yet, nil when all is.
+func (r *running) missing() error {
+	if r.unfinished != nil {
+		return r.unfinished
+	}
+	return r.notWritten
 }
 
 // ipv6 tells whether IPv6 goes through podkop in a state: the settings and the router allow it
@@ -641,11 +655,11 @@ func factsOf(current *running) api.Facts {
 
 // done records what a boot or a change came to and returns it; replaced tells that another
 // sing-box runs now. A change that was applied to sing-box and not to the router around it
-// (running.unfinished) is not told as applied.
+// (running.missing) is not told as applied.
 func (s *Supervisor) done(outcome api.Outcome, replaced bool, message ...any) Result {
-	if outcome == api.OutcomeApplied && s.current != nil && s.current.unfinished != nil {
+	if outcome == api.OutcomeApplied && s.current != nil && s.current.missing() != nil {
 		outcome = api.OutcomeIncomplete
-		message = []any{"sing-box runs the settings, but podkop could not ", s.current.unfinished, "; it is tried again by itself"}
+		message = []any{"sing-box runs the settings, but podkop could not ", s.current.missing(), "; it is tried again by itself"}
 	}
 	ok := outcome.OK()
 	left := s.leftOut()
@@ -1157,8 +1171,9 @@ func (s *Supervisor) notFinished(current *running, err error) {
 	s.tellAgain("")
 }
 
-// finish tries again what could not be set up around the sing-box that runs (running.unfinished): all
-// of it, as at a start. The regular check tries first within checkInterval and then after 1, 2, 4, 8 and
+// finish tries again what of the settings that run is not done (running.missing): the rule-set files that
+// could not be written, which sing-box reads as soon as they change, and what could not be set up around
+// it, all of it, as at a start. The regular check tries first within checkInterval and then after 1, 2, 4, 8 and
 // every 10 minutes (downloadBackoff, as an apply of taken lists is tried again): what the kernel
 // refused it mostly refuses again, and setting the whole table up costs with every set of it. A table
 // that is not what the last try left (tableMoved) is a try at its next look: with the table gone nothing
@@ -1166,20 +1181,25 @@ func (s *Supervisor) notFinished(current *running, err error) {
 // brought another list. It tells whether everything is set up since.
 func (s *Supervisor) finish(asked bool) bool {
 	current := s.current
-	if current == nil || current.unfinished == nil || !asked && time.Now().Before(s.finishAt) && !s.tableMoved() {
+	if current == nil || current.missing() == nil || !asked && time.Now().Before(s.finishAt) && !s.tableMoved() {
 		return false
 	}
-	before := current.unfinished.Error()
-	// IPv6 as well, as at a start: what failed with it and then without it was not of IPv6 alone
-	current.noIPv6 = false
-	err := s.surround(nil)
+	before := current.missing().Error()
+	if current.notWritten != nil {
+		current.notWritten = s.writeFiles(current.result)
+	}
+	if current.unfinished != nil {
+		// IPv6 as well, as at a start: what failed with it and then without it was not of IPv6 alone
+		current.noIPv6 = false
+		current.unfinished = s.surround(nil)
+	}
+	err := current.missing()
 	if err == nil {
-		current.unfinished, s.finishFailures = nil, 0
+		s.finishFailures = 0
 		s.log("info", "what podkop could not do before is done: ", before)
-		s.tellAgain("what could not be set up around sing-box is set up: the settings are applied")
+		s.tellAgain("what could not be set up before is set up: the settings are applied")
 		return true
 	}
-	current.unfinished = err
 	again := s.finishFailed()
 	level := "info"
 	if err.Error() != before {
@@ -1621,8 +1641,9 @@ type candidate struct {
 // faultWhileReading lets a test fault where the settings are read.
 var faultWhileReading func()
 
-// writeStaged writes a file of the check of a configuration (a test makes it fail).
-var writeStaged = render.WriteFile
+// writeStaged writes a file of the check of a configuration, writeRuleSet one of the configuration that
+// runs (the tests make them fail).
+var writeStaged, writeRuleSet = render.WriteFile, render.WriteFile
 
 // onRAM tells whether a path is in RAM; a variable for the tests
 var onRAM = dataplane.OnRAM
@@ -1835,24 +1856,44 @@ func (s *Supervisor) forgetLists(used map[listKey]bool) {
 	}
 }
 
-// writeFiles stores the rule-set files that differ from what the previous state wrote.
-func (s *Supervisor) writeFiles(result *plan.Result, previous *plan.Result) error {
+// writeFiles stores the rule-set files of a configuration that differ from what was written last
+// (Supervisor.written). One that cannot be written keeps what it held, and the others are written all
+// the same: the first failure is told.
+func (s *Supervisor) writeFiles(result *plan.Result) error {
+	var failed error
+	written := make(map[string][]byte, len(result.Files))
 	for _, path := range result.FileOrder {
-		if previous != nil && bytes.Equal(previous.Files[path], result.Files[path]) {
-			continue
+		held, known := s.written[path]
+		if !known || !bytes.Equal(held, result.Files[path]) {
+			err := writeRuleSet(path, result.Files[path])
+			if err != nil {
+				// (it names the copy written beside the file, another one at each try)
+				var copied *os.PathError
+				if errors.As(err, &copied) {
+					err = copied.Err
+				}
+				if failed == nil {
+					failed = E.Cause(err, "write the rule-set file ", path)
+				}
+				if known {
+					written[path] = held
+				}
+				continue
+			}
 		}
-		err := render.WriteFile(path, result.Files[path])
-		if err != nil {
-			return E.Cause(err, "write the rule-set file ", path)
-		}
+		written[path] = result.Files[path]
 	}
-	return nil
+	s.written = written
+	return failed
 }
 
 // start builds and starts sing-box of a candidate and waits until it answers.
 func (s *Supervisor) start(next *candidate, previous *plan.Result) (Instance, error) {
-	err := s.writeFiles(next.result, previous)
-	if err != nil {
+	err := s.writeFiles(next.result)
+	if err != nil && len(s.written) < len(next.result.Files) {
+		// one is not there at all. One that is there and holds what it held before the change does not keep
+		// sing-box from running, which is worse than a list as it was: it is told and written again once
+		// this runs (nowRunning)
 		return nil, err
 	}
 	// sing-box opens the cache file but does not make its directory, and after a reboot
@@ -2526,22 +2567,22 @@ func (s *Supervisor) unchanged(current *running, next *candidate, started time.T
 // configuration, a swap, a new sing-box, the previous one started again). What fails of it leaves
 // the configuration running: it is told (done) and tried again (finish).
 //
-// With the instance that ran (the same configuration, a swap) the rule-set files that differ and
-// the configuration the page shows are written here; a new instance had them at its start. The
+// The rule-set files that differ are written here, a new instance had them at its start. With the
+// instance that ran (the same configuration, a swap) the configuration the page shows is written too. The
 // engine is told the sources of next to keep off the downloads unless it was told them already
 // (excludeDownloads: before a swap, at a start): they are not in the configuration, and the same
 // configuration may have other ones (the review of 2026-11-14, finding 1).
 func (s *Supervisor) nowRunning(current *running, next *candidate, instance Instance) {
 	previousFirewall := current.firewall
+	notWritten := s.writeFiles(next.result)
+	if notWritten != nil {
+		s.log("error", notWritten)
+	}
 	if instance == current.instance {
-		err := s.writeFiles(next.result, current.result)
-		if err != nil {
-			s.log("error", err)
-		}
 		// the path of the export may be what changed
 		s.storeConfig(next)
 	}
-	s.current = &running{settings: next.settings, result: next.result, instance: instance}
+	s.current = &running{settings: next.settings, result: next.result, instance: instance, notWritten: notWritten}
 	if s.excluded != next.result {
 		s.excludeDownloads(next.settings, next.result)
 	}
@@ -2628,6 +2669,7 @@ func (s *Supervisor) release() {
 	// so does the configuration the engine was told the sources of to keep off the downloads
 	// (its rule-set files with it): the next start tells it again
 	s.excluded = nil
+	s.written = nil
 	s.dnsTaken.Store(false)
 	changed, err := s.options.System.RestoreDNS()
 	if err != nil {

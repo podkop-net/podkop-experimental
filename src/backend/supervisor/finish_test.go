@@ -3,7 +3,9 @@ package supervisor
 import (
 	"errors"
 	"os"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -266,4 +268,103 @@ func TestCheckFinishesAGoneTableAtOnce(t *testing.T) {
 	s.keepDataplane()
 	require.Nil(t, s.current.unfinished)
 	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}
+
+// A rule-set file that cannot be written while sing-box runs (a full /tmp) is told and tried again, by the
+// check, by an apply and by a new sing-box: the name added to the list went directly while podkop said
+// "applied", until it was started anew. Nothing around sing-box is set up again for it.
+func TestCheckWritesAFileAgain(t *testing.T) {
+	for _, way := range []string{"check", "apply", "restart", "another sing-box meanwhile"} {
+		t.Run(way, func(t *testing.T) {
+			s, fake, system, settings := fakeFixture(t)
+			settings("one.lab.example", "60")
+			require.True(t, s.Boot().OK)
+			defer s.Stop()
+			s.keepDataplane()
+			told := 0
+			s.options.Log = func(level string, message string) {
+				if level == "error" {
+					told++
+				}
+			}
+			path := s.current.result.FileOrder[0]
+			holds := func(name string) {
+				t.Helper()
+				content, err := os.ReadFile(path)
+				require.NoError(t, err)
+				require.Contains(t, string(content), name)
+			}
+			holds("one.lab.example")
+			full, tries := true, 0
+			defer func(write func(path string, content []byte) error) { writeRuleSet = write }(writeRuleSet)
+			write := writeRuleSet
+			writeRuleSet = func(path string, content []byte) error {
+				if tries++; full {
+					return &os.PathError{Op: "write", Path: path + "." + strconv.Itoa(tries), Err: syscall.ENOSPC}
+				}
+				return write(path, content)
+			}
+			settings("two.lab.example", "60")
+			result := s.Apply()
+			require.Len(t, fake.built, 1)
+			require.Equal(t, api.OutcomeIncomplete, result.Code)
+			require.Equal(t, "sing-box runs the settings, but podkop could not write the rule-set file "+path+": no space left on device; it is tried again by itself", result.Message)
+			system.take()
+			s.keepDataplane()
+			require.Equal(t, api.OutcomeIncomplete, s.Status().Last.Code)
+			require.NotContains(t, strings.Join(system.take(), " "), "firewall")
+			holds("one.lab.example")
+			if way == "another sing-box meanwhile" {
+				// it runs with the list as it was, and is not given up for it: with none every site goes directly
+				settings("three.lab.example", "61")
+				require.Equal(t, api.OutcomeIncomplete, s.Apply().Code)
+				require.Len(t, fake.built, 2)
+				settings("two.lab.example", "62")
+				fake.silent = []string{`"rewrite_ttl": 62`}
+				require.Equal(t, api.OutcomeReturned, s.Apply().Code)
+				require.Contains(t, string(s.current.result.Files[path]), "three.lab.example")
+				holds("one.lab.example")
+				full = false
+				s.finishAt = time.Now()
+				s.keepDataplane()
+				holds("three.lab.example")
+				require.Equal(t, api.OutcomeReturned, s.Status().Last.Code)
+				return
+			}
+			full = false
+			switch way {
+			case "check":
+				full = true
+				for range 3 {
+					s.finishAt = time.Now()
+					s.keepDataplane()
+				}
+				require.Equal(t, 1, told, "one line for one failure")
+				full = false
+				s.finishAt = time.Now()
+				s.keepDataplane()
+			case "apply":
+				require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+			case "restart":
+				settings("two.lab.example", "61")
+				require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+				require.Len(t, fake.built, 2)
+			}
+			holds("two.lab.example")
+			require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+		})
+	}
+}
+
+// A file that is not there at all keeps sing-box from starting: nothing runs, and the start is tried again.
+func TestStartWithoutAFile(t *testing.T) {
+	s, fake, _, settings := fakeFixture(t)
+	defer func(write func(path string, content []byte) error) { writeRuleSet = write }(writeRuleSet)
+	writeRuleSet = func(path string, content []byte) error { return errors.New("no space left on device") }
+	settings("one.lab.example", "60")
+	result := s.Boot()
+	require.Equal(t, api.OutcomeRetrying, result.Code)
+	require.Contains(t, result.Message, "no space left on device")
+	require.Empty(t, fake.built)
+	require.False(t, s.Running())
 }
