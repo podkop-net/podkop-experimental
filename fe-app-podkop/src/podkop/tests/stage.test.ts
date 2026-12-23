@@ -9,6 +9,7 @@ import { VIEWS } from './viewHarness';
 class DummyValue {}
 class GridSection {}
 class SectionValue {}
+class ListValue {}
 
 type Fields = Record<string, { saved?: string; shown: string }>;
 
@@ -36,6 +37,7 @@ function stageOf(children: unknown[]) {
     DummyValue,
     GridSection,
     SectionValue,
+    ListValue,
   }) as (map: unknown) => Promise<unknown>;
   const save = vi.fn(() => Promise.resolve());
   return stage({ checkDepends: () => {}, children, data: { save } });
@@ -82,5 +84,33 @@ describe('what is staged before a window opens', () => {
     expect(typed.cfgvalue('settings')).toBe('8.8.8.8');
     // what did not pass its check is not staged
     expect(wrong.cfgvalue('settings')).toBe('60');
+  });
+
+  // the list shows the value in use for one it does not know; staged by an opened window, it hid the notice
+  // that tells of the value behind "Changes saved but not applied"
+  it('is not a value of the file no list has, until the user chooses another', async () => {
+    const list = (saved: string, changed: boolean) =>
+      Object.assign(
+        new ListValue(),
+        field('dns_addresses', { saved, shown: 'prefer_ipv4' }),
+        {
+          keylist: ['prefer_ipv4', 'ipv4_only'],
+          getUIElement: () => ({ isChanged: () => changed }),
+        },
+      );
+    const byHand = list('some', false);
+    const chosen = list('some', true);
+    // a choice the page knows is told from the shown one as before
+    const known = list('ipv4_only', false);
+    await stageOf([
+      {
+        sectiontype: 'settings',
+        cfgsections: () => ['settings'],
+        children: [byHand, chosen, known],
+      },
+    ]);
+    expect(byHand.parse).not.toHaveBeenCalled();
+    expect(chosen.parse).toHaveBeenCalled();
+    expect(known.parse).toHaveBeenCalled();
   });
 });

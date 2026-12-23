@@ -78,6 +78,19 @@ function sameValue(a, b) {
   return JSON.stringify(list(a)) === JSON.stringify(list(b));
 }
 
+// showsAnother tells a list of choices that shows another value than the file has, though nobody has
+// touched it: one written by hand that is none of the choices. podkop leaves it out and uses the default,
+// which the list shows. That is no change of the user's: staged by an opened window, it hid the notice
+// that tells of the value behind "Changes saved but not applied".
+function showsAnother(option, section_id, saved) {
+  return (
+    option instanceof form.ListValue &&
+    saved != null &&
+    !option.keylist.includes(String(saved)) &&
+    !option.getUIElement(section_id).isChanged()
+  );
+}
+
 // The form is staged as LuCI stages a section added or removed (the change is saved to the
 // router's staging area, and the form drawn again when asked), but only the fields the user
 // changed: a field that shows its default, or a field hidden now, is left to Save, so that
@@ -107,7 +120,10 @@ function stage(map, render) {
         }
         const saved = option.cfgvalue(section_id);
         const shown = option.formvalue(section_id);
-        if (!sameValue(shown, saved != null ? saved : option.default)) {
+        if (
+          !sameValue(shown, saved != null ? saved : option.default) &&
+          !showsAnother(option, section_id, saved)
+        ) {
           // The form holds what is staged now, as after a load. LuCI writes a field at a save only
           // when it differs from what the form holds: typed back to the value of the file after a
           // dismissed window, a field stayed as it was staged, not as the page showed it.
