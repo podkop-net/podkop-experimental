@@ -81,14 +81,14 @@
     "call": "%d rules go only through a server chosen by hand that does not answer: %s",
     "key": "%d rules go only through a server chosen by hand that does not answer: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:214"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:224"
     ]
   },
   {
     "call": "%d rules go through a fallback: %s",
     "key": "%d rules go through a fallback: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:304"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:314"
     ]
   },
   {
@@ -140,7 +140,7 @@
     "call": "%s (since %s)",
     "key": "%s (since %s)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:443"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:456"
     ]
   },
   {
@@ -184,35 +184,35 @@
     "call": "%s goes directly, as its fallback says: it has no servers now",
     "key": "%s goes directly, as its fallback says: it has no servers now",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:315"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:325"
     ]
   },
   {
     "call": "%s goes directly, as its fallback says: its own servers do not answer",
     "key": "%s goes directly, as its fallback says: its own servers do not answer",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:316"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:326"
     ]
   },
   {
     "call": "%s goes only through %s, chosen by hand, and it does not answer",
     "key": "%s goes only through %s, chosen by hand, and it does not answer",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:225"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:235"
     ]
   },
   {
     "call": "%s goes through its fallback (%s): it has no servers now",
     "key": "%s goes through its fallback (%s): it has no servers now",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:324"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:334"
     ]
   },
   {
     "call": "%s goes through its fallback (%s): its own servers do not answer",
     "key": "%s goes through its fallback (%s): its own servers do not answer",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:325"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:335"
     ]
   },
   {
@@ -586,7 +586,7 @@
     "call": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)",
     "key": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:499"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:512"
     ]
   },
   {
@@ -920,7 +920,7 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:544",
       "src/podkop/methods/custom/ruleTiles.ts:170",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:85",
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:285"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:295"
     ]
   },
   {
@@ -1118,7 +1118,7 @@
     "call": "Checking the servers",
     "key": "Checking the servers",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:401"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:414"
     ]
   },
   {
@@ -1428,7 +1428,7 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:543",
       "src/podkop/sources.ts:684",
       "src/podkop/methods/custom/ruleTiles.ts:169",
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:284"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:294"
     ]
   },
   {
@@ -3052,14 +3052,14 @@
     "call": "No server answers in %d of %d rules: %s",
     "key": "No server answers in %d of %d rules: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:382"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:395"
     ]
   },
   {
     "call": "No server answers in any of the %d rules",
     "key": "No server answers in any of the %d rules",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:364"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:374"
     ]
   },
   {
@@ -3073,8 +3073,8 @@
     "call": "No server of the rule %s answers",
     "key": "No server of the rule %s answers",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:365",
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:387"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:375",
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:400"
     ]
   },
   {
@@ -3088,7 +3088,7 @@
     "call": "No servers now: %s",
     "key": "No servers now: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:271"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:281"
     ]
   },
   {
@@ -3166,7 +3166,7 @@
     "call": "Not checked lately: %s",
     "key": "Not checked lately: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:438"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:451"
     ]
   },
   {
@@ -3463,7 +3463,7 @@
     "call": "Other servers of the rule that answer: %d",
     "key": "Other servers of the rule that answer: %d",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:230"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:240"
     ]
   },
   {
@@ -3711,7 +3711,7 @@
     "call": "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date",
     "key": "podkop itself runs. Either the internet connection is down, or the servers are blocked or out of date",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:366"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:376"
     ]
   },
   {
@@ -3732,7 +3732,7 @@
     "call": "podkop runs with the previous settings: the last changes were refused. %s",
     "key": "podkop runs with the previous settings: the last changes were refused. %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:419"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:432"
     ]
   },
   {
@@ -3753,14 +3753,14 @@
     "call": "podkop will not start after a reboot (autostart is off)",
     "key": "podkop will not start after a reboot (autostart is off)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:462"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:475"
     ]
   },
   {
     "call": "podkop works, no rule reports a failure",
     "key": "podkop works, no rule reports a failure",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:408"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:421"
     ]
   },
   {
@@ -4680,7 +4680,7 @@
     "call": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "key": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:487"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:500"
     ]
   },
   {
@@ -4729,7 +4729,7 @@
     "call": "The connections of such a rule are refused",
     "key": "The connections of such a rule are refused",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:272"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:282"
     ]
   },
   {
@@ -4967,7 +4967,7 @@
     "call": "The list of servers is being downloaded",
     "key": "The list of servers is being downloaded",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:265"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:275"
     ]
   },
   {
@@ -5260,7 +5260,7 @@
     "call": "The router did not answer: this page shows nothing current",
     "key": "The router did not answer: this page shows nothing current",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:514"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:527"
     ]
   },
   {
@@ -5295,7 +5295,7 @@
     "call": "The router has no internet connection (no default route)",
     "key": "The router has no internet connection (no default route)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:351"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:361"
     ]
   },
   {
@@ -5344,7 +5344,7 @@
     "call": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "key": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:427"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:440"
     ]
   },
   {
@@ -5575,7 +5575,7 @@
     "call": "The settings put the cache file in RAM: it is lost at every reboot",
     "key": "The settings put the cache file in RAM: it is lost at every reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:496"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:509"
     ]
   },
   {
@@ -5611,7 +5611,7 @@
     "call": "The subscription %s was not downloaded",
     "key": "The subscription %s was not downloaded",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:253"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:263"
     ]
   },
   {
@@ -5724,7 +5724,7 @@
     "call": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "key": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:478"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:491"
     ]
   },
   {
@@ -6403,7 +6403,7 @@
     "call": "What is below is of %s",
     "key": "What is below is of %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:516"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:529"
     ]
   },
   {

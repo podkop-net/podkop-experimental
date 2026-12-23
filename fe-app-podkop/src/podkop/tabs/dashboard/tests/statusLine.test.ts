@@ -288,6 +288,22 @@ describe('several rules', () => {
     expect(view?.buttons).toEqual(['diagnostics']);
   });
 
+  // the stand of 2026-12-23: every server dead, one of them chosen by hand; the line named that rule
+  // alone and offered the way back, to other dead servers
+  it('blames the choice by hand only where something else of the rule answers', () => {
+    const report = recorded('some silent');
+    const [pinned] = recorded('pinned silent').rules!;
+    report.rules![0] = pinned;
+    expect(line(report)?.kind).toBe('pinned-silent');
+    Object.assign(pinned.servers!, { answer: 0, old: 1 });
+    expect(line(report)?.title).toBe('No server of the rule b answers');
+    pinned.fallbacks = [{ kind: 'direct', result: 'answer' }];
+    expect(line(report)?.kind).toBe('pinned-silent');
+    // alone, it is what is known
+    report.rules = [{ ...pinned, fallbacks: undefined }];
+    expect(line(report)?.kind).toBe('pinned-silent');
+  });
+
   it('counts the silent ones among all of them', () => {
     const report = recorded('some silent');
     report.rules!.push({ ...report.rules![1], rule: 'c', name: 'c' });

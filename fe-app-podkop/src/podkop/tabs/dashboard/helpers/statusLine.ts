@@ -202,6 +202,16 @@ function stopped(input: StatusInput): State {
   };
 }
 
+// othersAnswer tells that the rule has something to go through besides the server chosen by hand
+function othersAnswer({ servers, fallbacks }: Podkop.RuleState): boolean {
+  return (
+    !!servers?.answer ||
+    !!fallbacks?.some(
+      (item) => item.result === 'answer' || !!item.servers?.answer,
+    )
+  );
+}
+
 function pinnedSilent(
   input: StatusInput,
   report: Podkop.RulesReport,
@@ -372,7 +382,10 @@ function running(input: StatusInput, report: Podkop.RulesReport): State {
       update: subscriptions.map((source) => source['.name']),
     };
   }
-  if (pinned.length) return pinnedSilent(input, report, pinned);
+  // the choice by hand is the trouble where something else of the rule answers. With other rules silent
+  // and nothing known to answer in this one, the way back would lead to the next dead server
+  if (pinned.length && (!silent.length || pinned.some(othersAnswer)))
+    return pinnedSilent(input, report, pinned);
   if (silent.length) {
     return {
       kind: 'some-silent',

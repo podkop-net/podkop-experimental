@@ -5137,6 +5137,11 @@ function stopped(input) {
     buttons: ["start", "log"]
   };
 }
+function othersAnswer({ servers, fallbacks }) {
+  return !!servers?.answer || !!fallbacks?.some(
+    (item) => item.result === "answer" || !!item.servers?.answer
+  );
+}
 function pinnedSilent(input, report, rules) {
   if (rules.length > 1) {
     return {
@@ -5268,7 +5273,8 @@ function running(input, report) {
       update: subscriptions.map((source) => source[".name"])
     };
   }
-  if (pinned.length) return pinnedSilent(input, report, pinned);
+  if (pinned.length && (!silent.length || pinned.some(othersAnswer)))
+    return pinnedSilent(input, report, pinned);
   if (silent.length) {
     return {
       kind: "some-silent",
