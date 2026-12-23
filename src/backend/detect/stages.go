@@ -10,15 +10,17 @@ import (
 type ErrorClass string
 
 const (
-	ClassNone     ErrorClass = ""
-	ClassDNS      ErrorClass = "dns"
-	ClassNoTCP    ErrorClass = "no_tcp"
-	ClassVerify   ErrorClass = "verify"
-	ClassClock    ErrorClass = "clock_suspect"
-	ClassNoHello  ErrorClass = "no_hello"
-	ClassCanceled ErrorClass = "canceled"
-	ClassCut      ErrorClass = "cut"
-	ClassOther    ErrorClass = "other"
+	ClassNone ErrorClass = ""
+	ClassDNS  ErrorClass = "dns"
+	// ClassDNSSilent: the name was not looked up, as no DNS server answered: that says nothing of it.
+	ClassDNSSilent ErrorClass = "dns_silent"
+	ClassNoTCP     ErrorClass = "no_tcp"
+	ClassVerify    ErrorClass = "verify"
+	ClassClock     ErrorClass = "clock_suspect"
+	ClassNoHello   ErrorClass = "no_hello"
+	ClassCanceled  ErrorClass = "canceled"
+	ClassCut       ErrorClass = "cut"
+	ClassOther     ErrorClass = "other"
 )
 
 // Attempt is what one request of a probe came to. Bytes outrank the rest: with bytes, Class only
@@ -123,8 +125,8 @@ func ClassifyStages(stages *Stages, policy Policy) (Verdict, Step) {
 		}
 		switch *stages.TCP {
 		case ClassNone:
-		case ClassDNS:
-			return stages.noName()
+		case ClassDNS, ClassDNSSilent:
+			return stages.noName(*stages.TCP)
 		case ClassCanceled:
 			return inconclusive("the probe was stopped"), StepDone
 		default:
@@ -149,8 +151,8 @@ func (s *Stages) noBytes() (Verdict, Step) {
 	switch single.Class {
 	case ClassVerify, ClassClock:
 		return s.verification(single.Class)
-	case ClassDNS:
-		return s.noName()
+	case ClassDNS, ClassDNSSilent:
+		return s.noName(single.Class)
 	case ClassNoTCP:
 		if s.Kind == KindUDP {
 			return s.noWay(BlockUnreachable, "no answer over UDP")
@@ -262,7 +264,7 @@ func (s *Stages) cutPassed(try Attempt) bool {
 // name, or the probe stopped.
 func cutUnsent(try Attempt) bool {
 	switch try.Class {
-	case ClassNoTCP, ClassDNS, ClassCanceled:
+	case ClassNoTCP, ClassDNS, ClassDNSSilent, ClassCanceled:
 		return !try.Handshake && try.Bytes == 0
 	}
 	return false
@@ -302,6 +304,8 @@ func (s *Stages) cutMet(try Attempt) string {
 		return "no TCP"
 	case ClassDNS:
 		return "the name did not resolve"
+	case ClassDNSSilent:
+		return "no DNS server answered"
 	case ClassCanceled:
 		return "stopped"
 	case ClassNoHello:
@@ -343,13 +347,18 @@ func uplinkDown() Verdict {
 	return finished(BlockUnreachable, "the uplink check failed, and no other server carries a request", NoteUplinkDown)
 }
 
-// noName is a name of the server that does not resolve. Under an outage the resolver is silent as
-// well, so the uplink is asked first: that says it of the router, not of the name.
-func (s *Stages) noName() (Verdict, Step) {
+// noName is a name of the server that gave no address: a DNS server said so, or none answered
+// (ClassDNSSilent), which is told apart: then it is the DNS that is down, not the server or its
+// name. Under an outage the resolver is silent as well, so the uplink is asked first: that says it
+// of the router.
+func (s *Stages) noName(class ErrorClass) (Verdict, Step) {
 	if down, step := s.uplink(); step != StepDone {
 		return Verdict{}, step
 	} else if down {
 		return uplinkDown(), StepDone
+	}
+	if class == ClassDNSSilent {
+		return finished(BlockUnreachable, "no DNS server answered the question for the name of the server", NoteDNSFailed, NoteDNSSilent), StepDone
 	}
 	return finished(BlockUnreachable, "the name of the server does not resolve", NoteDNSFailed), StepDone
 }

@@ -66,11 +66,14 @@ const (
 	NoteCured = "cured"
 	// NoteHelloInUse: with a freeze: the connections of podkop to the server send the frozen hello
 	// itself: the engine keeps it while single connections pass.
-	NoteHelloInUse    = "hello_in_use"
-	NoteClockSuspect  = "clock_suspect"
-	NoteBurstAnyFP    = "burst_any_fp"
-	NoteUplinkDown    = "uplink_down"
-	NoteDNSFailed     = "dns_failed"
+	NoteHelloInUse   = "hello_in_use"
+	NoteClockSuspect = "clock_suspect"
+	NoteBurstAnyFP   = "burst_any_fp"
+	NoteUplinkDown   = "uplink_down"
+	NoteDNSFailed    = "dns_failed"
+	// NoteDNSSilent: with dns_failed: no DNS server answered at all, so the name was not looked up.
+	// A page that does not know it shows dns_failed alone, as before 0.8.29.
+	NoteDNSSilent     = "dns_silent"
 	NoteTargetFailed  = "target_failed"
 	NoteDownloadTest  = "download_test"
 	NoteInconclusive  = "inconclusive"

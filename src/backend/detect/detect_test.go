@@ -354,7 +354,7 @@ func TestClassifyStages(t *testing.T) {
 	ended := Attempt{Handshake: true, Bytes: 1 << 10, Status: 200}
 	refused := Attempt{Handshake: true, Bytes: 300, Status: 503}
 	noTCP := ClassNoTCP
-	dns := ClassDNS
+	dns, dnsSilent := ClassDNS, ClassDNSSilent
 	yes, no := true, false
 	burst := func(fulls, cuts, zeros int) []Attempt {
 		return append(append(repeated(full, fulls), repeated(cut, cuts)...), repeated(zero, zeros)...)
@@ -615,6 +615,10 @@ func TestClassifyStages(t *testing.T) {
 		}), block: BlockRejected},
 		{name: "unreachable: the name does not resolve", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &dns, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed}},
 		{name: "unreachable: the name does not resolve for the dial", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &Attempt{Class: ClassDNS}, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed}},
+		{name: "unreachable: no DNS server answers", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink = &dnsSilent, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed, NoteDNSSilent}},
+		{name: "unreachable: no DNS server answers the dial", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &Attempt{Class: ClassDNSSilent}, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed, NoteDNSSilent}},
+		{name: "a whitelist: no DNS server answers", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &dnsSilent, &no, &yes }), block: BlockUnreachable, notes: []string{NoteDNSFailed, NoteDNSSilent}},
+		{name: "unreachable: a silent DNS under an outage is the outage", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &dnsSilent, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
 		{name: "unreachable: no name under an outage is the outage", stages: stagesOf(KindFingerprint, func(s *Stages) { s.TCP, s.Uplink, s.Others = &dns, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
 		{name: "unreachable: no name for the dial under an outage is the outage", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink, s.Others = &Attempt{Class: ClassDNS}, &no, &no }), block: BlockUnreachable, notes: []string{NoteUplinkDown}},
 		{name: "unreachable: no relay can prove UDP", stages: stagesOf(KindUDP, func(s *Stages) { s.Single, s.Uplink = &zero, &yes }), block: BlockUnreachable},

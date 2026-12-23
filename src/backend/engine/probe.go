@@ -21,6 +21,7 @@ import (
 	"github.com/sagernet/sing-box/adapter"
 	boxdialer "github.com/sagernet/sing-box/common/dialer"
 	"github.com/sagernet/sing-box/common/tls"
+	"github.com/sagernet/sing-box/dns"
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -323,6 +324,9 @@ func ProbeErrorClass(err error) detect.ErrorClass {
 	// the words of dns.Router.Lookup, whose causes are errors of connections of their own
 	var dnsError *net.DNSError
 	if errors.As(err, &dnsError) || strings.Contains(text, "lookup ") {
+		if lookupUnanswered(err, text) {
+			return detect.ClassDNSSilent
+		}
 		return detect.ClassDNS
 	}
 	var opError *net.OpError
@@ -353,13 +357,41 @@ func ProbeErrorClass(err error) detect.ErrorClass {
 	return detect.ClassOther
 }
 
+// lookupUnanswered tells a lookup that failed for want of an answer (the time ran out, the queries
+// to a server that has stopped answering fail at once, the connection to it did not come about) from
+// one a DNS server answered: with a code (NXDOMAIN, SERVFAIL, dns.RcodeError) or with no address. By
+// the text where the type is lost (hideHTTPError of the XHTTP transport).
+func lookupUnanswered(err error, text string) bool {
+	var answered dns.RcodeError
+	if errors.As(err, &answered) {
+		return false
+	}
+	var ofGo *net.DNSError
+	if errors.As(err, &ofGo) {
+		return ofGo.IsTimeout
+	}
+	var timeout net.Error
+	var connection *net.OpError
+	if errors.As(err, &timeout) && timeout.Timeout() || errors.As(err, &connection) {
+		return true
+	}
+	for _, silence := range []error{dns.ErrServerSilent, context.DeadlineExceeded, os.ErrDeadlineExceeded} {
+		if errors.Is(err, silence) || strings.Contains(text, silence.Error()) {
+			return true
+		}
+	}
+	return false
+}
+
 // classAt is the class of an error of an attempt under a context: when the context has ended, the
 // error may be of the connection closed for it. A lookup that the deadline ended stays what it
 // was: it never got to TCP.
 func classAt(ctx context.Context, err error) detect.ErrorClass {
 	if ended := ctx.Err(); ended != nil {
-		if errors.Is(ended, context.DeadlineExceeded) && ProbeErrorClass(err) == detect.ClassDNS {
-			return detect.ClassDNS
+		if errors.Is(ended, context.DeadlineExceeded) {
+			if class := ProbeErrorClass(err); class == detect.ClassDNS || class == detect.ClassDNSSilent {
+				return class
+			}
 		}
 		return ProbeErrorClass(ended)
 	}
@@ -612,7 +644,7 @@ func (p instanceProber) TCP(ctx context.Context, server detect.Server) detect.Er
 		return detect.ClassNone
 	}
 	class := classAt(ctx, err)
-	if class == detect.ClassDNS || class == detect.ClassCanceled {
+	if class == detect.ClassDNS || class == detect.ClassDNSSilent || class == detect.ClassCanceled {
 		return class
 	}
 	return detect.ClassNoTCP

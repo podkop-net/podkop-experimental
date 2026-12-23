@@ -24,10 +24,12 @@ import (
 	"testing"
 	"time"
 
+	mDNS "github.com/miekg/dns"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
 	"github.com/sagernet/quic-go"
 	"github.com/sagernet/sing-box/adapter"
 	boxTLS "github.com/sagernet/sing-box/common/tls"
+	"github.com/sagernet/sing-box/dns"
 	"github.com/sagernet/sing-box/option"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/service"
@@ -275,7 +277,19 @@ func TestProbeErrorClass(t *testing.T) {
 		{&net.DNSError{Err: "no such host", Name: "x.example"}, detect.ClassDNS},
 		{&net.OpError{Op: "dial", Err: &net.DNSError{Err: "no such host", Name: "x.example"}}, detect.ClassDNS},
 		// dns.Router.Lookup, over a connection that failed
-		{E.Cause(&net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}, "lookup x.example"), detect.ClassDNS},
+		{E.Cause(&net.OpError{Op: "dial", Err: os.ErrDeadlineExceeded}, "lookup x.example"), detect.ClassDNSSilent},
+		// a DNS server answered: the name is not there, has no address, or the server cannot tell
+		{E.Cause(dns.RcodeNameError, "lookup x.example"), detect.ClassDNS},
+		{E.Cause(dns.RcodeServerFailure, "lookup x.example"), detect.ClassDNS},
+		{E.Cause(E.New("empty result"), "lookup x.example"), detect.ClassDNS},
+		// none did: in time, any more, at that port
+		{E.Cause(context.DeadlineExceeded, "lookup x.example"), detect.ClassDNSSilent},
+		{E.Cause(dns.ErrServerSilent, "lookup x.example"), detect.ClassDNSSilent},
+		{E.Cause(&net.OpError{Op: "read", Net: "udp", Err: syscall.ECONNREFUSED}, "lookup x.example"), detect.ClassDNSSilent},
+		{&net.DNSError{Err: "i/o timeout", Name: "x.example", IsTimeout: true}, detect.ClassDNSSilent},
+		// the text alone, as xhttp passes it on (hideHTTPError)
+		{errors.New(E.Cause(context.DeadlineExceeded, "xhttp: upload: lookup x.example").Error()), detect.ClassDNSSilent},
+		{errors.New("xhttp: upload: lookup x.example: NXDOMAIN"), detect.ClassDNS},
 		// by its type, through what wraps it (XHTTP hides the types of its transport but this one);
 		// a text alone tells nothing
 		{boxTLS.ErrRealityVerification, detect.ClassVerify},
@@ -355,14 +369,16 @@ func TestClassAt(t *testing.T) {
 	defer cancel()
 	canceled, cancelNow := context.WithCancel(context.Background())
 	cancelNow()
-	require.Equal(t, detect.ClassDNS, classAt(ended, lookup))
+	require.Equal(t, detect.ClassDNSSilent, classAt(ended, lookup))
+	require.Equal(t, detect.ClassDNS, classAt(ended, E.Cause(dns.RcodeNameError, "lookup x.example")))
 	require.Equal(t, detect.ClassNoHello, classAt(ended, dial), "the error may be of the connection closed for the deadline")
 	require.Equal(t, detect.ClassCanceled, classAt(canceled, lookup), "a probe that was stopped")
-	require.Equal(t, detect.ClassDNS, classAt(context.Background(), lookup))
+	require.Equal(t, detect.ClassDNSSilent, classAt(context.Background(), lookup))
 	require.Equal(t, detect.ClassNoTCP, classAt(context.Background(), dial))
 }
 
-// The name of a server and a resolver that stays silent: the check of TCP says so, not "no TCP".
+// The name of a server and a resolver that stays silent: the check of TCP says so, not "no TCP", and
+// not that the name does not resolve, which a resolver that answers says.
 func TestProbeSilentResolver(t *testing.T) {
 	sink, err := net.ListenPacket("udp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -371,6 +387,30 @@ func TestProbeSilentResolver(t *testing.T) {
 	 "dns": {"servers": [{"type": "udp", "tag": "d", "server": "127.0.0.1", "server_port": %d}]},
 	 "outbounds": [{"type": "direct", "tag": "direct-out"}],
 	 "route": {"final": "direct-out", "default_domain_resolver": "d"}}`, sink.LocalAddr().(*net.UDPAddr).Port)
+	instance, err := Build([]byte(config))
+	require.NoError(t, err)
+	require.NoError(t, instance.Start())
+	t.Cleanup(func() { instance.Close(10 * time.Second) })
+	ctx, cancel := within(2 * time.Second)
+	defer cancel()
+	content := probeServer("a", "server.example.test", 443, "")
+	require.Equal(t, detect.ClassDNSSilent, instance.Prober().TCP(ctx, detect.Server{Tag: "a", Content: []byte(content)}))
+}
+
+func TestProbeNameNotThere(t *testing.T) {
+	resolver, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	server := &mDNS.Server{PacketConn: resolver, Handler: mDNS.HandlerFunc(func(writer mDNS.ResponseWriter, question *mDNS.Msg) {
+		reply := new(mDNS.Msg)
+		reply.SetRcode(question, mDNS.RcodeNameError)
+		_ = writer.WriteMsg(reply)
+	})}
+	go server.ActivateAndServe()
+	t.Cleanup(func() { server.Shutdown() })
+	config := fmt.Sprintf(`{"log": {"disabled": true},
+	 "dns": {"servers": [{"type": "udp", "tag": "d", "server": "127.0.0.1", "server_port": %d}]},
+	 "outbounds": [{"type": "direct", "tag": "direct-out"}],
+	 "route": {"final": "direct-out", "default_domain_resolver": "d"}}`, resolver.LocalAddr().(*net.UDPAddr).Port)
 	instance, err := Build([]byte(config))
 	require.NoError(t, err)
 	require.NoError(t, instance.Start())
