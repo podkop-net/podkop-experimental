@@ -3,7 +3,7 @@
     "call": "“%s” is not a host name, such as packagist.org.",
     "key": "“%s” is not a host name, such as packagist.org.",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:206"
+      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:209"
     ]
   },
   {
@@ -749,7 +749,7 @@
     "call": "Apply the treatment",
     "key": "Apply the treatment",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:226"
+      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:229"
     ]
   },
   {
@@ -1663,8 +1663,8 @@
     "call": "Downlink",
     "key": "Downlink",
     "places": [
-      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14",
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63"
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63",
+      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14"
     ]
   },
   {
@@ -1784,7 +1784,7 @@
     "call": "Enter a whitelisted name, or press “Find a mask”.",
     "key": "Enter a whitelisted name, or press “Find a mask”.",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:198"
+      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:201"
     ]
   },
   {
@@ -1931,15 +1931,15 @@
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
-      "src/podkop/tabs/diagnostic/initController.ts:308",
-      "src/podkop/tabs/diagnostic/initController.ts:345",
-      "src/podkop/tabs/diagnostic/initController.ts:349",
-      "src/podkop/tabs/diagnostic/showLog.ts:17",
       "src/podkop/tabs/dashboard/initController.ts:406",
       "src/podkop/tabs/dashboard/initController.ts:438",
       "src/podkop/tabs/dashboard/initController.ts:473",
       "src/podkop/tabs/dashboard/initController.ts:488",
       "src/podkop/tabs/dashboard/initController.ts:632",
+      "src/podkop/tabs/diagnostic/initController.ts:308",
+      "src/podkop/tabs/diagnostic/initController.ts:345",
+      "src/podkop/tabs/diagnostic/initController.ts:349",
+      "src/podkop/tabs/diagnostic/showLog.ts:17",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:460",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:743",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:775"
@@ -2042,7 +2042,7 @@
     "call": "Find a mask",
     "key": "Find a mask",
     "places": [
-      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:179"
+      "src/podkop/tabs/dashboard/partials/renderTreatment.ts:182"
     ]
   },
   {
@@ -4537,8 +4537,8 @@
     "call": "Start podkop",
     "key": "Start podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69",
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:30"
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:30",
+      "src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69"
     ]
   },
   {
@@ -6380,8 +6380,8 @@
     "call": "Uplink",
     "key": "Uplink",
     "places": [
-      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14",
-      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63"
+      "src/podkop/tabs/dashboard/partials/renderStatus.ts:63",
+      "src/podkop/tabs/diagnostic/helpers/statsRows.ts:14"
     ]
   },
   {

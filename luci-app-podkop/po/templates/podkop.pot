@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 05:55+0000\n"
-"PO-Revision-Date: 2026-12-23 05:55+0000\n"
+"POT-Creation-Date: 2026-12-23 05:56+0000\n"
+"PO-Revision-Date: 2026-12-23 05:56+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:206
+#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:209
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr ""
 
@@ -447,7 +447,7 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:226
+#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:229
 msgid "Apply the treatment"
 msgstr ""
 
@@ -989,8 +989,8 @@ msgstr ""
 msgid "Dont Touch My DHCP!"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
+#: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
 msgid "Downlink"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:198
+#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:201
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr ""
 
@@ -1143,15 +1143,15 @@ msgstr ""
 msgid "Extra headers: %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:308
-#: src/podkop/tabs/diagnostic/initController.ts:345
-#: src/podkop/tabs/diagnostic/initController.ts:349
-#: src/podkop/tabs/diagnostic/showLog.ts:17
 #: src/podkop/tabs/dashboard/initController.ts:406
 #: src/podkop/tabs/dashboard/initController.ts:438
 #: src/podkop/tabs/dashboard/initController.ts:473
 #: src/podkop/tabs/dashboard/initController.ts:488
 #: src/podkop/tabs/dashboard/initController.ts:632
+#: src/podkop/tabs/diagnostic/initController.ts:308
+#: src/podkop/tabs/diagnostic/initController.ts:345
+#: src/podkop/tabs/diagnostic/initController.ts:349
+#: src/podkop/tabs/diagnostic/showLog.ts:17
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:460
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:743
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:775
@@ -1215,7 +1215,7 @@ msgstr ""
 msgid "Fastest: the lowest delay. Avoiding loss: delay and packet loss together. Balance: the devices are spread over the best servers, and each keeps its own. Loss checks download 50–65 MB a day per rule (every 30 minutes): mind a data cap"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:179
+#: src/podkop/tabs/dashboard/partials/renderTreatment.ts:182
 msgid "Find a mask"
 msgstr ""
 
@@ -2672,8 +2672,8 @@ msgstr ""
 msgid "Specify a local IP address to be excluded from routing"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:30
+#: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:69
 msgid "Start podkop"
 msgstr ""
 
@@ -3738,8 +3738,8 @@ msgstr ""
 msgid "Update the subscriptions"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:63
+#: src/podkop/tabs/diagnostic/helpers/statsRows.ts:14
 msgid "Uplink"
 msgstr ""
 

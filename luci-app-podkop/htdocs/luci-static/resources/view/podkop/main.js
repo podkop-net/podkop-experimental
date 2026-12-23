@@ -6482,6 +6482,7 @@ function renderTreatment({ server, verdict, others }, servers, draft, { onApply,
   if (choice.mask) {
     const input = E("input", {
       id: "pdk-cure-sni",
+      "data-server": server.code,
       type: "text",
       value: draft.sni ?? cure?.sni ?? "",
       placeholder: "packagist.org",
@@ -6503,7 +6504,8 @@ function renderTreatment({ server, verdict, others }, servers, draft, { onApply,
                 (sni) => {
                   draft.sni = sni;
                   const shown = document.getElementById(input.id);
-                  if (shown) shown.value = sni;
+                  if (shown?.getAttribute("data-server") === server.code)
+                    shown.value = sni;
                 }
               )
             )

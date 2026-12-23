@@ -283,6 +283,31 @@ describe('the window of a server', () => {
     );
   });
 
+  it('puts a mask that was found into the field of the server it was found for, and of no other', () => {
+    const { window, actions, input } = setup();
+    input.detect.verdicts = { a: LIMIT, b: LIMIT };
+    const field = () =>
+      document.getElementById('pdk-cure-sni') as HTMLInputElement;
+    window.open('main', 'a');
+    later();
+    dom.find('pdk-cure__suggest')!.press();
+    const [, , found] = actions.onSuggestMask.mock.calls[0] as unknown as [
+      unknown,
+      unknown,
+      (sni: string) => void,
+    ];
+    // the block was drawn again while the search ran
+    input.detect.verdicts.a = { ...LIMIT, kb: 17 };
+    window.update();
+    found('packagist.org');
+    expect(field().value).toBe('packagist.org');
+    // the window is of another server when the search ends
+    window.close();
+    window.open('main', 'b');
+    found('packagist.org');
+    expect(field().value).toBe('');
+  });
+
   it('does not advise a check that is under way', () => {
     const { window, input } = setup();
     const advice = 'Press “Check server” to learn why.';
