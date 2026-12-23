@@ -380,7 +380,7 @@ type Supervisor struct {
 	// could not bring anything up, after the stop.
 	current *running
 	// settingsRead are the settings read last, taken or refused: those that run, when the last change
-	// was accepted
+	// was accepted. None when they could not be read.
 	settingsRead *model.Config
 	// refusals are the servers sing-box refused, left out of the configuration (leftout.go); warned
 	// the lines the log has of this apply; notices what the last settings read ask for and do not get
@@ -1642,7 +1642,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 		}
 	}()
 	s.keepConfig(RejectedConfig, nil)
-	s.notices = nil
+	s.notices, s.settingsRead = nil, nil
 	// settings of an older format (a backup of 0.8 restored) are converted as the install
 	// converts them: the old file is kept beside them
 	notes, err := migrate.File(s.options.SettingsPath)

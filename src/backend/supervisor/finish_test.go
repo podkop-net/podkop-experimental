@@ -211,3 +211,26 @@ func TestCheckFinishesWithIPv6(t *testing.T) {
 	s.keepDataplane()
 	require.Empty(t, system.take())
 }
+
+// Settings that cannot even be read are refused as well: a repair afterwards does not tell them as
+// applied, and what waits for an apply that takes the lists goes on waiting.
+func TestFinishAfterUnreadableSettings(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	s.keepDataplane()
+	system.firewallFails = 1
+	s.refreshFirewall()
+	require.Equal(t, api.OutcomeIncomplete, s.Status().Last.Code)
+	require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte("config settings 'settings"), 0o644))
+	refused := s.Apply()
+	require.Equal(t, api.OutcomeRefused, refused.Code)
+	s.subscriptions.applyFailures = 1
+	s.keepDataplane()
+	require.Nil(t, s.current.unfinished)
+	require.Equal(t, refused, s.Status().Last)
+	require.Equal(t, 1, s.subscriptions.applyFailures)
+	settings("one.lab.example", "60")
+	require.Equal(t, api.OutcomeApplied, s.Apply().Code)
+}
