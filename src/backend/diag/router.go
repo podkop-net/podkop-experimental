@@ -29,10 +29,13 @@ func Listeners() []sockets.Listener {
 	return listeners
 }
 
-// BackendPorts names the programs whose sockets take the addresses the backend listens
-// on: the DNS inbound and the transparent proxy inbound, each over TCP and UDP. Such a
-// socket keeps sing-box from starting.
-func BackendPorts(listeners []sockets.Listener) []string {
+// BackendPorts are the lines about the programs whose sockets take the addresses the backend
+// listens on: the DNS inbound and the transparent proxy inbound, each over TCP and UDP, which keeps
+// sing-box from starting, and the port of the Clash API, which does not: sing-box starts without it
+// and tries it again up to once a minute, and podkop's own page asks sing-box without it. What is
+// lost is YACD (yacd: it is on, and the API listens on every address then), and without YACD only
+// what somebody asks 127.0.0.1:9090 for by hand.
+func BackendPorts(listeners []sockets.Listener, yacd bool) []string {
 	var lines []string
 	for _, at := range []netip.AddrPort{dataplane.DNSServer, netip.AddrPortFrom(netip.MustParseAddr(dataplane.TProxyAddress), dataplane.TProxyPort)} {
 		var holders []sockets.Listener
@@ -44,10 +47,35 @@ func BackendPorts(listeners []sockets.Listener) []string {
 			}
 		}
 		if len(holders) > 0 {
-			lines = append(lines, at.String()+" is taken: "+sockets.Describe(holders))
+			lines = append(lines, "❌ "+at.String()+" is taken: "+sockets.Describe(holders))
+		}
+	}
+	if holders := clashAPIHolders(listeners, yacd); len(holders) > 0 {
+		if yacd {
+			lines = append(lines, "❌ TCP port "+strconv.Itoa(dataplane.ClashAPIPort)+" is taken: "+sockets.Describe(holders)+
+				": YACD does not open; the traffic and podkop's page work without it")
+		} else {
+			lines = append(lines, "ℹ️ 127.0.0.1:"+strconv.Itoa(dataplane.ClashAPIPort)+" is taken: "+sockets.Describe(holders)+
+				": the traffic and podkop's page work without it, YACD would not")
 		}
 	}
 	return lines
+}
+
+// clashAPIHolders are the listeners of other programs that keep the Clash API from its port: at
+// 127.0.0.1, or, with YACD, at any IPv4 address, as a listener on every address needs them all.
+func clashAPIHolders(listeners []sockets.Listener, yacd bool) []sockets.Listener {
+	at := netip.AddrPortFrom(netip.AddrFrom4([4]byte{127, 0, 0, 1}), dataplane.ClashAPIPort)
+	var holders []sockets.Listener
+	for _, listener := range listeners {
+		if listener.Program == ownProgram || listener.Protocol != "tcp" || listener.Address.Port() != at.Port() {
+			continue
+		}
+		if yacd && listener.Address.Addr().Is4() || len(sockets.Holding([]sockets.Listener{listener}, "tcp", at)) > 0 {
+			holders = append(holders, listener)
+		}
+	}
+	return holders
 }
 
 // MixedProxyLines tell, for each rule that is on, goes somewhere and has a mixed proxy, whether

@@ -245,10 +245,8 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 			" and for the transparent proxy on "+dataplane.TProxyAddress+":"+strconv.Itoa(int(dataplane.TProxyPort))))
 	add(cacheLines(cache)...)
 	add(leftOut...)
-	// another program on an address sing-box listens on keeps it from starting
-	for _, taken := range diag.BackendPorts(listeners) {
-		add("❌ " + taken)
-	}
+	// another program on an address sing-box listens on keeps it from starting, or YACD from opening
+	add(diag.BackendPorts(listeners, settings.EnableYACD)...)
 	// the mixed proxies of the rules: whether each listens, and whether it asks for a login
 	add(diag.MixedProxyLines(config, mixedProxyAddress(config), listeners)...)
 	add(ruleDeviceLines(config)...)
