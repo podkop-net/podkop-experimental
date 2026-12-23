@@ -485,17 +485,38 @@ func TestURLTestLineFollowUpGetsWhatIsLeft(t *testing.T) {
 	line, _ = test(3*time.Second, `{}`)
 	require.Equal(t, "❌ sweep: b, which it goes through now, does not work (no answer)", line)
 
-	// plenty left: all of it, as the test of a server that is silent takes longer than any wait
+	// plenty left: as long as two check URLs take
 	_, asked = test(14*time.Second, `{"delay": 120}`)
 	require.Equal(t, "the group", asked[0])
 	timeout, err = strconv.Atoi(asked[1])
 	require.NoError(t, err)
-	require.Greater(t, timeout, 12000)
+	require.LessOrEqual(t, timeout, 10000)
+	require.Greater(t, timeout, 9000)
 
 	// too little left for a test to tell anything: none is made
 	line, asked = test(leastProxyTest/2, `{"delay": 120}`)
 	require.Equal(t, "❌ sweep: none of its servers answers in time", line)
 	require.Empty(t, asked)
+}
+
+// A server that takes the connection and stays silent, pinned or the one of its rule, is told as one that
+// does not work before the global check makes its report: the engine's test of it goes on for up to 32 s,
+// and the job of the tests has 30 s.
+func TestOutboundLinesTellASilentServerInTime(t *testing.T) {
+	fake := &fakeClash{proxies: map[string]map[string]any{
+		"main-out": {"type": "Selector", "now": "s1", "all": []string{"main-urltest-out", "s1", "s2"}},
+		"s1":       {"type": "VLESS"},
+	}, answers: map[string]string{"s1": `{"result":"not_finished","tag":"s1"}`}}
+	config := &model.Config{
+		Sources:  []model.Source{{Name: "src", Type: "links", Links: []string{"socks5://m.example:1080"}}},
+		Sections: []model.Section{{Name: "main", Enabled: true, Servers: []model.Member{{Source: "src"}}}},
+	}
+	lines := outboundLinesBy(fake.caller(t), config, checkLinks, time.Now().Add(backgroundBudget))
+	require.Equal(t, []string{"❌ main (pinned s1): does not work (no answer within 10 s, the test goes on)"}, lines)
+	require.Len(t, fake.tests(), 1)
+	wait, err := strconv.Atoi(strings.Fields(fake.tests()[0])[2])
+	require.NoError(t, err)
+	require.LessOrEqual(t, time.Duration(wait)*time.Millisecond, checkDeadline-3*time.Second, "the rest is for the start of the program and its other parts")
 }
 
 // A round that hangs past its own deadline ends at the deadline of the outbounds as well: the wait

@@ -20,6 +20,11 @@ import (
 const outboundWait = 5 * time.Second
 
 const (
+	// serverWait is how long the test of the one server a rule goes through is waited for: two check
+	// URLs, outboundWait each. The engine's own test of a server that takes the connection and stays
+	// silent goes on for up to 32 s, and the report of the global check is made at checkDeadline: waited
+	// for to its end, a frozen server would be told as not tested in time.
+	serverWait = 2 * outboundWait
 	// groupSlots is how many URL tests the engine runs at once: its probeSlots, for the whole process,
 	// so the rounds of all rules share them. A round itself takes ten at a time (urlTestConcurrency).
 	groupSlots = 4
@@ -309,10 +314,18 @@ func groupWait(servers int) time.Duration {
 	return min(time.Duration(rounds)*outboundWait, groupWaitMax)
 }
 
+// within is the deadline of what is waited for no longer than wait, nor past deadline.
+func within(wait time.Duration, deadline time.Time) time.Time {
+	if own := time.Now().Add(wait); own.Before(deadline) {
+		return own
+	}
+	return deadline
+}
+
 // proxyLine tests one outbound (serverDelay): "✅ main: 123 ms", and of a server without a URL test
 // also "✅ main: 123 ms with cp.cloudflare.com; www.gstatic.com did not answer through it".
 func proxyLine(caller *engineCaller, label string, tag string, deadline time.Time) string {
-	result := serverDelay(caller, tag, deadline)
+	result := serverDelay(caller, tag, within(serverWait, deadline))
 	switch {
 	case result.Delay > 0:
 		return "✅ " + label + ": " + result.text()
@@ -398,7 +411,7 @@ func urlTestLine(caller *engineCaller, label string, tag string, members []strin
 	if time.Until(deadline) < leastProxyTest {
 		return none
 	}
-	result := outboundDelay(caller, group.Now, links, outboundWait, deadline)
+	result := outboundDelay(caller, group.Now, links, outboundWait, within(serverWait, deadline))
 	fallback := slices.Contains(fallbacks, group.Now)
 	switch {
 	case fallback && result.Delay > 0:
