@@ -6,6 +6,11 @@
 
 // The tab BitTorrent: its settings, which are options of the section "settings" as those of the tab
 // Settings are, and under them the statistics.
+//
+// An option another mode uses is hidden, not removed ("retain"): LuCI takes the value of a hidden
+// field out of the settings with the next save, whatever that save was for. The backend reads of
+// these options only those of the mode in force (plan/bittorrent.go), so the others do nothing, and
+// a mode chosen again has what was set for it.
 function createBitTorrentContent(section) {
   // BitTorrent: the firewall tells the traffic of clients by its first packets (DHT, uTP, the
   // trackers, the handshake, the peers of a client's socket) and does with what podkop would
@@ -33,6 +38,7 @@ function createBitTorrentContent(section) {
   o.value("podkop", _("Only what podkop takes"));
   o.value("lan", _("On the whole LAN"));
   o.default = "podkop";
+  o.retain = true;
   o.depends("bittorrent", "block");
 
   o = section.option(
@@ -88,6 +94,7 @@ function createBitTorrentContent(section) {
       line.textContent =
         !rule || rule.enabled === "0" ? ruleWarning : ruleDescription;
   };
+  o.retain = true;
   o.depends("bittorrent", "section");
 
   o = section.option(
@@ -98,6 +105,7 @@ function createBitTorrentContent(section) {
   o.value("podkop", _("Only what podkop takes"));
   o.value("lan", _("On the whole LAN"));
   o.default = "podkop";
+  o.retain = true;
   o.depends("bittorrent", "section");
 
   // the suspicion by the fan-out of a device's connection openings (the backend's
@@ -112,6 +120,7 @@ function createBitTorrentContent(section) {
   );
   o.default = "0";
   o.rmempty = false;
+  o.retain = true;
   o.depends({ bittorrent: "block", bittorrent_block_scope: "lan" });
   o.depends({ bittorrent: "section", bittorrent_section_scope: "lan" });
 
@@ -127,8 +136,6 @@ function createBitTorrentContent(section) {
   );
   o.placeholder = "transmission";
   o.rmempty = true;
-  // (kept in the settings while BitTorrent goes as the other traffic: the backend does not read
-  // it then)
   o.retain = true;
   o.depends("bittorrent", "bypass");
   o.depends("bittorrent", "block");

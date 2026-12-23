@@ -67,7 +67,6 @@ describe('the tab BitTorrent', () => {
       { bittorrent: 'block', bittorrent_block_scope: 'lan' },
       { bittorrent: 'section', bittorrent_section_scope: 'lan' },
     ]);
-    // (hidden while BitTorrent goes as the other traffic: a save then must not remove it)
     expect(of('bittorrent_router_users')).toMatchObject({
       retain: true,
       deps: [
@@ -76,6 +75,22 @@ describe('the tab BitTorrent', () => {
         { bittorrent: 'section' },
       ],
     });
+  });
+
+  it('removes nothing on a save: a hidden option stays in the settings', () => {
+    // (LuCI takes out the value of a hidden field unless it is told to retain it)
+    const { section } = open();
+    const hideable = section.children.filter(({ deps }) => deps?.length);
+    expect(hideable.map(({ option }) => option)).toEqual([
+      'bittorrent_block_scope',
+      'bittorrent_section',
+      'bittorrent_section_scope',
+      'bittorrent_lan_suspect',
+      'bittorrent_router_users',
+    ]);
+    expect(
+      hideable.filter(({ retain }) => !retain).map(({ option }) => option),
+    ).toEqual([]);
   });
 
   it('starts the statistics and draws them', () => {

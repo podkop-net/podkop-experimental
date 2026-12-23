@@ -133,7 +133,7 @@
     "call": "%s (off)",
     "key": "%s (off)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:62"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:68"
     ]
   },
   {
@@ -147,7 +147,7 @@
     "call": "%s (the rule is deleted)",
     "key": "%s (the rule is deleted)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:67"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:73"
     ]
   },
   {
@@ -381,7 +381,7 @@
     "call": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "key": "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:49"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:55"
     ]
   },
   {
@@ -507,7 +507,7 @@
     "call": "A user name: letters, digits, ., - and _",
     "key": "A user name: letters, digits, ., - and _",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:139"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:146"
     ]
   },
   {
@@ -717,7 +717,7 @@
     "call": "As the other traffic",
     "key": "As the other traffic",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:26",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:89",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:111"
     ]
@@ -898,7 +898,7 @@
     "call": "BitTorrent",
     "key": "BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:16",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:304",
       "src/podkop/tabs/dashboard/partials/renderStatus.ts:46"
     ]
@@ -907,15 +907,15 @@
     "call": "BitTorrent goes through the servers of this rule",
     "key": "BitTorrent goes through the servers of this rule",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:42",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:48"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:48",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:54"
     ]
   },
   {
     "call": "Block",
     "key": "Block",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:23",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:28",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:69",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:544",
       "src/podkop/methods/custom/ruleTiles.ts:170",
@@ -2011,14 +2011,14 @@
     "call": "Find clients that hide",
     "key": "Find clients that hide",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:108"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:116"
     ]
   },
   {
     "call": "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent",
     "key": "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:109"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:117"
     ]
   },
   {
@@ -2769,7 +2769,7 @@
     "call": "Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
     "key": "Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:124"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:133"
     ]
   },
   {
@@ -2790,7 +2790,7 @@
     "call": "Nearly every program of the router runs as root: it cannot be told apart",
     "key": "Nearly every program of the router runs as root: it cannot be told apart",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:141"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:148"
     ]
   },
   {
@@ -3311,8 +3311,8 @@
     "call": "On the whole LAN",
     "key": "On the whole LAN",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:34",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:99",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:39",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:106",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:79"
     ]
   },
@@ -3419,8 +3419,8 @@
     "call": "Only what podkop takes",
     "key": "Only what podkop takes",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:33",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:98",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:38",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:105",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:80"
     ]
   },
@@ -3549,7 +3549,7 @@
     "call": "Past podkop",
     "key": "Past podkop",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:22",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:27",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:64",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:83"
     ]
@@ -5351,7 +5351,7 @@
     "call": "The rule for BitTorrent",
     "key": "The rule for BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:41"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:47"
     ]
   },
   {
@@ -5878,7 +5878,7 @@
     "call": "Through the servers of a rule",
     "key": "Through the servers of a rule",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:24",
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:29",
       "src/podkop/tabs/bittorrent/bitTorrentTable.ts:87"
     ]
   },
@@ -5893,7 +5893,7 @@
     "call": "Torrent clients on the router itself",
     "key": "Torrent clients on the router itself",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:123"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:132"
     ]
   },
   {
@@ -6396,7 +6396,7 @@
     "call": "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap",
     "key": "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:17"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:22"
     ]
   },
   {
@@ -6410,7 +6410,7 @@
     "call": "Where to block BitTorrent",
     "key": "Where to block BitTorrent",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:31"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:36"
     ]
   },
   {
@@ -6431,7 +6431,7 @@
     "call": "Whose BitTorrent goes through the rule",
     "key": "Whose BitTorrent goes through the rule",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:96"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:103"
     ]
   },
   {

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 00:28+0000\n"
-"PO-Revision-Date: 2026-12-23 00:28+0000\n"
+"POT-Creation-Date: 2026-12-23 00:46+0000\n"
+"PO-Revision-Date: 2026-12-23 00:46+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -92,7 +92,7 @@ msgstr ""
 msgid "%s (not in this build)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:62
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:68
 msgid "%s (off)"
 msgstr ""
 
@@ -100,7 +100,7 @@ msgstr ""
 msgid "%s (since %s)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:67
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:73
 msgid "%s (the rule is deleted)"
 msgstr ""
 
@@ -235,7 +235,7 @@ msgstr ""
 msgid "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:49
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:55
 msgid "⚠️ This rule is switched off or deleted: BitTorrent goes as the other traffic until the rule is on again or another one is chosen"
 msgstr ""
 
@@ -307,7 +307,7 @@ msgstr ""
 msgid "A tunnel, a modem or a second WAN. A tunnel that is not up now is not in the list: type its name. Empty: the main route"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:139
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:146
 msgid "A user name: letters, digits, ., - and _"
 msgstr ""
 
@@ -430,7 +430,7 @@ msgstr ""
 msgid "Applying the settings…"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:26
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:89
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:111
 msgid "As the other traffic"
@@ -536,18 +536,18 @@ msgstr ""
 msgid "best of %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:16
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:21
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:304
 #: src/podkop/tabs/dashboard/partials/renderStatus.ts:46
 msgid "BitTorrent"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:42
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:48
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:54
 msgid "BitTorrent goes through the servers of this rule"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:23
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:28
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:69
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:544
 #: src/podkop/methods/custom/ruleTiles.ts:170
@@ -1199,11 +1199,11 @@ msgstr ""
 msgid "Find a mask"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:108
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:116
 msgid "Find clients that hide"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:109
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:117
 msgid "Finds clients set up to leave no trace (no DHT, uTP or peer exchange, encryption required). When a device opens connections to many new addresses at once, podkop checks them, and after three BitTorrent ones closes the device's earlier connections. Checked connections are not offloaded. Small downloads (about 20 peers or fewer) are missed; an I2P router is taken for BitTorrent"
 msgstr ""
 
@@ -1642,7 +1642,7 @@ msgstr ""
 msgid "Name does not contain"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:124
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:133
 msgid "Name the user a client on the router runs as (the packages of OpenWrt: transmission, aria2), and all the traffic of that user is treated as BitTorrent by the mode above: left alone past podkop (the addresses of the lists too), blocked, or sent through the rule. A client that runs as root cannot be told apart"
 msgstr ""
 
@@ -1654,7 +1654,7 @@ msgstr ""
 msgid "Names of the DNS servers are looked up at"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:141
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:148
 msgid "Nearly every program of the router runs as root: it cannot be told apart"
 msgstr ""
 
@@ -1959,8 +1959,8 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:34
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:99
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:39
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:106
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:79
 msgid "On the whole LAN"
 msgstr ""
@@ -2022,8 +2022,8 @@ msgstr ""
 msgid "Only Latin letters, digits, spaces and the signs of the keyboard"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:33
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:98
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:38
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:105
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:80
 msgid "Only what podkop takes"
 msgstr ""
@@ -2098,7 +2098,7 @@ msgstr ""
 msgid "Pages requested through each server, one per round, to measure its delay. Use pages of different companies, so that one slow page does not change the choice. A server through which two of them do not answer counts as unavailable"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:22
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:27
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:64
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:83
 msgid "Past podkop"
@@ -3144,7 +3144,7 @@ msgstr ""
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:41
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:47
 msgid "The rule for BitTorrent"
 msgstr ""
 
@@ -3446,7 +3446,7 @@ msgstr ""
 msgid "Through the rule %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:24
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:29
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:87
 msgid "Through the servers of a rule"
 msgstr ""
@@ -3455,7 +3455,7 @@ msgstr ""
 msgid "through: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:123
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:132
 msgid "Torrent clients on the router itself"
 msgstr ""
 
@@ -3757,7 +3757,7 @@ msgstr ""
 msgid "What changed: renamed %d, other server under the name %d, removed %d, added %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:17
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:22
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr ""
 
@@ -3765,7 +3765,7 @@ msgstr ""
 msgid "What is below is of %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:31
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:36
 msgid "Where to block BitTorrent"
 msgstr ""
 
@@ -3777,7 +3777,7 @@ msgstr ""
 msgid "Which sites go through which servers. When a site is in several rules, the upper one works. Drag ☰ to change the order. The server in use is shown on the dashboard."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:96
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/bittorrent.js:103
 msgid "Whose BitTorrent goes through the rule"
 msgstr ""
 
