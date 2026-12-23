@@ -111,6 +111,9 @@ const (
 	// NoteCutUntested: with a hello drop: no request with the hello cut got to send it (no TCP to
 	// the server at that moment, a name that did not resolve), so whether the cut helps is not known.
 	NoteCutUntested = "cut_untested"
+	// NoteCutOn: with a hello drop: the connections of the server cut their hello so already (its
+	// treatment, or the switch of its source), so what got no answer is the cut hello.
+	NoteCutOn = "cut_on"
 )
 
 // The sources of a verdict.

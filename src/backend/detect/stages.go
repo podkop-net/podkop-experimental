@@ -84,6 +84,8 @@ type Stages struct {
 	CutApplies bool
 	Cut        *Attempt
 	CutAgain   *Attempt
+	// CutOn: the hello of the server is cut already (hasMask), in every request of the probe to it.
+	CutOn bool
 	// CutRoom: the budget of the probe has room for one more request with the cut; the runner tells
 	// it before each step.
 	CutRoom bool
@@ -226,8 +228,11 @@ func (s *Stages) noBytes() (Verdict, Step) {
 // cutNote is what the requests with the hello cut came to: cut_passes when the hello of one got
 // through (an answer, or for a protocol whose dial is a handshake, the handshake); cut_fails when
 // none did and one at least sent it; cut_untested when none got to send it (no TCP, no name); ""
-// when none was asked.
+// when none was asked; cut_on when the server has the cut already and nothing is left to try.
 func (s *Stages) cutNote() string {
+	if s.CutOn {
+		return NoteCutOn
+	}
 	tries := s.cutTries()
 	if len(tries) == 0 {
 		return ""
@@ -281,6 +286,9 @@ func (s *Stages) cutAgainDue() bool {
 
 // cutWhy tells the log what each request with the hello cut met, "" when none was asked.
 func (s *Stages) cutWhy() string {
+	if s.CutOn {
+		return "; its hello is cut already"
+	}
 	tries := s.cutTries()
 	if len(tries) == 0 {
 		return ""

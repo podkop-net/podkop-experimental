@@ -759,6 +759,28 @@ func TestRunHelloCut(t *testing.T) {
 		require.Equal(t, []string{NoteHelloDrop, NoteCutPasses}, verdict.Notes)
 		require.Equal(t, relayOne.Tag, verdict.Via)
 	})
+	// the switch of the source or the treatment: the page recommended it once more, to a user who had it on
+	t.Run("the hello is cut already", func(t *testing.T) {
+		cut := testA
+		cut.Content = []byte(`{"type":"vless","tls":{"enabled":true},"finalmask":{"tcp":[{"packets":"tlshello","type":"fragment","length":"11-24","delay":"0"}]}}`)
+		prober := &fakeProber{reachable: true, control: map[string]Attempt{relayOne.Tag: probeFull}, fetch: cutAnswers(probeFull, probeZero)}
+		verdict := run(prober, cut, RunOptions{CutMask: mask, Relays: []Server{relayOne}})
+		require.Equal(t, BlockHelloDrop, verdict.Block)
+		require.Equal(t, []string{NoteRelaySilent, NoteCutOn}, verdict.Notes)
+		require.Contains(t, verdict.Why, "; its hello is cut already")
+		for _, request := range prober.requests {
+			require.Empty(t, request.FinalMask)
+		}
+		prober.fetch = cutAnswers(probeFull, Attempt{Handshake: true})
+		verdict = run(prober, cut, RunOptions{CutMask: mask, Relays: []Server{relayOne}})
+		require.Equal(t, []string{NoteHelloDrop, NoteCutOn}, verdict.Notes)
+		// a finalmask of the provider's is another one, and no mask is none
+		for _, content := range []string{`{"finalmask":{"tcp":[{"type":"noise"}]}}`, `{"finalmask":null}`, `{}`, ``} {
+			cut.Content = []byte(content)
+			verdict = run(prober, cut, RunOptions{CutMask: mask, Relays: []Server{relayOne}})
+			require.Equal(t, []string{NoteHelloDrop}, verdict.Notes, content)
+		}
+	})
 	t.Run("the cut fails", func(t *testing.T) {
 		prober := &fakeProber{reachable: true, control: map[string]Attempt{relayOne.Tag: probeFull}, fetch: cutAnswers(probeZero, probeZero)}
 		verdict := run(prober, cuttable, RunOptions{CutMask: mask, Relays: []Server{relayOne}})

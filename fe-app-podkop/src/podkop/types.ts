@@ -172,7 +172,9 @@ export namespace Podkop {
     // got no answer either, or could not be sent (no TCP at that moment)
     | 'cut_passes'
     | 'cut_fails'
-    | 'cut_untested';
+    | 'cut_untested'
+    // with a hello drop: the hello that got no answer was cut so already (the treatment, or the source)
+    | 'cut_on';
 
   // what the page shows of a verdict; the English why of the backend is for logs and the CLI
   export interface Verdict {

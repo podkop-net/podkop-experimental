@@ -197,6 +197,11 @@ function helloDropLine(notes: Podkop.VerdictNote[], relays: number): string {
 
 // cutLine is what the try with the hello cut came to, for a hello drop: "" when there was none
 function cutLine(notes: Podkop.VerdictNote[]): string {
+  if (notes.includes('cut_on')) {
+    return _(
+      'The hello to this server is cut into small records already and gets no answer: cutting the hello does not help.',
+    );
+  }
   if (notes.includes('cut_passes')) {
     return _(
       'Cut into small records, the hello gets through from here: cutting the hello helps this server.',
@@ -610,8 +615,9 @@ export function cureChoice(
     if (notes.includes('relay_silent') && !notes.includes('cut_passes')) {
       return none;
     }
-    // the cut was tried and got no answer either: it would not help
-    const cut = !notes.includes('cut_fails') && !wholeHello;
+    // the cut was tried, or is on, and got no answer either: it does not help
+    const cut =
+      !notes.includes('cut_fails') && !notes.includes('cut_on') && !wholeHello;
     if (!direct) {
       return cut
         ? {

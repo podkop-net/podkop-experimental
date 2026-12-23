@@ -637,6 +637,7 @@ describe('cureChoice', () => {
     ['hellodrop', 'active', ['cut_fails'], '', false],
     ['hellodrop', 'active', ['relay_silent', 'cut_fails'], '', false],
     ['hellodrop', 'active', ['cut_untested'], '', true],
+    ['hellodrop', 'active', ['cut_on'], '', false],
     ['hellodrop', 'active', ['relay_silent', 'cut_untested'], '', false],
     ['hellodrop', 'passive', [], '', false],
     ['pathblock', 'active', [], '', false],
@@ -727,6 +728,7 @@ describe('cureChoice', () => {
       true,
     );
     expect(failed.options.map(({ kind }) => kind)).toEqual(['detour']);
+    expect(options(['cut_on'])).toEqual([['detour', true]]);
     // nothing is recommended or chosen beforehand that nobody saw work
     expect(failed.default).toBeUndefined();
     expect(cureHint(failed.options[0])).toBe('not tried yet');
@@ -837,6 +839,7 @@ describe('cureChoice', () => {
     // the cut failed, or the drop was not of the hello: connect through it, as before
     for (const other of [
       ['hello_drop', 'cut_fails'],
+      ['hello_drop', 'cut_on'],
       ['hello_drop'],
       ['cut_passes'],
     ] as Podkop.VerdictNote[][]) {
@@ -1029,6 +1032,12 @@ describe('verdictLines of a hello drop and its cut', () => {
       verdict('hellodrop', 'active', { notes: ['cut_fails'] }),
     );
     expect(fails.join(' ')).toContain('does not help');
+    const on = verdictLines(
+      verdict('hellodrop', 'active', { notes: ['cut_on'] }),
+    );
+    expect(on.join(' ')).toContain(
+      'cut into small records already and gets no answer: cutting the hello does not help',
+    );
     const untested = verdictLines(
       verdict('hellodrop', 'active', { notes: ['cut_untested'] }),
     );

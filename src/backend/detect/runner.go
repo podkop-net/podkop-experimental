@@ -2,7 +2,9 @@ package detect
 
 import (
 	"context"
+	"encoding/json"
 	"net"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -90,7 +92,7 @@ type RunOptions struct {
 func Run(ctx context.Context, prober Prober, server Server, options RunOptions) Verdict {
 	policy := DefaultPolicy
 	stages := &Stages{Kind: server.Kind, Hello: options.Hello, Reality: server.Reality, LazyDial: server.LazyDial, UpgradeInDial: server.UpgradeInDial,
-		Framed: server.Framed, DownloadLeg: server.DownloadLeg, CutApplies: server.HelloCut && options.CutMask != ""}
+		Framed: server.Framed, DownloadLeg: server.DownloadLeg, CutApplies: server.HelloCut && options.CutMask != "", CutOn: hasMask(server, options.CutMask)}
 	if server.Fingerprint != "" {
 		stages.Fingerprint = ProbeFingerprint(server.Fingerprint)
 		stages.Alternate = AlternateFingerprint(stages.Fingerprint)
@@ -122,6 +124,18 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 			return verdict
 		}
 	}
+}
+
+// hasMask tells that the connections of a server go out with this finalmask already.
+func hasMask(server Server, mask string) bool {
+	var outbound struct {
+		FinalMask json.RawMessage `json:"finalmask"`
+	}
+	if mask == "" || json.Unmarshal(server.Content, &outbound) != nil {
+		return false
+	}
+	var own, wanted any
+	return json.Unmarshal(outbound.FinalMask, &own) == nil && json.Unmarshal([]byte(mask), &wanted) == nil && reflect.DeepEqual(own, wanted)
 }
 
 func runStep(ctx context.Context, prober Prober, server Server, options *RunOptions, stages *Stages, step Step) {

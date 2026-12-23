@@ -285,11 +285,11 @@ msgstr ""
 msgid "a character or a length the proxy cannot take"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:469
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:474
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:390
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:395
 msgid "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
 msgstr ""
 
@@ -325,7 +325,7 @@ msgstr ""
 msgid "a password and no user name"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:780
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:786
 msgid "A probe of this server ran recently; try again in %d s."
 msgstr ""
 
@@ -341,7 +341,7 @@ msgstr ""
 msgid "A row names the source {names}, which is not there: it takes no server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:788
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:794
 msgid "A search for another server is running; try again when it ends."
 msgstr ""
 
@@ -436,7 +436,7 @@ msgstr ""
 msgid "All IPv4 traffic of these devices goes by this rule, not only the sites of its lists; their IPv6 goes past podkop. For a program on the router itself (ZeroTier), give a separate address it is bound to, not the WAN's: see the guide"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:380
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:385
 msgid "Also check the clock of the router."
 msgstr ""
 
@@ -483,7 +483,7 @@ msgstr ""
 msgid "Another section is being checked."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:231
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:236
 msgid "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it."
 msgstr ""
 
@@ -679,11 +679,11 @@ msgstr ""
 msgid "But the latency test right after the check failed: the check URLs of its rule do not open through this server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:719
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:725
 msgid "bypass: hello cut"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:717
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:723
 msgid "bypass: record fragment"
 msgstr ""
 
@@ -753,11 +753,11 @@ msgstr ""
 msgid "Check URLs left out: {count}. A URL with http or https and a host is needed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:455
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:460
 msgid "Checked %d min ago"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:454
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:459
 msgid "Checked just now"
 msgstr ""
 
@@ -820,7 +820,7 @@ msgstr ""
 msgid "Configuration for Podkop service"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:647
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:653
 msgid "Connect through %s"
 msgstr ""
 
@@ -832,11 +832,11 @@ msgstr ""
 msgid "Connections"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:258
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:263
 msgid "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. A disguise as a whitelisted site cannot act on this server: its protocol has no TLS handshake over TCP. Another server, one with TLS (VLESS, Trojan), may help."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:266
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:271
 msgid "Connections are cut at about %d KB: this is the DPI limit. Sites open partly. Another server or a disguise as a whitelisted site may help; where the network also limits by address, the disguise will not."
 msgstr ""
 
@@ -877,15 +877,15 @@ msgstr ""
 msgid "Custom URL"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:206
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:211
 msgid "Cut into small records, the hello gets no answer either: cutting the hello does not help."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:201
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:206
 msgid "Cut into small records, the hello gets through from here: cutting the hello helps this server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:653
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:659
 msgid "Cut the TLS hello into small records"
 msgstr ""
 
@@ -1247,9 +1247,9 @@ msgstr ""
 #: src/podkop/tabs/diagnostic/initController.ts:356
 #: src/podkop/tabs/diagnostic/initController.ts:360
 #: src/podkop/tabs/diagnostic/showLog.ts:20
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:479
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:764
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:796
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:484
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:770
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:802
 msgid "Failed to execute!"
 msgstr ""
 
@@ -1593,7 +1593,7 @@ msgstr ""
 msgid "It does not answer now. The rule stays on it because it was chosen by hand."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:321
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:326
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr ""
 
@@ -1649,7 +1649,7 @@ msgstr ""
 msgid "just now"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:651
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:657
 msgid "Keep the fingerprint, split the TLS record"
 msgstr ""
 
@@ -1787,11 +1787,11 @@ msgstr ""
 msgid "Mark a source that should not carry them: a subscription with little traffic, a test one kept as the last reserve, a tunnel to a closed network, a local helper. podkop downloads directly first, then through the servers of the rules, those that brought a list before first"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:649
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:655
 msgid "Mask as a whitelisted site"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:715
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:721
 msgid "mask: %s"
 msgstr ""
 
@@ -1969,7 +1969,7 @@ msgstr ""
 msgid "no connection in %d s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:387
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:392
 msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS)."
 msgstr ""
 
@@ -2107,11 +2107,11 @@ msgstr ""
 msgid "no TLS"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:655
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:661
 msgid "No treatment"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:776
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:782
 msgid "No whitelisted name lifted the limit on this server. The network may limit by address too, where masking does not help."
 msgstr ""
 
@@ -2230,7 +2230,7 @@ msgstr ""
 msgid "Not through podkop"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:666
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:672
 msgid "not tried yet"
 msgstr ""
 
@@ -2283,7 +2283,7 @@ msgstr ""
 msgid "One outbound is expected: {\"type\": \"vless\", …}"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:416
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:421
 msgid "One request passes, the requests after it do not. It looks like a limit of the server or the line."
 msgstr ""
 
@@ -2307,7 +2307,7 @@ msgstr ""
 msgid "Only directly, chosen by hand"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:663
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:669
 msgid "only for a server reached directly"
 msgstr ""
 
@@ -2501,9 +2501,9 @@ msgstr ""
 msgid "podkop is not running: start it to load the list"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:475
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:760
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:792
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:480
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:766
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:798
 msgid "Podkop is not running."
 msgstr ""
 
@@ -2604,7 +2604,7 @@ msgstr ""
 msgid "Recognized: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:665
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:671
 msgid "recommended"
 msgstr ""
 
@@ -2934,7 +2934,7 @@ msgstr ""
 msgid "slowed?"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:430
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:435
 msgid "Some of the test connections were lost, the rest passed."
 msgstr ""
 
@@ -3098,7 +3098,7 @@ msgstr ""
 msgid "The address is taken from the link that adds it to INCY. If the provider gives the list to INCY only, choose INCY in “Ask as”"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:426
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:431
 msgid "The address of the check did not answer, the server is not at fault."
 msgstr ""
 
@@ -3138,15 +3138,15 @@ msgstr ""
 msgid "the certificate is not valid by the router's clock: check the clock"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:436
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:441
 msgid "The check does not apply to a server behind a tunnel."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:420
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:425
 msgid "The check gave no clear answer, repeat it later."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:438
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:443
 msgid "The check's hello was refused, but the running connection through this server works. Nothing needs changing."
 msgstr ""
 
@@ -3170,7 +3170,7 @@ msgstr ""
 msgid "The connections of such a rule are refused"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:284
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:289
 msgid "The connections to this server use this very fingerprint, so pages may hang when many connections open at once. No treatment fits a ShadowTLS server, as it takes the first message only in one piece: put another fingerprint into its outbound JSON."
 msgstr ""
 
@@ -3222,7 +3222,7 @@ msgstr ""
 msgid "The download takes long: the state tells what it came to once it ends"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:275
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:280
 msgid "The download test of the group came in full, but after its first 20 KB at about %d KB/s. It looks like a throttle of the network, or a server that slow. Sites open slowly; another server may help."
 msgstr ""
 
@@ -3254,7 +3254,7 @@ msgstr ""
 msgid "The fastest first"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:442
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:447
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
 msgstr ""
 
@@ -3270,7 +3270,7 @@ msgstr ""
 msgid "The fully routed IP %s is not among the devices: left out"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:422
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:427
 msgid "The handshake with the server completes, but it did not answer a request during the check. The cause may be on the server or on the way to it, a check from here cannot tell. Try the server from another network, or ask whoever runs it."
 msgstr ""
 
@@ -3278,8 +3278,12 @@ msgstr ""
 msgid "The headers together are longer than %d bytes"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:211
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:216
 msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in 3 minutes."
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:201
+msgid "The hello to this server is cut into small records already and gets no answer: cutting the hello does not help."
 msgstr ""
 
 #: src/podkop/sources.ts:529
@@ -3398,7 +3402,7 @@ msgstr ""
 msgid "the package podkop-exp-full has it"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:318
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:323
 msgid "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way."
 msgstr ""
 
@@ -3406,7 +3410,7 @@ msgstr ""
 msgid "The port is open, but the TLS hello gets no answer. It looks like a block by SNI or address."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:358
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:363
 msgid "The port of the server does not answer from this router. The cause cannot be told from here."
 msgstr ""
 
@@ -3581,7 +3585,7 @@ msgstr ""
 msgid "The router looks up the address of a site of the lists itself (at the DNS servers of the settings), and the server connects to that address. Without it, the server looks the name up. Lists of subnets are matched the same either way"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:382
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:387
 msgid "The router seems to have no internet connection: neither the addresses of the check nor your other servers answer."
 msgstr ""
 
@@ -3705,11 +3709,11 @@ msgstr ""
 msgid "The rules that run have no server yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:786
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:792
 msgid "The search is still running; its result did not come in time."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:784
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:790
 msgid "The search was stopped."
 msgstr ""
 
@@ -3717,27 +3721,27 @@ msgstr ""
 msgid "the secure connection failed"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:399
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:404
 msgid "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:396
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:401
 msgid "The server accepts only connections with ML-KEM (Xray ≥ 26.9.8). This is not a block."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:292
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:297
 msgid "The server answered, but its certificate did not pass the check: expired, for another name, or from an unknown issuer."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:295
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:300
 msgid "The server answered, but the REALITY check failed: a wrong key or shortId in the link, a name the server does not list, or the server has changed. Update the link or the subscription; if that does not help, the fault is on the server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:412
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:417
 msgid "The server answers, but the handshake does not complete with any fingerprint."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:302
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:307
 msgid "The server closed the requests without an answer. The usual reason is a user or password it does not know; a server with no way out looks the same from here."
 msgstr ""
 
@@ -3745,11 +3749,11 @@ msgstr ""
 msgid "The server did not answer the last test, %s. “Test latency” tests it now."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:347
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:352
 msgid "The server does not answer from here or through another server of yours, which may itself be unstable. The cause cannot be told from this one try."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:330
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:335
 msgid "The server does not answer from here or through your other servers (%d). It may be off, or its address may be closed to these networks; from another network it may work."
 msgstr ""
 
@@ -3765,11 +3769,11 @@ msgstr ""
 msgid "the server is itself the way of another treated server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:432
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:437
 msgid "The server is reached through another one: the cause may be there."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:407
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:412
 msgid "The server is reached through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
@@ -3781,7 +3785,7 @@ msgstr ""
 msgid "the server it leads through is not there now"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:404
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:409
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
@@ -3870,7 +3874,7 @@ msgstr ""
 msgid "The test could not be started. Check that podkop runs."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:252
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:257
 msgid "The test download went through in full."
 msgstr ""
 
@@ -3886,11 +3890,11 @@ msgstr ""
 msgid "the transfer stopped at %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:755
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:761
 msgid "The treatment does not fit this server: a mask must be a host name other than the server’s own."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:758
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:764
 msgid "The treatment does not fit this server."
 msgstr ""
 
@@ -3906,7 +3910,7 @@ msgstr ""
 msgid "The URL must serve at least 64 KiB or announce a shorter length"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:339
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:344
 msgid "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why."
 msgstr ""
 
@@ -3991,7 +3995,7 @@ msgstr ""
 msgid "This server does not answer now: the rule's sites will stop opening."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:742
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:748
 msgid "This server has changed since the page was drawn; reopen it and try again."
 msgstr ""
 
@@ -3999,19 +4003,19 @@ msgstr ""
 msgid "This server is no longer in the rule: its list has changed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:473
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:478
 msgid "This server is no longer in the running configuration."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:738
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:744
 msgid "This server is reached through another one; masking needs its own connection, which a relay does not give."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:735
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:741
 msgid "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:234
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:239
 msgid "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
 msgstr ""
 
@@ -4019,7 +4023,7 @@ msgstr ""
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:746
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:752
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr ""
 
@@ -4031,7 +4035,7 @@ msgstr ""
 msgid "This server's TLS hello will be split into two records."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:750
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:756
 msgid "This server’s TLS sends no host name (the server is addressed by IP, or its SNI is off): there is nothing for a mask to replace."
 msgstr ""
 
@@ -4068,7 +4072,7 @@ msgstr ""
 msgid "Through the servers of a rule"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:721
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:727
 msgid "through: %s"
 msgstr ""
 
@@ -4185,7 +4189,7 @@ msgstr ""
 msgid "UDP over TCP"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:664
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:670
 msgid "unavailable through a relay"
 msgstr ""
 
@@ -4421,14 +4425,14 @@ msgid "YACD Secret Key"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/choice.ts:23
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:762
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:768
 msgid "Your account may view this page but may not change a server."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:477
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:482
 msgid "Your account may view this page but may not start a check."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/verdictText.ts:794
+#: src/podkop/tabs/dashboard/helpers/verdictText.ts:800
 msgid "Your account may view this page but may not start a search."
 msgstr ""

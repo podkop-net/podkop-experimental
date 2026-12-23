@@ -2342,6 +2342,9 @@ msgstr "Заголовки вместе длиннее %d байт"
 msgid "The hello cut into small records could not be tried: there was no connection to the server at that moment. Check the server again in 3 minutes."
 msgstr "Нарезанное на мелкие записи приветствие проверить не удалось: в тот момент к серверу не было соединения. Проверьте сервер ещё раз через 3 минуты."
 
+msgid "The hello to this server is cut into small records already and gets no answer: cutting the hello does not help."
+msgstr "Приветствие этому серверу уже нарезается на мелкие записи и остаётся без ответа: нарезка не помогает."
+
 msgid "The JSON has no field type"
 msgstr "В JSON нет поля type"
 
