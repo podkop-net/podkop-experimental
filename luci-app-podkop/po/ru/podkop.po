@@ -302,6 +302,9 @@ msgstr "Нужен outbound sing-box: {\"type\": \"vless\", …}"
 msgid "Another section is being checked."
 msgstr "Сейчас проверяется другая секция."
 
+msgid "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it."
+msgstr "Сейчас отвечает другой ваш сервер: %s. Подключение через него есть среди обходов ниже. Оно ещё не проверялось; новая проверка этого сервера его попробует."
+
 msgid "Another User-Agent"
 msgstr "Другой User-Agent"
 
@@ -1370,6 +1373,9 @@ msgstr "Не запущено"
 msgid "Not through podkop"
 msgstr "Не через podkop"
 
+msgid "not tried yet"
+msgstr "ещё не проверялось"
+
 msgid "Note"
 msgstr "Примечание"
 
@@ -2425,6 +2431,9 @@ msgstr "Этот сервер доступен через другой; маск
 
 msgid "This server is reached through another source; the cut needs its own connection, which a relay or an interface does not give."
 msgstr "Этот сервер доступен через другой источник; нарезке нужно собственное соединение, а промежуточный сервер или интерфейс его не даёт."
+
+msgid "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
+msgstr "Через другой сервер этот не проверялся: ни про один из ваших не было известно, что он работает. Сначала проверьте другие серверы, затем этот ещё раз."
 
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr "В сети этот сервер будет выглядеть как сайт из белого списка."

@@ -3594,7 +3594,15 @@ function cutLine(notes) {
   }
   return "";
 }
-function verdictLines(verdict) {
+function otherLine(notes, others) {
+  if (!others?.count || notes.includes("relay_silent")) return "";
+  return others.way ? _(
+    "Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it."
+  ).format(others.way.name) : _(
+    "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
+  );
+}
+function verdictLines(verdict, others) {
   const notes = verdict.notes ?? [];
   const active = verdict.source === "active";
   const lines = [];
@@ -3649,6 +3657,8 @@ function verdictLines(verdict) {
       lines.push(helloDropLine(notes, verdict.n ?? 0));
       if (cutLine(notes)) lines.push(cutLine(notes));
       if (notes.includes("relay_silent")) lines.push(relayNotice());
+      if (active && otherLine(notes, others))
+        lines.push(otherLine(notes, others));
       break;
     case "pathblock":
       lines.push(
@@ -3794,7 +3804,7 @@ function forceDetectProblem(reply) {
 function stopsChecks(reply) {
   return !reply || reply.state === "not_running" || reply.state === "denied";
 }
-function cureChoice(verdict, via, viaInterface = false) {
+function cureChoice(verdict, via, viaInterface = false, otherWay2 = false) {
   const direct = !via;
   const none = { show: false, options: [], mask: false };
   if (!verdict || verdict.source !== "active" || isWeakVerdict(verdict)) {
@@ -3865,20 +3875,28 @@ function cureChoice(verdict, via, viaInterface = false) {
     };
   }
   if (verdict.block === "hellodrop") {
-    if (notes.includes("cut_fails")) return none;
     if (notes.includes("relay_silent") && !notes.includes("cut_passes")) {
       return none;
     }
-    return direct ? {
+    const cut = !notes.includes("cut_fails");
+    if (!direct) {
+      return cut ? {
+        show: true,
+        options: [{ kind: "hello_cut", enabled: false }],
+        mask: false
+      } : none;
+    }
+    const options = [];
+    if (cut)
+      options.push({ kind: "hello_cut", enabled: true, recommended: true });
+    if (otherWay2 && !notes.includes("relay_silent"))
+      options.push({ kind: "detour", enabled: true, untried: true });
+    return options.length ? {
       show: true,
-      options: [{ kind: "hello_cut", enabled: true, recommended: true }],
-      default: "hello_cut",
+      options,
+      ...cut ? { default: "hello_cut" } : {},
       mask: false
-    } : {
-      show: true,
-      options: [{ kind: "hello_cut", enabled: false }],
-      mask: false
-    };
+    } : none;
   }
   return none;
 }
@@ -3900,7 +3918,17 @@ function cureHint(opt) {
   if (!opt.enabled)
     return opt.kind === "hello_cut" ? _("only for a server reached directly") : _("unavailable through a relay");
   if (opt.recommended) return _("recommended");
+  if (opt.untried) return _("not tried yet");
   return void 0;
+}
+function otherWay(tag, servers, tiles) {
+  if (Object.values(servers).some(({ cure }) => cure?.relay === tag))
+    return void 0;
+  const [found] = tiles.filter(({ code, latency }) => {
+    const server = servers[code];
+    return latency > 0 && !!server && !server.via && server.cure?.kind !== "detour" && server.hash !== servers[tag]?.hash && code !== tag;
+  }).sort((one, other) => one.latency - other.latency);
+  return found && { tag: found.code, name: found.displayName };
 }
 function throughName(through, servers) {
   const found = Object.entries(servers).filter(([, server]) => server.source === through && !server.via).map(([tag]) => tag).sort();
@@ -7035,7 +7063,16 @@ async function handleCancelChecks() {
   if (problem) showToast(problem, "error");
   if (mounted2) fetchDetect();
 }
-function renderTreatment(outbound, verdict) {
+function othersOf(outbound) {
+  const { servers } = store.get().detectWidget;
+  if (servers[outbound.code]?.via) return { count: 0 };
+  const tiles = store.get().sectionsWidget.data.flatMap((section) => section.outbounds);
+  return {
+    count: Object.keys(servers).filter((tag) => tag !== outbound.code).length,
+    way: otherWay(outbound.code, servers, tiles)
+  };
+}
+function renderTreatment(outbound, verdict, way) {
   const info = store.get().detectWidget.servers[outbound.code] ?? {
     hash: outbound.hash ?? "",
     via: outbound.via ?? "",
@@ -7045,7 +7082,8 @@ function renderTreatment(outbound, verdict) {
   const choice = cureChoice(
     verdict,
     info.via ?? "",
-    info.via_interface ?? false
+    info.via_interface ?? false,
+    !!way
   );
   if (!choice.show) {
     if (!info.cure) return { body: [], apply: void 0 };
@@ -7099,7 +7137,7 @@ function renderTreatment(outbound, verdict) {
   const rows = [
     option("none", cureLabel("none"), true),
     ...choice.options.map(
-      (o) => option(o.kind, cureLabel(o.kind, verdict?.via), o.enabled)
+      (o) => option(o.kind, cureLabel(o.kind, verdict?.via ?? way?.name), o.enabled)
     )
   ];
   if (choice.mask) {
@@ -7161,7 +7199,7 @@ function renderTreatment(outbound, verdict) {
       return;
     }
     if (picked === "detour") {
-      return handleApplyCure(outbound, picked, "", verdict?.via ?? "");
+      return handleApplyCure(outbound, picked, "", verdict?.via ?? way?.tag);
     }
     return handleApplyCure(outbound, picked, picked === "spoof" ? sni : "");
   };
@@ -7172,13 +7210,14 @@ function handleShowVerdict(outbound) {
   const verdict = detect.verdicts[outbound.code];
   const known = verdictAges[outbound.code];
   const checking = isChecking(outbound.code, detect);
+  const others = othersOf(outbound);
   const lines = [
     ...detect.probing === outbound.code ? [_("Checking now\u2026")] : [],
     ...checking && detect.probing !== outbound.code ? [_("Waiting for its turn.")] : [],
-    ...verdict ? verdictLines(verdict) : [],
+    ...verdict ? verdictLines(verdict, others) : [],
     ...verdict?.source === "active" && known ? [checkedAgo(known.age + (Date.now() - known.at) / 1e3)] : []
   ];
-  const treatment = renderTreatment(outbound, verdict);
+  const treatment = renderTreatment(outbound, verdict, others.way);
   ui.showModal(
     [outbound.displayName],
     [

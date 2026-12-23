@@ -42,6 +42,8 @@ import {
   throughName,
   cureHint,
   cureLabel,
+  otherWay,
+  type OtherServers,
   forceDetectProblem,
   setCureProblem,
   stopsChecks,
@@ -536,11 +538,26 @@ async function handleCancelChecks() {
   if (mounted) fetchDetect();
 }
 
+// othersOf is what the other servers of the rules can do for one whose hello is dropped; nothing for one
+// reached through another way already
+function othersOf(outbound: Podkop.Outbound): OtherServers {
+  const { servers } = store.get().detectWidget;
+  if (servers[outbound.code]?.via) return { count: 0 };
+  const tiles = store
+    .get()
+    .sectionsWidget.data.flatMap((section) => section.outbounds);
+  return {
+    count: Object.keys(servers).filter((tag) => tag !== outbound.code).length,
+    way: otherWay(outbound.code, servers, tiles),
+  };
+}
+
 // renderTreatment builds the "Treatment for this server" fieldset of the verdict window from the
 // gate (cureChoice). Reading is at Apply time from the DOM (no framework), as the rest of the modal.
 function renderTreatment(
   outbound: Podkop.Outbound,
   verdict: Podkop.Verdict | undefined,
+  way: OtherServers['way'],
 ) {
   const info: Podkop.ServerCure = store.get().detectWidget.servers[
     outbound.code
@@ -554,6 +571,7 @@ function renderTreatment(
     verdict,
     info.via ?? '',
     info.via_interface ?? false,
+    !!way,
   );
   if (!choice.show) {
     // no treatment fits the verdict now (a working cure leaves none to fix): a stored one is shown
@@ -619,7 +637,7 @@ function renderTreatment(
   const rows: unknown[] = [
     option('none', cureLabel('none'), true),
     ...choice.options.map((o) =>
-      option(o.kind, cureLabel(o.kind, verdict?.via), o.enabled),
+      option(o.kind, cureLabel(o.kind, verdict?.via ?? way?.name), o.enabled),
     ),
   ];
 
@@ -690,7 +708,7 @@ function renderTreatment(
       return;
     }
     if (picked === 'detour') {
-      return handleApplyCure(outbound, picked, '', verdict?.via ?? '');
+      return handleApplyCure(outbound, picked, '', verdict?.via ?? way?.tag);
     }
     return handleApplyCure(outbound, picked, picked === 'spoof' ? sni : '');
   };
@@ -702,17 +720,18 @@ function handleShowVerdict(outbound: Podkop.Outbound) {
   const verdict = detect.verdicts[outbound.code];
   const known = verdictAges[outbound.code];
   const checking = isChecking(outbound.code, detect);
+  const others = othersOf(outbound);
   const lines = [
     ...(detect.probing === outbound.code ? [_('Checking now…')] : []),
     ...(checking && detect.probing !== outbound.code
       ? [_('Waiting for its turn.')]
       : []),
-    ...(verdict ? verdictLines(verdict) : []),
+    ...(verdict ? verdictLines(verdict, others) : []),
     ...(verdict?.source === 'active' && known
       ? [checkedAgo(known.age + (Date.now() - known.at) / 1000)]
       : []),
   ];
-  const treatment = renderTreatment(outbound, verdict);
+  const treatment = renderTreatment(outbound, verdict, others.way);
   // a title that is not in an array goes in as HTML, and the name may come from a subscription
   ui.showModal(
     [outbound.displayName],

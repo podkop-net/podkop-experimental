@@ -7,6 +7,7 @@ import {
   cureLabel,
   forceDetectProblem,
   isWeakVerdict,
+  otherWay,
   setCureProblem,
   stopsChecks,
   suggestMaskProblem,
@@ -468,6 +469,81 @@ describe('verdictLines', () => {
   });
 });
 
+describe('the other servers of the user, for a dropped hello', () => {
+  const says = (
+    notes: Podkop.VerdictNote[],
+    others?: Parameters<typeof verdictLines>[1],
+    source: 'active' | 'passive' = 'active',
+  ) => verdictLines(verdict('hellodrop', source, { notes }), others).join(' ');
+  const way = { tag: 'b', name: 'Germany' };
+
+  it('sends to a check of them when none was known to work', () => {
+    expect(says([], { count: 2 })).toContain('Check your other servers first');
+  });
+
+  it('names one that answers now', () => {
+    const text = says([], { count: 2, way });
+    expect(text).toContain('answers now: Germany');
+    expect(text).not.toContain('Check your other servers first');
+  });
+
+  it('says nothing of them without others, after they were asked, or of what the traffic shows', () => {
+    for (const text of [
+      says([], { count: 0 }),
+      says([]),
+      says(['relay_silent'], { count: 2, way }),
+      says([], { count: 2, way }, 'passive'),
+    ])
+      expect(text).not.toMatch(/other servers first|answers now/);
+  });
+});
+
+describe('otherWay', () => {
+  const tile = (code: string, latency: number) =>
+    ({ code, displayName: `name of ${code}`, latency }) as Podkop.Outbound;
+  const server = (
+    hash: string,
+    change: Partial<Podkop.ServerCure> = {},
+  ): Podkop.ServerCure => ({ hash, via: '', ...change });
+
+  it('is the fastest server that answers and is reached directly', () => {
+    const servers = {
+      a: server('1'),
+      slow: server('2'),
+      fast: server('3'),
+      dead: server('4'),
+      behind: server('5', { via: 'wan2' }),
+      treated: server('6', { cure: { kind: 'detour', through: 'x' } }),
+      // the same server in another source
+      twin: server('1'),
+    };
+    const tiles = [
+      tile('a', 5),
+      tile('slow', 300),
+      tile('fast', 90),
+      tile('dead', 0),
+      tile('behind', 10),
+      tile('treated', 10),
+      tile('twin', 10),
+      tile('direct-out', 1),
+    ];
+    expect(otherWay('a', servers, tiles)).toEqual({
+      tag: 'fast',
+      name: 'name of fast',
+    });
+    expect(otherWay('a', { a: server('1') }, tiles)).toBeUndefined();
+  });
+
+  it('is none for a server that is itself the way of another', () => {
+    const servers = {
+      a: server('1'),
+      b: server('2'),
+      c: server('3', { cure: { kind: 'detour', through: 's', relay: 'a' } }),
+    };
+    expect(otherWay('a', servers, [tile('b', 90)])).toBeUndefined();
+  });
+});
+
 describe('checkedAgo', () => {
   it('counts whole minutes', () => {
     expect(checkedAgo(0)).toBe('Checked just now');
@@ -607,6 +683,38 @@ describe('cureChoice', () => {
       expect(c.default).toBeUndefined();
       expect(cureHint(c.options[0])).toBe('only for a server reached directly');
     }
+  });
+
+  // the other servers were not known to work when the check ran (X3-4): one that answers now is offered
+  it('hellodrop with another server that answers now: the way through it, untried, after the cut', () => {
+    const options = (notes: Podkop.VerdictNote[], via = '', other = true) =>
+      cureChoice(
+        verdict('hellodrop', 'active', { notes }),
+        via,
+        false,
+        other,
+      ).options.map((option) => [option.kind, option.enabled]);
+    expect(options([])).toEqual([
+      ['hello_cut', true],
+      ['detour', true],
+    ]);
+    const failed = cureChoice(
+      verdict('hellodrop', 'active', { notes: ['cut_fails'] }),
+      '',
+      false,
+      true,
+    );
+    expect(failed.options.map(({ kind }) => kind)).toEqual(['detour']);
+    // nothing is recommended or chosen beforehand that nobody saw work
+    expect(failed.default).toBeUndefined();
+    expect(cureHint(failed.options[0])).toBe('not tried yet');
+    // the check asked other servers in vain: it is the server
+    expect(options(['relay_silent'])).toEqual([]);
+    expect(options(['relay_silent', 'cut_passes'])).toEqual([
+      ['hello_cut', true],
+    ]);
+    // one reached another way cannot take it
+    expect(options([], 'wan2')).toEqual([['hello_cut', false]]);
   });
 
   it('limit direct: spoof default, mask on', () => {

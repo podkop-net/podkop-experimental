@@ -204,8 +204,32 @@ function cutLine(notes: Podkop.VerdictNote[]): string {
   return '';
 }
 
-// verdictLines is what the window of a chip says: the verdict, then its notes
-export function verdictLines(verdict: Podkop.Verdict): string[] {
+// What the page knows of the other servers of the user, for a server whose hello gets no answer
+export interface OtherServers {
+  // how many there are
+  count: number;
+  // one that answers now and that this server could be connected through (otherWay)
+  way?: { tag: string; name: string };
+}
+
+// otherLine is what the other servers can do for a dropped hello that the check tried through none of
+// them: none was known to work then (relaysFor of the backend)
+function otherLine(notes: Podkop.VerdictNote[], others?: OtherServers): string {
+  if (!others?.count || notes.includes('relay_silent')) return '';
+  return others.way
+    ? _(
+        'Another server of yours answers now: %s. Connecting through it is among the treatments below. It was not tried yet; a new check of this server tries it.',
+      ).format(others.way.name)
+    : _(
+        'This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again.',
+      );
+}
+
+// verdictLines is what the window of a server says of its verdict: the verdict, then its notes
+export function verdictLines(
+  verdict: Podkop.Verdict,
+  others?: OtherServers,
+): string[] {
   const notes = verdict.notes ?? [];
   const active = verdict.source === 'active';
   const lines: string[] = [];
@@ -266,6 +290,8 @@ export function verdictLines(verdict: Podkop.Verdict): string[] {
       if (cutLine(notes)) lines.push(cutLine(notes));
       // relay_silent: a relay was asked, so its operator may have seen the address
       if (notes.includes('relay_silent')) lines.push(relayNotice());
+      if (active && otherLine(notes, others))
+        lines.push(otherLine(notes, others));
       break;
     case 'pathblock':
       lines.push(
@@ -457,6 +483,8 @@ export interface CureOption {
   kind: CureOptionKind;
   enabled: boolean;
   recommended?: boolean;
+  // nobody saw it work for this server yet
+  untried?: boolean;
 }
 
 export interface CureChoice {
@@ -467,11 +495,13 @@ export interface CureChoice {
   mask: boolean;
 }
 
-// cureChoice is the gate: what treatments the window may offer for this verdict and path.
+// cureChoice is the gate: what treatments the window may offer for this verdict and path. otherWay: a
+// server that answers now, which this one could be connected through, was found.
 export function cureChoice(
   verdict: Podkop.Verdict | undefined,
   via: string | undefined,
   viaInterface = false,
+  otherWay = false,
 ): CureChoice {
   // the report leaves via out for a server reached directly (omitempty): no via is direct
   const direct = !via;
@@ -554,25 +584,36 @@ export function cureChoice(
     };
   }
   if (verdict.block === 'hellodrop') {
-    // the cut was tried and got no answer either: it would not help
-    if (notes.includes('cut_fails')) return none;
     // a hello not answered through working servers either is not this network's doing, unless the
     // cut was tried and got through: then it helps, wherever the hello is dropped
     if (notes.includes('relay_silent') && !notes.includes('cut_passes')) {
       return none;
     }
-    return direct
+    // the cut was tried and got no answer either: it would not help
+    const cut = !notes.includes('cut_fails');
+    if (!direct) {
+      return cut
+        ? {
+            show: true,
+            options: [{ kind: 'hello_cut', enabled: false }],
+            mask: false,
+          }
+        : none;
+    }
+    const options: CureOption[] = [];
+    if (cut)
+      options.push({ kind: 'hello_cut', enabled: true, recommended: true });
+    // no working server was known when it was checked, and one is now
+    if (otherWay && !notes.includes('relay_silent'))
+      options.push({ kind: 'detour', enabled: true, untried: true });
+    return options.length
       ? {
           show: true,
-          options: [{ kind: 'hello_cut', enabled: true, recommended: true }],
-          default: 'hello_cut',
+          options,
+          ...(cut ? { default: 'hello_cut' as const } : {}),
           mask: false,
         }
-      : {
-          show: true,
-          options: [{ kind: 'hello_cut', enabled: false }],
-          mask: false,
-        };
+      : none;
   }
   // every other block (none/unreachable/dead/rejected/wrongparams/unknown)
   return none;
@@ -601,7 +642,34 @@ export function cureHint(opt: CureOption): string | undefined {
       ? _('only for a server reached directly')
       : _('unavailable through a relay');
   if (opt.recommended) return _('recommended');
+  if (opt.untried) return _('not tried yet');
   return undefined;
+}
+
+// otherWay is a server of the user that answers now and that a server could be connected through: reached
+// directly, itself under no such treatment, as the backend takes one (setCure). The fastest of them.
+export function otherWay(
+  tag: string,
+  servers: Record<string, Podkop.ServerCure>,
+  tiles: Podkop.Outbound[],
+): OtherServers['way'] {
+  // it is itself the way of a treated server: a second step after it is refused
+  if (Object.values(servers).some(({ cure }) => cure?.relay === tag))
+    return undefined;
+  const [found] = tiles
+    .filter(({ code, latency }) => {
+      const server = servers[code];
+      return (
+        latency > 0 &&
+        !!server &&
+        !server.via &&
+        server.cure?.kind !== 'detour' &&
+        server.hash !== servers[tag]?.hash &&
+        code !== tag
+      );
+    })
+    .sort((one, other) => one.latency - other.latency);
+  return found && { tag: found.code, name: found.displayName };
 }
 
 // throughName is what the page shows for the source a detour goes through: the name of a live
