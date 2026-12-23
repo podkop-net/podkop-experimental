@@ -369,6 +369,27 @@ func TestDownloadCutByTheCaller(t *testing.T) {
 	}
 }
 
+// A download whose time is over begins no other way when the one under way ends by it: it would be
+// told as a way that gave no answer in 0 s. When both ends are there as the download looks, which
+// one it sees first is chance: here they are, 20 times.
+func TestDownloadBeginsNothingAfterItsEnd(t *testing.T) {
+	hanging := func(ctx context.Context, _ string, _ string) (net.Conn, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	routes := []Route{{Name: "direct", Direct: true, Dial: hanging}, {Name: "a", Dial: hanging}, {Name: "b", Dial: hanging}}
+	for range 20 {
+		ctx, cancel := context.WithCancel(context.Background())
+		_, tries, err := Download(ctx, "https://sub.example.com/api/sub/"+token, nil, routes, turnPlan, func([]Try) {
+			cancel()
+			time.Sleep(20 * time.Millisecond)
+		})
+		require.Error(t, err)
+		require.Len(t, tries, 1)
+		require.True(t, tries[0].Cut)
+	}
+}
+
 // A way that is refused starts the next one at once; ways the last download found broken are
 // not waited for (Together); at most three ways are tried at once.
 func TestDownloadStartsTheWays(t *testing.T) {

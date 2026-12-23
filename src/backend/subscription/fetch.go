@@ -286,9 +286,10 @@ func (d *download) run(ctx context.Context, report func([]Try)) (*Answer, []Try,
 	}
 }
 
-// start starts the next way.
+// start starts the next way. Nothing more begins once the time of the download is over: the ways
+// under way end by it too, and the end of one can be seen before that of the download.
 func (d *download) start(ctx context.Context) {
-	if d.next >= len(d.ways) {
+	if d.next >= len(d.ways) || len(d.tries) > 0 && ctx.Err() != nil {
 		return
 	}
 	route := d.ways[d.next]
