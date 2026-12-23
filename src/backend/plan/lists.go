@@ -71,7 +71,7 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 			items, field = section.UserDomainsText, "user_domains_text"
 		}
 		var dropped leftOut
-		patchRuleSetFile(file, "domain_suffix", parseItems(items, model.IsDomainSuffix, &dropped))
+		patchRuleSetFile(file, "domain_suffix", parseItems(items, model.CleanDomain, model.IsDomainSuffix, &dropped))
 		b.tellLeftOut(notice.Notice{Code: notice.DomainsLeftOut, Section: section.Name, Field: field}, dropped, "no domain", "rule ", b.names.RuleText(section.Name), ", the user domain list")
 	}
 	if section.UserSubnetListType != "disabled" {
@@ -85,7 +85,7 @@ func (b *builder) buildSectionLists(section *model.Section) error {
 			items, field = section.UserSubnetsText, "user_subnets_text"
 		}
 		var dropped leftOut
-		patchRuleSetFile(file, "ip_cidr", parseItems(items, isSubnet, &dropped))
+		patchRuleSetFile(file, "ip_cidr", parseItems(items, nil, isSubnet, &dropped))
 		b.tellLeftOut(notice.Notice{Code: notice.SubnetsLeftOut, Section: section.Name, Field: field}, dropped, "no subnet", "rule ", b.names.RuleText(section.Name), ", the user subnet list")
 	}
 	b.addLocalLists(section, "domains", target)
@@ -495,21 +495,34 @@ func (b *builder) tellLeftOut(about notice.Notice, dropped leftOut, what string,
 }
 
 // parseItems takes the items of a list written as text: comments from "//" to the end of
-// a line, items separated by commas, spaces and line ends. What is no item is left out
-// and counted in dropped.
-func parseItems(text string, valid func(string) bool, dropped *leftOut) []string {
+// a line (but not the two slashes of an address: "https://"), items separated by commas, spaces and
+// line ends. clean, when set, makes an item of what a person pastes for one. What is no item is left
+// out and counted in dropped, as it was written.
+func parseItems(text string, clean func(string) string, valid func(string) bool, dropped *leftOut) []string {
 	items := []string{}
 	for _, line := range strings.Split(text, "\n") {
-		if comment := strings.Index(line, "//"); comment >= 0 {
-			line = line[:comment]
+		for from := 0; ; {
+			comment := strings.Index(line[from:], "//")
+			if comment < 0 {
+				break
+			}
+			if comment += from; comment == 0 || line[comment-1] != ':' {
+				line = line[:comment]
+				break
+			}
+			from = comment + len("//")
 		}
 		for _, item := range strings.FieldsFunc(line, func(character rune) bool { return character == ',' || character == ' ' }) {
 			item = trimSpace(item)
 			if item == "" {
 				continue
 			}
-			if valid(item) {
-				items = append(items, item)
+			cleaned := item
+			if clean != nil {
+				cleaned = clean(item)
+			}
+			if valid(cleaned) {
+				items = append(items, cleaned)
 			} else {
 				dropped.add(item)
 			}

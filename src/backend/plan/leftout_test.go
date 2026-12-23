@@ -257,6 +257,39 @@ func TestLeftOutMany(t *testing.T) {
 	require.Equal(t, []string{"own: Fine"}, outbounds["main-out"].Outbounds)
 }
 
+// The domains of a user's own list as people write and paste them.
+func TestUserDomainsCleaned(t *testing.T) {
+	t.Parallel()
+	const dynamic = "\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'main.example'\n"
+	built := func(list string) (*Result, []string) {
+		t.Helper()
+		result := buildLeft(t, linksSource("own", "socks5://f.example:1080")+strings.Replace(ruleText("main", row("server", "own")), dynamic, list, 1), nil, nil)
+		var file struct {
+			Rules []struct {
+				Suffixes []string `json:"domain_suffix"`
+			} `json:"rules"`
+		}
+		for path, content := range result.Files {
+			if strings.HasSuffix(path, "main-user-domains-ruleset.json") {
+				require.NoError(t, json.Unmarshal(content, &file))
+			}
+		}
+		require.NotEmpty(t, file.Rules)
+		return result, file.Rules[0].Suffixes
+	}
+	result, suffixes := built("\toption user_domain_list_type 'text'\n\toption user_domains_text 'Example.COM, https://Video.Example/watch?v=1 // a comment\n*.wild.example shop.example:8443/x\n// https://off.example\nhttps://last.example // too\nvless://u@a.example:443 bad!name'\n")
+	require.Equal(t, []string{"example.com", "video.example", "wild.example", "shop.example", "last.example"}, suffixes)
+	require.Equal(t, []notice.Notice{{Code: notice.DomainsLeftOut, Section: "main", Field: "user_domains_text", Names: []string{"vless://u@a.example:443", "bad!name"}, Count: 2}}, result.Notices)
+	items, _ := notice.Report(result.Notices)
+	require.Equal(t, []string{"vless://…", "bad!name"}, items[0].Names, "a link pasted among the domains is not shown")
+
+	// in a list of entries the two slashes of an address, or a comment, took every entry after them
+	// with them, and the log told of "https:" alone
+	result, suffixes = built("\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'https://one.example/x'\n\tlist user_domains '// off.example'\n\tlist user_domains 'two.example // why'\n\tlist user_domains 'three.example'\n")
+	require.Equal(t, []string{"one.example", "two.example", "three.example"}, suffixes)
+	require.Empty(t, result.Notices)
+}
+
 // Every place of the planner that warns decides whether the page is told (tell) or the log alone
 // (logOnly): nothing adds to the warnings past them.
 func TestWarningsDecide(t *testing.T) {

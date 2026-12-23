@@ -103,3 +103,33 @@ func IsDomainSuffix(text string) bool {
 	}
 	return true
 }
+
+// CleanDomain makes a domain of the user's own list out of what people type and paste for one: in
+// lower case, without the scheme, the port and the path of an address copied from a browser
+// ("https://Example.com/watch?v=1"), without "*." in front (a name of the list takes the names under
+// it as it is) and without the dot at the end. Anything else comes back as it was, a proxy link and
+// an IP address with a path or a mask among it: it is no domain, and is told as one left out.
+func CleanDomain(text string) string {
+	host := strings.ToLower(text)
+	if scheme, rest, found := strings.Cut(host, "://"); found {
+		switch scheme {
+		case "http", "https", "ws", "wss", "ftp":
+		default:
+			return text
+		}
+		if end := strings.IndexAny(rest, "/?#"); end >= 0 {
+			rest = rest[:end]
+		}
+		host = rest[strings.LastIndexByte(rest, '@')+1:]
+	} else if end := strings.IndexAny(host, "/?#"); end >= 0 {
+		host = host[:end]
+	}
+	if name, port, found := strings.Cut(host, ":"); found && port != "" && strings.Trim(port, "0123456789") == "" {
+		host = name
+	}
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "*."), ".")
+	if host == "" || host != text && IsIP(host) {
+		return text
+	}
+	return host
+}

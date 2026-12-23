@@ -84,3 +84,28 @@ func TestIsWireGuardFile(t *testing.T) {
 		require.Equal(t, is, IsWireGuardFile(text), text)
 	}
 }
+
+func TestCleanDomain(t *testing.T) {
+	t.Parallel()
+	for text, clean := range map[string]string{
+		"example.com":                         "example.com",
+		"Example.COM":                         "example.com",
+		"https://Example.com/watch?v=1#x":     "example.com",
+		"http://user:pass@shop.example:8080/": "shop.example",
+		"//cdn.example/x":                     "//cdn.example/x",
+		"example.com/path":                    "example.com",
+		"example.com:443":                     "example.com",
+		"*.example.com":                       "example.com",
+		"example.com.":                        "example.com",
+		".example.com":                        ".example.com",
+		"Пример.РФ":                           "пример.рф",
+		"https://1.2.3.4/x":                   "https://1.2.3.4/x",
+		"1.2.3.4/24":                          "1.2.3.4/24",
+		"2001:db8::1":                         "2001:db8::1",
+		"vless://u@a.example:443":             "vless://u@a.example:443",
+		"https://":                            "https://",
+		"bad!name":                            "bad!name",
+	} {
+		require.Equal(t, clean, CleanDomain(text), text)
+	}
+}

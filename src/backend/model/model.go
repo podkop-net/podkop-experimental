@@ -384,7 +384,7 @@ type Section struct {
 
 	CommunityLists     []string
 	UserDomainListType string // disabled, dynamic, text
-	UserDomains        string // the items joined by spaces
+	UserDomains        string // the items, a line each: a comment in one of them ends with it
 	UserDomainsText    string
 	UserSubnetListType string
 	UserSubnets        string
@@ -498,10 +498,10 @@ func Load(parsed *uci.Package) (*Config, error) {
 			Enabled:                 section.Bool("enabled", true),
 			CommunityLists:          list(section, "community_lists"),
 			UserDomainListType:      get(section, "user_domain_list_type", "disabled"),
-			UserDomains:             section.Get("user_domains"),
+			UserDomains:             strings.Join(section.List("user_domains"), "\n"),
 			UserDomainsText:         section.Get("user_domains_text"),
 			UserSubnetListType:      get(section, "user_subnet_list_type", "disabled"),
-			UserSubnets:             section.Get("user_subnets"),
+			UserSubnets:             strings.Join(section.List("user_subnets"), "\n"),
 			UserSubnetsText:         section.Get("user_subnets_text"),
 			LocalDomainLists:        list(section, "local_domain_lists"),
 			LocalSubnetLists:        list(section, "local_subnet_lists"),
