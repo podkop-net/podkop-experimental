@@ -16,14 +16,15 @@ clear the browser's cache of the page. What you may notice, and what may need yo
   start other programs**. The same goes for `extra_args`, for a program of another name and for a `torrc`
   with a control port or a log file. Such options ran any program as root. Until then the source has no
   server; a rule with the fallback **Directly** goes directly.
-- **A bar above the tabs may say "Left out of the settings in use, or changed".** podkop could not use
-  these things before either, and told it in the log only. **Show** names them.
+- **A bar above the tabs may say "Left out of the settings in use, or changed".** Apart from Tor, podkop could
+  not use these things before either, and told it in the log only. **Show** names them.
 - **More sites may go by your rules:** a domain with capitals or pasted as an address with its path was left
-  out without a word. It works now.
+  out, and only the log said so. It works now.
 - **On a router without AES instructions** (MT7621 and other MIPS, 32-bit ARM) every server is asked for
   ChaCha20 first, and links with the fingerprints safari, ios, qq, android and 360 connect with that of
   Chrome. If such a server stops answering, choose **AES (as a desktop browser)** in Settings → Checks →
-  **Encryption of connections to servers**.
+  **Encryption of connections to servers**. Of the choices of 0.8.28 AES stays;
+  the others are the default now.
 - **The setting of the uTLS fallback is gone:** the search for a TLS hello a server answers is always on.
   An old `utls_fallback 'disabled'` has no effect, and the log says so. After the update podkop searches once
   more for each server, so its first connection may take a little longer.
@@ -36,8 +37,14 @@ clear the browser's cache of the page. What you may notice, and what may need yo
 Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
 - The TLS hello goes out as the browser of the fingerprint sends it, with the X25519MLKEM768 key share; the
   one without it comes second. A REALITY server on Xray 26.9.8 or newer takes the first one. An old server
-  (25.4.30 and older) may refuse it once and is remembered. Each connection sends about 1.2 kB more.
+  (25.4.30 and older) may refuse it once and is remembered. Each new connection sends about 1.2 kB more and
+  costs about 15 % more CPU time (3.50 to 3.85 ms in place of 3.10 to 3.20, on an ARM server).
 - ChaCha20 first on a CPU without AES holds for Firefox's fingerprint, for REALITY in every case and for SSH.
+- When all servers of a rule were down and the one it used is back, it is found sooner: 0.1 to 0.8 s after its
+  return on a virtual machine, before 4.8 to 56.3 s. When another one is back, the search takes some seconds,
+  22 s in the worst run (containers).
+
+Only in podkop-exp-full:
 - VMess: calls and games that use several addresses at once work with Xray and sing-box servers.
 - NaiveProxy takes memory by what is free. On a virtual machine with 256 MB three paused downloads took
   146 MB and nothing else got through; now they take 17 MB and the rest works. One download costs 5 to 19 %
@@ -45,8 +52,7 @@ Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
 - SSH leaves a server that has fallen silent after 30 s, before after about 16 minutes (containers).
 - AnyTLS: a hostile server could end the whole engine by the padding it asks for; it no longer can.
 - Tor: sing-box no longer waits for tor at its start, and starts it again when it ends.
-- When all servers of a rule were down and one is back, it is found sooner: 0.1 to 0.8 s after its return on
-  a virtual machine, before 4.8 to 56.3 s.
+
 The details are in
 [podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
 
@@ -74,7 +80,7 @@ The details are in
   form, or the addresses of the lists of masks. A DNS server typed in Settings is not lost when a window opens.
 - **A new rule below another one with the same list** is told, with a button that puts it above.
 - **"Applied in part"** is a result of its own: the new settings run, but the firewall, the routes or the DNS
-  could not be set up. podkop tries again by itself; 0.8.28 said "Applied" and did not repair it.
+  could not be set up. podkop tries again by itself; 0.8.28 said "Applied", and only its log told the fault.
 - **ShadowTLS as a server by itself** is told: it needs another protocol connected through it. The cut of the
   hello is not used on it, because it breaks it.
 - **SSH without `host_key`** is marked: anyone on the way can pose as the server.
