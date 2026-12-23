@@ -11,8 +11,9 @@ interface IGetDashboardSectionsResponse {
 
 // usedTags are the tags the connections go through by the selectors of all the rules: the choice of
 // a selector and on down the choices under it, to the end (a URL test may have chosen the URL test
-// of a fallback). Rules that take one source have the same tags, and their tests may choose
-// differently. A tag seen before has had the rest of its way walked.
+// of a fallback). A URL test in the mode balance names one server, and the devices it spreads are on
+// others too: those with a device on them count. Rules that take one source have the same tags, and
+// their tests may choose differently. A tag seen before has had the rest of its way walked.
 export function usedTags(
   proxies: ClashAPI.Proxies['proxies'],
   selectors: string[],
@@ -22,6 +23,9 @@ export function usedTags(
     let tag = proxies[selector]?.now;
     while (tag && !used.has(tag)) {
       used.add(tag);
+      proxies[tag]?.balance
+        ?.filter(({ devices }) => devices > 0)
+        .forEach(({ name }) => used.add(name));
       tag = proxies[tag]?.now;
     }
   });

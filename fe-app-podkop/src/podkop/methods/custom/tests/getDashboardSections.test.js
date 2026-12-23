@@ -230,6 +230,28 @@ describe('getDashboardSections', () => {
     );
   });
 
+  // a URL test in the mode balance names one server; the devices are on others too, and a check of one
+  // of those cut them off without a question
+  it('counts the servers of a balance with devices on them', () => {
+    const proxies = {
+      'main-out': { now: 'main-urltest-out' },
+      'main-urltest-out': {
+        now: 'a',
+        mode: 'balance',
+        balance: [
+          { name: 'a', devices: 1 },
+          { name: 'b', devices: 2 },
+          { name: 'c', devices: 0 },
+        ],
+      },
+    };
+    expect([...usedTags(proxies, ['main-out'])].sort()).toEqual([
+      'a',
+      'b',
+      'main-urltest-out',
+    ]);
+  });
+
   it('walks past a tag another selector has already walked', () => {
     const proxies = {
       'a-out': proxy('a-out', { now: 'shared' }),

@@ -1857,6 +1857,7 @@ function usedTags(proxies, selectors) {
     let tag = proxies[selector]?.now;
     while (tag && !used.has(tag)) {
       used.add(tag);
+      proxies[tag]?.balance?.filter(({ devices }) => devices > 0).forEach(({ name }) => used.add(name));
       tag = proxies[tag]?.now;
     }
   });
