@@ -29,6 +29,7 @@ import { fillInLateOutbounds, lateCheckId } from './lateOutbounds';
 import { showLog } from './showLog';
 import { statsRows } from './helpers/statsRows';
 import { createTabController } from '../tabController';
+import { mayOpenWindow, openWhenFree } from '../answerWindow';
 
 async function fetchSystemInfo() {
   // the latest release is asked of GitHub by the browser, not by the router, and kept for the
@@ -233,6 +234,21 @@ async function handleDisable() {
   }
 }
 
+function showGlobalCheck(report: string) {
+  const modal = renderModal(report, 'global_check');
+  ui.showModal(_('Global check'), modal);
+  // the outbounds not tested by the report's deadline: their lines come from the backend
+  const late = lateCheckId(report);
+  const code = modal.querySelector('.pdk-partial-modal__content code');
+  if (late && code)
+    void fillInLateOutbounds(
+      code,
+      report,
+      late,
+      PodkopShellMethods.outboundCheckState,
+    );
+}
+
 async function handleShowGlobalCheck() {
   const diagnosticsActions = store.get().diagnosticsActions;
   store.set({
@@ -252,19 +268,13 @@ async function handleShowGlobalCheck() {
     );
 
     if (globalCheck.success) {
-      const report = globalCheck.data as string;
-      const modal = renderModal(report, 'global_check');
-      ui.showModal(_('Global check'), modal);
-      // the outbounds not tested by the report's deadline: their lines come from the backend
-      const late = lateCheckId(report);
-      const code = modal.querySelector('.pdk-partial-modal__content code');
-      if (late && code)
-        void fillInLateOutbounds(
-          code,
-          report,
-          late,
-          PodkopShellMethods.outboundCheckState,
-        );
+      openWhenFree(
+        'diagnostic',
+        () => showGlobalCheck(globalCheck.data as string),
+        _(
+          'The report of the global check is ready. It opens on the tab Diagnostics when no other window is open.',
+        ),
+      );
     } else {
       logger.error('[DIAGNOSTIC]', 'handleShowGlobalCheck - e', globalCheck);
       // why: the program's error output, the call cut by the page's 19 s, or its exit status
@@ -302,7 +312,7 @@ async function handleViewLogs() {
   });
 
   try {
-    await showLog();
+    await showLog('diagnostic');
   } catch (e) {
     logger.error('[DIAGNOSTIC]', 'handleViewLogs - e', e);
     showToast(_('Failed to execute!'), 'error');
@@ -329,6 +339,7 @@ async function handleShowSingBoxConfig() {
     const showSingBoxConfig = await PodkopShellMethods.showSingBoxConfig();
 
     if (showSingBoxConfig.success) {
+      if (!mayOpenWindow('diagnostic')) return;
       ui.showModal(
         _('Show sing-box config'),
         renderModal(

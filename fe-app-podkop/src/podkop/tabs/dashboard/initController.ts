@@ -657,7 +657,7 @@ async function pressStatus(
       case 'start':
         return handleStart();
       case 'log':
-        return showLog();
+        return showLog('dashboard');
       case 'settings':
         return pageActions().openTab('settings');
       case 'servers':

@@ -1239,10 +1239,10 @@ msgstr ""
 #: src/podkop/tabs/dashboard/initController.ts:487
 #: src/podkop/tabs/dashboard/initController.ts:502
 #: src/podkop/tabs/dashboard/initController.ts:640
-#: src/podkop/tabs/diagnostic/initController.ts:308
-#: src/podkop/tabs/diagnostic/initController.ts:345
-#: src/podkop/tabs/diagnostic/initController.ts:349
-#: src/podkop/tabs/diagnostic/showLog.ts:17
+#: src/podkop/tabs/diagnostic/initController.ts:318
+#: src/podkop/tabs/diagnostic/initController.ts:356
+#: src/podkop/tabs/diagnostic/initController.ts:360
+#: src/podkop/tabs/diagnostic/showLog.ts:20
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:479
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:764
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:796
@@ -1386,12 +1386,12 @@ msgstr ""
 msgid "Get global check"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:257
+#: src/podkop/tabs/diagnostic/initController.ts:239
 msgid "Global check"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:272
-#: src/podkop/tabs/diagnostic/initController.ts:281
+#: src/podkop/tabs/diagnostic/initController.ts:282
+#: src/podkop/tabs/diagnostic/initController.ts:291
 msgid "Global check failed: %s"
 msgstr ""
 
@@ -2005,7 +2005,7 @@ msgstr ""
 msgid "No other marking rules found"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:273
+#: src/podkop/tabs/diagnostic/initController.ts:283
 msgid "no output"
 msgstr ""
 
@@ -2901,7 +2901,7 @@ msgstr ""
 msgid "Show links"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:333
+#: src/podkop/tabs/diagnostic/initController.ts:344
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:116
 msgid "Show sing-box config"
 msgstr ""
@@ -3520,6 +3520,10 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1858
 msgid "The real IP of a site is resolved by a DNS server reached through this interface"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/initController.ts:274
+msgid "The report of the global check is ready. It opens on the tab Diagnostics when no other window is open."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:589
@@ -4177,13 +4181,13 @@ msgstr ""
 msgid "unavailable through a relay"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/initController.ts:47
-#: src/podkop/tabs/diagnostic/initController.ts:54
+#: src/podkop/tabs/diagnostic/initController.ts:48
 #: src/podkop/tabs/diagnostic/initController.ts:55
 #: src/podkop/tabs/diagnostic/initController.ts:56
 #: src/podkop/tabs/diagnostic/initController.ts:57
 #: src/podkop/tabs/diagnostic/initController.ts:58
 #: src/podkop/tabs/diagnostic/initController.ts:59
+#: src/podkop/tabs/diagnostic/initController.ts:60
 #: src/podkop/tabs/diagnostic/helpers/getPodkopVersionRow.ts:10
 msgid "unknown"
 msgstr ""
@@ -4311,7 +4315,7 @@ msgstr ""
 msgid "via %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/showLog.ts:12
+#: src/podkop/tabs/diagnostic/showLog.ts:15
 #: src/podkop/tabs/diagnostic/partials/renderAvailableActions.ts:107
 msgid "View logs"
 msgstr ""

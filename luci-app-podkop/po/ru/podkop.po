@@ -2522,6 +2522,9 @@ msgstr "Сбой на сервере провайдера (HTTP %s): роуте�
 msgid "The real IP of a site is resolved by a DNS server reached through this interface"
 msgstr "Настоящий IP сайта узнаётся через DNS-сервер по этому интерфейсу"
 
+msgid "The report of the global check is ready. It opens on the tab Diagnostics when no other window is open."
+msgstr "Отчёт глобальной проверки готов. Он откроется на вкладке «Диагностика», когда не будет открыто другое окно."
+
 msgid "The router did not answer"
 msgstr "Роутер не ответил"
 

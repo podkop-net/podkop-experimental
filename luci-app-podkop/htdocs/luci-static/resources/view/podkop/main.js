@@ -6309,10 +6309,31 @@ ${styles2}
 ${styles3}
 `;
 
+// src/podkop/tabs/answerWindow.ts
+var LOOK_MS = 500;
+var waiting2;
+function mayOpenWindow(tab) {
+  return store.get().tabService.current === tab && (!document.body.classList.contains("modal-overlay-active") || !!document.querySelector("#modal_overlay .pdk-partial-modal__body"));
+}
+function openWhenFree(tab, open, there) {
+  clearInterval(waiting2);
+  if (mayOpenWindow(tab)) {
+    open();
+    return;
+  }
+  showToast(there, "success", 5e3);
+  waiting2 = setInterval(() => {
+    if (!mayOpenWindow(tab)) return;
+    clearInterval(waiting2);
+    open();
+  }, LOOK_MS);
+}
+
 // src/podkop/tabs/diagnostic/showLog.ts
-async function showLog() {
+async function showLog(tab) {
   const reply = await PodkopShellMethods.checkLogs();
   if (reply.success) {
+    if (!mayOpenWindow(tab)) return;
     ui.showModal(
       _("View logs"),
       renderModal(reply.data, "view_logs")
@@ -6674,7 +6695,7 @@ function ruleBlocks(input) {
     servers: rule.exit === "servers" && unfolds(rule.rule),
     pinned: rule.exit === "servers" && !!rule.pinned
   }));
-  const waiting2 = model.rules.filter(
+  const waiting3 = model.rules.filter(
     (rule) => rule.enabled !== "0" && !running2.some((item) => item.rule === rule[".name"])
   ).map(
     (rule) => ({
@@ -6689,7 +6710,7 @@ function ruleBlocks(input) {
       pinned: false
     })
   );
-  return [...blocks, ...waiting2];
+  return [...blocks, ...waiting3];
 }
 
 // src/podkop/tabs/dashboard/helpers/pressGuard.ts
@@ -8591,7 +8612,7 @@ async function pressStatus(name, button, view) {
       case "start":
         return handleStart();
       case "log":
-        return showLog();
+        return showLog("dashboard");
       case "settings":
         return pageActions().openTab("settings");
       case "servers":
@@ -10727,6 +10748,19 @@ async function handleDisable() {
     });
   }
 }
+function showGlobalCheck(report) {
+  const modal = renderModal(report, "global_check");
+  ui.showModal(_("Global check"), modal);
+  const late = lateCheckId(report);
+  const code = modal.querySelector(".pdk-partial-modal__content code");
+  if (late && code)
+    void fillInLateOutbounds(
+      code,
+      report,
+      late,
+      PodkopShellMethods.outboundCheckState
+    );
+}
 async function handleShowGlobalCheck() {
   const diagnosticsActions = store.get().diagnosticsActions;
   store.set({
@@ -10742,18 +10776,13 @@ async function handleShowGlobalCheck() {
       knock2.port
     );
     if (globalCheck.success) {
-      const report = globalCheck.data;
-      const modal = renderModal(report, "global_check");
-      ui.showModal(_("Global check"), modal);
-      const late = lateCheckId(report);
-      const code = modal.querySelector(".pdk-partial-modal__content code");
-      if (late && code)
-        void fillInLateOutbounds(
-          code,
-          report,
-          late,
-          PodkopShellMethods.outboundCheckState
-        );
+      openWhenFree(
+        "diagnostic",
+        () => showGlobalCheck(globalCheck.data),
+        _(
+          "The report of the global check is ready. It opens on the tab Diagnostics when no other window is open."
+        )
+      );
     } else {
       logger.error("[DIAGNOSTIC]", "handleShowGlobalCheck - e", globalCheck);
       showToast(
@@ -10788,7 +10817,7 @@ async function handleViewLogs() {
     }
   });
   try {
-    await showLog();
+    await showLog("diagnostic");
   } catch (e) {
     logger.error("[DIAGNOSTIC]", "handleViewLogs - e", e);
     showToast(_("Failed to execute!"), "error");
@@ -10812,6 +10841,7 @@ async function handleShowSingBoxConfig() {
   try {
     const showSingBoxConfig = await PodkopShellMethods.showSingBoxConfig();
     if (showSingBoxConfig.success) {
+      if (!mayOpenWindow("diagnostic")) return;
       ui.showModal(
         _("Show sing-box config"),
         renderModal(
