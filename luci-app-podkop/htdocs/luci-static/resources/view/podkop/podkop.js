@@ -39,19 +39,18 @@ function jsonDetour(text) {
   }
 }
 
-function freeName(prefix) {
+function freeName(prefix, onRouter) {
   const deleted =
     (uci.state && uci.state.deletes && uci.state.deletes.podkop) || {};
   // a name still named somewhere is not given to a new section: the rows of the rules and the
   // detours of outbound JSONs would take the new one for the old one
   const named = new Set(
     [].concat(
-      ...uci
-        .sections("podkop", "member")
-        .map((row) => [row.section, row.source, row.via]),
-      uci
-        .sections("podkop", "source")
-        .map((item) => jsonDetour(item.outbound_json)),
+      ...[...uci.sections("podkop"), ...Object.values(onRouter)].map((item) =>
+        item[".type"] === "member"
+          ? [item.section, item.source, item.via]
+          : [jsonDetour(item.outbound_json)],
+      ),
     ),
   );
   for (let index = 1; ; index++) {
@@ -59,12 +58,25 @@ function freeName(prefix) {
     if (
       !main.RESERVED_NAMES.includes(name) &&
       !uci.get("podkop", name) &&
+      !onRouter[name] &&
       !deleted[name] &&
       !named.has(name)
     ) {
       return name;
     }
   }
+}
+
+// The settings as the router has them now. The page has those it was opened with, and since then
+// another page may have added a rule: a new one under the same name would merge into it at Save.
+// A router that does not answer keeps nobody from adding: the names of the page are all there is.
+function settingsOnRouter() {
+  return Promise.resolve()
+    .then(() => uci.callLoad("podkop"))
+    .then(
+      (values) => values || {},
+      () => ({}),
+    );
 }
 
 // two values of a field alike: a list or one value
@@ -161,7 +173,7 @@ function gridSection(grid, prefix, hooks) {
       before = main.heldSettings ? main.heldSettings(uci) : null;
     });
   grid.handleAdd = function () {
-    return opening().then(() => {
+    return Promise.all([settingsOnRouter(), opening()]).then(([onRouter]) => {
       // a section waiting to be filled (the empty source of a fresh install, which the rule
       // main names) opens instead of a new one: filled in a new one, it would go nowhere
       const waiting = hooks.waiting ? hooks.waiting() : null;
@@ -171,7 +183,7 @@ function gridSection(grid, prefix, hooks) {
           waiting,
         );
       }
-      const name = freeName(prefix);
+      const name = freeName(prefix, onRouter);
       map.data.add("podkop", this.sectiontype, name);
       if (hooks.added) {
         hooks.added(name);
