@@ -35,3 +35,10 @@ func TestLeftOutLines(t *testing.T) {
 		{Code: notice.TLSNotVerified, Note: true, Section: "src1", Field: "link", Names: []string{"A"}, Count: 3},
 	}, NoticesMore: 7}, config))
 }
+
+// "Additional marking rules found" is said when there are some, and only then.
+func TestForeignMarkLines(t *testing.T) {
+	t.Parallel()
+	require.Equal(t, []string{"✅ No other marking rules found"}, foreignMarkLines(nil))
+	require.Equal(t, []string{"⚠️  Additional marking rules found:", "\tchain inet fw4 mangle_prerouting sets a packet mark"}, foreignMarkLines([]string{"inet fw4 mangle_prerouting"}))
+}

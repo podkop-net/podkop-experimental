@@ -266,14 +266,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 		flag(tables.Mangle, "Rules mangle exist"), counted(tables.MangleCounted, "Rules mangle counters"),
 		flag(tables.MangleOutput, "Rules mangle output exist"), counted(tables.MangleOutputCounted, "Rules mangle output counters"),
 		flag(tables.Proxy, "Rules proxy exist"), counted(tables.ProxyCounted, "Rules proxy counters"))
-	if len(tables.ForeignMarks) > 0 {
-		add("⚠️  Additional marking rules found:")
-		for _, chain := range tables.ForeignMarks {
-			add("\tchain " + chain + " sets a packet mark")
-		}
-	} else {
-		add("✅ Additional marking rules found")
-	}
+	add(foreignMarkLines(tables.ForeignMarks)...)
 	// the conntrack mark: the detector of BitTorrent keeps 0x0000c000 and 0x0f000000 in it, and
 	// a program that writes it whole takes them away
 	if len(tables.ForeignConntrackMarks) > 0 {
@@ -732,4 +725,17 @@ func cacheLines(cache *api.Cache) []string {
 		return []string{"⚠️ The cache file is in RAM by the settings (" + cache.RAM + "): after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. A path on flash keeps them (Settings, Cache File Path); podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"}
 	}
 	return nil
+}
+
+// foreignMarkLines tell of the chains outside podkop's table that set a packet mark, which may take
+// podkop's away.
+func foreignMarkLines(chains []string) []string {
+	if len(chains) == 0 {
+		return []string{"✅ No other marking rules found"}
+	}
+	lines := []string{"⚠️  Additional marking rules found:"}
+	for _, chain := range chains {
+		lines = append(lines, "\tchain "+chain+" sets a packet mark")
+	}
+	return lines
 }
