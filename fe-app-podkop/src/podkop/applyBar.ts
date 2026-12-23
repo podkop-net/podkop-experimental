@@ -1,3 +1,4 @@
+import { backendReason } from './backendReason';
 import { PodkopShellMethods } from './methods';
 import {
   leftOut,
@@ -8,6 +9,7 @@ import {
   type LeftOut,
 } from './notices';
 import { logger } from './services';
+import { barTells } from './toldByBar';
 import { Podkop } from './types';
 import { withTimeout } from '../helpers';
 import { luciText } from '../helpers/luciText';
@@ -19,6 +21,8 @@ import { luciText } from '../helpers/luciText';
 //            Save & Apply, Show (LuCI's list of the changes) and Revert;
 //   waiting  an apply was asked: the page waits for the backend's result;
 //   applied  "Applied HH:MM: <the message of the backend>";
+//   incomplete  sing-box runs the settings, and something around it could not be set up: the backend
+//            tries again by itself, and the bar goes on asking until that is done;
 //   refused  the backend did not take the settings, its reason;
 //   unknown  no result came in time; stopped: podkop does not run, nothing applies them;
 //   left     nothing of the above, and podkop left something of its settings out: until it is
@@ -54,6 +58,10 @@ import { luciText } from '../helpers/luciText';
 // than twice the slowest start known, 23 s, with LuCI's 6 s before the reload).
 export const APPLY_POLL_MS = 1000;
 export const APPLY_DEADLINE_MS = 60000;
+// how often a visible page asks whether what an apply could not set up is done since: the backend tries
+// again at its next regular check, which comes every 30 s (checkInterval), then after 1, 2, 4, 8 and 10
+// minutes, so the bar follows within half a check
+export const REPAIR_POLL_MS = 15000;
 // a record older than this when a page loads is of another visit: dropped unseen
 const STALE_MS = 2 * APPLY_DEADLINE_MS;
 // how long an apply waits for the reads before it (an answer of the running backend takes
@@ -173,6 +181,21 @@ export function judge(
   return undefined;
 }
 
+// afterRepair is the result that came after one applied in part, or undefined while there is none
+export function afterRepair(
+  record: ApplyRecord,
+  result: ApplyResult,
+  status: Podkop.GetStatus | null,
+): ApplyResult | undefined {
+  // (the deadline of an apply does not count here: the clock is that of its start. podkop stopped since
+  // tries nothing again, and takes the settings when it starts)
+  return judge(
+    { ...record, base: result.at ?? null, backend: false },
+    status,
+    record.started,
+  );
+}
+
 // parseRecord reads a record kept by an earlier page of this tab; null when there is none,
 // it is not one, or it is of another visit.
 export function parseRecord(
@@ -281,10 +304,9 @@ export function barView(state: BarState): BarView {
       return withLeft(
         {
           kind: 'incomplete',
-          text: _('Applied in part %s: %s').format(
-            clockOf(result.at),
-            result.message,
-          ),
+          text: _(
+            'Applied in part %s, podkop tries again by itself. %s',
+          ).format(clockOf(result.at), backendReason(result.message ?? '')),
           buttons: ['dismiss'],
         },
         result.left,
@@ -510,6 +532,7 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
   };
 
   const render = () => {
+    barTells({ waiting: state.waiting, message: state.result?.message });
     const view = barView(state);
     bar.className = ['alert-message', barClass(view)].join(' ').trim();
     bar.setAttribute('data-kind', view.kind);
@@ -550,6 +573,29 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
     render();
     // an apply that failed or was rolled back leaves its changes staged: they come first
     refreshChanges();
+    if (result.kind === 'incomplete') followRepair(record, result);
+  };
+
+  // followRepair asks the backend, while the bar shows a result applied in part, whether it is another
+  // one since: set up at last, or another apply. The bar said "in part" until it was dismissed before.
+  const followRepair = (record: ApplyRecord, result: ApplyResult) => {
+    const timer = setInterval(async () => {
+      if (state.result !== result) {
+        clearInterval(timer);
+        return;
+      }
+      if (document.hidden) return;
+      try {
+        const status = await readStatus();
+        const next = afterRepair(record, result, status);
+        if (!next || !status || state.result !== result) return;
+        clearInterval(timer);
+        take(status);
+        show(record, next);
+      } catch (err) {
+        logger.warn('[APPLY]', 'get_status:', err);
+      }
+    }, REPAIR_POLL_MS);
   };
 
   // follow asks the backend until the apply of the record has come to something

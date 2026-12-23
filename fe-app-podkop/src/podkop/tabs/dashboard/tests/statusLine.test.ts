@@ -137,7 +137,7 @@ describe('statusLine, of the answers recorded from the backend', () => {
     const view = line(report);
     expect(view?.tone).toBe('warning');
     expect(view?.notes[0].text).toBe(
-      'The settings run in part: some traffic may go as before the change. podkop tries again by itself. podkop could not set up the firewall: x',
+      'The settings run in part: some traffic may go as before the change. podkop tries again by itself. The firewall is not set up: x',
     );
   });
 

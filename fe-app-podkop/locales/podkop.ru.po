@@ -374,8 +374,8 @@ msgstr "Применимо для SOCKS и Shadowsocks прокси"
 msgid "Applied %s: %s"
 msgstr "Применено %s: %s"
 
-msgid "Applied in part %s: %s"
-msgstr "Применено не полностью %s: %s"
+msgid "Applied in part %s, podkop tries again by itself. %s"
+msgstr "Применено не полностью %s, podkop сам попробует ещё раз. %s"
 
 msgid "Apply"
 msgstr "Применить"
@@ -2273,6 +2273,9 @@ msgstr "Список устройств ограничивает списки и
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника» на вкладке «Сеть». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
 
+msgid "The DNS of the LAN does not ask podkop: %s"
+msgstr "DNS локальной сети не обращается к podkop: %s"
+
 msgid "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."
 msgstr "DNS-сервер, который спрашивают через серверы правил, не подходит: на вопросы других типов приходит пустой ответ."
 
@@ -2314,6 +2317,9 @@ msgstr "Сначала самый быстрый"
 
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
 msgstr "Отпечаток из ссылки не проверялся: вместо него взят этот, поэтому настоящие соединения это могло не затронуть."
+
+msgid "The firewall is not set up: %s"
+msgstr "Файрвол не настроен: %s"
 
 msgid "The firewall table of podkop is missing: start podkop, or restart it if it runs"
 msgstr "Таблицы podkop в файрволе нет: запустите podkop, а если он работает — перезапустите"
@@ -2551,6 +2557,9 @@ msgstr "Похоже, у роутера нет интернета: не отве
 
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr "Идентификатор устройства роутер отправляет сам: %s задать нельзя"
+
+msgid "The routing is not set up: %s"
+msgstr "Маршрутизация не настроена: %s"
 
 msgid "the routing mark is not a number"
 msgstr "метка маршрутизации — не число"

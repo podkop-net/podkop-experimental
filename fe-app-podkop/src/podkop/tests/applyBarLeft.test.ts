@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Podkop } from '../types';
 import { FakeNode } from './viewHarness';
 
@@ -21,7 +21,7 @@ vi.mock('../notices', async (original) => ({
   tellStaged: () => {},
 }));
 
-const { createApplyBar } = await import('../applyBar');
+const { createApplyBar, REPAIR_POLL_MS } = await import('../applyBar');
 
 class Element extends FakeNode {
   style = {};
@@ -118,5 +118,47 @@ describe('what is left out of the settings in use', () => {
     await settle();
     expect(told).toHaveLength(1);
     expect(told[0]).toMatchObject({ left_out: 1 });
+  });
+});
+
+describe('an apply podkop could finish only in part', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is followed until podkop has set up the rest, without a reload of the page', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-23T01:00:05Z') });
+    session.setItem(
+      'podkop-apply',
+      JSON.stringify({
+        started: Date.now() - 4000,
+        base: '2026-12-23T00:00:00Z',
+        backend: true,
+      }),
+    );
+    const inPart = {
+      ...status('2026-12-23T01:00:02Z'),
+      last: {
+        ok: false,
+        code: 'incomplete',
+        message:
+          'sing-box runs the settings, but podkop could not set up the firewall: x; it is tried again by itself',
+      },
+    } as Podkop.GetStatus;
+    answers = [inPart, inPart, inPart, status('2026-12-23T01:00:35Z')].map(
+      (reply) => Promise.resolve(reply),
+    );
+    const bar = createApplyBar({
+      saveApply: () => {},
+      place: () => ({ heading: '' }),
+    }) as unknown as Element;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(kind(bar)).toBe('incomplete');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('incomplete');
+    await vi.advanceTimersByTimeAsync(REPAIR_POLL_MS);
+    expect(kind(bar)).toBe('applied');
+    // and nothing is asked any more
+    await vi.advanceTimersByTimeAsync(10 * REPAIR_POLL_MS);
+    expect(answers).toHaveLength(0);
+    expect(kind(bar)).toBe('applied');
   });
 });

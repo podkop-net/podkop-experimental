@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ApplyRecord, LuciChanges } from '../applyBar';
+import type { ApplyRecord, ApplyResult, LuciChanges } from '../applyBar';
 import type { Podkop } from '../types';
 
 // the logic of the bar only: the router and the page's services are not asked
@@ -8,6 +8,7 @@ vi.mock('../services', () => ({ logger: { warn: () => {} } }));
 vi.mock('../../helpers', () => ({ withTimeout: (p: Promise<unknown>) => p }));
 
 const {
+  afterRepair,
   barClass,
   barView,
   clockOf,
@@ -160,8 +161,34 @@ describe('judge', () => {
       waiting: false,
       result,
     });
-    expect(view.text).toMatch(/^Applied in part \d\d:\d\d: sing-box runs/);
+    expect(view.text).toMatch(
+      /^Applied in part \d\d:\d\d, podkop tries again by itself\. The firewall is not set up: x$/,
+    );
     expect(barClass(view)).toBe('warning');
+  });
+
+  // the bar said "in part" for as long as the page was open, though podkop had repaired it since
+  it('tells what came after a result applied in part', () => {
+    const inPart: ApplyResult = {
+      kind: 'incomplete',
+      at: BEFORE,
+      message: 'x',
+    };
+    const later = (fields: Partial<Podkop.GetStatus>) =>
+      afterRepair(record, inPart, status({ ...running, ...fields }));
+    expect(later({})).toBeUndefined();
+    expect(afterRepair(record, inPart, null)).toBeUndefined();
+    const message =
+      'what could not be set up around sing-box is set up: the settings are applied';
+    expect(later({ last: { ok: true, message }, last_at: AFTER })).toEqual({
+      kind: 'applied',
+      at: AFTER,
+      message,
+    });
+    // stopped since: nothing is tried again
+    expect(
+      afterRepair(record, inPart, status({ backend: false, running: false })),
+    ).toEqual({ kind: 'stopped' });
   });
 
   it('takes what was left out from the result, and its English words from the message', () => {

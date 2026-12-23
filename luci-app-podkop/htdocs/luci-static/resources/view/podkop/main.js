@@ -1930,8 +1930,8 @@ function serverDisplayName(tag, sources, tags) {
 
 // src/podkop/methods/custom/ruleTiles.ts
 function ruleOutbounds(rule, tags) {
-  const told = tags?.rules?.[rule];
-  if (told) return { selector: told.selector, test: told.test ?? "" };
+  const told2 = tags?.rules?.[rule];
+  if (told2) return { selector: told2.selector, test: told2.test ?? "" };
   if (tags?.rules) return { selector: "", test: "" };
   return { selector: `${rule}-out`, test: `${rule}-urltest-out` };
 }
@@ -3106,6 +3106,25 @@ function watchLog(onLine) {
   turn();
 }
 
+// src/podkop/toldByBar.ts
+var waiting = false;
+var told = "";
+var held = [];
+var plain = (text) => text.replace(/^.*?\[(error|fatal)\]\s*/i, "").replace(/\s+/g, " ").trim();
+var isTold = (text) => !!told && told.includes(plain(text));
+function barTells(state) {
+  waiting = state.waiting;
+  if (state.message) told = state.message.replace(/\s+/g, " ").trim();
+  if (waiting) return;
+  const lines = held;
+  held = [];
+  lines.forEach(({ text, raise }) => raiseUntold(text, raise));
+}
+function raiseUntold(text, raise) {
+  if (waiting) held.push({ text, raise });
+  else if (!isTold(text)) raise();
+}
+
 // src/podkop/services/core.service.ts
 function coreService() {
   TabServiceInstance.onChange((activeId, tabs) => {
@@ -3118,13 +3137,12 @@ function coreService() {
     });
   });
   watchLog((line) => {
-    if (isPodkopError(line)) {
-      ui.addNotification(
-        "Podkop Error",
-        E("div", {}, [line.msg.replace(/^podkop(\[\d+\])?:\s*/, "")]),
-        "error"
-      );
-    }
+    if (!isPodkopError(line)) return;
+    const text = line.msg.replace(/^podkop(\[\d+\])?:\s*/, "");
+    raiseUntold(
+      text,
+      () => ui.addNotification("Podkop Error", E("div", {}, [text]), "error")
+    );
   });
 }
 
@@ -4525,7 +4543,7 @@ function serverView(input, rule, tag) {
   const age = input.verdictAge(tag);
   const old = oldTest(tile, input.at, input.now);
   const disagrees = verdict && testAfterCheck(verdict);
-  const told = verdict && (verdict.source === "active" || !checking2);
+  const told2 = verdict && (verdict.source === "active" || !checking2);
   const chosen = chosenByHand(section, tile);
   const offered = section.withTagSelect && tile.selectable !== false && section.outbounds.length > 1;
   return {
@@ -4544,7 +4562,7 @@ function serverView(input, rule, tag) {
       ...server.lossTitle ? [server.lossTitle] : [],
       ...detect.probing === tag ? [_("Checking now\u2026")] : [],
       ...checking2 && detect.probing !== tag ? [_("Waiting for its turn.")] : [],
-      ...told ? verdictLines(verdict, others, takesWholeHello(tile)) : [],
+      ...told2 ? verdictLines(verdict, others, takesWholeHello(tile)) : [],
       ...disagrees ? [disagrees] : [],
       ...verdict?.source === "active" && age !== void 0 ? [checkedAgo(age)] : []
     ],
@@ -5331,6 +5349,23 @@ function createRulesWatch(options) {
   };
 }
 
+// src/podkop/backendReason.ts
+function backendReason(message) {
+  const reason = message.replace(/^the settings cannot be used(, nothing is changed)?: /, "").replace(/^sing-box runs the settings, but /, "").replace(/; it is tried again by itself$/, "");
+  const step = /^podkop could not (set up the firewall|set up the routing|point the DNS of the LAN at the backend): (.*)$/s.exec(
+    reason
+  );
+  switch (step?.[1]) {
+    case "set up the firewall":
+      return _("The firewall is not set up: %s").format(step[2]);
+    case "set up the routing":
+      return _("The routing is not set up: %s").format(step[2]);
+    case "point the DNS of the LAN at the backend":
+      return _("The DNS of the LAN does not ask podkop: %s").format(step[2]);
+  }
+  return reason;
+}
+
 // src/podkop/tabs/dashboard/helpers/clock.ts
 var DAY_AFTER_MS = 20 * 3600 * 1e3;
 function clockAt(time, now) {
@@ -5355,9 +5390,6 @@ function downloading(answer) {
     (state) => state.busy || !state.attempted && !state.changed
   );
 }
-function reason(message) {
-  return message.replace(/^the settings cannot be used(, nothing is changed)?: /, "").replace(/^sing-box runs the settings, but /, "").replace(/; it is tried again by itself$/, "");
-}
 function notRunning(input, report) {
   const last = report.status.last;
   switch (last?.code) {
@@ -5366,7 +5398,7 @@ function notRunning(input, report) {
         kind: "refused",
         tone: "error",
         title: _("podkop does not route anything: the settings cannot be used"),
-        text: reason(last.message),
+        text: backendReason(last.message),
         buttons: ["settings", "log"]
       };
     case "retrying":
@@ -5607,7 +5639,7 @@ function notesOf(input, report) {
       "podkop runs with the previous settings: the last changes were refused. %s"
     );
     notes.push({
-      text: text.format(reason(status.last.message)),
+      text: text.format(backendReason(status.last.message)),
       warning: true
     });
   }
@@ -6623,7 +6655,7 @@ function ruleBlocks(input) {
     servers: rule.exit === "servers" && unfolds(rule.rule),
     pinned: rule.exit === "servers" && !!rule.pinned
   }));
-  const waiting = model.rules.filter(
+  const waiting2 = model.rules.filter(
     (rule) => rule.enabled !== "0" && !running2.some((item) => item.rule === rule[".name"])
   ).map(
     (rule) => ({
@@ -6638,7 +6670,7 @@ function ruleBlocks(input) {
       pinned: false
     })
   );
-  return [...blocks, ...waiting];
+  return [...blocks, ...waiting2];
 }
 
 // src/podkop/tabs/dashboard/helpers/pressGuard.ts
@@ -7201,7 +7233,7 @@ function hasUnsaved(uci2) {
 }
 function unsavedRecords(uci2) {
   const part = (of) => Object.entries(uci2.state?.[of]?.[CONFIG] ?? {});
-  const options = (operation, [section, held]) => held && typeof held === "object" ? Object.keys(held).map(
+  const options = (operation, [section, held2]) => held2 && typeof held2 === "object" ? Object.keys(held2).map(
     (option) => operation === "set" ? [operation, section, option, ""] : [operation, section, option]
   ) : [[operation, section]];
   return [
@@ -7653,6 +7685,7 @@ var luciText = (key) => _(key);
 // src/podkop/applyBar.ts
 var APPLY_POLL_MS = 1e3;
 var APPLY_DEADLINE_MS = 6e4;
+var REPAIR_POLL_MS = 15e3;
 var STALE_MS = 2 * APPLY_DEADLINE_MS;
 var BEFORE_MS = 3e3;
 var RECORD_KEY = "podkop-apply";
@@ -7695,6 +7728,13 @@ function judge(record, status, now) {
     return { kind: status?.backend === false ? "stopped" : "unknown" };
   }
   return void 0;
+}
+function afterRepair(record, result, status) {
+  return judge(
+    { ...record, base: result.at ?? null, backend: false },
+    status,
+    record.started
+  );
 }
 function parseRecord(text, now) {
   if (!text) return null;
@@ -7765,10 +7805,9 @@ function barView(state) {
       return withLeft(
         {
           kind: "incomplete",
-          text: _("Applied in part %s: %s").format(
-            clockOf(result.at),
-            result.message
-          ),
+          text: _(
+            "Applied in part %s, podkop tries again by itself. %s"
+          ).format(clockOf(result.at), backendReason(result.message ?? "")),
           buttons: ["dismiss"]
         },
         result.left
@@ -7936,6 +7975,7 @@ function createApplyBar(options) {
     })
   };
   const render4 = () => {
+    barTells({ waiting: state.waiting, message: state.result?.message });
     const view = barView(state);
     bar.className = ["alert-message", barClass(view)].join(" ").trim();
     bar.setAttribute("data-kind", view.kind);
@@ -7970,6 +8010,26 @@ function createApplyBar(options) {
     writeRecord(applying ? { ...record2, result } : null);
     render4();
     refreshChanges();
+    if (result.kind === "incomplete") followRepair(record2, result);
+  };
+  const followRepair = (record2, result) => {
+    const timer2 = setInterval(async () => {
+      if (state.result !== result) {
+        clearInterval(timer2);
+        return;
+      }
+      if (document.hidden) return;
+      try {
+        const status = await readStatus();
+        const next = afterRepair(record2, result, status);
+        if (!next || !status || state.result !== result) return;
+        clearInterval(timer2);
+        take(status);
+        show(record2, next);
+      } catch (err) {
+        logger.warn("[APPLY]", "get_status:", err);
+      }
+    }, REPAIR_POLL_MS);
   };
   const follow = async (record2) => {
     if (following) return;
@@ -11775,6 +11835,7 @@ return baseclass.extend({
   PROXY_LINK_SCHEMES,
   PodkopShellMethods,
   REGIONAL_OPTIONS,
+  REPAIR_POLL_MS,
   RESERVED_NAMES,
   ROW_BLOCK,
   ROW_DIRECT,
@@ -11785,6 +11846,7 @@ return baseclass.extend({
   TabServiceInstance,
   UPDATE_INTERVAL_OPTIONS,
   URLTEST_DOWNLOAD_URL_OPTIONS,
+  afterRepair,
   agentPreset,
   asList,
   askRouter,

@@ -1,4 +1,5 @@
 import type { Podkop } from '../../../types';
+import { backendReason } from '../../../backendReason';
 import {
   ruleExit,
   serverDisplayName,
@@ -111,15 +112,6 @@ export function downloading(answer: RulesAnswer): boolean {
   );
 }
 
-// reason is what the backend says of settings it refused or could apply only in part, without the
-// words the line has said in the language of the page
-function reason(message: string): string {
-  return message
-    .replace(/^the settings cannot be used(, nothing is changed)?: /, '')
-    .replace(/^sing-box runs the settings, but /, '')
-    .replace(/; it is tried again by itself$/, '');
-}
-
 function notRunning(input: StatusInput, report: Podkop.RulesReport): State {
   const last = report.status.last;
   switch (last?.code) {
@@ -128,7 +120,7 @@ function notRunning(input: StatusInput, report: Podkop.RulesReport): State {
         kind: 'refused',
         tone: 'error',
         title: _('podkop does not route anything: the settings cannot be used'),
-        text: reason(last.message),
+        text: backendReason(last.message),
         buttons: ['settings', 'log'],
       };
     case 'retrying':
@@ -437,7 +429,7 @@ function notesOf(input: StatusInput, report: Podkop.RulesReport): StatusNote[] {
             'podkop runs with the previous settings: the last changes were refused. %s',
           );
     notes.push({
-      text: text.format(reason(status.last.message)),
+      text: text.format(backendReason(status.last.message)),
       warning: true,
     });
   }
