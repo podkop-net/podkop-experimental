@@ -83,39 +83,43 @@ function sameValue(a, b) {
 // changed: a field that shows its default, or a field hidden now, is left to Save, so that
 // opening a window changes nothing. A field that does not pass its check does not stop it: it
 // is told at Save. A list of rows has only the fields edited in its rows (the switch of a
-// rule); the dashboard and the diagnostics hold no settings.
+// rule), a table inside a section (the DNS servers) every field of its rows; the dashboard and the
+// diagnostics hold no settings.
 function stage(map, render) {
   map.checkDepends();
   const tasks = [];
+  const stageSection = (section) => {
+    const grid = section instanceof form.GridSection;
+    // (a DummyValue holds no setting; to ask the value of one that shows a page starts that page)
+    const options = section.children.filter((option) =>
+      grid
+        ? option.editable && !option.modalonly
+        : !(option instanceof form.DummyValue),
+    );
+    section.cfgsections().forEach((section_id) => {
+      options.forEach((option) => {
+        if (!option.isActive(section_id)) {
+          return;
+        }
+        if (option instanceof form.SectionValue) {
+          stageSection(option.subsection);
+          return;
+        }
+        const saved = option.cfgvalue(section_id);
+        const shown = option.formvalue(section_id);
+        if (!sameValue(shown, saved != null ? saved : option.default)) {
+          tasks.push(Promise.resolve(option.parse(section_id)).catch(() => {}));
+        }
+      });
+    });
+  };
   map.children
     .filter(
       (section) =>
         section.sectiontype !== "diagnostic" &&
         section.sectiontype !== "dashboard",
     )
-    .forEach((section) => {
-      const grid = section instanceof form.GridSection;
-      // (a DummyValue holds no setting; to ask the value of one that shows a page starts that page)
-      const options = section.children.filter((option) =>
-        grid
-          ? option.editable && !option.modalonly
-          : !(option instanceof form.DummyValue),
-      );
-      section.cfgsections().forEach((section_id) => {
-        options.forEach((option) => {
-          if (!option.isActive(section_id)) {
-            return;
-          }
-          const saved = option.cfgvalue(section_id);
-          const shown = option.formvalue(section_id);
-          if (!sameValue(shown, saved != null ? saved : option.default)) {
-            tasks.push(
-              Promise.resolve(option.parse(section_id)).catch(() => {}),
-            );
-          }
-        });
-      });
-    });
+    .forEach(stageSection);
   return Promise.all(tasks)
     .then(() => map.data.save())
     .then(() => (render ? map.load().then(() => map.renderContents()) : null));

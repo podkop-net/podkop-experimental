@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { VIEWS } from './viewHarness';
+
+// stage() of view/podkop/podkop.js: what is typed on the page is staged before a window of a
+// source or of a rule opens, because the window draws the page again from the staged settings.
+
+class DummyValue {}
+class GridSection {}
+class SectionValue {}
+
+type Fields = Record<string, { saved?: string; shown: string }>;
+
+function field(name: string, { saved, shown }: Fields[string]) {
+  return {
+    option: name,
+    isActive: () => true,
+    cfgvalue: () => saved,
+    formvalue: () => shown,
+    parse: vi.fn(() => Promise.resolve()),
+  };
+}
+
+function stageOf(children: unknown[]) {
+  const text = readFileSync(join(VIEWS, 'podkop.js'), 'utf8').replace(
+    /return view\.extend\(EntryPoint\);\s*$/,
+    'return stage;',
+  );
+  const stage = new Function('form', text)({
+    DummyValue,
+    GridSection,
+    SectionValue,
+  }) as (map: unknown) => Promise<unknown>;
+  const save = vi.fn(() => Promise.resolve());
+  return stage({ checkDepends: () => {}, children, data: { save } });
+}
+
+describe('what is staged before a window opens', () => {
+  it('has the fields the user changed, those of a table inside the tab too', async () => {
+    const same = field('dns_mode', { saved: 'order', shown: 'order' });
+    const typed = field('dns_rewrite_ttl', { saved: '60', shown: '30' });
+    const type = field('type', { saved: 'udp', shown: 'udp' });
+    const server = field('server', { saved: '77.88.8.8', shown: '9.9.9.9' });
+    const table = Object.assign(new SectionValue(), {
+      isActive: () => true,
+      cfgvalue: () => undefined,
+      formvalue: () => undefined,
+      parse: vi.fn(),
+      subsection: { cfgsections: () => ['row'], children: [type, server] },
+    });
+    await stageOf([
+      {
+        sectiontype: 'settings',
+        cfgsections: () => ['settings'],
+        children: [table, same, typed],
+      },
+    ]);
+    expect(typed.parse).toHaveBeenCalledWith('settings');
+    expect(server.parse).toHaveBeenCalledWith('row');
+    [same, type, table].forEach(({ parse }) =>
+      expect(parse).not.toHaveBeenCalled(),
+    );
+  });
+});

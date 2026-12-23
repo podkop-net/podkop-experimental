@@ -12,7 +12,7 @@ import * as communityLists from '../communityLists';
 // options and sections, uci, the elements of E() and the document. The bundle (main) is the
 // sources of fe-app-podkop/src, with what a test puts over it.
 
-const VIEWS = join(
+export const VIEWS = join(
   __dirname,
   '..',
   '..',
