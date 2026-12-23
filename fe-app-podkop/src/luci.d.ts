@@ -7,17 +7,22 @@ type HtmlElement<T extends HtmlTag> = HTMLElementTagNameMap[T];
 type HtmlAttributes<T extends HtmlTag = 'div'> = Partial<
   Omit<
     HtmlElement<T>,
-    'style' | 'children' | 'click' | 'disabled' | 'title'
+    'style' | 'children' | 'click' | 'disabled' | 'checked' | 'title'
   > & {
     style?: string | Partial<CSSStyleDeclaration>;
     class?: string;
     onclick?: (event: MouseEvent) => void;
     click?: (event: Event) => void;
+    change?: (event: Event) => void;
+    input?: (event: Event) => void;
+    keydown?: (event: KeyboardEvent) => void;
     disabled?: boolean | string | null;
+    checked?: string | null;
     title?: string | null;
     'aria-live'?: string;
     'aria-expanded'?: string;
     'aria-controls'?: string;
+    'aria-haspopup'?: string;
   }
 > & { [key: `data-${string}`]: string };
 
@@ -73,7 +78,11 @@ declare global {
   };
 
   const ui = {
-    showModal: (_title: string | string[], _content: HtmlElement) => undefined,
+    // the only window of the page: what it held before is replaced
+    showModal: (
+      _title: string | string[],
+      _content: Node | (Node | string)[],
+    ) => undefined,
     hideModal: () => undefined,
     addNotification: (
       _title: string,

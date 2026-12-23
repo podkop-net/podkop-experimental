@@ -278,6 +278,13 @@ export namespace Podkop {
     SUGGEST_MASK = 'suggest_mask',
   }
 
+  // the answer of a choice of a server of a rule (clash_api set_group_proxy): a refusal comes as an
+  // answer too, with success false
+  export interface ChoiceReply {
+    success?: boolean;
+    error?: string;
+  }
+
   // the answer of the method force_detect; the verdict comes in a later detect
   export interface ForceDetectReply {
     state:
@@ -307,8 +314,10 @@ export namespace Podkop {
     pick?: boolean;
     // the place of its tier in the order the rule takes them: 0 its servers, n its fallback n
     tier?: number;
-    // false for what the selector does not offer (direct or block as a fallback): no click pins it
+    // false for what the selector does not offer (direct or block as a fallback): it cannot be chosen
     selectable?: boolean;
+    // the row Directly of a rule
+    directly?: boolean;
     // the loss its probes counted, as shown ("0.4%"), and the windows, for the title
     loss?: string;
     lossTitle?: string;

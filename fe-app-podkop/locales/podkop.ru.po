@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:42+0000\n"
-"PO-Revision-Date: 2026-12-23 04:42+0000\n"
+"POT-Creation-Date: 2026-12-23 04:57+0000\n"
+"PO-Revision-Date: 2026-12-23 04:57+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -37,6 +37,9 @@ msgstr "%d ч %d мин"
 
 msgid "%d min"
 msgstr "%d мин"
+
+msgid "%d ms"
+msgstr "%d мс"
 
 msgid "%d of %d"
 msgstr "%d из %d"
@@ -319,6 +322,9 @@ msgstr "Применено %s: %s"
 
 msgid "Apply"
 msgstr "Применить"
+
+msgid "Apply the treatment"
+msgstr "Применить обход"
 
 msgid "Applying the settings…"
 msgstr "Настройки применяются…"
@@ -953,6 +959,12 @@ msgstr "По порядку"
 msgid "In their order: a server is asked only when the ones above it do not answer. The fastest first: the server that answered fastest lately is asked, the next fastest when it does not answer."
 msgstr "По порядку: сервер спрашивают, только когда не ответили те, что выше. Сначала самый быстрый: спрашивают сервер, который в последнее время отвечал быстрее всех, а если он не ответил — следующий по скорости."
 
+msgid "in use"
+msgstr "используется"
+
+msgid "in use, chosen by hand"
+msgstr "используется, выбран вручную"
+
 msgid "Incoming through a port forward"
 msgstr "Входящие через проброс порта"
 
@@ -1015,6 +1027,9 @@ msgstr "Трафик IPv6"
 
 msgid "Issues detected"
 msgstr "Обнаружены проблемы"
+
+msgid "It does not answer now. The rule stays on it because it was chosen by hand."
+msgstr "Сейчас он не отвечает. Правило остаётся на нём, потому что он выбран вручную."
 
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr "Отсюда не подключается, а через другой ваш сервер рукопожатие проходит. Сервер включён; путь режет провайдер либо сервер не принимает вашу сеть."
@@ -1379,6 +1394,9 @@ msgstr "ещё не проверялось"
 msgid "Note"
 msgstr "Примечание"
 
+msgid "Nothing was changed."
+msgstr "Ничего не изменено."
+
 msgid "Nothing yet: press Add and paste a subscription or a link"
 msgstr "Пока ничего нет: нажмите «Добавить» и вставьте подписку или ссылку"
 
@@ -1417,6 +1435,9 @@ msgstr "Один запрос проходит, следующие за ним �
 
 msgid "only %s"
 msgstr "только %s"
+
+msgid "Only directly"
+msgstr "Только напрямую"
 
 msgid "only for a server reached directly"
 msgstr "только для сервера, к которому подключаются напрямую"
@@ -1525,6 +1546,9 @@ msgstr "podkop не запустился"
 
 msgid "podkop could not start, the next try is at %s"
 msgstr "podkop не запустился, следующая попытка в %s"
+
+msgid "Podkop did not answer. See in the row of the rule which server it uses."
+msgstr "Podkop не ответил. Посмотрите в строке правила, какой сервер используется."
 
 msgid "podkop did not tell within %d s whether it applied the settings: see Diagnostics → View logs"
 msgstr "podkop не сообщил за %d с, применены ли настройки: см. Диагностика → Посмотреть логи"
@@ -1654,6 +1678,21 @@ msgstr "Исключённые из маршрутизации IP-адреса"
 
 msgid "Routing mark"
 msgstr "Метка маршрутизации"
+
+msgid "Rule “%s”"
+msgstr "Правило «%s»"
+
+msgid "Rule “%s” chooses the server by itself again."
+msgstr "Правило «%s» снова выбирает сервер само."
+
+msgid "Rule “%s”: only %s."
+msgstr "Правило «%s»: только %s."
+
+msgid "Rule “%s”: only directly."
+msgstr "Правило «%s»: только напрямую."
+
+msgid "Rule “%s”: this server is chosen by hand."
+msgstr "Правило «%s»: этот сервер выбран вручную."
 
 msgid "Rules"
 msgstr "Правила"
@@ -2246,11 +2285,23 @@ msgstr "Правило, выбранное для BitTorrent, выключено
 msgid "The rule for BitTorrent"
 msgstr "Правило для BitTorrent"
 
+msgid "The rule is not running now."
+msgstr "Правило сейчас не работает."
+
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr "Правило берёт трафик только этих устройств: адреса и подсети IPv4 или IPv6. Остальные устройства идут дальше, к правилам ниже, а если ни одно их не берёт — напрямую. Ответы DNS для всех одинаковы. Закрепите за устройством постоянный адрес (статическая аренда DHCP). Адреса IPv6 важны только при «Трафик IPv6: Через podkop». На смешанный прокси не действует."
 
 msgid "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)"
 msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся на вкладке «Доп. настройки». Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите адресом проверки страницу одного из сайтов правила («Доп. настройки»)"
+
+msgid "The rule will go directly even if its sites do not open this way. Open connections of the rule will break once."
+msgstr "Правило будет идти напрямую, даже если его сайты так не открываются. Открытые соединения правила один раз оборвутся."
+
+msgid "The rule will stay on this server even if it stops answering; fallbacks are not used. Open connections of the rule will break once."
+msgstr "Правило останется на этом сервере, даже если он перестанет отвечать; запасные не используются. Открытые соединения правила один раз оборвутся."
+
+msgid "The rule will stay on this server even if it stops answering. Open connections of the rule will break once."
+msgstr "Правило останется на этом сервере, даже если он перестанет отвечать. Открытые соединения правила один раз оборвутся."
 
 msgid "The rules for the devices counted no packets: open a site of the lists on a device of the network"
 msgstr "Правила для устройств не посчитали ни одного пакета: откройте на устройстве сети сайт из списков"
@@ -2420,8 +2471,14 @@ msgstr "Эта страница (версия %s) новее бэкенда (в�
 msgid "This page (version %s) is older than the backend (version %s): reload it without the cache"
 msgstr "Эта страница (версия %s) старее бэкенда (версия %s): перезагрузите её без кэша"
 
+msgid "This server does not answer now: the rule's sites will stop opening."
+msgstr "Сейчас этот сервер не отвечает: сайты правила перестанут открываться."
+
 msgid "This server has changed since the page was drawn; reopen it and try again."
 msgstr "Сервер изменился с момента открытия страницы; откройте его заново и повторите."
+
+msgid "This server is no longer in the rule: its list has changed."
+msgstr "Этого сервера в правиле уже нет: список изменился."
 
 msgid "This server is no longer in the running configuration."
 msgstr "Этого сервера уже нет в работающей конфигурации."
@@ -2590,6 +2647,9 @@ msgstr "Исходящий"
 
 msgid "URL must use one of the following protocols:"
 msgstr "URL должен использовать один из следующих протоколов:"
+
+msgid "Use only this server"
+msgstr "Только этот сервер"
 
 msgid "Used while no server of the rule answers, as the choice below says. Directly here: blocked sites do not open, and the provider sees the addresses."
 msgstr "Берутся, пока ни один сервер правила не отвечает, — как выбрано ниже. «Напрямую» здесь: заблокированные сайты не откроются, а провайдер увидит адреса."

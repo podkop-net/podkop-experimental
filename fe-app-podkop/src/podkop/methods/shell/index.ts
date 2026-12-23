@@ -57,7 +57,7 @@ export const PodkopShellMethods = {
       [Podkop.AvailableClashAPIMethods.GET_GROUP_LATENCY, tag, '12000'],
     ),
   setClashApiGroupProxy: async (group: string, proxy: string) =>
-    callBaseMethod<unknown>(Podkop.AvailableMethods.CLASH_API, [
+    callBaseMethod<Podkop.ChoiceReply>(Podkop.AvailableMethods.CLASH_API, [
       Podkop.AvailableClashAPIMethods.SET_GROUP_PROXY,
       group,
       proxy,

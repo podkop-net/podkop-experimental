@@ -3,18 +3,15 @@ import type { IDetectWidget } from '../../../services';
 import {
   CHECK_QUEUE_LIMIT,
   batchProgress,
-  canCheck,
-  isChecking,
   problemServers,
   tileChip,
 } from '../helpers/detectWidget';
+import { inUseText, opensWindow } from '../helpers/serverView';
 import { cureBadge, throughName } from '../helpers/verdictText';
 
 // what the detector adds to the tiles of a section
 export interface ISectionChecks {
   detect: IDetectWidget;
-  onShowVerdict: (outbound: Podkop.Outbound) => void;
-  onCheckServer: (outbound: Podkop.Outbound) => void;
   onCheckProblems: (section: Podkop.OutboundGroup) => void;
   onCancelChecks: () => void;
 }
@@ -24,7 +21,8 @@ interface IRenderSectionsProps {
   failed: boolean;
   section: Podkop.OutboundGroup;
   onTestLatency: (tag: string) => void;
-  onChooseOutbound: (selector: string, tag: string) => void;
+  // the window of a server: the only thing a tap on a tile does
+  onOpenServer: (tag: string) => void;
   latencyFetching: boolean;
   // the result of the last "Test latency" of a server by its tag (0 = no answer), shown beside
   // the median the group chooses by
@@ -72,7 +70,7 @@ function renderLoadingState() {
 
 export function renderDefaultState({
   section,
-  onChooseOutbound,
+  onOpenServer,
   onTestLatency,
   latencyFetching,
   latencyNow,
@@ -105,97 +103,42 @@ export function renderDefaultState({
       return 'pdk_dashboard-page__outbound-grid__item__latency--red';
     }
 
-    // The row of the detector: the chip opens the window of its verdict, the button asks for a
-    // check. A click on a tile chooses its server, so neither lets the click through. dom.attr of
-    // LuCI sets any value but null: disabled false would disable the button.
-    function renderCheckRow() {
-      if (!checks) return [];
-      const { detect, onShowVerdict, onCheckServer } = checks;
-      const chip = tileChip(outbound.code, detect);
-      const checkable = canCheck(outbound, detect.noprobe);
-      if (!chip && !checkable) return [];
+    // what the detector has found of the server, or that its check is under way: a word, the window of
+    // the server tells the rest
+    function renderChip() {
+      const chip = checks && tileChip(outbound.code, checks.detect);
+      if (!chip) return [];
       return [
-        E(
-          'div',
-          {
-            class: 'pdk_dashboard-page__outbound-grid__item__check',
-            // a tap beside a button, or on a disabled one
-            click: (event: Event) => event.stopPropagation(),
-          },
-          [
-            ...(chip
-              ? [
-                  E(
-                    'button',
-                    {
-                      class: `pdk_dashboard-page__outbound-grid__item__block pdk_dashboard-page__outbound-grid__item__block--${chip.tone}`,
-                      click: (event: Event) => {
-                        event.stopPropagation();
-                        onShowVerdict(outbound);
-                      },
-                    },
-                    [chip.label],
-                  ),
-                ]
-              : []),
-            ...(checkable
-              ? [
-                  E(
-                    'button',
-                    {
-                      class:
-                        'btn pdk_dashboard-page__outbound-grid__item__check-button',
-                      disabled: isChecking(outbound.code, detect)
-                        ? 'disabled'
-                        : null,
-                      click: (event: Event) => {
-                        event.stopPropagation();
-                        onCheckServer(outbound);
-                      },
-                    },
-                    [_('Check server')],
-                  ),
-                ]
-              : []),
-          ],
-        ),
+        E('div', { class: 'pdk_dashboard-page__outbound-grid__item__check' }, [
+          E(
+            'span',
+            {
+              class: `pdk_dashboard-page__outbound-grid__item__block pdk_dashboard-page__outbound-grid__item__block--${chip.tone}`,
+            },
+            [chip.label],
+          ),
+        ]),
       ];
     }
 
-    // the line of the cure set on the server: it opens the window of the server, where the cure
-    // can be removed also when no verdict calls for a treatment any more (a tile with a working
-    // cure has no chip); the click does not choose the server
+    // the treatment set on the server
     function renderCureBadge() {
       if (!outbound.cure) return [];
-      const onShowVerdict = checks?.onShowVerdict;
       return [
-        E(
-          onShowVerdict ? 'button' : 'div',
-          {
-            class: 'pdk_dashboard-page__outbound-grid__item__cure',
-            ...(onShowVerdict
-              ? {
-                  title: _('Treatment for this server'),
-                  click: (event: Event) => {
-                    event.stopPropagation();
-                    onShowVerdict(outbound);
-                  },
-                }
-              : {}),
-          },
-          [
-            cureBadge(
-              outbound.cure,
-              throughName(outbound.cure.through, checks?.detect.servers ?? {}),
-            ),
-          ],
-        ),
+        E('div', { class: 'pdk_dashboard-page__outbound-grid__item__cure' }, [
+          cureBadge(
+            outbound.cure,
+            throughName(outbound.cure.through, checks?.detect.servers ?? {}),
+          ),
+        ]),
       ];
     }
 
-    // a click pins the server on the selector of the rule; direct and block as a fallback are not
-    // among its choices
-    const selectable = section.withTagSelect && outbound.selectable !== false;
+    // The whole tile opens the window of its server, and does nothing else: a server is chosen by a
+    // button of that window. The name is a real button for the keyboard and for a screen reader; a press
+    // of it comes to the tile once, as a tap beside it does.
+    const opens = opensWindow(outbound);
+    const inUse = inUseText(section, outbound);
     const classes = [
       'pdk_dashboard-page__outbound-grid__item',
       ...((outbound.active ?? outbound.selected)
@@ -204,9 +147,7 @@ export function renderDefaultState({
       ...(outbound.pick
         ? ['pdk_dashboard-page__outbound-grid__item--pick']
         : []),
-      ...(selectable
-        ? ['pdk_dashboard-page__outbound-grid__item--selectable']
-        : []),
+      ...(opens ? ['pdk_dashboard-page__outbound-grid__item--opens'] : []),
     ];
     return E(
       'div',
@@ -223,11 +164,20 @@ export function renderDefaultState({
           ]
             .filter(Boolean)
             .join('\n') || null,
-        click: () =>
-          selectable && onChooseOutbound(section.code, outbound.code),
+        ...(opens ? { click: () => onOpenServer(outbound.code) } : {}),
       },
       [
-        E('b', {}, [outbound.displayName]),
+        opens
+          ? E(
+              'button',
+              {
+                class: 'pdk_dashboard-page__outbound-grid__item__name',
+                type: 'button',
+                'aria-haspopup': 'dialog',
+              },
+              [outbound.displayName],
+            )
+          : E('b', {}, [outbound.displayName]),
         E('div', { class: 'pdk_dashboard-page__outbound-grid__item__footer' }, [
           E('div', { class: 'pdk_dashboard-page__outbound-grid__item__type' }, [
             outbound.type,
@@ -262,7 +212,16 @@ export function renderDefaultState({
             ...(outbound.balanced ? [` · ⇄${outbound.devices ?? 0}`] : []),
           ]),
         ]),
-        ...renderCheckRow(),
+        ...(inUse
+          ? [
+              E(
+                'div',
+                { class: 'pdk_dashboard-page__outbound-grid__item__in-use' },
+                [inUse],
+              ),
+            ]
+          : []),
+        ...renderChip(),
         ...renderCureBadge(),
       ],
     );
@@ -305,7 +264,7 @@ export function renderDefaultState({
         E(
           'button',
           {
-            class: 'btn dashboard-sections-grid-item-check-cancel',
+            class: 'cbi-button dashboard-sections-grid-item-check-cancel',
             click: () => onCancelChecks(),
           },
           _('Cancel'),
@@ -317,7 +276,7 @@ export function renderDefaultState({
       E(
         'button',
         {
-          class: 'btn dashboard-sections-grid-item-check-problems',
+          class: 'cbi-button dashboard-sections-grid-item-check-problems',
           disabled: detect.batch ? 'disabled' : null,
           // the progress takes the place of the button in the section it belongs to
           title: detect.batch ? _('Another section is being checked.') : null,
@@ -398,7 +357,7 @@ export function renderDefaultState({
           : E(
               'button',
               {
-                class: 'btn dashboard-sections-grid-item-test-latency',
+                class: 'cbi-button dashboard-sections-grid-item-test-latency',
                 click: () => testLatency(),
               },
               _('Test latency'),

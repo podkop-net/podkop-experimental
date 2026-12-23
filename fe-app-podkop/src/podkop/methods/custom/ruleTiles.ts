@@ -1,5 +1,5 @@
 import { ClashAPI, Podkop } from '../../types';
-import { serverDisplayName, sourceLabel } from '../../sources';
+import { ROW_DIRECT, serverDisplayName, sourceLabel } from '../../sources';
 
 // The layout of the tiles of a rule on the dashboard and the line of the outbounds check, from
 // the Clash API alone: no import here reaches the services of the page.
@@ -187,6 +187,9 @@ export function ruleTiles(
       pick: false,
       tier,
       selectable: offered.includes(tag),
+      ...(tags?.outbounds?.[tag]?.source === ROW_DIRECT
+        ? { directly: true }
+        : {}),
     };
   };
 

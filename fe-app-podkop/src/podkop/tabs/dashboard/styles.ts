@@ -276,6 +276,7 @@ export const styles = `
 }
 
 .pdk_dashboard-page__outbound-grid__item {
+    position: relative;
     border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
     border-radius: 4px;
     padding: 10px;
@@ -284,15 +285,56 @@ export const styles = `
     transition: border 0.2s ease;
 }
 
-.pdk_dashboard-page__outbound-grid__item--selectable {
+/* a tap on the tile of a server opens its window */
+.pdk_dashboard-page__outbound-grid__item--opens {
     cursor: pointer;
 }
 
-.pdk_dashboard-page__outbound-grid__item--selectable:hover {
+.pdk_dashboard-page__outbound-grid__item--opens:hover {
     border-color: var(--primary-color-high, dodgerblue);
 }
 
-/* the marks stay under the pointer: a tile just clicked shows it is in use */
+/* The name is a button that looks like a name: whatever the theme gives a button is taken back
+   (mobile.css of Bootstrap sets the size of its font with !important, and its buttons break inside a
+   word). The focus is shown round the whole tile, which is what it opens. */
+button.pdk_dashboard-page__outbound-grid__item__name {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-size: inherit !important;
+    font-weight: bold;
+    line-height: inherit;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+button.pdk_dashboard-page__outbound-grid__item__name:focus-visible {
+    outline: none;
+}
+
+button.pdk_dashboard-page__outbound-grid__item__name:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 4px;
+    outline: 3px solid var(--primary-color-high, dodgerblue);
+}
+
+/* the marks stay under the pointer */
 .pdk_dashboard-page__outbound-grid__item--active,
 .pdk_dashboard-page__outbound-grid__item--active:hover {
     border-color: var(--success-color-medium, green);
@@ -324,131 +366,130 @@ export const styles = `
     margin-top: 6px;
 }
 
-button.pdk_dashboard-page__outbound-grid__item__check-button {
-    min-height: 28px;
-    padding: 2px 8px;
+/* that the server is in use, and that it was chosen by hand */
+.pdk_dashboard-page__outbound-grid__item__in-use {
+    margin-top: 6px;
     font-size: 12px;
-    line-height: normal;
+    line-height: 1.3;
 }
 
-/* Wraps between words only, whatever the tile above allows. A word wider than the tile (the longest
-   label has 10 letters, about 0.6 em each) takes a smaller font; where the browser has no cqi, the
-   12px stays. At the very least it is cut, not out of the tile. The theme on a phone sets
-   button { font-size: 14px !important } (mobile.css), hence the !important here. */
-button.pdk_dashboard-page__outbound-grid__item__block {
-    min-height: 28px;
+/* The words keep the colour of the page's text, the colour of the verdict is on the border: as words
+   the colours of the themes are too pale to read. Wraps between words only, whatever the tile above
+   allows. A word wider than the tile (the longest label has 10 letters, about 0.6 em each) takes a
+   smaller font; where the browser has no cqi, the 12px stays. At the very least it is cut, not out of
+   the tile. */
+.pdk_dashboard-page__outbound-grid__item__block {
     max-width: 100%;
+    box-sizing: border-box;
     padding: 2px 8px;
-    border: 1px solid currentColor;
+    border: 2px solid var(--background-color-low, rgba(128, 128, 128, 0.6));
     border-radius: 4px;
-    background: transparent;
-    box-shadow: none;
-    text-shadow: none;
-    font-size: 12px !important;
-    font-size: clamp(9px, calc((100cqi - 18px) / 6.5), 12px) !important;
+    font-size: 12px;
+    font-size: clamp(9px, calc((100cqi - 20px) / 6.5), 12px);
     font-weight: 600;
-    line-height: normal;
+    line-height: 1.3;
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;
     overflow: hidden;
-    cursor: pointer;
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--ok {
-    color: var(--success-color-medium, green);
+.pdk_dashboard-page__outbound-grid__item__block--ok {
+    border-color: var(--success-color-medium, green);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--warn {
-    color: var(--warn-color-medium, orange);
+.pdk_dashboard-page__outbound-grid__item__block--warn {
+    border-color: var(--warn-color-medium, orange);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--error {
-    color: var(--error-color-medium, red);
+.pdk_dashboard-page__outbound-grid__item__block--error {
+    border-color: var(--error-color-medium, red);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--muted {
-    color: var(--text-color-low, gray);
+/* A delay and a loss are words too: their colour is on the mark before the delay, and on the line under
+   the loss. */
+[class*='__item__latency--']::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--latency-color);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--neutral {
-    color: var(--text-color-high, inherit);
+.pdk_dashboard-page__outbound-grid__item__latency--empty {
+    --latency-color: rgba(128, 128, 128, 0.6);
 }
 
-.pdk_dashboard-page__outbound-grid__item__type {}
-
-.pdk_dashboard-page__outbound-grid__item__loss--ok {
-  color: var(--text-color-medium, inherit);
+.pdk_dashboard-page__outbound-grid__item__latency--green {
+    --latency-color: var(--success-color-medium, green);
 }
 
-.pdk_dashboard-page__outbound-grid__item__loss--warn {
-  color: var(--warn-color-medium, orange);
+.pdk_dashboard-page__outbound-grid__item__latency--yellow {
+    --latency-color: var(--warn-color-medium, orange);
+}
+
+.pdk_dashboard-page__outbound-grid__item__latency--red {
+    --latency-color: var(--error-color-medium, red);
+}
+
+.pdk_dashboard-page__outbound-grid__item__loss--warn,
+.pdk_dashboard-page__outbound-grid__item__loss--error {
+    border-bottom: 2px solid var(--warn-color-medium, orange);
 }
 
 .pdk_dashboard-page__outbound-grid__item__loss--error {
-  color: var(--error-color-medium, red);
-}
-
-.pdk_dashboard-page__outbound-grid__item__loss--preliminary {
-  opacity: 0.55;
+    border-bottom-color: var(--error-color-medium, red);
 }
 
 .pdk_dashboard-page__outbound-section__legend {
   font-size: 0.85em;
-  opacity: 0.75;
+  opacity: 0.8;
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__outbound-grid__item__latency--empty {
-    color: var(--primary-color-low, rgba(128, 128, 128, 0.6));
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--green {
-    color: var(--success-color-medium, green);
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--yellow {
-    color: var(--warn-color-medium, orange);
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--red {
-    color: var(--error-color-medium, red);
-}
-
-/* what the last "Test latency" found, under the median: small and muted, in the colour of text */
+/* what the last "Test latency" found, under the median: small */
 .pdk_dashboard-page__outbound-grid__item__latency-now {
     font-size: 0.8em;
-    opacity: 0.8;
-    color: var(--text-color-medium, inherit);
     text-align: right;
     white-space: nowrap;
 }
 
-/* the cure line: small and muted, wraps between words, a too-wide word shrinks and is cut, so it
-   never widens the tile (the same rule as the chip above). As a button (it opens the window of the
-   server) it keeps the look of the line. */
+/* the line of the treatment: small, wraps between words, a too-wide word shrinks and is cut, so it never
+   widens the tile (the same rule as the chip above) */
 .pdk_dashboard-page__outbound-grid__item__cure {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
     margin-top: 4px;
     max-width: 100%;
     font-size: 11px;
     font-size: clamp(9px, calc((100cqi - 12px) / 9), 11px);
-    opacity: 0.7;
+    line-height: 1.3;
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;
     overflow: hidden;
 }
 
-/* the treatment fieldset in the verdict window */
-.pdk-cure {
+/* the window of a server */
+.pdk-server-window {
+    overflow-wrap: anywhere;
+}
+
+.pdk-server-window p {
+    margin: 0 0 8px;
+}
+
+.pdk-server-window .cbi-button {
+    margin: 0;
+    word-break: normal;
+}
+
+/* its blocks: the treatment of the server, and the choice of it for the rule */
+.pdk-cure,
+.pdk-server-window__choice {
+    display: block;
+    min-width: 0;
     margin: 10px 0;
     padding: 8px 10px;
     border: 1px solid var(--border-color-medium, rgba(128, 128, 128, 0.3));
@@ -461,11 +502,10 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
 }
 
 .pdk-cure__option--disabled {
-    opacity: 0.5;
+    opacity: 0.8;
 }
 
 .pdk-cure__hint {
-    opacity: 0.6;
     font-size: 0.9em;
 }
 

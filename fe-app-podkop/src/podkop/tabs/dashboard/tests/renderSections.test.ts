@@ -27,7 +27,7 @@ const byClass = (root: Node, name: string) =>
   );
 
 const CHIP = 'pdk_dashboard-page__outbound-grid__item__block';
-const BUTTON = 'pdk_dashboard-page__outbound-grid__item__check-button';
+const NAME = 'pdk_dashboard-page__outbound-grid__item__name';
 const TILE = 'pdk_dashboard-page__outbound-grid__item';
 const FOOTER = 'pdk_dashboard-page__outbound-grid__item__footer';
 
@@ -62,12 +62,10 @@ function render(
       batch: null,
       ...detect,
     },
-    onShowVerdict: vi.fn(),
-    onCheckServer: vi.fn(),
     onCheckProblems: vi.fn(),
     onCancelChecks: vi.fn(),
   };
-  const onChooseOutbound = vi.fn();
+  const onOpenServer = vi.fn();
   const root = renderDefaultState({
     loading: false,
     failed: false,
@@ -79,12 +77,12 @@ function render(
       ...rule,
     },
     onTestLatency: () => {},
-    onChooseOutbound,
+    onOpenServer,
     latencyFetching: false,
     latencyNow,
     checks,
   }) as unknown as Node;
-  return { root, checks, onChooseOutbound };
+  return { root, checks, onOpenServer };
 }
 
 const click = (node: Node) => {
@@ -139,45 +137,56 @@ describe('the tile of a server', () => {
     expect(title).toContain('the median of the last checks');
   });
 
-  it('has a check button that does not choose the server', () => {
-    const server = outbound('a');
-    const { root, checks, onChooseOutbound } = render([server]);
-    const [button] = byClass(root, BUTTON);
-    expect(button.attr.disabled).toBeNull();
-    expect(click(button).stopPropagation).toHaveBeenCalled();
-    expect(checks.onCheckServer).toHaveBeenCalledWith(server);
-    expect(onChooseOutbound).not.toHaveBeenCalled();
+  it('opens the window of its server, wherever it is tapped, and does nothing else', () => {
+    const { root, onOpenServer } = render(
+      [outbound('a', { cure: { kind: 'record_fragment' } })],
+      { verdicts: { a: { block: 'limit', source: 'passive', kb: 18 } } },
+    );
+    const [tile] = byClass(root, TILE);
+    // the tile is the only thing with something to do on a press: what is in it lets it through
+    expect(walk(tile).filter((node) => node.attr.click)).toEqual([tile]);
+    (tile.attr.click as () => void)();
+    expect(onOpenServer.mock.calls).toEqual([['a']]);
   });
 
-  it('has a real chip that opens its window and does not choose the server', () => {
-    const server = outbound('a');
-    const { root, checks } = render([server], {
-      verdicts: { a: { block: 'limit', source: 'passive', kb: 18 } },
-    });
-    const [chip] = byClass(root, CHIP);
-    expect(chip.tag).toBe('button');
-    expect(chip.attr.class).toContain(`${CHIP}--warn`);
-    expect(chip.attr.style).toBeUndefined();
-    expect(click(chip).stopPropagation).toHaveBeenCalled();
-    expect(checks.onShowVerdict).toHaveBeenCalledWith(server);
+  it('has its name as a real button, for the keyboard and a screen reader', () => {
+    const { root } = render([outbound('a')]);
+    const [tile] = byClass(root, TILE);
+    const buttons = walk(tile).filter((node) => node.tag === 'button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].attr.class).toBe(NAME);
+    expect(buttons[0].attr.type).toBe('button');
+    expect(buttons[0].attr['aria-haspopup']).toBe('dialog');
+    expect(buttons[0].children).toEqual(['a']);
   });
 
-  it('keeps the row out of the footer', () => {
+  it('says in words that its server is in use, and that it was chosen by hand', () => {
+    const IN_USE = 'pdk_dashboard-page__outbound-grid__item__in-use';
+    const words = (rule: Partial<Podkop.OutboundGroup>) => {
+      const { root } = render(
+        [outbound('a', { selected: true, active: true }), outbound('b')],
+        {},
+        rule,
+      );
+      return byClass(root, TILE).map((tile) =>
+        byClass(tile, IN_USE).flatMap((node) => node.children),
+      );
+    };
+    expect(words({})).toEqual([['in use'], []]);
+    expect(
+      words({ route: { mode: 'manual' } as Podkop.OutboundRoute }),
+    ).toEqual([['in use, chosen by hand'], []]);
+  });
+
+  it('has its chip as a word, out of the footer', () => {
     const { root } = render([outbound('a')], {
       verdicts: { a: { block: 'limit', source: 'passive', kb: 18 } },
     });
+    const [chip] = byClass(root, CHIP);
+    expect(chip.tag).toBe('span');
+    expect(chip.attr.class).toContain(`${CHIP}--warn`);
     const [footer] = byClass(root, FOOTER);
     expect(byClass(footer, CHIP)).toHaveLength(0);
-    expect(byClass(footer, BUTTON)).toHaveLength(0);
-  });
-
-  it('does not let a tap on the row choose the server', () => {
-    const { root } = render([outbound('a')], { probing: 'a' });
-    const [row] = byClass(
-      root,
-      'pdk_dashboard-page__outbound-grid__item__check',
-    );
-    expect(click(row).stopPropagation).toHaveBeenCalled();
   });
 
   it('tells its tag and section', () => {
@@ -202,42 +211,32 @@ describe('the tile of a server', () => {
     ).toHaveLength(2);
   });
 
-  it('disables the button while the check is under way', () => {
-    for (const detect of [
-      { probing: 'a' },
-      { queued: ['a'] },
-      { requested: { a: 1 } },
-    ]) {
+  it('says that the check of its server is under way', () => {
+    for (const [detect, label] of [
+      [{ probing: 'a' }, 'checking…'],
+      [{ queued: ['a'] }, 'queued'],
+      [{ requested: { a: 1 } }, 'queued'],
+    ] as [Partial<IDetectWidget>, string][]) {
       const { root } = render([outbound('a')], detect);
-      expect(byClass(root, BUTTON)[0].attr.disabled).toBe('disabled');
+      expect(byClass(root, CHIP)[0].children).toEqual([label]);
     }
   });
 
-  it('has neither button nor row where no check goes', () => {
-    const { root } = render(
-      [
-        outbound('main-urltest-out', { type: 'URLTest' }),
-        outbound('direct-out', { type: 'Direct' }),
-        outbound('block', { type: 'Reject' }),
-        outbound('a via b'),
-      ],
-      { noprobe: ['a via b'] },
-    );
-    expect(byClass(root, BUTTON)).toHaveLength(0);
-    expect(
-      byClass(root, 'pdk_dashboard-page__outbound-grid__item__check'),
-    ).toHaveLength(0);
-  });
-
-  it('shows the chip of a server it cannot check, with no button', () => {
-    const { root } = render([outbound('a via b')], {
-      noprobe: ['a via b'],
-      verdicts: {
-        'a via b': { block: 'limit', source: 'passive', kb: 18 },
-      },
-    });
-    expect(byClass(root, CHIP)).toHaveLength(1);
-    expect(byClass(root, BUTTON)).toHaveLength(0);
+  it('opens nothing for what is no server: the fallbacks Directly and Block', () => {
+    const { root, onOpenServer } = render([
+      outbound('direct-out', { type: 'Direct', selectable: false }),
+      outbound('block', { type: 'Reject', selectable: false }),
+      // an interface source is a server of the rule, whatever the Clash API calls it
+      outbound('main-wan2', { type: 'Direct' }),
+    ]);
+    const tiles = byClass(root, TILE);
+    expect(tiles.map((tile) => !!tile.attr.click)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(tiles.map((tile) => byClass(tile, NAME).length)).toEqual([0, 0, 1]);
+    expect(onOpenServer).not.toHaveBeenCalled();
   });
 });
 
@@ -266,8 +265,6 @@ describe('the buttons over the servers', () => {
     expect(chip.children).toEqual(['details']);
     expect(String(chip.attr.class)).toContain(`${CHIP}--neutral`);
     expect(byClass(root, PROBLEMS)).toHaveLength(0);
-    // the tile keeps its own button
-    expect(byClass(root, BUTTON)).toHaveLength(1);
   });
 
   it('shows the progress and the way to cancel', () => {
@@ -340,8 +337,8 @@ describe('the tiers of a rule', () => {
     expect(byClass(root, TILE)).toHaveLength(2);
   });
 
-  it('marks the server in use and the choice of a fallback, and pins only what the selector offers', () => {
-    const { root, onChooseOutbound } = render(tiered, {}, { tiers });
+  it('marks the server in use and the choice of a fallback', () => {
+    const { root } = render(tiered, {}, { tiers });
     const tiles = byClass(root, TILE);
     expect(
       tiles.map((tile) => String(tile.attr.class).includes('--active')),
@@ -349,11 +346,6 @@ describe('the tiers of a rule', () => {
     expect(
       tiles.map((tile) => String(tile.attr.class).includes('--pick')),
     ).toEqual([false, false, false, true, false]);
-    click(tiles[4]);
-    expect(onChooseOutbound).not.toHaveBeenCalled();
-    expect(String(tiles[4].attr.class)).not.toContain('--selectable');
-    click(tiles[3]);
-    expect(onChooseOutbound).toHaveBeenCalledWith('main-out', 'd');
   });
 });
 
@@ -382,18 +374,13 @@ describe('the cure badge of a tile', () => {
   const text = (node: Node) =>
     node.children.filter((c): c is string => typeof c === 'string').join('');
 
-  it('renders a mask badge with the sni that opens the window, not choosing the server', () => {
-    const server = outbound('a', {
-      cure: { kind: 'spoof', sni: 'packagist.com' },
-    });
-    const { root, checks, onChooseOutbound } = render([server]);
+  it('renders a mask badge with the sni', () => {
+    const { root } = render([
+      outbound('a', { cure: { kind: 'spoof', sni: 'packagist.com' } }),
+    ]);
     const nodes = byClass(root, CURE);
     expect(nodes).toHaveLength(1);
     expect(text(nodes[0])).toContain('packagist.com');
-    const event = click(nodes[0]);
-    expect(event.stopPropagation).toHaveBeenCalled();
-    expect(checks.onShowVerdict).toHaveBeenCalledWith(server);
-    expect(onChooseOutbound).not.toHaveBeenCalled();
   });
 
   it('renders a record_fragment badge', () => {
@@ -405,12 +392,11 @@ describe('the cure badge of a tile', () => {
     expect(text(nodes[0])).toContain('record fragment');
   });
 
-  it('renders no badge without a cure, and keeps the chip/button rows', () => {
+  it('renders no badge without a cure, and keeps the chip', () => {
     const { root } = render([outbound('a')], {
       verdicts: { a: { block: 'limit', source: 'active', kb: 18 } },
     });
     expect(byClass(root, CURE)).toHaveLength(0);
     expect(byClass(root, CHIP)).toHaveLength(1);
-    expect(byClass(root, BUTTON)).toHaveLength(1);
   });
 });

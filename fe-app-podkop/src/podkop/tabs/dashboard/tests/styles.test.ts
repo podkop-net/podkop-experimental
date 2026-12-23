@@ -4,7 +4,7 @@ import { styles } from '../styles';
 // What the chip declares; how it looks on a narrow tile takes a browser. The tile itself has
 // overflow-wrap: anywhere for the long names of servers, and a chip inherits that.
 const chip =
-  /button\.pdk_dashboard-page__outbound-grid__item__block \{([^}]*)\}/.exec(
+  /\n\.pdk_dashboard-page__outbound-grid__item__block \{([^}]*)\}/.exec(
     styles,
   )?.[1];
 
@@ -20,10 +20,9 @@ describe('the chip of a verdict', () => {
     expect(chip).toMatch(/overflow: hidden;/);
   });
 
-  // !important: the theme on a phone sets the font of every button so
   it('takes a smaller font in a narrow tile, the plain one without cqi', () => {
     expect(chip).toMatch(
-      /font-size: 12px !important;\s+font-size: clamp\(9px, .*cqi.*, 12px\) !important;/,
+      /font-size: 12px;\s+font-size: clamp\(9px, .*cqi.*, 12px\);/,
     );
     expect(styles).toMatch(/__item__check \{\s+container-type: inline-size;/);
   });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keepFocus } from '../helpers/keepFocus';
 
-const CHECK = 'pdk_dashboard-page__outbound-grid__item__check-button';
+const NAME = 'pdk_dashboard-page__outbound-grid__item__name';
 const CANCEL = 'dashboard-sections-grid-item-check-cancel';
 
 // the part of an element keepFocus reads
@@ -47,18 +47,18 @@ describe('keepFocus', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('gives the focus to the same control of the same tile', () => {
-    const old = control(CHECK, 'main-out', 'a');
-    const other = control(CHECK, 'main-out', 'b');
-    const same = control(CHECK, 'main-out', 'a');
+    const old = control(NAME, 'main-out', 'a');
+    const other = control(NAME, 'main-out', 'b');
+    const same = control(NAME, 'main-out', 'a');
     run(old, [old], [other, same]);
     expect(same.focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(other.focus).not.toHaveBeenCalled();
   });
 
   it('tells one tag in two sections apart', () => {
-    const old = control(CHECK, 'two-out', 'a');
-    const inOne = control(CHECK, 'one-out', 'a');
-    const inTwo = control(CHECK, 'two-out', 'a');
+    const old = control(NAME, 'two-out', 'a');
+    const inOne = control(NAME, 'one-out', 'a');
+    const inTwo = control(NAME, 'two-out', 'a');
     run(old, [old], [inOne, inTwo]);
     expect(inTwo.focus).toHaveBeenCalled();
     expect(inOne.focus).not.toHaveBeenCalled();
@@ -72,16 +72,16 @@ describe('keepFocus', () => {
   });
 
   it('leaves a control that has gone or is disabled', () => {
-    const old = control(CHECK, 'main-out', 'a');
-    const disabled = control(CHECK, 'main-out', 'a', true);
+    const old = control(NAME, 'main-out', 'a');
+    const disabled = control(NAME, 'main-out', 'a', true);
     run(old, [old], [disabled]);
     expect(disabled.focus).not.toHaveBeenCalled();
     run(old, [old], []);
   });
 
   it('leaves the focus that is outside the grid', () => {
-    const outside = control(CHECK, 'main-out', 'a');
-    const same = control(CHECK, 'main-out', 'a');
+    const outside = control(NAME, 'main-out', 'a');
+    const same = control(NAME, 'main-out', 'a');
     run(outside, [], [same]);
     expect(same.focus).not.toHaveBeenCalled();
   });

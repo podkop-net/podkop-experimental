@@ -1756,7 +1756,8 @@ function ruleTiles(proxies, rule, sources, members, used, tags) {
       active: false,
       pick: false,
       tier: tier2,
-      selectable: offered.includes(tag)
+      selectable: offered.includes(tag),
+      ...tags?.outbounds?.[tag]?.source === ROW_DIRECT ? { directly: true } : {}
     };
   };
   if (!test) {
@@ -4124,6 +4125,94 @@ function detectIsBusy(detect) {
   );
 }
 
+// src/podkop/tabs/dashboard/helpers/choice.ts
+var serverGone = () => _("This server is no longer in the rule: its list has changed.");
+var ruleNotRunning = () => _("The rule is not running now.");
+function choiceProblem(reply) {
+  if (reply.success && reply.data?.success) return void 0;
+  const error = reply.success ? reply.data?.error : reply.error;
+  switch (error) {
+    case "proxy_not_found":
+      return `${serverGone()} ${_("Nothing was changed.")}`;
+    case "group_not_found":
+      return `${ruleNotRunning()} ${_("Nothing was changed.")}`;
+  }
+  if (/-32002\b|rpc error 6\b/.test(error ?? ""))
+    return _("Your account may view this page but may not change a server.");
+  return _(
+    "Podkop did not answer. See in the row of the rule which server it uses."
+  );
+}
+
+// src/podkop/tabs/dashboard/helpers/serverView.ts
+var FAILED = [
+  "dead",
+  "unreachable",
+  "hellodrop",
+  "pathblock",
+  "rejected",
+  "wrongparams"
+];
+function chosenByHand(section, outbound) {
+  return section.route?.mode === "manual" && outbound.selected;
+}
+function opensWindow(outbound) {
+  return outbound.code !== "direct-out" && outbound.type !== "Block" && outbound.type !== "Reject";
+}
+function inUseText(section, outbound) {
+  if (chosenByHand(section, outbound)) return _("in use, chosen by hand");
+  return outbound.active ?? outbound.selected ? _("in use") : "";
+}
+function serverView(input, rule, tag) {
+  const { sections, detect, latencyNow } = input;
+  const section = sections.find((item) => item.rule === rule);
+  if (!section?.outbounds.length) return ruleNotRunning();
+  const tile = section.outbounds.find((item) => item.code === tag);
+  if (!tile) return serverGone();
+  const server = { ...tile, ...detect.servers[tag] };
+  const verdict = detect.verdicts[tag];
+  const others = server.via ? { count: 0 } : {
+    count: Object.keys(detect.servers).filter((other) => other !== tag).length,
+    way: otherWay(
+      tag,
+      detect.servers,
+      sections.flatMap(({ outbounds }) => outbounds)
+    )
+  };
+  const checking = isChecking(tag, detect);
+  const age = input.verdictAge(tag);
+  const now = latencyNow[tag];
+  const told = verdict && (verdict.source === "active" || !checking);
+  const chosen = chosenByHand(section, tile);
+  const offered = section.withTagSelect && tile.selectable !== false && section.outbounds.length > 1;
+  return {
+    rule,
+    ruleName: section.displayName,
+    selector: section.code,
+    server,
+    lines: [
+      [
+        server.type,
+        server.latency ? _("%d ms").format(server.latency) : "N/A",
+        inUseText(section, tile)
+      ].filter(Boolean).join(" \xB7 "),
+      ...server.balanced ? [_("In the balance: %d devices").format(server.devices ?? 0)] : [],
+      ...server.lossTitle ? [server.lossTitle] : [],
+      ...detect.probing === tag ? [_("Checking now\u2026")] : [],
+      ...checking && detect.probing !== tag ? [_("Waiting for its turn.")] : [],
+      ...told ? verdictLines(verdict, others) : [],
+      ...verdict?.source === "active" && age !== void 0 ? [checkedAgo(age)] : []
+    ],
+    checkable: !checking && canCheck(server, detect.noprobe),
+    verdict,
+    others,
+    choice: chosen ? "chosen" : offered ? "offered" : "none",
+    fallbacks: (section.tiers?.length ?? 0) > 1,
+    directly: !!tile.directly,
+    silent: !!verdict && FAILED.includes(verdict.block) || !server.latency && now === 0
+  };
+}
+
 // src/podkop/tabs/dashboard/partials/renderSections.ts
 function renderLatencyNow(delay) {
   if (delay === void 0) return [];
@@ -4157,7 +4246,7 @@ function renderLoadingState() {
 }
 function renderDefaultState({
   section,
-  onChooseOutbound,
+  onOpenServer,
   onTestLatency,
   latencyFetching,
   latencyNow,
@@ -4184,83 +4273,39 @@ function renderDefaultState({
       }
       return "pdk_dashboard-page__outbound-grid__item__latency--red";
     }
-    function renderCheckRow() {
-      if (!checks) return [];
-      const { detect, onShowVerdict, onCheckServer } = checks;
-      const chip = tileChip(outbound.code, detect);
-      const checkable = canCheck(outbound, detect.noprobe);
-      if (!chip && !checkable) return [];
+    function renderChip() {
+      const chip = checks && tileChip(outbound.code, checks.detect);
+      if (!chip) return [];
       return [
-        E(
-          "div",
-          {
-            class: "pdk_dashboard-page__outbound-grid__item__check",
-            // a tap beside a button, or on a disabled one
-            click: (event) => event.stopPropagation()
-          },
-          [
-            ...chip ? [
-              E(
-                "button",
-                {
-                  class: `pdk_dashboard-page__outbound-grid__item__block pdk_dashboard-page__outbound-grid__item__block--${chip.tone}`,
-                  click: (event) => {
-                    event.stopPropagation();
-                    onShowVerdict(outbound);
-                  }
-                },
-                [chip.label]
-              )
-            ] : [],
-            ...checkable ? [
-              E(
-                "button",
-                {
-                  class: "btn pdk_dashboard-page__outbound-grid__item__check-button",
-                  disabled: isChecking(outbound.code, detect) ? "disabled" : null,
-                  click: (event) => {
-                    event.stopPropagation();
-                    onCheckServer(outbound);
-                  }
-                },
-                [_("Check server")]
-              )
-            ] : []
-          ]
-        )
+        E("div", { class: "pdk_dashboard-page__outbound-grid__item__check" }, [
+          E(
+            "span",
+            {
+              class: `pdk_dashboard-page__outbound-grid__item__block pdk_dashboard-page__outbound-grid__item__block--${chip.tone}`
+            },
+            [chip.label]
+          )
+        ])
       ];
     }
     function renderCureBadge() {
       if (!outbound.cure) return [];
-      const onShowVerdict = checks?.onShowVerdict;
       return [
-        E(
-          onShowVerdict ? "button" : "div",
-          {
-            class: "pdk_dashboard-page__outbound-grid__item__cure",
-            ...onShowVerdict ? {
-              title: _("Treatment for this server"),
-              click: (event) => {
-                event.stopPropagation();
-                onShowVerdict(outbound);
-              }
-            } : {}
-          },
-          [
-            cureBadge(
-              outbound.cure,
-              throughName(outbound.cure.through, checks?.detect.servers ?? {})
-            )
-          ]
-        )
+        E("div", { class: "pdk_dashboard-page__outbound-grid__item__cure" }, [
+          cureBadge(
+            outbound.cure,
+            throughName(outbound.cure.through, checks?.detect.servers ?? {})
+          )
+        ])
       ];
     }
-    const selectable = section.withTagSelect && outbound.selectable !== false;
+    const opens = opensWindow(outbound);
+    const inUse = inUseText(section, outbound);
     const classes = [
       "pdk_dashboard-page__outbound-grid__item",
       ...outbound.active ?? outbound.selected ? ["pdk_dashboard-page__outbound-grid__item--active"] : [],
       ...outbound.pick ? ["pdk_dashboard-page__outbound-grid__item--pick"] : [],
-      ...selectable ? ["pdk_dashboard-page__outbound-grid__item--selectable"] : []
+      ...opens ? ["pdk_dashboard-page__outbound-grid__item--opens"] : []
     ];
     return E(
       "div",
@@ -4272,10 +4317,18 @@ function renderDefaultState({
           outbound.balanced ? _("In the balance: %d devices").format(outbound.devices ?? 0) : "",
           outbound.lossTitle ?? ""
         ].filter(Boolean).join("\n") || null,
-        click: () => selectable && onChooseOutbound(section.code, outbound.code)
+        ...opens ? { click: () => onOpenServer(outbound.code) } : {}
       },
       [
-        E("b", {}, [outbound.displayName]),
+        opens ? E(
+          "button",
+          {
+            class: "pdk_dashboard-page__outbound-grid__item__name",
+            type: "button",
+            "aria-haspopup": "dialog"
+          },
+          [outbound.displayName]
+        ) : E("b", {}, [outbound.displayName]),
         E("div", { class: "pdk_dashboard-page__outbound-grid__item__footer" }, [
           E("div", { class: "pdk_dashboard-page__outbound-grid__item__type" }, [
             outbound.type
@@ -4304,7 +4357,14 @@ function renderDefaultState({
             ...outbound.balanced ? [` \xB7 \u21C4${outbound.devices ?? 0}`] : []
           ])
         ]),
-        ...renderCheckRow(),
+        ...inUse ? [
+          E(
+            "div",
+            { class: "pdk_dashboard-page__outbound-grid__item__in-use" },
+            [inUse]
+          )
+        ] : [],
+        ...renderChip(),
         ...renderCureBadge()
       ]
     );
@@ -4341,7 +4401,7 @@ function renderDefaultState({
         E(
           "button",
           {
-            class: "btn dashboard-sections-grid-item-check-cancel",
+            class: "cbi-button dashboard-sections-grid-item-check-cancel",
             click: () => onCancelChecks()
           },
           _("Cancel")
@@ -4353,7 +4413,7 @@ function renderDefaultState({
       E(
         "button",
         {
-          class: "btn dashboard-sections-grid-item-check-problems",
+          class: "cbi-button dashboard-sections-grid-item-check-problems",
           disabled: detect.batch ? "disabled" : null,
           // the progress takes the place of the button in the section it belongs to
           title: detect.batch ? _("Another section is being checked.") : null,
@@ -4424,7 +4484,7 @@ function renderDefaultState({
         }) : E(
           "button",
           {
-            class: "btn dashboard-sections-grid-item-test-latency",
+            class: "cbi-button dashboard-sections-grid-item-test-latency",
             click: () => testLatency()
           },
           _("Test latency")
@@ -4453,31 +4513,31 @@ function renderSections(props) {
 
 // src/podkop/tabs/dashboard/partials/renderRule.ts
 function renderRule({
-  block,
+  block: block2,
   open,
   servers,
   onFold,
   onAutomatic
 }) {
-  const id = `podkop-rule-${block.rule}`;
+  const id = `podkop-rule-${block2.rule}`;
   return E(
     "div",
-    { class: "pdk_dashboard-page__rule", "data-section": block.rule },
+    { class: "pdk_dashboard-page__rule", "data-section": block2.rule },
     [
       E("div", { class: "pdk_dashboard-page__rule__head" }, [
         E("div", { class: "pdk_dashboard-page__rule__name" }, [
-          E("b", {}, [block.name]),
-          ...block.devices.length ? [
+          E("b", {}, [block2.name]),
+          ...block2.devices.length ? [
             E("span", { class: "pdk_dashboard-page__rule__devices" }, [
-              _("Only for: %s").format(block.devices.join(", "))
+              _("Only for: %s").format(block2.devices.join(", "))
             ])
           ] : []
         ]),
         E("div", { class: "pdk_dashboard-page__rule__side" }, [
           E("span", { class: "pdk_dashboard-page__rule__count" }, [
-            block.count
+            block2.count
           ]),
-          ...block.servers ? [
+          ...block2.servers ? [
             E(
               "button",
               {
@@ -4485,7 +4545,7 @@ function renderRule({
                 type: "button",
                 "aria-expanded": open ? "true" : "false",
                 "aria-controls": id,
-                click: () => onFold(block.rule)
+                click: () => onFold(block2.rule)
               },
               [`${_("Servers")} ${open ? "\u25B4" : "\u25BE"}`]
             )
@@ -4496,18 +4556,18 @@ function renderRule({
         E(
           "span",
           {
-            class: block.tone ? `pdk_dashboard-page__rule__way--${block.tone}` : ""
+            class: block2.tone ? `pdk_dashboard-page__rule__way--${block2.tone}` : ""
           },
-          [block.way.join(" \xB7 ")]
+          [block2.way.join(" \xB7 ")]
         ),
-        ...block.pinned ? [
+        ...block2.pinned ? [
           E(
             "button",
             {
               class: "cbi-button pdk_dashboard-page__rule__automatic",
               type: "button",
               click: (event) => onAutomatic(
-                block.rule,
+                block2.rule,
                 event.currentTarget
               )
             },
@@ -4515,7 +4575,7 @@ function renderRule({
           )
         ] : []
       ]),
-      ...block.notes.map(
+      ...block2.notes.map(
         (note) => E(
           "div",
           {
@@ -6042,8 +6102,7 @@ var CONTROLS = [
   "pdk_dashboard-page__status__button",
   "pdk_dashboard-page__rule__fold",
   "pdk_dashboard-page__rule__automatic",
-  "pdk_dashboard-page__outbound-grid__item__block",
-  "pdk_dashboard-page__outbound-grid__item__check-button",
+  "pdk_dashboard-page__outbound-grid__item__name",
   "dashboard-sections-grid-item-check-problems",
   "dashboard-sections-grid-item-check-cancel",
   "dashboard-sections-grid-item-test-latency"
@@ -6364,6 +6423,423 @@ function ruleBlocks(input) {
     })
   );
   return [...blocks, ...waiting];
+}
+
+// src/podkop/tabs/dashboard/helpers/pressGuard.ts
+var PRESS_GUARD_MS = 500;
+function createPressGuard() {
+  let armedAt = -Infinity;
+  return {
+    arm() {
+      armedAt = performance.now();
+    },
+    // Wraps the handler of a button. The time of a press is when the finger was there: on a slow phone the
+    // page comes to it later. (performance.now: the clock of the page only goes forward, whatever the
+    // time of day does; a browser whose events have another clock is far ahead of it.)
+    guard(press) {
+      return (event, ...args) => {
+        const at = Math.min(event.timeStamp, performance.now());
+        if (at - armedAt < PRESS_GUARD_MS) return;
+        press(event, ...args);
+      };
+    }
+  };
+}
+
+// src/podkop/tabs/dashboard/partials/renderTreatment.ts
+function treatmentKey({ server, verdict, others }) {
+  return JSON.stringify([
+    server.hash,
+    server.via,
+    server.cure,
+    verdict,
+    others.way
+  ]);
+}
+var block = (children) => E("fieldset", { class: "pdk-cure" }, [
+  E("b", {}, [_("Treatment for this server")]),
+  ...children
+]);
+function renderTreatment({ server, verdict, others }, servers, draft, { onApply, onClear, onSuggestMask }, { guard }) {
+  const { cure } = server;
+  const choice = cureChoice(
+    verdict,
+    server.via ?? "",
+    server.via_interface ?? false,
+    !!others.way
+  );
+  if (!choice.show) {
+    if (!cure) return void 0;
+    return block([
+      E("p", {}, [cureBadge(cure, throughName(cure.through, servers))]),
+      E(
+        "button",
+        {
+          class: "cbi-button pdk-cure__remove",
+          type: "button",
+          click: guard(() => onClear(server))
+        },
+        [_("Remove treatment")]
+      )
+    ]);
+  }
+  const way = verdict?.via ? { tag: verdict.via, name: verdict.via } : others.way;
+  const enabled = [
+    "none",
+    ...choice.options.filter((option) => option.enabled).map((option) => option.kind)
+  ];
+  const preset = [draft.kind, cure?.kind].find((kind) => kind && enabled.includes(kind)) ?? choice.default ?? "none";
+  const inputs = [];
+  const row = (kind, label, allowed, hint) => {
+    const input = E("input", {
+      type: "radio",
+      name: "pdk-cure",
+      value: kind,
+      disabled: allowed ? null : "disabled",
+      checked: kind === preset ? "checked" : null,
+      change: () => draft.kind = kind
+    });
+    inputs.push(input);
+    return E(
+      "label",
+      {
+        class: `pdk-cure__option${allowed ? "" : " pdk-cure__option--disabled"}`
+      },
+      [
+        input,
+        " ",
+        label,
+        ...hint ? [" ", E("span", { class: "pdk-cure__hint" }, [`(${hint})`])] : []
+      ]
+    );
+  };
+  const rows = [
+    row("none", cureLabel("none"), true),
+    ...choice.options.map(
+      (option) => row(
+        option.kind,
+        cureLabel(option.kind, way?.name),
+        option.enabled,
+        cureHint(option)
+      )
+    )
+  ];
+  let sniInput;
+  if (choice.mask) {
+    const input = E("input", {
+      id: "pdk-cure-sni",
+      type: "text",
+      value: draft.sni ?? cure?.sni ?? "",
+      placeholder: "packagist.org",
+      input: () => draft.sni = input.value
+    });
+    sniInput = input;
+    rows.push(
+      E("div", { class: "pdk-cure__sni" }, [
+        input,
+        E(
+          "button",
+          {
+            class: "cbi-button pdk-cure__suggest",
+            type: "button",
+            click: guard(
+              (event) => onSuggestMask(
+                server,
+                event.currentTarget,
+                (sni) => {
+                  draft.sni = sni;
+                  const shown = document.getElementById(input.id);
+                  if (shown) shown.value = sni;
+                }
+              )
+            )
+          },
+          [_("Find a mask")]
+        )
+      ])
+    );
+  }
+  const apply = () => {
+    const picked = inputs.find((input) => input.checked)?.value;
+    if (!picked || picked === "none") {
+      if (cure) onClear(server);
+      return;
+    }
+    if (picked === "spoof") {
+      const sni = (sniInput?.value ?? "").trim().toLowerCase();
+      if (!sni) {
+        showToast(
+          _("Enter a whitelisted name, or press \u201CFind a mask\u201D."),
+          "error",
+          5e3
+        );
+        return;
+      }
+      if (!validMaskName(sni)) {
+        showToast(
+          _("\u201C%s\u201D is not a host name, such as packagist.org.").format(sni),
+          "error",
+          5e3
+        );
+        return;
+      }
+      return onApply(server, picked, sni);
+    }
+    return onApply(server, picked, "", picked === "detour" ? way : void 0);
+  };
+  return block([
+    ...rows,
+    E(
+      "button",
+      {
+        class: "cbi-button pdk-cure__apply",
+        type: "button",
+        click: guard(apply)
+      },
+      [_("Apply the treatment")]
+    )
+  ]);
+}
+
+// src/podkop/tabs/dashboard/partials/renderServerWindow.ts
+var paragraph = (text) => E("p", {}, [text]);
+var renderState = ({ view }) => E("div", {}, view.lines.map(paragraph));
+var renderCheck = ({ view, guard, actions: actions2 }) => E(
+  "button",
+  {
+    class: "cbi-button pdk-server-window__check",
+    type: "button",
+    click: guard.guard(() => actions2.onCheck(view.server))
+  },
+  [_("Check server")]
+);
+function choiceLine({ directly, fallbacks }) {
+  if (directly)
+    return _(
+      "The rule will go directly even if its sites do not open this way. Open connections of the rule will break once."
+    );
+  return fallbacks ? _(
+    "The rule will stay on this server even if it stops answering; fallbacks are not used. Open connections of the rule will break once."
+  ) : _(
+    "The rule will stay on this server even if it stops answering. Open connections of the rule will break once."
+  );
+}
+function renderChoice({
+  view,
+  choosing,
+  guard,
+  actions: actions2
+}) {
+  const button = (name, label, press) => E(
+    "button",
+    {
+      class: `cbi-button pdk-server-window__${name}`,
+      type: "button",
+      disabled: choosing ? "disabled" : null,
+      click: guard.guard(press)
+    },
+    [label]
+  );
+  if (view.choice === "chosen") {
+    return E("fieldset", { class: "pdk-server-window__choice" }, [
+      paragraph(
+        _("Rule \u201C%s\u201D: this server is chosen by hand.").format(view.ruleName)
+      ),
+      ...view.silent ? [
+        paragraph(
+          _(
+            "It does not answer now. The rule stays on it because it was chosen by hand."
+          )
+        )
+      ] : [],
+      button(
+        "automatic",
+        _("Back to automatic choice"),
+        () => actions2.onAutomatic(view)
+      )
+    ]);
+  }
+  return E("fieldset", { class: "pdk-server-window__choice" }, [
+    E("b", {}, [_("Rule \u201C%s\u201D").format(view.ruleName)]),
+    paragraph(choiceLine(view)),
+    ...view.silent && !view.directly ? [
+      paragraph(
+        _(
+          "This server does not answer now: the rule's sites will stop opening."
+        )
+      )
+    ] : [],
+    button(
+      "choose",
+      view.directly ? _("Only directly") : _("Use only this server"),
+      () => actions2.onChoose(view)
+    )
+  ]);
+}
+function serverWindowParts(props) {
+  const { view, servers, draft, choosing, guard, actions: actions2 } = props;
+  const treatment = () => renderTreatment(view, servers, draft, actions2, guard) ?? document.createTextNode("");
+  return [
+    {
+      id: "state",
+      key: JSON.stringify(view.lines),
+      draw: () => renderState(props)
+    },
+    ...view.checkable ? [{ id: "check", key: "", draw: () => renderCheck(props) }] : [],
+    { id: "treatment", key: treatmentKey(view), draw: treatment },
+    ...view.choice === "none" ? [] : [
+      {
+        id: "choice",
+        key: JSON.stringify([
+          view.ruleName,
+          view.selector,
+          view.choice,
+          view.fallbacks,
+          view.directly,
+          view.silent,
+          choosing
+        ]),
+        draw: () => renderChoice(props)
+      }
+    ]
+  ];
+}
+
+// src/podkop/tabs/dashboard/serverWindow.ts
+var CLOSE = "pdk-server-window__close";
+function buttonOf(rule, tag) {
+  const tile = Array.from(document.querySelectorAll("[data-tag]")).find(
+    (element) => element.getAttribute("data-tag") === tag && element.closest(".pdk_dashboard-page__rule")?.getAttribute("data-section") === rule
+  );
+  return tile?.querySelector("button") ?? null;
+}
+function createServerWindow({
+  read,
+  servers,
+  actions: actions2
+}) {
+  let of;
+  let body;
+  let draw2 = createKeyedDrawing();
+  let shown = "";
+  let draft = {};
+  let choosing = false;
+  const guard = createPressGuard();
+  const isOpen = () => !!body?.isConnected && document.body.classList.contains("modal-overlay-active");
+  function close() {
+    ui.hideModal();
+    if (of) focusOn(buttonOf(of.rule, of.tag));
+  }
+  async function choose(view, act) {
+    if (choosing) return;
+    choosing = true;
+    update();
+    const from = of;
+    const done = await act(view).finally(() => choosing = false);
+    if (done && from === of && isOpen()) close();
+    else update();
+  }
+  function parts() {
+    const view = of && read(of.rule, of.tag);
+    if (!view || typeof view === "string") {
+      return [
+        {
+          id: "gone",
+          key: view ?? "",
+          draw: () => E("p", {}, [view ?? ""])
+        }
+      ];
+    }
+    return serverWindowParts({
+      view,
+      servers: servers(),
+      draft,
+      choosing,
+      guard,
+      actions: {
+        ...actions2,
+        onChoose: (chosen) => choose(chosen, actions2.onChoose),
+        onAutomatic: (chosen) => choose(chosen, actions2.onAutomatic)
+      }
+    });
+  }
+  const places = () => Array.from(body?.querySelectorAll("button") ?? []).map((button) => {
+    const { top, left } = button.getBoundingClientRect();
+    return `${button.className} ${Math.round(top)} ${Math.round(left)}`;
+  }).join();
+  function update() {
+    if (!body || !isOpen()) return;
+    const next = parts();
+    const keys = JSON.stringify(next.map(({ id, key }) => [id, key]));
+    if (keys === shown) return;
+    shown = keys;
+    const before = places();
+    const focused = document.activeElement;
+    const inside = !!focused && body.contains(focused);
+    const same = (element) => element.className === focused?.className && element.getAttribute("value") === focused.getAttribute("value");
+    draw2(body, next);
+    if (places() !== before) guard.arm();
+    if (!inside || focused.isConnected) return;
+    const again = Array.from(
+      body.querySelectorAll("button, input")
+    ).find((element) => same(element) && !element.hasAttribute("disabled"));
+    focusOn(again ?? closeButton());
+  }
+  const closeButton = () => document.querySelector(`#modal_overlay .${CLOSE}`);
+  const focusOn = (element) => element?.focus({ preventScroll: true });
+  function keepInside(event) {
+    if (event.key !== "Tab") return;
+    const controls = Array.from(
+      event.currentTarget.querySelectorAll(
+        "button, input"
+      )
+    ).filter(
+      ({ disabled, type, checked }) => !disabled && (type !== "radio" || checked)
+    );
+    const last = controls.length - 1;
+    const end = event.shiftKey ? 0 : last;
+    if (document.activeElement !== controls[end]) return;
+    event.preventDefault();
+    controls[last - end].focus();
+  }
+  function show() {
+    if (!of) return;
+    const view = read(of.rule, of.tag);
+    if (typeof view === "string") return;
+    draw2 = createKeyedDrawing();
+    shown = "";
+    body = E("div");
+    ui.showModal(
+      [view.server.displayName],
+      [
+        E("div", { class: "pdk-server-window", keydown: keepInside }, [
+          body,
+          E("div", { class: "right" }, [
+            E(
+              "button",
+              { class: `cbi-button ${CLOSE}`, type: "button", click: close },
+              [_("Close")]
+            )
+          ])
+        ])
+      ]
+    );
+    update();
+    guard.arm();
+    focusOn(closeButton());
+  }
+  return {
+    open(rule, tag) {
+      of = { rule, tag };
+      draft = {};
+      show();
+    },
+    // the window as it was, after a question that took its place
+    reopen: show,
+    isOpen,
+    update,
+    close
+  };
 }
 
 // src/helpers/luciText.ts
@@ -6878,6 +7354,8 @@ async function sendChecks(tags, section, found) {
 }
 function askToCheck(warning, check, opts = {}) {
   const note = opts.note === void 0 ? relayNotice() : opts.note;
+  const fromWindow = serverWindow.isOpen();
+  const guard = createPressGuard();
   ui.showModal(_("Server check"), [
     E("p", {}, [warning]),
     ...note ? [E("p", {}, [note])] : [],
@@ -6886,7 +7364,7 @@ function askToCheck(warning, check, opts = {}) {
         "button",
         {
           class: "cbi-button pdk-detect-modal__close",
-          click: () => ui.hideModal()
+          click: () => fromWindow ? serverWindow.reopen() : ui.hideModal()
         },
         [_("Cancel")]
       ),
@@ -6894,16 +7372,19 @@ function askToCheck(warning, check, opts = {}) {
       E(
         "button",
         {
-          class: "cbi-button cbi-button-action pdk-detect-modal__confirm",
-          click: () => {
-            ui.hideModal();
+          class: "cbi-button pdk-detect-modal__confirm",
+          click: guard.guard(() => {
+            if (!fromWindow) ui.hideModal();
+            else if (opts.back) serverWindow.reopen();
+            else serverWindow.close();
             check();
-          }
+          })
         },
         [opts.confirm ?? _("Check server")]
       )
     ])
   ]);
+  guard.arm();
 }
 var readForPress = oncePerControl();
 function checkAfterRead(control, servers, warning, check) {
@@ -6915,7 +7396,7 @@ function checkAfterRead(control, servers, warning, check) {
     (used) => {
       if (!mounted2) return;
       if (!servers.some((server) => mayHang(server, used))) return check();
-      askToCheck(warning, check);
+      askToCheck(warning, check, { back: true });
     }
   );
 }
@@ -6965,11 +7446,10 @@ async function doApplyCure(outbound, kind, sni, through) {
     );
   }
 }
-function handleApplyCure(outbound, kind, sni, through = "") {
-  ui.hideModal();
+function handleApplyCure(outbound, kind, sni, through) {
   askToCheck(
-    cureWarning(kind, through),
-    () => doApplyCure(outbound, kind, sni, through),
+    cureWarning(kind, through?.name),
+    () => doApplyCure(outbound, kind, sni, through?.tag ?? ""),
     {
       note: null,
       confirm: _("Apply")
@@ -6977,7 +7457,7 @@ function handleApplyCure(outbound, kind, sni, through = "") {
   );
 }
 async function handleClearCure(outbound) {
-  ui.hideModal();
+  serverWindow.close();
   const reply = await CustomPodkopMethods.clearCure(outbound.code);
   if (!mounted2) return;
   if (reply?.state === "ok") {
@@ -7063,224 +7543,47 @@ async function handleCancelChecks() {
   if (problem) showToast(problem, "error");
   if (mounted2) fetchDetect();
 }
-function othersOf(outbound) {
-  const { servers } = store.get().detectWidget;
-  if (servers[outbound.code]?.via) return { count: 0 };
-  const tiles = store.get().sectionsWidget.data.flatMap((section) => section.outbounds);
-  return {
-    count: Object.keys(servers).filter((tag) => tag !== outbound.code).length,
-    way: otherWay(outbound.code, servers, tiles)
-  };
-}
-function renderTreatment(outbound, verdict, way) {
-  const info = store.get().detectWidget.servers[outbound.code] ?? {
-    hash: outbound.hash ?? "",
-    via: outbound.via ?? "",
-    via_interface: outbound.via_interface,
-    cure: outbound.cure
-  };
-  const choice = cureChoice(
-    verdict,
-    info.via ?? "",
-    info.via_interface ?? false,
-    !!way
+async function chooseServer(selector, tag, done) {
+  const problem = choiceProblem(
+    await PodkopShellMethods.setClashApiGroupProxy(selector, tag)
   );
-  if (!choice.show) {
-    if (!info.cure) return { body: [], apply: void 0 };
-    return {
-      body: [
-        E("fieldset", { class: "pdk-cure" }, [
-          E("b", {}, [_("Treatment for this server")]),
-          E("p", {}, [
-            cureBadge(
-              info.cure,
-              throughName(info.cure.through, store.get().detectWidget.servers)
-            )
-          ]),
-          E(
-            "button",
-            { class: "cbi-button", click: () => handleClearCure(outbound) },
-            [_("Remove treatment")]
-          )
-        ])
-      ],
-      apply: void 0
-    };
-  }
-  const enabledKinds = choice.options.filter((o) => o.enabled).map((o) => o.kind);
-  const current = info.cure?.kind;
-  const preset = current && enabledKinds.includes(current) ? current : choice.default ?? "none";
-  const option = (kind, label, enabled) => {
-    const hint = (() => {
-      const opt = choice.options.find((o) => o.kind === kind);
-      return opt ? cureHint(opt) : void 0;
-    })();
-    return E(
-      "label",
-      {
-        class: `pdk-cure__option${enabled ? "" : " pdk-cure__option--disabled"}`
-      },
-      [
-        E("input", {
-          type: "radio",
-          name: "pdk-cure",
-          value: kind,
-          disabled: enabled ? null : "disabled",
-          checked: kind === preset ? "checked" : null
-        }),
-        " ",
-        label,
-        ...hint ? [" ", E("span", { class: "pdk-cure__hint" }, [`(${hint})`])] : []
-      ]
-    );
-  };
-  const rows = [
-    option("none", cureLabel("none"), true),
-    ...choice.options.map(
-      (o) => option(o.kind, cureLabel(o.kind, verdict?.via ?? way?.name), o.enabled)
-    )
-  ];
-  if (choice.mask) {
-    const sniInput = E("input", {
-      id: "pdk-cure-sni",
-      type: "text",
-      value: info.cure?.sni ?? "",
-      placeholder: "packagist.org"
-    });
-    rows.push(
-      E("div", { class: "pdk-cure__sni" }, [
-        sniInput,
-        E(
-          "button",
-          {
-            class: "cbi-button",
-            click: (event) => handleSuggestMask(
-              outbound,
-              event.currentTarget,
-              (sni) => {
-                sniInput.value = sni;
-              }
-            )
-          },
-          [_("Find a mask")]
-        )
-      ])
-    );
-  }
-  const body = [
-    E("fieldset", { class: "pdk-cure" }, [
-      E("b", {}, [_("Treatment for this server")]),
-      ...rows
-    ])
-  ];
-  const apply = () => {
-    const picked = document.querySelector(
-      'input[name="pdk-cure"]:checked'
-    )?.value;
-    const sni = (document.querySelector("#pdk-cure-sni")?.value ?? "").trim().toLowerCase();
-    if (!picked || picked === "none") {
-      if (!info.cure) return ui.hideModal();
-      return handleClearCure(outbound);
-    }
-    if (picked === "spoof" && !sni) {
-      showToast(
-        _("Enter a whitelisted name, or press \u201CFind a mask\u201D."),
-        "error",
-        5e3
-      );
-      return;
-    }
-    if (picked === "spoof" && !validMaskName(sni)) {
-      showToast(
-        _("\u201C%s\u201D is not a host name, such as packagist.org.").format(sni),
-        "error",
-        5e3
-      );
-      return;
-    }
-    if (picked === "detour") {
-      return handleApplyCure(outbound, picked, "", verdict?.via ?? way?.tag);
-    }
-    return handleApplyCure(outbound, picked, picked === "spoof" ? sni : "");
-  };
-  return { body, apply };
-}
-function handleShowVerdict(outbound) {
-  const detect = store.get().detectWidget;
-  const verdict = detect.verdicts[outbound.code];
-  const known = verdictAges[outbound.code];
-  const checking = isChecking(outbound.code, detect);
-  const others = othersOf(outbound);
-  const lines = [
-    ...detect.probing === outbound.code ? [_("Checking now\u2026")] : [],
-    ...checking && detect.probing !== outbound.code ? [_("Waiting for its turn.")] : [],
-    ...verdict ? verdictLines(verdict, others) : [],
-    ...verdict?.source === "active" && known ? [checkedAgo(known.age + (Date.now() - known.at) / 1e3)] : []
-  ];
-  const treatment = renderTreatment(outbound, verdict, others.way);
-  ui.showModal(
-    [outbound.displayName],
-    [
-      ...lines.map((line) => E("p", {}, [line])),
-      ...treatment.body,
-      E("div", { class: "right" }, [
-        E(
-          "button",
-          {
-            class: "cbi-button pdk-detect-modal__close",
-            click: () => ui.hideModal()
-          },
-          [_("Close")]
-        ),
-        ...treatment.apply ? [
-          " ",
-          E(
-            "button",
-            {
-              class: "cbi-button cbi-button-action pdk-cure__apply",
-              click: () => treatment.apply()
-            },
-            [_("Apply")]
-          )
-        ] : [],
-        ...!checking && canCheck(outbound, detect.noprobe) ? [
-          " ",
-          E(
-            "button",
-            {
-              class: "cbi-button cbi-button-action pdk-detect-modal__check",
-              click: () => {
-                ui.hideModal();
-                handleCheckServer(outbound);
-              }
-            },
-            [_("Check server")]
-          )
-        ] : []
-      ])
-    ]
-  );
-}
-async function handleChooseOutbound(selector, tag) {
-  await PodkopShellMethods.setClashApiGroupProxy(selector, tag);
+  if (!mounted2) return false;
+  if (problem) showToast(problem, "error", 5e3);
+  else showToast(done, "success");
   rulesWatch.refresh();
   await fetchDashboardSections();
+  return !problem;
 }
-async function handleAutomatic(rule) {
+var handleChoose = ({ ruleName, selector, server, directly }) => chooseServer(
+  selector,
+  server.code,
+  directly ? _("Rule \u201C%s\u201D: only directly.").format(ruleName) : _("Rule \u201C%s\u201D: only %s.").format(ruleName, server.displayName)
+);
+async function handleAutomatic(rule, selector, name) {
   const reply = await PodkopShellMethods.getClashApiProxies();
-  const test = reply.success ? reply.data.podkop_tags?.rules?.[rule.rule]?.test : void 0;
-  if (!test || !rule.selector) {
-    showToast(_("Failed to execute!"), "error", 5e3);
-    return;
+  const test = reply.success ? reply.data.podkop_tags?.rules?.[rule]?.test : void 0;
+  if (!test || !selector) {
+    showToast(
+      choiceProblem(
+        reply.success ? { success: true, data: { error: "group_not_found" } } : reply
+      ),
+      "error",
+      5e3
+    );
+    return false;
   }
-  await handleChooseOutbound(rule.selector, test);
+  return chooseServer(
+    selector,
+    test,
+    _("Rule \u201C%s\u201D chooses the server by itself again.").format(name)
+  );
 }
 async function handleAutomaticButton(name, button) {
   const rule = store.get().rulesWidget.answer?.report.rules?.find((item) => item.rule === name);
   if (!rule) return;
   button.disabled = true;
   try {
-    await handleAutomatic(rule);
+    await handleAutomatic(rule.rule, rule.selector ?? "", rule.name);
   } finally {
     button.disabled = false;
   }
@@ -7333,7 +7636,11 @@ async function pressStatus(name, button, view) {
       case "update":
         return handleUpdate(view.update ?? []);
       case "automatic":
-        return view.rule && handleAutomatic(view.rule);
+        return view.rule && handleAutomatic(
+          view.rule.rule,
+          view.rule.selector ?? "",
+          view.rule.name
+        );
     }
   };
   button.disabled = true;
@@ -7411,6 +7718,33 @@ async function handleTestProxyLatency(tag) {
     }
   });
 }
+var serverWindow = createServerWindow({
+  read: (rule, tag) => {
+    const { sectionsWidget, detectWidget, latencyNow } = store.get();
+    return serverView(
+      {
+        sections: sectionsWidget.data,
+        detect: detectWidget,
+        latencyNow,
+        verdictAge: (server) => {
+          const known = verdictAges[server];
+          return known && known.age + (Date.now() - known.at) / 1e3;
+        }
+      },
+      rule,
+      tag
+    );
+  },
+  servers: () => store.get().detectWidget.servers,
+  actions: {
+    onCheck: handleCheckServer,
+    onApply: handleApplyCure,
+    onClear: handleClearCure,
+    onSuggestMask: handleSuggestMask,
+    onChoose: handleChoose,
+    onAutomatic: ({ rule, selector, ruleName }) => handleAutomatic(rule, selector, ruleName)
+  }
+});
 function drawServers(rule) {
   const { sectionsWidget, detectWidget, latencyNow } = store.get();
   const section = sectionsWidget.data.find((item) => item.rule === rule);
@@ -7427,7 +7761,7 @@ function drawServers(rule) {
       },
       onTestLatency: () => {
       },
-      onChooseOutbound: () => {
+      onOpenServer: () => {
       },
       latencyFetching
     });
@@ -7443,8 +7777,6 @@ function drawServers(rule) {
     latencyFetching,
     checks: {
       detect: detectWidget,
-      onShowVerdict: handleShowVerdict,
-      onCheckServer: handleCheckServer,
       onCheckProblems: handleCheckProblems,
       onCancelChecks: handleCancelChecks
     },
@@ -7455,9 +7787,7 @@ function drawServers(rule) {
       }
       return handleTestProxyLatency(tag);
     },
-    onChooseOutbound: (selector, tag) => {
-      handleChooseOutbound(selector, tag);
-    }
+    onOpenServer: (tag) => serverWindow.open(rule, tag)
   });
 }
 var drawRules = createKeyedDrawing();
@@ -7471,22 +7801,22 @@ function renderRulesWidget() {
     now: Date.now(),
     model: pageModel
   }) : [];
-  const parts = blocks.map((block) => {
-    const open = block.servers && openRules.includes(block.rule);
+  const parts = blocks.map((block2) => {
+    const open = block2.servers && openRules.includes(block2.rule);
     const shown = open ? [
-      sectionsWidget.data.find((item) => item.rule === block.rule),
+      sectionsWidget.data.find((item) => item.rule === block2.rule),
       sectionsWidget.loading,
       sectionsWidget.latencyFetching,
       detectWidget,
       latencyNow
     ] : [];
     return {
-      id: block.rule,
-      key: JSON.stringify([block, open, ...shown]),
+      id: block2.rule,
+      key: JSON.stringify([block2, open, ...shown]),
       draw: () => renderRule({
-        block,
+        block: block2,
         open,
-        servers: open ? drawServers(block.rule) : void 0,
+        servers: open ? drawServers(block2.rule) : void 0,
         onFold: handleFold,
         onAutomatic: handleAutomaticButton
       })
@@ -7541,6 +7871,7 @@ var pageModel = { rules: [], sources: [], members: [] };
 async function onStoreUpdate2(next, prev, diff) {
   if (diff.rulesWidget || diff.openRules || diff.sectionsWidget || diff.latencyNow || diff.detectWidget) {
     renderRulesWidget();
+    serverWindow.update();
   }
   if (diff.detectWidget) {
     renderStaleCuresWidget();
@@ -7873,6 +8204,7 @@ var styles4 = `
 }
 
 .pdk_dashboard-page__outbound-grid__item {
+    position: relative;
     border: 2px var(--background-color-low, rgba(128, 128, 128, 0.35)) solid;
     border-radius: 4px;
     padding: 10px;
@@ -7881,15 +8213,56 @@ var styles4 = `
     transition: border 0.2s ease;
 }
 
-.pdk_dashboard-page__outbound-grid__item--selectable {
+/* a tap on the tile of a server opens its window */
+.pdk_dashboard-page__outbound-grid__item--opens {
     cursor: pointer;
 }
 
-.pdk_dashboard-page__outbound-grid__item--selectable:hover {
+.pdk_dashboard-page__outbound-grid__item--opens:hover {
     border-color: var(--primary-color-high, dodgerblue);
 }
 
-/* the marks stay under the pointer: a tile just clicked shows it is in use */
+/* The name is a button that looks like a name: whatever the theme gives a button is taken back
+   (mobile.css of Bootstrap sets the size of its font with !important, and its buttons break inside a
+   word). The focus is shown round the whole tile, which is what it opens. */
+button.pdk_dashboard-page__outbound-grid__item__name {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-size: inherit !important;
+    font-weight: bold;
+    line-height: inherit;
+    text-align: left;
+    text-transform: none;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+button.pdk_dashboard-page__outbound-grid__item__name:focus-visible {
+    outline: none;
+}
+
+button.pdk_dashboard-page__outbound-grid__item__name:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 4px;
+    outline: 3px solid var(--primary-color-high, dodgerblue);
+}
+
+/* the marks stay under the pointer */
 .pdk_dashboard-page__outbound-grid__item--active,
 .pdk_dashboard-page__outbound-grid__item--active:hover {
     border-color: var(--success-color-medium, green);
@@ -7921,131 +8294,130 @@ var styles4 = `
     margin-top: 6px;
 }
 
-button.pdk_dashboard-page__outbound-grid__item__check-button {
-    min-height: 28px;
-    padding: 2px 8px;
+/* that the server is in use, and that it was chosen by hand */
+.pdk_dashboard-page__outbound-grid__item__in-use {
+    margin-top: 6px;
     font-size: 12px;
-    line-height: normal;
+    line-height: 1.3;
 }
 
-/* Wraps between words only, whatever the tile above allows. A word wider than the tile (the longest
-   label has 10 letters, about 0.6 em each) takes a smaller font; where the browser has no cqi, the
-   12px stays. At the very least it is cut, not out of the tile. The theme on a phone sets
-   button { font-size: 14px !important } (mobile.css), hence the !important here. */
-button.pdk_dashboard-page__outbound-grid__item__block {
-    min-height: 28px;
+/* The words keep the colour of the page's text, the colour of the verdict is on the border: as words
+   the colours of the themes are too pale to read. Wraps between words only, whatever the tile above
+   allows. A word wider than the tile (the longest label has 10 letters, about 0.6 em each) takes a
+   smaller font; where the browser has no cqi, the 12px stays. At the very least it is cut, not out of
+   the tile. */
+.pdk_dashboard-page__outbound-grid__item__block {
     max-width: 100%;
+    box-sizing: border-box;
     padding: 2px 8px;
-    border: 1px solid currentColor;
+    border: 2px solid var(--background-color-low, rgba(128, 128, 128, 0.6));
     border-radius: 4px;
-    background: transparent;
-    box-shadow: none;
-    text-shadow: none;
-    font-size: 12px !important;
-    font-size: clamp(9px, calc((100cqi - 18px) / 6.5), 12px) !important;
+    font-size: 12px;
+    font-size: clamp(9px, calc((100cqi - 20px) / 6.5), 12px);
     font-weight: 600;
-    line-height: normal;
+    line-height: 1.3;
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;
     overflow: hidden;
-    cursor: pointer;
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--ok {
-    color: var(--success-color-medium, green);
+.pdk_dashboard-page__outbound-grid__item__block--ok {
+    border-color: var(--success-color-medium, green);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--warn {
-    color: var(--warn-color-medium, orange);
+.pdk_dashboard-page__outbound-grid__item__block--warn {
+    border-color: var(--warn-color-medium, orange);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--error {
-    color: var(--error-color-medium, red);
+.pdk_dashboard-page__outbound-grid__item__block--error {
+    border-color: var(--error-color-medium, red);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--muted {
-    color: var(--text-color-low, gray);
+/* A delay and a loss are words too: their colour is on the mark before the delay, and on the line under
+   the loss. */
+[class*='__item__latency--']::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--latency-color);
 }
 
-button.pdk_dashboard-page__outbound-grid__item__block--neutral {
-    color: var(--text-color-high, inherit);
+.pdk_dashboard-page__outbound-grid__item__latency--empty {
+    --latency-color: rgba(128, 128, 128, 0.6);
 }
 
-.pdk_dashboard-page__outbound-grid__item__type {}
-
-.pdk_dashboard-page__outbound-grid__item__loss--ok {
-  color: var(--text-color-medium, inherit);
+.pdk_dashboard-page__outbound-grid__item__latency--green {
+    --latency-color: var(--success-color-medium, green);
 }
 
-.pdk_dashboard-page__outbound-grid__item__loss--warn {
-  color: var(--warn-color-medium, orange);
+.pdk_dashboard-page__outbound-grid__item__latency--yellow {
+    --latency-color: var(--warn-color-medium, orange);
+}
+
+.pdk_dashboard-page__outbound-grid__item__latency--red {
+    --latency-color: var(--error-color-medium, red);
+}
+
+.pdk_dashboard-page__outbound-grid__item__loss--warn,
+.pdk_dashboard-page__outbound-grid__item__loss--error {
+    border-bottom: 2px solid var(--warn-color-medium, orange);
 }
 
 .pdk_dashboard-page__outbound-grid__item__loss--error {
-  color: var(--error-color-medium, red);
-}
-
-.pdk_dashboard-page__outbound-grid__item__loss--preliminary {
-  opacity: 0.55;
+    border-bottom-color: var(--error-color-medium, red);
 }
 
 .pdk_dashboard-page__outbound-section__legend {
   font-size: 0.85em;
-  opacity: 0.75;
+  opacity: 0.8;
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
 
-.pdk_dashboard-page__outbound-grid__item__latency--empty {
-    color: var(--primary-color-low, rgba(128, 128, 128, 0.6));
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--green {
-    color: var(--success-color-medium, green);
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--yellow {
-    color: var(--warn-color-medium, orange);
-}
-
-.pdk_dashboard-page__outbound-grid__item__latency--red {
-    color: var(--error-color-medium, red);
-}
-
-/* what the last "Test latency" found, under the median: small and muted, in the colour of text */
+/* what the last "Test latency" found, under the median: small */
 .pdk_dashboard-page__outbound-grid__item__latency-now {
     font-size: 0.8em;
-    opacity: 0.8;
-    color: var(--text-color-medium, inherit);
     text-align: right;
     white-space: nowrap;
 }
 
-/* the cure line: small and muted, wraps between words, a too-wide word shrinks and is cut, so it
-   never widens the tile (the same rule as the chip above). As a button (it opens the window of the
-   server) it keeps the look of the line. */
+/* the line of the treatment: small, wraps between words, a too-wide word shrinks and is cut, so it never
+   widens the tile (the same rule as the chip above) */
 .pdk_dashboard-page__outbound-grid__item__cure {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
     margin-top: 4px;
     max-width: 100%;
     font-size: 11px;
     font-size: clamp(9px, calc((100cqi - 12px) / 9), 11px);
-    opacity: 0.7;
+    line-height: 1.3;
     white-space: normal;
     overflow-wrap: normal;
     word-break: normal;
     overflow: hidden;
 }
 
-/* the treatment fieldset in the verdict window */
-.pdk-cure {
+/* the window of a server */
+.pdk-server-window {
+    overflow-wrap: anywhere;
+}
+
+.pdk-server-window p {
+    margin: 0 0 8px;
+}
+
+.pdk-server-window .cbi-button {
+    margin: 0;
+    word-break: normal;
+}
+
+/* its blocks: the treatment of the server, and the choice of it for the rule */
+.pdk-cure,
+.pdk-server-window__choice {
+    display: block;
+    min-width: 0;
     margin: 10px 0;
     padding: 8px 10px;
     border: 1px solid var(--border-color-medium, rgba(128, 128, 128, 0.3));
@@ -8058,11 +8430,10 @@ button.pdk_dashboard-page__outbound-grid__item__block--neutral {
 }
 
 .pdk-cure__option--disabled {
-    opacity: 0.5;
+    opacity: 0.8;
 }
 
 .pdk-cure__hint {
-    opacity: 0.6;
     font-size: 0.9em;
 }
 
