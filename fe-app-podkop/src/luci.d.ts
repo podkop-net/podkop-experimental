@@ -72,6 +72,8 @@ declare global {
     env: {
       sessionid: string;
       ubuspath: string;
+      // the folder of the theme, /luci-static/bootstrap
+      media?: string;
     };
     // the address of a page of LuCI by its path
     url: (...parts: string[]) => string;

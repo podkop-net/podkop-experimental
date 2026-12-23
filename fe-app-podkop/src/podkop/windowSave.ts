@@ -56,14 +56,14 @@ const RETELL_MS = 50;
 const paneName = (pane: HTMLElement | null) =>
   pane?.getAttribute('data-tab-title') ?? '';
 
-// a field of the window that is shown now, on whatever tab
-interface ShownField {
+// a field of a window (or of a tab of the page) that is shown now, on whatever tab
+export interface ShownField {
   frame: HTMLElement;
   option: WindowOption;
   section: string;
 }
 
-function shownFields(map: WindowMap): ShownField[] {
+export function shownFields(map: Pick<WindowMap, 'root'>): ShownField[] {
   const fields: ShownField[] = [];
   map.root.querySelectorAll<HTMLElement>('[data-field]').forEach((frame) => {
     const option = L.dom.findClassInstance<WindowOption>(frame);

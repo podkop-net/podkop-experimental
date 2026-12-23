@@ -31,6 +31,25 @@ export function hasUnsaved(uci: LocalUci): boolean {
   );
 }
 
+// unsavedRecords is what the page only holds, as records of uci.changes() (sources.ts, stagedChange).
+export function unsavedRecords(uci: LocalUci): unknown[] {
+  const part = (of: keyof LocalUci['state']) =>
+    Object.entries((uci.state?.[of]?.[CONFIG] as Sections) ?? {});
+  const options = (operation: string, [section, held]: [string, unknown]) =>
+    held && typeof held === 'object'
+      ? Object.keys(held).map((option) =>
+          operation === 'set'
+            ? [operation, section, option, '']
+            : [operation, section, option],
+        )
+      : [[operation, section]];
+  return [
+    ...part('creates').map(([section]) => ['add', section]),
+    ...part('changes').flatMap((entry) => options('set', entry)),
+    ...part('deletes').flatMap((entry) => options('remove', entry)),
+  ];
+}
+
 // dropUnsaved forgets it: the next load asks the router for the settings again. (uci.unload keeps the
 // mark of a new order.)
 export function dropUnsaved(uci: LocalUci): void {

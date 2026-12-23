@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dropUnsaved, hasUnsaved, keepOrder, type LocalUci } from '../unsaved';
+import {
+  dropUnsaved,
+  hasUnsaved,
+  keepOrder,
+  unsavedRecords,
+  type LocalUci,
+} from '../unsaved';
 
 // What the page holds and the router does not have yet (unsaved.ts), against a uci.js as far as it goes
 // here: its saves write what they send into calls, and it leaves the order out beside a deletion, as
@@ -172,5 +178,22 @@ describe('keepOrder', () => {
     keepOrder(local(uci));
     change(uci);
     await expect(uci.save()).rejects.toThrow('no answer');
+  });
+});
+
+describe('unsavedRecords', () => {
+  it('are those uci.changes() would have of the same', () => {
+    const uci = new RouterUci('rule1', 'row1');
+    expect(unsavedRecords(uci as unknown as LocalUci)).toEqual([]);
+    uci.state.creates.podkop = { row2: { '.type': 'member' } };
+    uci.state.changes.podkop = { rule1: { label: 'x', link: ['a'] } };
+    uci.state.deletes.podkop = { row1: true, rule1: { url: true } };
+    expect(unsavedRecords(uci as unknown as LocalUci)).toEqual([
+      ['add', 'row2'],
+      ['set', 'rule1', 'label', ''],
+      ['set', 'rule1', 'link', ''],
+      ['remove', 'row1'],
+      ['remove', 'rule1', 'url'],
+    ]);
   });
 });

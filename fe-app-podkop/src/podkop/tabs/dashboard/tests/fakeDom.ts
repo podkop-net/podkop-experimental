@@ -87,7 +87,6 @@ let focused: FakeNode;
 
 // fakeDom puts E, document and ui in place for a test
 export function fakeDom() {
-  const classes = new Set<string>();
   body = new Element('body');
   focused = body;
   const overlay = new Element('div', { class: 'overlay' });
@@ -100,9 +99,7 @@ export function fakeDom() {
       new Element(tag, attrs, children),
   );
   vi.stubGlobal('document', {
-    body: Object.assign(body, {
-      classList: { contains: (name: string) => classes.has(name) },
-    }),
+    body,
     get activeElement() {
       return focused;
     },
@@ -115,11 +112,11 @@ export function fakeDom() {
   const ui = {
     showModal: (title: unknown, content: unknown[]) => {
       modal.replaceChildren(new Element('h4', {}, title), ...content);
-      classes.add('modal-overlay-active');
+      body.classList.add('modal-overlay-active');
       focused = modal;
     },
     hideModal: () => {
-      classes.delete('modal-overlay-active');
+      body.classList.remove('modal-overlay-active');
     },
   };
   vi.stubGlobal('ui', ui);
@@ -127,7 +124,7 @@ export function fakeDom() {
     body,
     modal,
     ui,
-    shown: () => classes.has('modal-overlay-active'),
+    shown: () => body.classList.contains('modal-overlay-active'),
     focused: () => focused as Element,
     find: (name: string) => modal.querySelector(`.${name}`) as Element | null,
     // Tab: the browser goes to the next control of the page, which this tree does not know; what is told

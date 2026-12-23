@@ -1,4 +1,12 @@
 import { PodkopShellMethods } from './methods';
+import {
+  leftOut,
+  showLeftOut,
+  tellNotices,
+  tellStaged,
+  type FindPlace,
+  type LeftOut,
+} from './notices';
 import { logger } from './services';
 import { Podkop } from './types';
 import { withTimeout } from '../helpers';
@@ -12,7 +20,11 @@ import { luciText } from '../helpers/luciText';
 //   waiting  an apply was asked: the page waits for the backend's result;
 //   applied  "Applied HH:MM: <the message of the backend>";
 //   refused  the backend did not take the settings, its reason;
-//   unknown  no result came in time; stopped: podkop does not run, nothing applies them.
+//   unknown  no result came in time; stopped: podkop does not run, nothing applies them;
+//   left     nothing of the above, and podkop left something of its settings out: until it is
+//            dismissed, and again when something else is left out.
+// A result says too how much was left out of the settings or changed; a button shows what it is, and
+// each thing is told at its place as well (notices.ts).
 //
 // Only podkop's changes are counted: the page writes no other configuration (its ACL), and
 // the backend's result is of podkop's settings only; LuCI's own indicator counts all of them.
@@ -57,6 +69,8 @@ export interface ApplyResult {
   // the backend's time of the result (RFC 3339) and its message
   at?: string;
   message?: string;
+  // what was left out of the settings or changed, when something was
+  left?: LeftOut;
 }
 
 export interface ApplyRecord {
@@ -114,6 +128,9 @@ export function newRecord(
   };
 }
 
+// the end of the message of a result with something left out: the bar has it in the language of the page
+const LEFT_TAIL = /; left out or changed: \d+, see the log$/;
+
 // judge tells what an apply came to from a status of the backend (null: none was read), or
 // undefined while it is still to come.
 export function judge(
@@ -127,10 +144,12 @@ export function judge(
     status.last_at &&
     status.last_at !== record.base
   ) {
+    const left = leftOut(status.last);
     return {
       kind: status.last.ok ? 'applied' : 'refused',
       at: status.last_at,
-      message: status.last.message,
+      message: status.last.message.replace(LEFT_TAIL, ''),
+      ...(left ? { left } : {}),
     };
   }
   // no backend before the apply nor now: the settings are taken when podkop starts
@@ -174,23 +193,38 @@ export function clockOf(at: string | undefined): string {
   return two(date.getHours()) + ':' + two(date.getMinutes());
 }
 
-export type BarKind = 'none' | 'pending' | 'waiting' | ResultKind;
-export type BarButton = 'apply' | 'show' | 'revert' | 'dismiss';
+export type BarKind = 'none' | 'pending' | 'waiting' | 'left' | ResultKind;
+export type BarButton = 'apply' | 'show' | 'revert' | 'left' | 'dismiss';
 
 export interface BarState {
   changes: ChangeCount;
   waiting: boolean;
   result?: ApplyResult;
+  // what the settings in use lack, not dismissed yet
+  standing?: LeftOut;
 }
 
 export interface BarView {
   kind: BarKind;
   text: string;
   buttons: BarButton[];
+  // something was left out: applied or not, it is no plain success
+  left?: LeftOut;
+}
+
+// withLeft adds how much was left out to a view, with the button that shows what
+function withLeft(view: BarView, left: LeftOut | undefined): BarView {
+  if (!left) return view;
+  return {
+    ...view,
+    text: view.text + '. ' + _('Left out or changed: %d').format(left.count),
+    buttons: ['left', ...view.buttons],
+    left,
+  };
 }
 
 // barView is what the bar shows: an apply waited for, else changes not applied, else the
-// result of the last apply.
+// result of the last apply, else what the settings in use lack.
 export function barView(state: BarState): BarView {
   if (state.waiting) {
     return { kind: 'waiting', text: _('Applying the settings…'), buttons: [] };
@@ -209,23 +243,39 @@ export function barView(state: BarState): BarView {
     return { kind: 'pending', text, buttons: ['apply', 'show', 'revert'] };
   }
   const result = state.result;
+  if (!result && state.standing) {
+    return {
+      kind: 'left',
+      text: _('Left out of the settings in use, or changed: %d').format(
+        state.standing.count,
+      ),
+      buttons: ['left', 'dismiss'],
+      left: state.standing,
+    };
+  }
   if (!result) return { kind: 'none', text: '', buttons: [] };
   switch (result.kind) {
     case 'applied':
-      return {
-        kind: 'applied',
-        text: _('Applied %s: %s').format(clockOf(result.at), result.message),
-        buttons: ['dismiss'],
-      };
+      return withLeft(
+        {
+          kind: 'applied',
+          text: _('Applied %s: %s').format(clockOf(result.at), result.message),
+          buttons: ['dismiss'],
+        },
+        result.left,
+      );
     case 'refused':
-      return {
-        kind: 'refused',
-        text: _('Not applied %s: %s').format(
-          clockOf(result.at),
-          result.message,
-        ),
-        buttons: ['dismiss'],
-      };
+      return withLeft(
+        {
+          kind: 'refused',
+          text: _('Not applied %s: %s').format(
+            clockOf(result.at),
+            result.message,
+          ),
+          buttons: ['dismiss'],
+        },
+        result.left,
+      );
     case 'stopped':
       return {
         kind: 'stopped',
@@ -255,7 +305,12 @@ const BAR_CLASSES: Record<BarKind, string> = {
   refused: 'danger error',
   unknown: 'warning',
   stopped: 'warning',
+  left: 'warning',
 };
+
+// barClass is that of a view: settings applied without a part of them are no plain success
+export const barClass = ({ kind, left }: BarView): string =>
+  kind === 'applied' && left ? BAR_CLASSES.left : BAR_CLASSES[kind];
 
 export interface LuciChanges {
   apply(checked?: boolean): unknown;
@@ -311,6 +366,26 @@ function writeRecord(record: ApplyRecord | null): void {
   }
 }
 
+// What was left out is told until it is dismissed, on every visit: the same things are not told again
+// then, whatever apply or start of podkop found them once more.
+const LEFT_KEY = 'podkop-left-out';
+
+function isDismissed(left: LeftOut): boolean {
+  try {
+    return localStorage.getItem(LEFT_KEY) === JSON.stringify(left);
+  } catch {
+    return false;
+  }
+}
+
+function dismissLeft(left: LeftOut): void {
+  try {
+    localStorage.setItem(LEFT_KEY, JSON.stringify(left));
+  } catch {
+    // no storage: it is told again on the next visit
+  }
+}
+
 async function readStatus(): Promise<Podkop.GetStatus | null> {
   const reply = await PodkopShellMethods.getStatus();
   return reply.success && reply.data && typeof reply.data === 'object'
@@ -326,6 +401,8 @@ export interface ApplyBarOptions {
   // the Save & Apply of the page's footer (view.handleSaveApply): the form saved, with the
   // page's checks, then applied
   saveApply: (event: Event) => unknown;
+  // where in the page something left out is
+  place: FindPlace;
 }
 
 // createApplyBar makes the bar, starts what keeps it up to date, and returns its element.
@@ -390,8 +467,16 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
       button(luciText('Revert'), 'cbi-button-reset', () =>
         luciChanges()?.revert(),
       ),
+    left: () =>
+      button(_('Show'), 'cbi-button-action', () => {
+        const { left, kind } = barView(state);
+        if (left) showLeftOut(left, kind !== 'refused', options.place);
+      }),
     dismiss: () =>
       button(luciText('Dismiss'), 'cbi-button-neutral', () => {
+        const { left } = barView(state);
+        if (left) dismissLeft(left);
+        state.standing = undefined;
         state.result = undefined;
         writeRecord(null);
         render();
@@ -400,7 +485,7 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
 
   const render = () => {
     const view = barView(state);
-    bar.className = ['alert-message', BAR_CLASSES[view.kind]].join(' ').trim();
+    bar.className = ['alert-message', barClass(view)].join(' ').trim();
     bar.setAttribute('data-kind', view.kind);
     bar.style.display = view.kind === 'none' ? 'none' : '';
     while (bar.firstChild) bar.removeChild(bar.firstChild);
@@ -425,6 +510,7 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
       .then((changes) => {
         if (asked !== changesAsked) return;
         state.changes = countChanges(changes);
+        tellStaged(changes?.podkop);
         render();
       })
       .catch((err) => logger.warn('[APPLY]', 'uci changes:', err));
@@ -454,6 +540,7 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
         }
         const result = judge(record, status, Date.now());
         if (result) {
+          if (status) take(status);
           show(record, result);
           return;
         }
@@ -462,6 +549,18 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
     } finally {
       following = false;
     }
+  };
+
+  // take reads what the router left out of the settings it was given last; an answer of two that were
+  // asked for at once may be the older one
+  let taken = 0;
+  const take = (status: Podkop.GetStatus) => {
+    const at = Date.parse(status.last_at ?? '') || 0;
+    if (at < taken) return;
+    taken = at;
+    tellNotices(status.last);
+    const left = status.last?.ok ? leftOut(status.last) : undefined;
+    state.standing = left && !isDismissed(left) ? left : undefined;
   };
 
   const before = async () => {
@@ -515,6 +614,9 @@ export function createApplyBar(options: ApplyBarOptions): HTMLElement {
   readStatus()
     .then((status) => {
       known = status;
+      if (!status) return;
+      take(status);
+      render();
     })
     .catch(() => undefined);
 

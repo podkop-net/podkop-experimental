@@ -1,4 +1,5 @@
 import { PROXY_LINK_SCHEMES } from '../validators/validateProxyUrl';
+import { noticeText } from './noticeTexts';
 import type { Podkop } from './types';
 
 // The sources of servers (config source, tab Servers) and the rows of the rules (config
@@ -417,6 +418,40 @@ function linksFound(links: string[], note?: string): PastedText {
   };
 }
 
+// noServerLink tells what to do with a text that is no link of a server and is often taken for one,
+// '' for any other: a connection of WireGuard or AmneziaWG, which is an interface of the router, and
+// the kinds of servers sing-box has no links for.
+export function noServerLink(text: string): string {
+  const lower = String(text ?? '')
+    .trim()
+    .toLowerCase();
+  // as the backend tells such a file (model.IsWireGuardFile); a field of one line takes it as one
+  if (
+    lower.includes('[interface]') &&
+    (lower.includes('privatekey') || lower.includes('[peer]'))
+  ) {
+    return noticeText({ code: 'wireguard_file', count: 1 });
+  }
+  const scheme = linkScheme(lower);
+  switch (scheme) {
+    case 'vpn':
+      return noticeText({ code: 'amnezia_key', count: 1 });
+    case 'wireguard':
+    case 'wg':
+    case 'awg':
+      return _(
+        'podkop does not take links of WireGuard or AmneziaWG. Make an interface of it in Network, Interfaces, then choose the type Interface here.',
+      );
+    case 'snell':
+    case 'ssh':
+    case 'shadowtls':
+      return _(
+        'sing-box reads no links %s. Choose the type Outbound JSON and describe the server there: %s',
+      ).format(scheme + '://', `{"type": "${scheme}", …}`);
+  }
+  return '';
+}
+
 // detectPasted tells what a pasted text is
 export function detectPasted(text: string): PastedText {
   const trimmed = String(text ?? '')
@@ -451,15 +486,8 @@ export function detectPasted(text: string): PastedText {
       ),
     };
   }
-  if (/^vpn:\/\//i.test(trimmed)) {
-    return {
-      kind: 'error',
-      title: _('A key of AmneziaVPN'),
-      note: _(
-        'Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here',
-      ),
-    };
-  }
+  const other = noServerLink(trimmed);
+  if (other) return { kind: 'error', title: other };
   if (/^ssconf:\/\//i.test(trimmed)) {
     const url = 'https://' + trimmed.slice('ssconf://'.length);
     return {
@@ -535,12 +563,12 @@ export function detectPasted(text: string): PastedText {
     return linksFound(links);
   }
   if (links.length) {
-    const other = lines.filter((line) => !isServerLink(line));
+    const unknown = lines.filter((line) => !isServerLink(line));
     return {
       kind: 'error',
       title: _('Not recognized'),
       note: _('These are not links of servers: %s').format(
-        other
+        unknown
           .slice(0, 3)
           .map((line) => line.slice(0, 24))
           .join(', '),

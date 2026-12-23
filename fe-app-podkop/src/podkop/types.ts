@@ -563,6 +563,25 @@ export namespace Podkop {
   export interface LinkCheck {
     ok: boolean;
     error?: string;
+    // 0.8.29 on: why not as a code of the notices with its arguments, and the name in the link
+    code?: string;
+    args?: string[];
+    name?: string;
+  }
+
+  // what the router left out of the settings, or what is worth knowing of them (note: nothing was
+  // lost by it), by its code (noticeTexts.ts). It stands for count things in one place: section, a
+  // rule, a source or "settings", and field, its option (servers and fallbacks for the rows of a rule,
+  // treatment for that of a server). names has the first few of them, rows their places from 1
+  export interface NoticeItem {
+    code: string;
+    note?: boolean;
+    section?: string;
+    field?: string;
+    names?: string[];
+    rows?: number[];
+    count: number;
+    args?: string[];
   }
 
   // a list of a subscription downloaded to be shown (subscription_load)
@@ -724,13 +743,24 @@ export namespace Podkop {
     running?: boolean;
     since?: string;
     // (code: 0.8.29 on, the word of the message, which may change)
-    last?: { ok: boolean; code?: LastCode; message: string };
+    last?: LastResult;
     last_at?: string;
     // 0.8.25 on, while sing-box runs: where its cache file keeps what it saves when that is not
     // where the settings put it (engine r31 moves it to RAM when the file cannot be opened or
     // refuses a write, and runs without one when that fails too), or the settings' path when
     // that is in RAM (ram); absent while it is on flash where they put it
     cache?: GetStatusCache;
+  }
+
+  // the notices are of 0.8.29 on, absent when there is nothing to tell: 20 of them at most (notices_more
+  // counts the things behind the others), left_out counts all that was left out or changed
+  export interface LastResult {
+    ok: boolean;
+    code?: LastCode;
+    message: string;
+    notices?: NoticeItem[];
+    notices_more?: number;
+    left_out?: number;
   }
 
   export type LastCode =

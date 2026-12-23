@@ -8,6 +8,7 @@ vi.mock('../services', () => ({ logger: { warn: () => {} } }));
 vi.mock('../../helpers', () => ({ withTimeout: (p: Promise<unknown>) => p }));
 
 const {
+  barClass,
   barView,
   clockOf,
   countChanges,
@@ -138,6 +139,39 @@ describe('judge', () => {
       last_at: AFTER,
     });
     expect(judge(record, refused, T0 + 7000)?.kind).toBe('refused');
+  });
+
+  it('takes what was left out from the result, and its English words from the message', () => {
+    const item = {
+      code: 'server_refused',
+      section: 'src1',
+      field: 'link',
+      names: ['A'],
+      count: 1,
+      args: ['bad port'],
+    };
+    const answer = (ok: boolean, message: string) =>
+      judge(
+        record,
+        status({
+          ...running,
+          last: { ok, message, notices: [item], left_out: 3 },
+          last_at: AFTER,
+        }),
+        T0 + 7000,
+      );
+    expect(
+      answer(true, 'applied in 210 ms; left out or changed: 3, see the log'),
+    ).toEqual({
+      kind: 'applied',
+      at: AFTER,
+      message: 'applied in 210 ms',
+      left: { count: 3, notices: [item] },
+    });
+    expect(answer(false, 'the tolerance is wrong')).toMatchObject({
+      kind: 'refused',
+      left: { count: 3 },
+    });
   });
 
   it("compares the backend's times with each other only: a browser clock off by hours changes nothing", () => {
@@ -283,6 +317,59 @@ describe('barView', () => {
     ).toBe(
       'Not applied 12:03: the settings cannot be used, nothing is changed: x',
     );
+  });
+
+  it('says how much was left out, with a button for what, and not as a plain success', () => {
+    const at = new Date(2026, 10, 23, 12, 3).toISOString();
+    const left = { count: 3, notices: [] };
+    const result = { kind: 'applied' as const, at, message: 'm' };
+    const view = barView({
+      changes: none,
+      waiting: false,
+      result: { ...result, left },
+    });
+    expect(view).toEqual({
+      kind: 'applied',
+      text: 'Applied 12:03: m. Left out or changed: 3',
+      buttons: ['left', 'dismiss'],
+      left,
+    });
+    expect(barClass(view)).toBe('warning');
+    expect(barClass(barView({ changes: none, waiting: false, result }))).toBe(
+      'success',
+    );
+    const refused = barView({
+      changes: none,
+      waiting: false,
+      result: { ...result, kind: 'refused', left },
+    });
+    expect(refused.buttons).toEqual(['left', 'dismiss']);
+    expect(barClass(refused)).toBe('danger error');
+  });
+
+  it('says what the settings in use lack when there is nothing else to say', () => {
+    const standing = { count: 1, notices: [] };
+    expect(barView({ changes: none, waiting: false, standing })).toEqual({
+      kind: 'left',
+      text: 'Left out of the settings in use, or changed: 1',
+      buttons: ['left', 'dismiss'],
+      left: standing,
+    });
+    expect(
+      barView({
+        changes: { podkop: 1, other: 0 },
+        waiting: false,
+        standing,
+      }).kind,
+    ).toBe('pending');
+    expect(
+      barView({
+        changes: none,
+        waiting: false,
+        standing,
+        result: { kind: 'unknown' },
+      }).kind,
+    ).toBe('unknown');
   });
 
   it('says when it cannot tell, and when podkop does not run', () => {

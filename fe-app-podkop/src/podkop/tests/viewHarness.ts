@@ -66,10 +66,24 @@ export class FakeNode {
     return child;
   }
 
-  insertBefore(child: FakeNode, before: FakeNode) {
+  insertBefore(child: FakeNode, before: FakeNode | string | null) {
     child.parentNode = this;
-    this.children.splice(this.children.indexOf(before), 0, child);
+    const index = before === null ? -1 : this.children.indexOf(before);
+    this.children.splice(index < 0 ? this.children.length : index, 0, child);
     return child;
+  }
+
+  get firstChild(): FakeNode | string | null {
+    return this.children[0] ?? null;
+  }
+
+  // in the page or not, as a test says it (the DOM of the dashboard's tests finds it out: fakeDom)
+  connected = true;
+  get isConnected(): boolean {
+    return this.connected;
+  }
+  set isConnected(connected: boolean) {
+    this.connected = connected;
   }
 
   // what listens to an event of the element, and an event of it
@@ -95,6 +109,20 @@ export class FakeNode {
       );
       this.parentNode = null;
     }
+  }
+
+  // the attribute class, as a list of its words
+  get classList() {
+    const words = () =>
+      String(this.attrs.class ?? '')
+        .split(' ')
+        .filter(Boolean);
+    const set = (list: string[]) => (this.attrs.class = list.join(' '));
+    return {
+      add: (name: string) => set([...new Set([...words(), name])]),
+      remove: (name: string) => set(words().filter((word) => word !== name)),
+      contains: (name: string) => words().includes(name),
+    };
   }
 
   getAttribute(name: string): string | null {

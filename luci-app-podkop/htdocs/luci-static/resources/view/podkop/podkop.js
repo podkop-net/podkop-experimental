@@ -181,8 +181,14 @@ function gridSection(grid, prefix, hooks) {
       ),
     );
   };
-  // LuCI drops the reason a window is not saved: the window tells it (windowSave.ts). (The bundle of
-  // an older version the browser may still hold cannot.)
+  // what the router left out of this source or rule is told in its window. (The bundle of an older
+  // version the browser may still hold cannot.)
+  grid.addModalOptions = function (section) {
+    if (main.followNotices) {
+      main.followNotices(section.map, true);
+    }
+  };
+  // LuCI drops the reason a window is not saved: the window tells it (windowSave.ts).
   grid.handleModalSave = function (modalMap, ev) {
     const save = () =>
       form.GridSection.prototype.handleModalSave.call(this, modalMap, ev);
@@ -403,11 +409,58 @@ const EntryPoint = {
       });
     }
 
-    // A save by the user first checks what the backend would refuse the whole configuration
-    // for: the rows of the rules that connect through a source that cannot be used, then
-    // the proxy links of the sources, which the router's engine is asked about. Either keeps
-    // the settings from being saved, with the window to fix it. The silent saves of LuCI
-    // (a section added or removed, a window saved) are left alone.
+    // Where in the page something is that the router left out of the settings, for the list behind the
+    // apply bar: of a source or a rule its window with the field in front, of the settings its tab
+    const noticePlace = (section, field) => {
+      const item = uci.get("podkop", section);
+      const type = item && item[".type"];
+      const titleIn = (children) => {
+        const option = children.find(
+          (child) => child.option === field && child.modalonly !== false,
+        );
+        return option ? option.stripTags(String(option.title || "")) : "";
+      };
+      if (type === "source" || type === "section") {
+        const grid = type === "source" ? sourcesSection : rulesSection;
+        return {
+          heading:
+            type === "source"
+              ? _("Servers") + " · " + main.sourceLabel(item)
+              : _("Rules") + " · " + ruleTitle(section),
+          field: titleIn(grid.children),
+          show: () =>
+            openWindow(type, grid, section).then(() =>
+              main.showField(
+                L.dom.findClassInstance(grid.getActiveModalMap()),
+                field,
+              ),
+            ),
+        };
+      }
+      if (section !== "settings") {
+        return { heading: section };
+      }
+      const [tab, grid] = [
+        ["bittorrent", bitTorrentSection],
+        ["settings", settingsSection],
+      ].find(([, one]) => titleIn(one.children)) || [
+        "settings",
+        settingsSection,
+      ];
+      return {
+        heading: tab === "settings" ? _("Settings") : _("BitTorrent"),
+        field: titleIn(grid.children),
+        show: () => {
+          openTab(tab);
+          main.showField(podkopMap, field);
+        },
+      };
+    };
+
+    // A save by the user first checks the rows of the rules: one that connects through a source that
+    // cannot be used keeps the settings from being saved, with the window to fix it. The silent saves
+    // of LuCI (a section added or removed, a window saved) are left alone. A link the router does not
+    // take keeps nothing from being saved: it is left out, and told.
     const save = podkopMap.save;
     podkopMap.save = function (cb, silent) {
       if (silent) {
@@ -442,17 +495,7 @@ const EntryPoint = {
             );
             return Promise.reject(new Error("rows of the rules refused"));
           }
-          return main.checkLinksBeforeSave(model.sources).then((problems) => {
-            if (problems.length) {
-              main.showLinkProblems(problems, (name) =>
-                openWindow("source", sourcesSection, name),
-              );
-              return Promise.reject(
-                new Error("proxy links refused by the router"),
-              );
-            }
-            return save.call(this, cb, silent);
-          });
+          return save.call(this, cb, silent);
         });
     };
 
@@ -463,7 +506,11 @@ const EntryPoint = {
     // an apply came to (applyBar.ts). Its Save & Apply is the footer's.
     const applyBar = main.createApplyBar({
       saveApply: (ev) => this.handleSaveApply(ev, "0"),
+      place: noticePlace,
     });
+    if (main.followNotices) {
+      main.followNotices(podkopMap);
+    }
 
     // The version bar under it: the page and the backend are of different versions
     // (versionBar.ts). The bundle of 0.8.22 the browser may still hold has none, and must not

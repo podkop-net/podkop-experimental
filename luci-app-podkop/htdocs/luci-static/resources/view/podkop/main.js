@@ -333,8 +333,8 @@ function validPort(port) {
   return /^\d{1,5}$/.test(port) && Number(port) >= 1 && Number(port) <= 65535;
 }
 function validPortList(list) {
-  const items = list.split(",").map((item) => item.trim()).filter(Boolean);
-  return items.length > 0 && items.every((item) => item.split(/[-:]/).every((port) => validPort(port)));
+  const items2 = list.split(",").map((item) => item.trim()).filter(Boolean);
+  return items2.length > 0 && items2.every((item) => item.split(/[-:]/).every((port) => validPort(port)));
 }
 function validHost(host, bracketed) {
   if (bracketed)
@@ -1196,6 +1196,219 @@ var PodkopShellMethods = {
   )
 };
 
+// src/podkop/noticeTexts.ts
+var codeTexts = () => ({
+  server_not_in_build: _(
+    "Left out: {names}. This package has no protocol {1}: {2}."
+  ),
+  server_refused: _("Left out: {names}. sing-box does not take it: {1}."),
+  server_through_left_out: _(
+    "Left out: {names}. It connects through {1}, which is not there."
+  ),
+  group_members_left_out: _(
+    "Left out of the group: {names}. There are no such servers."
+  ),
+  wireguard_file: _(
+    "This is the file of a WireGuard or AmneziaWG connection, not a link. Make an interface of it in Network, Interfaces, then choose the type Interface here."
+  ),
+  amnezia_key: _(
+    "This is a key of AmneziaVPN, not a link. Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here."
+  ),
+  outbound_unreadable: _(
+    "The outbound is not a JSON object: the source has no server."
+  ),
+  tor_program_missing: _(
+    "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."
+  ),
+  tor_restricted: _(
+    "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."
+  ),
+  interface_unusable: _("The source is left out: {1}."),
+  source_type_unknown: _(
+    "podkop does not know the type {names} of this source: it has no server."
+  ),
+  treatment_left_off: _("The treatment is left off for {names}: {1}."),
+  link_part_ignored: _("{names}: a part of the link is not used: {1}."),
+  tls_not_verified: _(
+    "The certificate is not checked for {names} (in all: {count}): the link asks for that. Anyone on the way can pose as this server."
+  ),
+  ssh_no_host_key: _(
+    "The key of the SSH server is not checked, as the outbound names no host_key. Anyone on the way can pose as this server."
+  ),
+  rule_left_refused: _(
+    "It has no server it can use: its connections are refused."
+  ),
+  rule_left_direct: _(
+    "It has no server it can use: its traffic goes out directly, past any server, until it has one."
+  ),
+  rule_left_fallback: _(
+    "It has no server it can use: it goes through its fallbacks."
+  ),
+  rule_not_filled: _("Its sources are not filled yet: the rule does nothing."),
+  rule_no_servers: _("The rule has no servers: it does nothing."),
+  rule_no_list: _("The rule has no list: it takes no traffic."),
+  rule_no_device: _(
+    "None of its devices is an address or a subnet: the rule takes no traffic."
+  ),
+  row_direct_left_out: _(
+    "The row Directly is left out: next to servers it would win every check. It works as the only row, or as a fallback."
+  ),
+  row_block_left_out: _(
+    "The row Block is left out: it works as the only row of a rule without fallbacks, or as a fallback."
+  ),
+  row_source_gone: _(
+    "A row names the source {names}, which is not there: it takes no server."
+  ),
+  row_protocol_unknown: _(
+    "No server is of the protocol {names}: the row takes none by it."
+  ),
+  row_through_itself: _(
+    "The row of {names} connects through the same source: it takes no server."
+  ),
+  row_through_unusable: _(
+    "A row connects through the source {names} and takes no server: {1}."
+  ),
+  row_interface_through: _(
+    "An interface does not connect through another source: the row of {names} takes no server."
+  ),
+  row_group_through: _(
+    "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."
+  ),
+  check_url_left_out: _(
+    "Check URLs left out: {count}. A URL with http or https and a host is needed."
+  ),
+  mixed_proxy_no_address: _(
+    "The mixed proxy is not made: the address to listen on is not known."
+  ),
+  mixed_proxy_login: _("The mixed proxy is not made: its login has {1}."),
+  only_devices_useless: _(
+    "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing."
+  ),
+  routed_outside_devices: _(
+    "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."
+  ),
+  domains_left_out: _("Not a domain, left out: {names} (in all: {count})."),
+  subnets_left_out: _(
+    "Not an address or a subnet, left out: {names} (in all: {count})."
+  ),
+  devices_left_out: _(
+    "Not an address or a subnet, left out: {names} (in all: {count})."
+  ),
+  community_list_gone: _(
+    "The community list {names} is in no release: it is left out."
+  ),
+  community_list_old: _(
+    "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list."
+  ),
+  local_list_unreadable: _(
+    "The list {names} is left empty: {1}. Apply the settings again when it is mended."
+  ),
+  local_list_items_left_out: _(
+    "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}."
+  ),
+  setting_replaced: _("The value {names} cannot be used here: {1} is used."),
+  ipv6_missing: _("The router has no IPv6: IPv6 goes past podkop."),
+  ipv6_failed: _(
+    "IPv6 could not be set up on this router: IPv6 goes past podkop."
+  ),
+  dns_row_empty: _("Empty rows of the DNS servers left out: {count}."),
+  dns_row_twice: _("A DNS server is in the list twice: it is asked once."),
+  rule_dns_server_unusable: _(
+    "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."
+  ),
+  bittorrent_rule_gone: _(
+    "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."
+  ),
+  bittorrent_user_left_out: _("The user {names} is left out: {1}."),
+  yacd_missing: _("There is no YACD to show: the panel does not open."),
+  converted_choice: _(
+    "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard."
+  ),
+  converted_other: _(
+    "Changed when the settings of the earlier version were converted: {1}."
+  )
+});
+var wordTexts = () => ({
+  full: _("the package podkop-exp-full has it"),
+  nowhere: _("no package of podkop-exp has it for this router"),
+  default: _("the default"),
+  refused: _("sing-box refuses it"),
+  no_tls: _("it needs TLS, which this server has none of"),
+  mask_name: _("the mask is not a host name"),
+  mask_unusable: _("the mask cannot be used with this server"),
+  cut_useless: _("the cut of the first message does not act on this server"),
+  loop: _("the server is itself the way of another treated server"),
+  itself: _("it leads through the server itself"),
+  chain: _("the server it leads through is led through another one itself"),
+  relay_gone: _("the server it leads through is not there now"),
+  relays_chained: _(
+    "every server it could lead through is led through another one itself"
+  ),
+  through_proxy: _("it does not work through another server"),
+  gone: _("it is not there"),
+  not_filled: _("it is not filled"),
+  left_out: _("its servers were left out"),
+  missing: _("there is none"),
+  unreadable: _("it cannot be read as a list"),
+  root: _("nearly every program of the router runs as root"),
+  mark: _("the routing mark is not a number"),
+  mark_of_podkop: _("the routing mark is one of podkop's own"),
+  resolver_empty: _("its domain resolver has no DNS server"),
+  resolver: _("the DNS server of its domain resolver cannot be used"),
+  no_password: _("a user name and no password"),
+  no_user: _("a password and no user name"),
+  login_text: _("a character or a length the proxy cannot take"),
+  check_merged: _(
+    "rules checked their servers differently, and there is one check for all of them now"
+  ),
+  type_unknown: _(
+    "the rule was of a type podkop does not know: it has no servers"
+  ),
+  group_gone: _("the rule used a group that was not there: it has no servers"),
+  empty_unknown: _(
+    "what the rule did with an empty group is not known: it has no fallback"
+  ),
+  fallback_block: _(
+    "an empty group sent the rule to another one, which has no servers: its fallback is Block"
+  ),
+  chain_cut: _(
+    "the rule went through two other rules in turn: it goes through the servers of the first alone"
+  ),
+  direct_now: _(
+    "the rule connected through another one, which has no server: it connects without it"
+  ),
+  best_of_group: _(
+    "the rule connected through the group of another one: it goes through the best server of its first subscription"
+  )
+});
+var codes;
+var words;
+var noticeCodes = () => codes ?? (codes = new Map(Object.entries(codeTexts())));
+var noticeWords = () => words ?? (words = new Map(Object.entries(wordTexts())));
+function noticeText(item) {
+  const text = noticeCodes().get(item.code);
+  if (!text) return "";
+  const names2 = item.names?.length ? item.names : (item.rows ?? []).map((row) => "#" + row);
+  const shown = names2.join(", ") + (names2.length && item.count > names2.length ? ", \u2026" : "");
+  const args = (item.args ?? []).map((arg) => noticeWords().get(arg) ?? arg);
+  return text.replace(/\{(names|count|[12])\}/g, (_place, name) => {
+    if (name === "names") return shown;
+    if (name === "count") return String(item.count);
+    return args[Number(name) - 1] ?? "";
+  }).replace(/\s+/g, " ").trim();
+}
+function noticeBlock(lines, attrs) {
+  return E(
+    "div",
+    { class: "pdk-notices", ...attrs ?? {} },
+    lines.map(
+      ({ text, note }) => E("div", { class: note ? "pdk-notice pdk-notice-note" : "pdk-notice" }, [
+        text
+      ])
+    )
+  );
+}
+
 // src/podkop/sources.ts
 var SOURCE_KINDS = [
   "subscription",
@@ -1207,8 +1420,8 @@ var ROW_DIRECT = "direct";
 var ROW_BLOCK = "block";
 var RESERVED_NAMES = [ROW_DIRECT, ROW_BLOCK];
 function asList(value) {
-  const items = Array.isArray(value) ? value : value == null ? [] : [value];
-  return items.map((item) => String(item).trim()).filter(Boolean);
+  const items2 = Array.isArray(value) ? value : value == null ? [] : [value];
+  return items2.map((item) => String(item).trim()).filter(Boolean);
 }
 function sourceLinks(source) {
   return asList(source?.link).flatMap((item) => item.split(/\s+/));
@@ -1463,6 +1676,30 @@ function linksFound(links, note) {
     note
   };
 }
+function noServerLink(text) {
+  const lower = String(text ?? "").trim().toLowerCase();
+  if (lower.includes("[interface]") && (lower.includes("privatekey") || lower.includes("[peer]"))) {
+    return noticeText({ code: "wireguard_file", count: 1 });
+  }
+  const scheme = linkScheme(lower);
+  switch (scheme) {
+    case "vpn":
+      return noticeText({ code: "amnezia_key", count: 1 });
+    case "wireguard":
+    case "wg":
+    case "awg":
+      return _(
+        "podkop does not take links of WireGuard or AmneziaWG. Make an interface of it in Network, Interfaces, then choose the type Interface here."
+      );
+    case "snell":
+    case "ssh":
+    case "shadowtls":
+      return _(
+        "sing-box reads no links %s. Choose the type Outbound JSON and describe the server there: %s"
+      ).format(scheme + "://", `{"type": "${scheme}", \u2026}`);
+  }
+  return "";
+}
 function detectPasted(text) {
   const trimmed2 = String(text ?? "").replace(/^\uFEFF/, "").trim();
   if (!trimmed2) return { kind: "", title: "" };
@@ -1490,15 +1727,8 @@ function detectPasted(text) {
       )
     };
   }
-  if (/^vpn:\/\//i.test(trimmed2)) {
-    return {
-      kind: "error",
-      title: _("A key of AmneziaVPN"),
-      note: _(
-        "Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here"
-      )
-    };
-  }
+  const other = noServerLink(trimmed2);
+  if (other) return { kind: "error", title: other };
   if (/^ssconf:\/\//i.test(trimmed2)) {
     const url = "https://" + trimmed2.slice("ssconf://".length);
     return {
@@ -1569,12 +1799,12 @@ function detectPasted(text) {
     return linksFound(links);
   }
   if (links.length) {
-    const other = lines.filter((line) => !isServerLink(line));
+    const unknown = lines.filter((line) => !isServerLink(line));
     return {
       kind: "error",
       title: _("Not recognized"),
       note: _("These are not links of servers: %s").format(
-        other.slice(0, 3).map((line) => line.slice(0, 24)).join(", ")
+        unknown.slice(0, 3).map((line) => line.slice(0, 24)).join(", ")
       )
     };
   }
@@ -6097,10 +6327,10 @@ function deviceItems(value) {
   return values.flatMap((item) => String(item).split(/[\s,]+/)).filter((item) => item !== "");
 }
 function ruleDevices(rule) {
-  const items = deviceItems(rule?.only_devices);
+  const items2 = deviceItems(rule?.only_devices);
   return {
-    limited: items.length > 0,
-    devices: items.filter((item) => validateDevice(item).valid)
+    limited: items2.length > 0,
+    devices: items2.filter((item) => validateDevice(item).valid)
   };
 }
 function routedOutside(devices, fullyRouted) {
@@ -6842,6 +7072,536 @@ function createServerWindow({
   };
 }
 
+// src/podkop/linkCheck.ts
+var PART_BYTES = 4e4;
+function linkBatches(links) {
+  const parts = [];
+  let part = [];
+  let size = 0;
+  for (const link of links) {
+    const bytes = JSON.stringify(link).length + 1;
+    if (part.length && size + bytes > PART_BYTES) {
+      parts.push(part);
+      part = [];
+      size = 0;
+    }
+    part.push(link);
+    size += bytes;
+  }
+  if (part.length) parts.push(part);
+  return parts;
+}
+async function checkLinks(links) {
+  const answers = [];
+  try {
+    for (const part of linkBatches(links)) {
+      const answer = await PodkopShellMethods.checkLinks(part);
+      if (!answer.success || !Array.isArray(answer.data) || answer.data.length !== part.length) {
+        logger.warn("[LINKS]", "the router did not check the links");
+        return null;
+      }
+      answers.push(...answer.data);
+    }
+  } catch (err) {
+    logger.warn("[LINKS]", "the router did not check the links:", err);
+    return null;
+  }
+  return answers;
+}
+var MAX_NAMES = 3;
+function refusedItems(answers, names2 = []) {
+  const items2 = /* @__PURE__ */ new Map();
+  answers.forEach(({ ok: ok2, code, args, error, name }, index) => {
+    if (ok2) return;
+    const key = JSON.stringify(code ? [code, args] : [error]);
+    let item = items2.get(key);
+    if (!item) {
+      item = { code: code ?? "", args, error, names: [], count: 0 };
+      items2.set(key, item);
+    }
+    item.count++;
+    const shown = name || names2[index] || "#" + (index + 1);
+    if (item.names.length < MAX_NAMES && !item.names.includes(shown)) {
+      item.names.push(shown);
+    }
+  });
+  return [...items2.values()];
+}
+function showSaveProblems(title, intro, problems, outro) {
+  ui.showModal(title, [
+    E("p", {}, [intro]),
+    E(
+      "ul",
+      { class: "pdk-problems" },
+      problems.map(
+        (problem) => E("li", {}, [
+          E("strong", {}, [problem.heading]),
+          ...problem.lines.map((line) => E("div", {}, [line])),
+          problem.show ? E("div", {}, [
+            E(
+              "button",
+              {
+                class: "cbi-button cbi-button-action",
+                click: () => {
+                  ui.hideModal();
+                  problem.show?.();
+                }
+              },
+              [_("Show")]
+            )
+          ]) : ""
+        ])
+      )
+    ),
+    outro ? E("p", {}, [outro]) : "",
+    E("div", { class: "right" }, [
+      E("button", { class: "cbi-button", click: () => ui.hideModal() }, [
+        _("Close")
+      ])
+    ])
+  ]);
+}
+
+// src/podkop/unsaved.ts
+var CONFIG = "podkop";
+function hasUnsaved(uci2) {
+  const { creates, changes, deletes, reorder } = uci2.state;
+  return !!reorder[CONFIG] || [creates, changes, deletes].some(
+    (part) => Object.keys(part[CONFIG] ?? {}).length > 0
+  );
+}
+function unsavedRecords(uci2) {
+  const part = (of) => Object.entries(uci2.state?.[of]?.[CONFIG] ?? {});
+  const options = (operation, [section, held]) => held && typeof held === "object" ? Object.keys(held).map(
+    (option) => operation === "set" ? [operation, section, option, ""] : [operation, section, option]
+  ) : [[operation, section]];
+  return [
+    ...part("creates").map(([section]) => ["add", section]),
+    ...part("changes").flatMap((entry) => options("set", entry)),
+    ...part("deletes").flatMap((entry) => options("remove", entry))
+  ];
+}
+function dropUnsaved(uci2) {
+  uci2.unload(CONFIG);
+  delete uci2.state.reorder[CONFIG];
+}
+function keepOrder(uci2) {
+  if (uci2.pdkOrder) return;
+  uci2.pdkOrder = true;
+  const save = uci2.save;
+  uci2.save = async function() {
+    const { reorder, deletes, creates } = uci2.state;
+    if (!reorder[CONFIG] || !deletes[CONFIG]) return save.call(uci2);
+    const made = creates[CONFIG] ?? {};
+    const order = uci2.sections(CONFIG).map((section) => made[section[".name"]] ?? section);
+    await save.call(uci2);
+    order.forEach((section, index) => {
+      const saved = uci2.get(CONFIG, section[".name"]);
+      if (saved) saved[".index"] = index;
+    });
+    uci2.state.reorder[CONFIG] = true;
+    return save.call(uci2);
+  };
+}
+
+// src/podkop/windowSave.ts
+var NOTE = ".pdk-window-problems";
+var FIELD_EVENTS = [
+  "widget-change",
+  "validation-failure",
+  "validation-success",
+  "input",
+  "keyup"
+];
+var RETELL_MS = 50;
+var paneName = (pane) => pane?.getAttribute("data-tab-title") ?? "";
+function shownFields(map) {
+  const fields = [];
+  map.root.querySelectorAll("[data-field]").forEach((frame) => {
+    const option = L.dom.findClassInstance(frame);
+    const [, , section, name] = String(
+      frame.getAttribute("data-field") ?? ""
+    ).split(".");
+    if (option && typeof option.isActive === "function" && option.option === name && option.isActive(section)) {
+      fields.push({ frame, option, section });
+    }
+  });
+  return fields;
+}
+function refusedText(frame) {
+  return Array.from(
+    frame.querySelectorAll("input.cbi-input-invalid")
+  ).find(
+    (input) => input.value.trim() && input.closest("[data-field]") === frame
+  );
+}
+function windowProblems(map) {
+  const problems = [];
+  shownFields(map).forEach(({ frame, option, section }) => {
+    let error;
+    if (!option.isValid(section)) {
+      error = option.getValidationError(section);
+    } else {
+      const typed = refusedText(frame);
+      if (!typed) return;
+      error = _("\u201C%s\u201D is not added: %s").format(
+        typed.value.trim(),
+        typed.getAttribute("data-tooltip") ?? ""
+      );
+    }
+    problems.push({
+      pane: frame.closest("[data-tab-title]"),
+      title: option.stripTags(String(option.title ?? "")).trim() || option.option,
+      error
+    });
+  });
+  return problems;
+}
+function showPane(pane) {
+  const menu = pane?.parentNode ? pane.parentNode.previousElementSibling : null;
+  menu?.querySelector(
+    '[data-tab="' + pane?.getAttribute("data-tab") + '"] > a'
+  )?.click();
+}
+function tellWindow(map, reveal, failure) {
+  const modal = map.root.closest(".modal");
+  const buttons = modal?.querySelector(".button-row");
+  if (!modal || !buttons?.parentNode) return false;
+  const problems = windowProblems(map);
+  const lines = problems.map(
+    ({ pane, title, error }) => (pane ? paneName(pane) + ", " : "") + title + ": " + error
+  );
+  const failed = !lines.length && !!failure;
+  if (failed) {
+    lines.push(String(failure.message || failure));
+  }
+  const text = lines.join("\n");
+  const shown = modal.querySelector(NOTE);
+  const same = !!shown && !reveal && shown.pdkText === text;
+  if (shown && !same) shown.remove();
+  if (!lines.length) return false;
+  if (reveal && problems.length) {
+    const front = modal.querySelector(
+      '[data-tab-title][data-tab-active="true"]'
+    );
+    if (!problems.some(({ pane }) => !pane || pane === front)) {
+      showPane(problems[0].pane);
+    }
+  }
+  if (same) return true;
+  const note = E(
+    "div",
+    { class: "alert-message warning pdk-window-problems", role: "alert" },
+    [
+      E("strong", {}, [_("Not saved")]),
+      ...lines.map((line) => E("div", {}, [line]))
+    ]
+  );
+  note.pdkText = text;
+  note.pdkFailed = failed;
+  buttons.parentNode.insertBefore(note, buttons);
+  if (reveal) buttons.scrollIntoView({ block: "nearest" });
+  return true;
+}
+function followWindow(map) {
+  if (map.pdkRetell) return;
+  const retell = () => {
+    const shown = map.root.closest(".modal")?.querySelector(NOTE);
+    if (shown && !shown.pdkFailed) tellWindow(map, false);
+  };
+  map.pdkRetell = retell;
+  let timer2;
+  FIELD_EVENTS.forEach(
+    (name) => map.root.addEventListener(name, () => {
+      clearTimeout(timer2);
+      timer2 = setTimeout(retell, RETELL_MS);
+    })
+  );
+}
+async function saveWindow(map, save) {
+  map.checkDepends();
+  followWindow(map);
+  if (tellWindow(map, true)) return;
+  let failure = null;
+  const own = map.save;
+  map.save = function(...args) {
+    map.save = own;
+    return own.apply(this, args).catch((error) => {
+      failure = error || new Error(_("The router did not answer"));
+      return Promise.reject(error);
+    });
+  };
+  try {
+    await save();
+  } finally {
+    map.save = own;
+  }
+  if (failure) tellWindow(map, true, failure);
+}
+async function redrawWindow(map, change) {
+  map.checkDepends();
+  const fields = shownFields(map);
+  try {
+    await map.parse();
+  } catch {
+  }
+  fields.forEach(({ option, section }) => {
+    if (option.isValid(section)) return;
+    const value = option.formvalue(section);
+    if (value == null || String(value) === "") option.remove(section);
+    else option.write(section, value);
+  });
+  const typed = fields.flatMap(({ frame }) => {
+    const text = refusedText(frame)?.value;
+    return text ? [{ field: frame.getAttribute("data-field"), text }] : [];
+  });
+  change();
+  await map.load();
+  await map.renderContents();
+  typed.forEach(({ field, text }) => {
+    const input = map.root.querySelector(
+      `[data-field="${field}"] .add-item input[type="text"]`
+    );
+    if (!input) return;
+    input.value = text;
+    input.dispatchEvent(new Event("keyup", { bubbles: true }));
+  });
+  map.pdkRetell?.();
+}
+
+// src/podkop/notices.ts
+var items = [];
+var staged = [];
+var maps = [];
+function tellNotices(last) {
+  items = Array.isArray(last?.notices) ? last.notices : [];
+  drawAll();
+}
+function tellStaged(records) {
+  staged = Array.isArray(records) ? records : [];
+  drawAll();
+}
+function drawAll() {
+  maps.filter(({ root }) => root?.isConnected).forEach((map) => drawNotices(map));
+}
+var FIELDS = {
+  servers: "_servers",
+  fallbacks: "_fallbacks",
+  remote_domain_lists: "_domain_links",
+  local_domain_lists: "_domain_links",
+  remote_subnet_lists: "_subnet_links",
+  local_subnet_lists: "_subnet_links",
+  dns_server: "_dns_servers"
+};
+var LISTS = /^(community_lists|user_(domains|subnets)(_text)?|(remote|local)_(domain|subnet)_lists|only_devices|fully_routed_ips)$/;
+var ROWS = ["servers", "fallbacks"];
+var cellsOf = ({ code, field }) => (
+  // the column of a source, then that of a rule
+  LISTS.test(field ?? "") || code === "rule_no_list" ? ["_state", "_lists"] : ["_state", "_rows"]
+);
+function stillTrue({ section, field }, records) {
+  if (!section) return true;
+  const changed = records.some((record) => {
+    const name = Array.isArray(record) ? record[1] : "";
+    if (name === section) {
+      return !field || stagedChange([record], section, [field]);
+    }
+    const row = uci.get("podkop", name);
+    return ROWS.includes(field ?? "") && (!row || row[".type"] === "member" && row.section === section);
+  });
+  return !changed;
+}
+var inField = ({ section, code }) => section === "settings" || code === "setting_replaced" || code === "devices_left_out";
+var ROW_LINES = 2;
+function rowBlock(notices) {
+  const lines = notices.map((item) => ({ text: noticeText(item), note: item.note })).filter(({ text }) => text);
+  if (!lines.length) return null;
+  const more = lines.length - ROW_LINES;
+  return noticeBlock(
+    more > 0 ? [
+      ...lines.slice(0, ROW_LINES),
+      { text: _("More in the window: %d").format(more), note: true }
+    ] : lines
+  );
+}
+var fieldId = (frame) => String(frame.getAttribute("data-field") ?? "").split(".");
+function putUnder(frame, block2) {
+  const inner = Array.from(frame.children).find(
+    (child) => child.matches(".cbi-value-field")
+  );
+  (inner ?? frame).appendChild(block2);
+}
+var isWindow = (map) => !!map.pdkChanged;
+function drawNotices(map) {
+  const root = map.root;
+  if (!root) return;
+  root.querySelectorAll(".pdk-notices").forEach((node) => node.remove());
+  root.querySelectorAll(".pdk-left").forEach((cell) => cell.classList.remove("pdk-left"));
+  const records = [...staged, ...unsavedRecords(uci)];
+  const current = items.filter((item) => stillTrue(item, records));
+  const left = /* @__PURE__ */ new Map();
+  current.forEach((item) => {
+    const section = item.section ?? "";
+    left.set(section, [...left.get(section) ?? [], item]);
+  });
+  root.querySelectorAll("[data-sid]").forEach((row) => {
+    const own = left.get(row.getAttribute("data-sid") ?? "");
+    if (!own) return;
+    row.querySelectorAll("[data-name]").forEach((cell) => {
+      const name = cell.getAttribute("data-name") ?? "";
+      const here = own.filter((item) => cellsOf(item).includes(name));
+      const block2 = rowBlock(here);
+      if (!block2) return;
+      cell.appendChild(block2);
+      if (here.some(({ note }) => !note)) cell.classList.add("pdk-left");
+    });
+  });
+  const sections = /* @__PURE__ */ new Set();
+  const placed = /* @__PURE__ */ new Set();
+  shownFields(map).forEach(({ frame, option, section }) => {
+    sections.add(section);
+    const name = option.option;
+    const checked = map.pdkChecked?.get(name);
+    const own = map.pdkChanged?.has(name) ? [] : (left.get(section) ?? []).filter(
+      (item) => (FIELDS[item.field ?? ""] ?? item.field) === name
+    );
+    const lines2 = own.filter((item) => !checked?.some(({ code }) => code === item.code)).map((item) => ({ text: noticeText(item), note: item.note }));
+    own.forEach((item) => placed.add(item));
+    if (checked?.length) {
+      lines2.unshift(
+        ...checked.map((item) => ({
+          text: noticeText(item) || item.names.join(", ") + ": " + (item.error || item.code),
+          note: false
+        })),
+        {
+          text: _(
+            "Save is possible all the same: what the router does not take is left out"
+          ),
+          note: true
+        }
+      );
+    }
+    const shown = lines2.filter(({ text }) => text);
+    if (shown.length) putUnder(frame, noticeBlock(shown));
+  });
+  if (!isWindow(map)) return;
+  const rest = [...sections].flatMap(
+    (section) => (left.get(section) ?? []).filter(
+      (item) => !placed.has(item) && !map.pdkChanged?.has(FIELDS[item.field ?? ""] ?? item.field ?? "")
+    )
+  );
+  const lines = rest.map((item) => ({ text: noticeText(item), note: item.note })).filter(({ text }) => text);
+  if (lines.length) root.insertBefore(noticeBlock(lines), root.firstChild);
+}
+var ASKED = ["link", "outbound_json"];
+async function askRouter(map) {
+  const turn = map.pdkAsked = (map.pdkAsked ?? 0) + 1;
+  const checked = /* @__PURE__ */ new Map();
+  for (const { option, section } of shownFields(map)) {
+    if (!ASKED.includes(option.option) || !option.isValid(section)) continue;
+    const texts = [option.formvalue(section)].flat().map((text) => String(text ?? "").trim()).filter(Boolean);
+    const answers = texts.length ? await checkLinks(texts) : null;
+    if (!answers) continue;
+    const names2 = option.option === "outbound_json" ? [
+      sourceLabel({
+        ...uci.get("podkop", section),
+        ".name": section,
+        type: "json",
+        outbound_json: texts[0]
+      })
+    ] : [];
+    checked.set(option.option, refusedItems(answers, names2));
+  }
+  if (turn !== map.pdkAsked) return;
+  map.pdkChecked = checked;
+  drawNotices(map);
+}
+function noteChange(map, target) {
+  let frame = target.closest("[data-field]");
+  let ask2 = false;
+  while (frame) {
+    const name = fieldId(frame)[3];
+    map.pdkChanged?.add(name);
+    ask2 || (ask2 = ASKED.includes(name) || name === "type");
+    frame = frame.parentNode?.closest(
+      "[data-field]"
+    ) ?? null;
+  }
+  if (ask2) {
+    map.pdkChecked = void 0;
+    void askRouter(map);
+  }
+  drawNotices(map);
+}
+function followNotices(map, window2 = false) {
+  maps = maps.filter(
+    (known) => known !== map && !(isWindow(known) && !known.root?.isConnected)
+  );
+  maps.push(map);
+  if (window2) map.pdkChanged = /* @__PURE__ */ new Set();
+  const render4 = map.renderContents;
+  let followed = false;
+  map.renderContents = async function(...args) {
+    const contents = await render4.apply(map, args);
+    if (window2 && !followed) {
+      followed = true;
+      map.root.addEventListener(
+        "widget-change",
+        (event) => noteChange(map, event.target)
+      );
+      void askRouter(map);
+    }
+    drawNotices(map);
+    return contents;
+  };
+}
+function leftOut(last) {
+  const count = Number(last?.left_out) || 0;
+  if (count <= 0) return void 0;
+  const notices = Array.isArray(last?.notices) ? last.notices : [];
+  return { count, notices: notices.filter(({ note }) => !note) };
+}
+function leftProblems({ count, notices }, place) {
+  const problems = /* @__PURE__ */ new Map();
+  let more = count;
+  notices.forEach((item) => {
+    const text = noticeText(item);
+    if (!text) return;
+    more -= item.count;
+    const section = item.section ?? "";
+    const field = FIELDS[item.field ?? ""] ?? item.field ?? "";
+    const at = place(section, field);
+    const problem = problems.get(section) ?? {
+      heading: at.heading,
+      lines: [],
+      show: at.show
+    };
+    problems.set(section, problem);
+    problem.lines.push(
+      inField(item) && at.field ? at.field + ": " + text : text
+    );
+  });
+  return { problems: [...problems.values()], more: Math.max(more, 0) };
+}
+function showLeftOut(left, applied, place) {
+  const { problems, more } = leftProblems(left, place);
+  showSaveProblems(
+    _("Left out or changed"),
+    applied ? _("podkop works without this part of the settings:") : _("The settings are not in use. Of them podkop could not take:"),
+    problems,
+    more ? _("More: %d. See Diagnostics \u2192 View logs").format(more) : void 0
+  );
+}
+function showField(map, name) {
+  if (!map?.root) return;
+  const found = shownFields(map).find(
+    ({ option }) => option.option === name
+  );
+  if (!found) return;
+  showPane(found.frame.closest("[data-tab-title]"));
+  found.frame.scrollIntoView({ block: "center" });
+}
+
 // src/helpers/luciText.ts
 var luciText = (key) => _(key);
 
@@ -6873,12 +7633,15 @@ function newRecord(fresh, known, now) {
     backend: !!status.backend
   };
 }
+var LEFT_TAIL = /; left out or changed: \d+, see the log$/;
 function judge(record, status, now) {
   if (status?.backend && status.last && status.last_at && status.last_at !== record.base) {
+    const left = leftOut(status.last);
     return {
       kind: status.last.ok ? "applied" : "refused",
       at: status.last_at,
-      message: status.last.message
+      message: status.last.message.replace(LEFT_TAIL, ""),
+      ...left ? { left } : {}
     };
   }
   if (status?.backend === false && !record.backend) return { kind: "stopped" };
@@ -6906,6 +7669,15 @@ function clockOf(at) {
   const two = (n) => String(n).padStart(2, "0");
   return two(date.getHours()) + ":" + two(date.getMinutes());
 }
+function withLeft(view, left) {
+  if (!left) return view;
+  return {
+    ...view,
+    text: view.text + ". " + _("Left out or changed: %d").format(left.count),
+    buttons: ["left", ...view.buttons],
+    left
+  };
+}
 function barView(state) {
   if (state.waiting) {
     return { kind: "waiting", text: _("Applying the settings\u2026"), buttons: [] };
@@ -6922,23 +7694,39 @@ function barView(state) {
     return { kind: "pending", text, buttons: ["apply", "show", "revert"] };
   }
   const result = state.result;
+  if (!result && state.standing) {
+    return {
+      kind: "left",
+      text: _("Left out of the settings in use, or changed: %d").format(
+        state.standing.count
+      ),
+      buttons: ["left", "dismiss"],
+      left: state.standing
+    };
+  }
   if (!result) return { kind: "none", text: "", buttons: [] };
   switch (result.kind) {
     case "applied":
-      return {
-        kind: "applied",
-        text: _("Applied %s: %s").format(clockOf(result.at), result.message),
-        buttons: ["dismiss"]
-      };
+      return withLeft(
+        {
+          kind: "applied",
+          text: _("Applied %s: %s").format(clockOf(result.at), result.message),
+          buttons: ["dismiss"]
+        },
+        result.left
+      );
     case "refused":
-      return {
-        kind: "refused",
-        text: _("Not applied %s: %s").format(
-          clockOf(result.at),
-          result.message
-        ),
-        buttons: ["dismiss"]
-      };
+      return withLeft(
+        {
+          kind: "refused",
+          text: _("Not applied %s: %s").format(
+            clockOf(result.at),
+            result.message
+          ),
+          buttons: ["dismiss"]
+        },
+        result.left
+      );
     case "stopped":
       return {
         kind: "stopped",
@@ -6964,8 +7752,10 @@ var BAR_CLASSES = {
   applied: "success",
   refused: "danger error",
   unknown: "warning",
-  stopped: "warning"
+  stopped: "warning",
+  left: "warning"
 };
+var barClass = ({ kind, left }) => kind === "applied" && left ? BAR_CLASSES.left : BAR_CLASSES[kind];
 function wrapApply(target, before) {
   if (target.podkopWrapped || typeof target.apply !== "function") return;
   const original = target.apply;
@@ -6999,6 +7789,20 @@ function writeRecord(record) {
   try {
     if (record) sessionStorage.setItem(RECORD_KEY, JSON.stringify(record));
     else sessionStorage.removeItem(RECORD_KEY);
+  } catch {
+  }
+}
+var LEFT_KEY = "podkop-left-out";
+function isDismissed(left) {
+  try {
+    return localStorage.getItem(LEFT_KEY) === JSON.stringify(left);
+  } catch {
+    return false;
+  }
+}
+function dismissLeft(left) {
+  try {
+    localStorage.setItem(LEFT_KEY, JSON.stringify(left));
   } catch {
   }
 }
@@ -7059,7 +7863,14 @@ function createApplyBar(options) {
       "cbi-button-reset",
       () => luciChanges()?.revert()
     ),
+    left: () => button(_("Show"), "cbi-button-action", () => {
+      const { left, kind } = barView(state);
+      if (left) showLeftOut(left, kind !== "refused", options.place);
+    }),
     dismiss: () => button(luciText("Dismiss"), "cbi-button-neutral", () => {
+      const { left } = barView(state);
+      if (left) dismissLeft(left);
+      state.standing = void 0;
       state.result = void 0;
       writeRecord(null);
       render4();
@@ -7067,7 +7878,7 @@ function createApplyBar(options) {
   };
   const render4 = () => {
     const view = barView(state);
-    bar.className = ["alert-message", BAR_CLASSES[view.kind]].join(" ").trim();
+    bar.className = ["alert-message", barClass(view)].join(" ").trim();
     bar.setAttribute("data-kind", view.kind);
     bar.style.display = view.kind === "none" ? "none" : "";
     while (bar.firstChild) bar.removeChild(bar.firstChild);
@@ -7090,6 +7901,7 @@ function createApplyBar(options) {
     Promise.resolve(uci.changes()).then((changes) => {
       if (asked !== changesAsked) return;
       state.changes = countChanges(changes);
+      tellStaged(changes?.podkop);
       render4();
     }).catch((err) => logger.warn("[APPLY]", "uci changes:", err));
   };
@@ -7113,6 +7925,7 @@ function createApplyBar(options) {
         }
         const result = judge(record2, status, Date.now());
         if (result) {
+          if (status) take(status);
           show(record2, result);
           return;
         }
@@ -7121,6 +7934,15 @@ function createApplyBar(options) {
     } finally {
       following = false;
     }
+  };
+  let taken = 0;
+  const take = (status) => {
+    const at = Date.parse(status.last_at ?? "") || 0;
+    if (at < taken) return;
+    taken = at;
+    tellNotices(status.last);
+    const left = status.last?.ok ? leftOut(status.last) : void 0;
+    state.standing = left && !isDismissed(left) ? left : void 0;
   };
   const before = async () => {
     const changesUI2 = luciChanges();
@@ -7166,6 +7988,9 @@ function createApplyBar(options) {
   }
   readStatus().then((status) => {
     known = status;
+    if (!status) return;
+    take(status);
+    render4();
   }).catch(() => void 0);
   return bar;
 }
@@ -8924,11 +9749,11 @@ function renderAvailableActions({
 }
 
 // src/podkop/tabs/diagnostic/partials/renderCheckSection.ts
-function renderCheckSummary(items) {
-  if (!items.length) {
+function renderCheckSummary(items2) {
+  if (!items2.length) {
     return E("div", {}, "");
   }
-  const renderedItems = items.map((item) => {
+  const renderedItems = items2.map((item) => {
     function getIcon() {
       const iconWrap = E("span", {
         class: "pdk_diagnostic_alert__summary__item__icon"
@@ -9117,14 +9942,14 @@ function insertIfObj(condition, object) {
 }
 
 // src/podkop/tabs/diagnostic/partials/renderSystemInfo.ts
-function renderSystemInfo({ items }) {
+function renderSystemInfo({ items: items2 }) {
   return E("div", { class: "pdk_diagnostic-page__right-bar__system-info" }, [
     E(
       "b",
       { class: "pdk_diagnostic-page__right-bar__system-info__title" },
       _("System information")
     ),
-    ...items.map((item) => {
+    ...items2.map((item) => {
       const tagClass = [
         "pdk_diagnostic-page__right-bar__system-info__row__tag",
         ...insertIf(item.tag?.kind === "warning", [
@@ -9335,7 +10160,7 @@ async function runSectionsCheck() {
   const ask2 = oncePerTag();
   const measure = (tag) => ask2(tag).then(responded);
   const direct = ask2("direct-out");
-  const items = await Promise.all(
+  const items2 = await Promise.all(
     sections.data.map(async (section) => {
       async function getLatency() {
         if (section.withTagSelect) {
@@ -9347,9 +10172,9 @@ async function runSectionsCheck() {
       return { key: section.displayName, ...await getLatency() };
     })
   );
-  items.push(directRow(await direct));
-  const allGood = items.every((item) => item.state === "success");
-  const atLeastOneGood = items.some((item) => item.state !== "error");
+  items2.push(directRow(await direct));
+  const allGood = items2.every((item) => item.state === "success");
+  const atLeastOneGood = items2.some((item) => item.state !== "error");
   const { state, description } = getMeta({ atLeastOneGood, allGood });
   updateCheckStore({
     order,
@@ -9357,7 +10182,7 @@ async function runSectionsCheck() {
     title,
     description,
     state,
-    items
+    items: items2
   });
   if (!atLeastOneGood) {
     throw new Error("Sections checks failed");
@@ -10273,141 +11098,6 @@ var DiagnosticTab = {
   styles: styles5
 };
 
-// src/podkop/linkCheck.ts
-function linkPlaces(sources) {
-  const places = [];
-  for (const source of sources ?? []) {
-    if (sourceKind(source) !== "links") continue;
-    const links = sourceLinks(source);
-    links.forEach(
-      (link, index) => places.push({
-        section: source[".name"],
-        label: sourceLabel(source),
-        option: "link",
-        index: index + 1,
-        count: links.length,
-        link
-      })
-    );
-  }
-  return places;
-}
-function linkLabel(link) {
-  const scheme = link.includes("://") ? link.slice(0, link.indexOf("://")) : "";
-  let name = "";
-  const hash = link.indexOf("#");
-  if (hash >= 0) {
-    try {
-      name = decodeURIComponent(link.slice(hash + 1)).trim();
-    } catch (_e) {
-      name = link.slice(hash + 1).trim();
-    }
-  }
-  const address = readAddress(linkParts(link).address);
-  const server = typeof address === "string" ? "" : (address.host.includes(":") ? `[${address.host}]` : address.host) + (address.port ? `:${address.port}` : "");
-  const kind = server ? `${scheme}, ${server}` : scheme;
-  return name ? `\xAB${name}\xBB (${kind})` : kind;
-}
-async function checkLinksBeforeSave(sources) {
-  const all = linkPlaces(sources);
-  const malformed = [];
-  const places = [];
-  for (const place of all) {
-    const form = validateProxyUrl(place.link);
-    if (form.valid) {
-      places.push(place);
-    } else {
-      malformed.push({ ...place, error: form.message });
-    }
-  }
-  if (!places.length) return malformed;
-  const links = [...new Set(places.map((place) => place.link))];
-  try {
-    const results = /* @__PURE__ */ new Map();
-    for (const part of linkBatches(links)) {
-      const answer = await PodkopShellMethods.checkLinks(part);
-      if (!answer.success || !Array.isArray(answer.data) || answer.data.length !== part.length) {
-        logger.warn("[LINKS]", "the router did not check the links");
-        return malformed;
-      }
-      part.forEach((link, index) => results.set(link, answer.data[index]));
-    }
-    const refused = places.filter((place) => !results.get(place.link)?.ok).map((place) => ({
-      ...place,
-      error: results.get(place.link)?.error || _("the engine refuses this link")
-    }));
-    const at = (place) => (item) => item.section === place.section && item.index === place.index;
-    return all.map((place) => malformed.find(at(place)) || refused.find(at(place))).filter((item) => !!item);
-  } catch (err) {
-    logger.warn("[LINKS]", "the router did not check the links:", err);
-    return malformed;
-  }
-}
-var PART_BYTES = 4e4;
-function linkBatches(links) {
-  const parts = [];
-  let part = [];
-  let size = 0;
-  for (const link of links) {
-    const bytes = JSON.stringify(link).length + 1;
-    if (part.length && size + bytes > PART_BYTES) {
-      parts.push(part);
-      part = [];
-      size = 0;
-    }
-    part.push(link);
-    size += bytes;
-  }
-  if (part.length) parts.push(part);
-  return parts;
-}
-function showSaveProblems(title, intro, problems) {
-  ui.showModal(title, [
-    E("p", {}, [intro]),
-    E(
-      "ul",
-      {},
-      problems.map(
-        (problem) => E("li", {}, [
-          E("strong", {}, [problem.heading]),
-          ...problem.lines.map((line) => E("div", {}, [line])),
-          problem.show ? E("div", {}, [
-            E(
-              "button",
-              {
-                class: "cbi-button cbi-button-action",
-                click: () => {
-                  ui.hideModal();
-                  problem.show?.();
-                }
-              },
-              [_("Show")]
-            )
-          ]) : ""
-        ])
-      )
-    ),
-    E("div", { class: "right" }, [
-      E("button", { class: "cbi-button", click: () => ui.hideModal() }, [
-        _("Close")
-      ])
-    ])
-  ]);
-}
-function showLinkProblems(problems, show) {
-  showSaveProblems(
-    _("Some proxy links cannot be used"),
-    _(
-      "The settings are not saved. The engine of the router refuses these links:"
-    ),
-    problems.map((problem) => ({
-      heading: problem.label + (problem.count > 1 ? ` \xB7 ${problem.index}/${problem.count}` : ""),
-      lines: [linkLabel(problem.link), problem.error],
-      show: show ? () => show(problem.section) : void 0
-    }))
-  );
-}
-
 // src/podkop/versionBar.ts
 var DISMISSED_KEY = "podkop-version-dismissed";
 function versionText(page, backend) {
@@ -10529,202 +11219,6 @@ function withRussiaInsideLabels(options) {
   ).map(([, label]) => label);
 }
 
-// src/podkop/windowSave.ts
-var NOTE = ".pdk-window-problems";
-var FIELD_EVENTS = [
-  "widget-change",
-  "validation-failure",
-  "validation-success",
-  "input",
-  "keyup"
-];
-var RETELL_MS = 50;
-var paneName = (pane) => pane?.getAttribute("data-tab-title") ?? "";
-function shownFields(map) {
-  const fields = [];
-  map.root.querySelectorAll("[data-field]").forEach((frame) => {
-    const option = L.dom.findClassInstance(frame);
-    const [, , section, name] = String(
-      frame.getAttribute("data-field") ?? ""
-    ).split(".");
-    if (option && typeof option.isActive === "function" && option.option === name && option.isActive(section)) {
-      fields.push({ frame, option, section });
-    }
-  });
-  return fields;
-}
-function refusedText(frame) {
-  return Array.from(
-    frame.querySelectorAll("input.cbi-input-invalid")
-  ).find(
-    (input) => input.value.trim() && input.closest("[data-field]") === frame
-  );
-}
-function windowProblems(map) {
-  const problems = [];
-  shownFields(map).forEach(({ frame, option, section }) => {
-    let error;
-    if (!option.isValid(section)) {
-      error = option.getValidationError(section);
-    } else {
-      const typed = refusedText(frame);
-      if (!typed) return;
-      error = _("\u201C%s\u201D is not added: %s").format(
-        typed.value.trim(),
-        typed.getAttribute("data-tooltip") ?? ""
-      );
-    }
-    problems.push({
-      pane: frame.closest("[data-tab-title]"),
-      title: option.stripTags(String(option.title ?? "")).trim() || option.option,
-      error
-    });
-  });
-  return problems;
-}
-function showPane(pane) {
-  const menu = pane?.parentNode ? pane.parentNode.previousElementSibling : null;
-  menu?.querySelector(
-    '[data-tab="' + pane?.getAttribute("data-tab") + '"] > a'
-  )?.click();
-}
-function tellWindow(map, reveal, failure) {
-  const modal = map.root.closest(".modal");
-  const buttons = modal?.querySelector(".button-row");
-  if (!modal || !buttons?.parentNode) return false;
-  const problems = windowProblems(map);
-  const lines = problems.map(
-    ({ pane, title, error }) => (pane ? paneName(pane) + ", " : "") + title + ": " + error
-  );
-  const failed = !lines.length && !!failure;
-  if (failed) {
-    lines.push(String(failure.message || failure));
-  }
-  const text = lines.join("\n");
-  const shown = modal.querySelector(NOTE);
-  const same = !!shown && !reveal && shown.pdkText === text;
-  if (shown && !same) shown.remove();
-  if (!lines.length) return false;
-  if (reveal && problems.length) {
-    const front = modal.querySelector(
-      '[data-tab-title][data-tab-active="true"]'
-    );
-    if (!problems.some(({ pane }) => !pane || pane === front)) {
-      showPane(problems[0].pane);
-    }
-  }
-  if (same) return true;
-  const note = E(
-    "div",
-    { class: "alert-message warning pdk-window-problems", role: "alert" },
-    [
-      E("strong", {}, [_("Not saved")]),
-      ...lines.map((line) => E("div", {}, [line]))
-    ]
-  );
-  note.pdkText = text;
-  note.pdkFailed = failed;
-  buttons.parentNode.insertBefore(note, buttons);
-  if (reveal) buttons.scrollIntoView({ block: "nearest" });
-  return true;
-}
-function followWindow(map) {
-  if (map.pdkRetell) return;
-  const retell = () => {
-    const shown = map.root.closest(".modal")?.querySelector(NOTE);
-    if (shown && !shown.pdkFailed) tellWindow(map, false);
-  };
-  map.pdkRetell = retell;
-  let timer2;
-  FIELD_EVENTS.forEach(
-    (name) => map.root.addEventListener(name, () => {
-      clearTimeout(timer2);
-      timer2 = setTimeout(retell, RETELL_MS);
-    })
-  );
-}
-async function saveWindow(map, save) {
-  map.checkDepends();
-  followWindow(map);
-  if (tellWindow(map, true)) return;
-  let failure = null;
-  const own = map.save;
-  map.save = function(...args) {
-    map.save = own;
-    return own.apply(this, args).catch((error) => {
-      failure = error || new Error(_("The router did not answer"));
-      return Promise.reject(error);
-    });
-  };
-  try {
-    await save();
-  } finally {
-    map.save = own;
-  }
-  if (failure) tellWindow(map, true, failure);
-}
-async function redrawWindow(map, change) {
-  map.checkDepends();
-  const fields = shownFields(map);
-  try {
-    await map.parse();
-  } catch {
-  }
-  fields.forEach(({ option, section }) => {
-    if (option.isValid(section)) return;
-    const value = option.formvalue(section);
-    if (value == null || String(value) === "") option.remove(section);
-    else option.write(section, value);
-  });
-  const typed = fields.flatMap(({ frame }) => {
-    const text = refusedText(frame)?.value;
-    return text ? [{ field: frame.getAttribute("data-field"), text }] : [];
-  });
-  change();
-  await map.load();
-  await map.renderContents();
-  typed.forEach(({ field, text }) => {
-    const input = map.root.querySelector(
-      `[data-field="${field}"] .add-item input[type="text"]`
-    );
-    if (!input) return;
-    input.value = text;
-    input.dispatchEvent(new Event("keyup", { bubbles: true }));
-  });
-  map.pdkRetell?.();
-}
-
-// src/podkop/unsaved.ts
-var CONFIG = "podkop";
-function hasUnsaved(uci2) {
-  const { creates, changes, deletes, reorder } = uci2.state;
-  return !!reorder[CONFIG] || [creates, changes, deletes].some(
-    (part) => Object.keys(part[CONFIG] ?? {}).length > 0
-  );
-}
-function dropUnsaved(uci2) {
-  uci2.unload(CONFIG);
-  delete uci2.state.reorder[CONFIG];
-}
-function keepOrder(uci2) {
-  if (uci2.pdkOrder) return;
-  uci2.pdkOrder = true;
-  const save = uci2.save;
-  uci2.save = async function() {
-    const { reorder, deletes, creates } = uci2.state;
-    if (!reorder[CONFIG] || !deletes[CONFIG]) return save.call(uci2);
-    const made = creates[CONFIG] ?? {};
-    const order = uci2.sections(CONFIG).map((section) => made[section[".name"]] ?? section);
-    await save.call(uci2);
-    order.forEach((section, index) => {
-      const saved = uci2.get(CONFIG, section[".name"]);
-      if (saved) saved[".index"] = index;
-    });
-    uci2.state.reorder[CONFIG] = true;
-    return save.call(uci2);
-  };
-}
-
 // src/styles.ts
 var GlobalStyles = `
 ${BitTorrentTab.styles}
@@ -10825,6 +11319,45 @@ ${PartialStyles}
     text-align: left;
 }
 
+/* What the router left out of the settings, at its place (podkop/notices.ts): the text in the colour of
+   the page, the line beside it tells what was lost from what is only worth knowing */
+.pdk-notices {
+    margin: .4em 0 0;
+    /* argon gives a field the height of its input */
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.pdk-notice {
+    border-left: 3px solid #d9534f;
+    padding-left: .5em;
+    margin: .3em 0 0;
+}
+
+.pdk-notice-note {
+    border-left-color: #8a8a8a;
+}
+
+.pdk-left .pdk-ready {
+    display: none;
+}
+
+.pdk-problems > li {
+    margin: 0 0 .6em;
+    /* bootstrap has the text of a list in a grey that is too light to read */
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+/* The words of a warning: these two themes write them on orange in a colour of 3.98:1 and 2.96:1 (measured) */
+[data-pdk-theme="argon"] #podkop-apply-bar.warning .podkop-apply-text,
+[data-pdk-theme="openwrt2020"] #podkop-apply-bar.warning .podkop-apply-text,
+[data-pdk-theme="openwrt2020"] #modal_overlay .pdk-window-problems {
+    color: #000;
+}
+
 /* Centered class helper */
 .centered {
     display: flex;
@@ -10915,6 +11448,10 @@ ${PartialStyles}
 
 // src/helpers/injectGlobalStyles.ts
 function injectGlobalStyles() {
+  document.documentElement.setAttribute(
+    "data-pdk-theme",
+    String(L.env.media ?? "").split("/").pop() ?? ""
+  );
   document.head.insertAdjacentHTML(
     "beforeend",
     `
@@ -11169,9 +11706,11 @@ return baseclass.extend({
   URLTEST_DOWNLOAD_URL_OPTIONS,
   agentPreset,
   asList,
+  askRouter,
+  barClass,
   barView,
   bulkValidate,
-  checkLinksBeforeSave,
+  checkLinks,
   choosesProtocols,
   cleanDomain,
   cleanDomainText,
@@ -11188,9 +11727,11 @@ return baseclass.extend({
   detectPasted,
   deviceItems,
   devicesShadowed,
+  drawNotices,
   dropUnsaved,
   executeShellCommand,
   filterWords,
+  followNotices,
   generateProxyPassword,
   getProxyUrlName,
   getYacdLinks,
@@ -11207,11 +11748,11 @@ return baseclass.extend({
   judge,
   keepOrder,
   knownProtocol,
+  leftOut,
+  leftProblems,
   linkBatches,
   linkHost,
-  linkLabel,
   linkName,
-  linkPlaces,
   listRequest,
   loadArguments,
   logger,
@@ -11219,6 +11760,11 @@ return baseclass.extend({
   nameHas,
   narrower,
   newRecord,
+  noServerLink,
+  noticeBlock,
+  noticeCodes,
+  noticeText,
+  noticeWords,
   offeredProtocols,
   onMount,
   parseQueryString,
@@ -11231,6 +11777,7 @@ return baseclass.extend({
   protocolName,
   protocolNames,
   redrawWindow,
+  refusedItems,
   reloadWithoutCache,
   requestProblem,
   requestProblemLine,
@@ -11245,9 +11792,11 @@ return baseclass.extend({
   sameRequest,
   saveWindow,
   serverDisplayName,
-  showLinkProblems,
+  showField,
+  showLeftOut,
   showPane,
   showSaveProblems,
+  shownFields,
   sourceAutoLabel,
   sourceFilled,
   sourceKind,
@@ -11261,8 +11810,11 @@ return baseclass.extend({
   subnetContains,
   svgEl,
   takesProtocol,
+  tellNotices,
+  tellStaged,
   tellWindow,
   tellsResult,
+  unsavedRecords,
   unwrapSubscription,
   validateAnytlsUrl,
   validateDNS,

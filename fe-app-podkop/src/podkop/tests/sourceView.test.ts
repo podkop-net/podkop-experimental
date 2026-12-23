@@ -497,6 +497,20 @@ describe('the state of a subscription', () => {
   });
 });
 
+describe('the state of a source that has no list of its own', () => {
+  // a source something was left out of is not ready: the notice stands there without the word
+  it('says Ready in an element that a notice can hide', async () => {
+    const view = await sourceWindow({
+      type: 'json',
+      outbound_json: '{"type": "tor"}',
+    });
+    const cell = view.section.lookup('_state').call('textvalue', 'src1');
+    const [line] = (cell as FakeNode).elements;
+    expect(line.textContent).toBe('Ready');
+    expect(line.classList.contains('pdk-ready')).toBe(true);
+  });
+});
+
 describe('what the provider told of the traffic', () => {
   const GIB = 1024 ** 3;
   const USED = { traffic: true, upload: GIB / 2, download: 3 * GIB };
@@ -590,5 +604,29 @@ describe('Update now with a preset', () => {
     );
     await update(view);
     expect(view.updateStart).toHaveBeenCalledWith('src1');
+  });
+});
+
+describe('a text that is no link of a server', () => {
+  // 0.8.28: "Invalid JSON format" for the file, "Unsupported link type" with a list of schemes for a link
+  it('is told what to do with it in the list of links and in the field of a new source', async () => {
+    const { section } = await sourceWindow({ type: 'links' });
+    const said = (option: string, text: string) =>
+      section.lookup(option).call('validate', 'src1', text);
+    const file = '[Interface]PrivateKey = AAAA=[Peer]PublicKey = BBBB=';
+    ['link', '_paste'].forEach((option) => {
+      expect(said(option, file)).toContain('choose the type Interface here');
+      expect(said(option, 'vpn://AAAB3nic')).toContain('a key of AmneziaVPN');
+      expect(said(option, 'snell://key@192.0.2.1:443')).toContain(
+        '{"type": "snell", …}',
+      );
+    });
+    expect(said('link', 'ftp://192.0.2.1')).toContain('Unsupported link type');
+    expect(
+      said(
+        'link',
+        'vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443#A',
+      ),
+    ).toBe(true);
   });
 });

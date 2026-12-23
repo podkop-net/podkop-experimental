@@ -20,6 +20,7 @@ import {
   sourceLabel,
   sourceServerNames,
   sourceServerProtocols,
+  noServerLink,
   stagedChange,
   takesProtocol,
   unwrapSubscription,
@@ -78,7 +79,46 @@ describe('detectPasted', () => {
     expect(crypt.note).toContain('https://');
     const amnezia = detectPasted('vpn://AAAB3nicbVBNT8MwDP0rVc5I4yDHZ');
     expect(amnezia.kind).toBe('error');
-    expect(amnezia.note).toContain('Interface');
+    expect(amnezia.title).toContain('a key of AmneziaVPN');
+    expect(amnezia.title).toContain('choose the type Interface');
+  });
+
+  // before 0.8.29 the file was "Invalid JSON format" (it begins with a bracket), the links "Check that
+  // the text is copied whole"
+  it('tells what to do with a file of WireGuard and with links sing-box has none of', () => {
+    const file =
+      '# phone\n[Interface]\nPrivateKey = AAAA=\nJc = 4\n\n[Peer]\nEndpoint = 192.0.2.1:51820\n';
+    for (const text of [
+      file,
+      file.replace('# phone\n', ''),
+      // as a field of one line has it
+      file.replace(/\n/g, ''),
+      '\uFEFF' + file.toUpperCase(),
+    ]) {
+      const found = detectPasted(text);
+      expect(found.kind).toBe('error');
+      expect(found.title).toContain('the file of a WireGuard or AmneziaWG');
+      expect(found.title).toContain('choose the type Interface');
+      expect(found.title).not.toContain('AAAA');
+    }
+    for (const scheme of ['wireguard', 'WG', 'awg']) {
+      const found = detectPasted(`${scheme}://key@192.0.2.1:51820`);
+      expect(found.kind).toBe('error');
+      expect(found.title).toContain('choose the type Interface');
+    }
+    for (const scheme of ['snell', 'ssh', 'shadowtls']) {
+      const found = detectPasted(`${scheme}://secret@192.0.2.1:443`);
+      expect(found.kind).toBe('error');
+      expect(found.title).toContain('the type Outbound JSON');
+      expect(found.title).toContain(`{"type": "${scheme}", …}`);
+      expect(found.title).not.toContain('secret');
+    }
+    // a list in brackets and a text of nothing known keep their answers
+    expect(detectPasted('[Interface').title).toBe('Invalid JSON format');
+    expect(detectPasted('[Interface]').title).toBe('Invalid JSON format');
+    expect(detectPasted('ftp://example.org').title).toBe('Not recognized');
+    expect(noServerLink(VLESS)).toBe('');
+    expect(noServerLink('')).toBe('');
   });
 
   it('takes links of servers, one or several, by white space', () => {

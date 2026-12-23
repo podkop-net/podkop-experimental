@@ -101,6 +101,45 @@ ${PartialStyles}
     text-align: left;
 }
 
+/* What the router left out of the settings, at its place (podkop/notices.ts): the text in the colour of
+   the page, the line beside it tells what was lost from what is only worth knowing */
+.pdk-notices {
+    margin: .4em 0 0;
+    /* argon gives a field the height of its input */
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.pdk-notice {
+    border-left: 3px solid #d9534f;
+    padding-left: .5em;
+    margin: .3em 0 0;
+}
+
+.pdk-notice-note {
+    border-left-color: #8a8a8a;
+}
+
+.pdk-left .pdk-ready {
+    display: none;
+}
+
+.pdk-problems > li {
+    margin: 0 0 .6em;
+    /* bootstrap has the text of a list in a grey that is too light to read */
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+/* The words of a warning: these two themes write them on orange in a colour of 3.98:1 and 2.96:1 (measured) */
+[data-pdk-theme="argon"] #podkop-apply-bar.warning .podkop-apply-text,
+[data-pdk-theme="openwrt2020"] #podkop-apply-bar.warning .podkop-apply-text,
+[data-pdk-theme="openwrt2020"] #modal_overlay .pdk-window-problems {
+    color: #000;
+}
+
 /* Centered class helper */
 .centered {
     display: flex;

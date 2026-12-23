@@ -1109,6 +1109,8 @@ function typeText(item) {
 
 // How a source is, for the column State
 function stateText(item) {
+  // not shown beside what podkop left out of the source (notices.ts)
+  const ready = E("div", { class: "pdk-ready" }, [_("Ready")]);
   const kind = main.sourceKind(item);
   if (!main.sourceFilled(item)) {
     return [_("Waiting for a link")];
@@ -1148,7 +1150,7 @@ function stateText(item) {
     const links = main.sourceLinks(item);
     return [
       links.length === 1
-        ? main.linkHost(links[0]) || _("Ready")
+        ? main.linkHost(links[0]) || ready
         : _("Servers: %d").format(links.length),
     ];
   }
@@ -1160,7 +1162,7 @@ function stateText(item) {
           : ""),
     ];
   }
-  return [_("Ready")];
+  return [ready];
 }
 
 // The rules whose rows name a source, for the message when it is deleted
@@ -1410,6 +1412,10 @@ function createSourceContent(section) {
     type.setValue(found.kind);
     pasted.setValue("");
     map.checkDepends();
+    // LuCI tells no change of a value set here
+    if (main.askRouter) {
+      main.askRouter(map);
+    }
     const frame = map.findElement("id", "cbi-podkop-" + section_id + "-type");
     const note = frame ? frame.querySelector(".cbi-value-description") : null;
     if (note) {
@@ -1769,6 +1775,10 @@ function createSourceContent(section) {
   o.validate = function (section_id, value) {
     if (!value || value.length === 0) {
       return true;
+    }
+    const other = main.noServerLink ? main.noServerLink(value) : "";
+    if (other) {
+      return other;
     }
     const validation = main.validateProxyUrl(value);
     return validation.valid ? true : validation.message;

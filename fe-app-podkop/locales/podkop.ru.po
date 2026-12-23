@@ -32,6 +32,9 @@ msgstr "(и ещё %d на других страницах: кнопки зат�
 msgid "(data as of %s)"
 msgstr "(данные на %s)"
 
+msgid "{names}: a part of the link is not used: {1}."
+msgstr "{names}: часть ссылки не используется: {1}."
+
 msgid "%: the loss its checks counted"
 msgstr "%: потери, насчитанные проверками сервера"
 
@@ -206,20 +209,23 @@ msgstr "192.168.1.2 или 192.168.1.0/24"
 msgid "192.168.1.50 or 192.168.1.0/24"
 msgstr "192.168.1.50 или 192.168.1.0/24"
 
+msgid "a character or a length the proxy cannot take"
+msgstr "знак или длина, которые прокси не принимает"
+
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
 msgstr "Проверка сейчас невозможна: этот адрес недавно проверялся или уже стоит в очереди, либо очередь заполнена. Повторите через %d с."
 
 msgid "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
 msgstr "DNS-сервер не дал адреса для имени сервера. Возможно, имя в ссылке неверное или больше не используется."
 
+msgid "A DNS server is in the list twice: it is asked once."
+msgstr "Один DNS-сервер указан дважды: он опрашивается один раз."
+
 msgid "A dynamic key of Outline: it is loaded as a subscription"
 msgstr "Динамический ключ Outline: загружается как подписка"
 
 msgid "A header name has Latin letters, digits and dashes only"
 msgstr "В имени заголовка — только латинские буквы, цифры и дефисы"
-
-msgid "A key of AmneziaVPN"
-msgstr "Ключ AmneziaVPN"
 
 msgid "A link https:// is downloaded, a path /… is read from a file on the router"
 msgstr "Ссылка https:// скачивается, путь /… читается из файла на роутере"
@@ -233,11 +239,20 @@ msgstr "Список outbound"
 msgid "A number is expected, as 0x10000"
 msgstr "Нужно число, например 0x10000"
 
+msgid "a password and no user name"
+msgstr "есть пароль и нет имени"
+
 msgid "A probe of this server ran recently; try again in %d s."
 msgstr "Этот сервер недавно проверялся; повторите через %d с."
 
 msgid "A row cannot connect through its own source"
 msgstr "Строка не может подключаться через свой же источник"
+
+msgid "A row connects through the source {names} and takes no server: {1}."
+msgstr "Строка подключается через источник {names}, серверов из неё не взято: {1}."
+
+msgid "A row names the source {names}, which is not there: it takes no server."
+msgstr "В строке указан источник {names}, которого нет: серверов из неё не взято."
 
 msgid "A search for another server is running; try again when it ends."
 msgstr "Идёт поиск для другого сервера; повторите, когда он закончится."
@@ -253,6 +268,9 @@ msgstr "Адрес подписки, ссылки на серверы (по од
 
 msgid "A tunnel, a modem or a second WAN. A tunnel that is not up now is not in the list: type its name. Empty: the main route"
 msgstr "Туннель, модем или второй WAN. Туннеля, который сейчас не поднят, нет в списке: впишите его имя. Пусто: основной маршрут"
+
+msgid "a user name and no password"
+msgstr "есть имя и нет пароля"
 
 msgid "A user name: letters, digits, ., - and _"
 msgstr "Имя пользователя: буквы, цифры, ., - и _"
@@ -311,6 +329,9 @@ msgstr "Нужен адрес HTTP или HTTPS"
 msgid "an address with a path is a page, not a proxy"
 msgstr "адрес с путём — это страница, а не прокси"
 
+msgid "an empty group sent the rule to another one, which has no servers: its fallback is Block"
+msgstr "при пустой группе правило шло в другое, а у того нет серверов: его запасная строка — «Блокировать»"
+
 msgid "An encrypted link of Happ"
 msgstr "Зашифрованная ссылка Happ"
 
@@ -319,6 +340,9 @@ msgstr "HTTP-прокси. Если это подписка, выберите т
 
 msgid "An interface does not connect through another source"
 msgstr "Интерфейс не подключается через другой источник"
+
+msgid "An interface does not connect through another source: the row of {names} takes no server."
+msgstr "Интерфейс не подключается через другой источник: из строки {names} сервер не взят."
 
 msgid "An IPv4 address in IPv6 form: write it as IPv4"
 msgstr "Адрес IPv4 в форме IPv6: запишите его как IPv4"
@@ -494,6 +518,9 @@ msgstr "сертификат"
 msgid "ChaCha20 (default)"
 msgstr "ChaCha20 (по умолчанию)"
 
+msgid "Changed when the settings of the earlier version were converted: {1}."
+msgstr "Изменилось при переносе настроек прежней версии: {1}."
+
 msgid "Changes saved but not applied: %d"
 msgstr "Изменения сохранены, но не применены: %d"
 
@@ -505,6 +532,9 @@ msgstr "Проверить"
 
 msgid "Check that the text is copied whole, or choose the type by hand"
 msgstr "Проверьте, что текст скопирован целиком, или выберите тип вручную"
+
+msgid "Check URLs left out: {count}. A URL with http or https and a host is needed."
+msgstr "Не взято адресов проверки: {count}. Нужен URL с http или https и именем сайта."
 
 msgid "Checked %d min ago"
 msgstr "Проверено %d мин назад"
@@ -749,6 +779,9 @@ msgstr "Динамический список"
 msgid "Each rule asks this server through the server it uses now, the same way its traffic goes. Exceptions: a rule with only Directly asks the DNS servers above, and a rule that blocks gives no record. UDP works only through servers that carry UDP"
 msgstr "Каждое правило спрашивает этот DNS-сервер через свой текущий сервер — тем же путём, каким идёт его трафик. Исключения: правило только с «Напрямую» спрашивает DNS-серверы выше, а «Блокировать» отвечает без записи. UDP работает только через серверы, которые передают UDP"
 
+msgid "Empty rows of the DNS servers left out: {count}."
+msgstr "Не взято пустых строк DNS-серверов: {count}."
+
 msgid "Empty: the name in the settings"
 msgstr "Пусто: внутреннее имя правила, например main"
 
@@ -820,6 +853,9 @@ msgstr "Раз в сутки"
 
 msgid "Every hour"
 msgstr "Каждый час"
+
+msgid "every server it could lead through is led through another one itself"
+msgstr "все серверы, через которые он мог бы вести, сами подключаются через другие"
 
 msgid "Exclude NTP"
 msgstr "Исключить NTP"
@@ -920,6 +956,9 @@ msgstr "От провайдера"
 msgid "From the provider: %s"
 msgstr "Сообщение провайдера: %s"
 
+msgid "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."
+msgstr "Не взяты полностью маршрутизированные адреса: {names} (всего: {count}). Их нет среди устройств правила."
+
 msgid "Fully Routed IPs"
 msgstr "Полностью маршрутизированные IP-адреса"
 
@@ -982,6 +1021,9 @@ msgstr "По порядку: строка используется, пока н�
 
 msgid "In the balance: %d devices"
 msgstr "В балансировке, устройств: %d"
+
+msgid "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard."
+msgstr "В настройках прежней версии сервер был выбран вручную. Теперь правило берёт самый быстрый; закрепить сервер можно на дашборде."
 
 msgid "in their order"
 msgstr "по порядку"
@@ -1058,17 +1100,56 @@ msgstr "IPv4 и IPv6: выбирает устройство"
 msgid "IPv4 only"
 msgstr "Только IPv4"
 
+msgid "IPv6 could not be set up on this router: IPv6 goes past podkop."
+msgstr "Настроить IPv6 на этом роутере не удалось: IPv6 идёт мимо podkop."
+
 msgid "IPv6 traffic"
 msgstr "Трафик IPv6"
 
 msgid "Issues detected"
 msgstr "Обнаружены проблемы"
 
+msgid "it cannot be read as a list"
+msgstr "прочитать его как список нельзя"
+
 msgid "It does not answer now. The rule stays on it because it was chosen by hand."
 msgstr "Сейчас он не отвечает. Правило остаётся на нём, потому что он выбран вручную."
 
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr "Отсюда не подключается, а через другой ваш сервер рукопожатие проходит. Сервер включён; путь режет провайдер либо сервер не принимает вашу сеть."
+
+msgid "it does not work through another server"
+msgstr "через другой сервер он не работает"
+
+msgid "It has no server it can use: it goes through its fallbacks."
+msgstr "У правила нет ни одного рабочего сервера: оно идёт через запасные."
+
+msgid "It has no server it can use: its connections are refused."
+msgstr "У правила нет ни одного рабочего сервера: его соединения отклоняются."
+
+msgid "It has no server it can use: its traffic goes out directly, past any server, until it has one."
+msgstr "У правила нет ни одного рабочего сервера: его трафик идёт напрямую, мимо серверов, пока сервер не появится."
+
+msgid "it is not filled"
+msgstr "он не заполнен"
+
+msgid "it is not there"
+msgstr "его нет"
+
+msgid "it leads through the server itself"
+msgstr "он ведёт через этот же сервер"
+
+msgid "it needs TLS, which this server has none of"
+msgstr "ему нужен TLS, а у этого сервера его нет"
+
+msgid "its domain resolver has no DNS server"
+msgstr "у его резолвера доменов не указан DNS-сервер"
+
+msgid "its servers were left out"
+msgstr "его серверы не взяты"
+
+msgid "Its sources are not filled yet: the rule does nothing."
+msgstr "Источники правила ещё не заполнены: правило ничего не делает."
 
 msgid "just now"
 msgstr "только что"
@@ -1094,8 +1175,29 @@ msgstr "Только латинские буквы, цифры и знаки, б
 msgid "Leave out servers with loss above, %"
 msgstr "Исключать серверы с потерями выше, %"
 
+msgid "Left out of the group: {names}. There are no such servers."
+msgstr "Не взято в группу: {names}. Таких серверов нет."
+
 msgid "Left out of the request: %s"
 msgstr "Не входит в запрос: %s"
+
+msgid "Left out of the settings in use, or changed: %d"
+msgstr "В действующих настройках не взято или изменено: %d"
+
+msgid "Left out or changed"
+msgstr "Не взято или изменено"
+
+msgid "Left out or changed: %d"
+msgstr "Не взято или изменено: %d"
+
+msgid "Left out: {names}. It connects through {1}, which is not there."
+msgstr "Не взято: {names}. Подключается через {1}, а такого сервера нет."
+
+msgid "Left out: {names}. sing-box does not take it: {1}."
+msgstr "Не взято: {names}. sing-box не принимает: {1}."
+
+msgid "Left out: {names}. This package has no protocol {1}: {2}."
+msgstr "Не взято: {names}. В этом пакете нет протокола {1}: {2}."
 
 msgid "Let a Tor server start other programs"
 msgstr "Разрешить серверу Tor запускать другие программы"
@@ -1105,6 +1207,9 @@ msgstr "лимит"
 
 msgid "limit?"
 msgstr "лимит?"
+
+msgid "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}."
+msgstr "Из списка {names} не взяты строки, которые не домен и не подсеть (всего: {count}). Первая: {1}."
 
 msgid "Link"
 msgstr "Ссылка"
@@ -1138,9 +1243,6 @@ msgstr "Основной DNS"
 
 msgid "Main route"
 msgstr "Основной маршрут"
-
-msgid "Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here"
-msgstr "Создайте интерфейс AmneziaWG в «Сеть → Интерфейсы» и выберите здесь тип «Интерфейс»"
 
 msgid "Make sure the port is not used by another service"
 msgstr "Порт не должен быть занят другой службой"
@@ -1190,6 +1292,12 @@ msgstr "Порт смешанного прокси"
 msgid "Mixed Proxy User Name"
 msgstr "Имя пользователя смешанного прокси"
 
+msgid "More in the window: %d"
+msgstr "Ещё в окне: %d"
+
+msgid "More: %d. See Diagnostics → View logs"
+msgstr "Ещё: %d, см. Диагностика → Посмотреть логи"
+
 msgid "Must be a number in the range of 50 - 1000"
 msgstr "Должно быть числом от 50 до 1000"
 
@@ -1222,6 +1330,9 @@ msgstr "Нужно Имя: значение"
 
 msgid "Names of the DNS servers are looked up at"
 msgstr "Имена DNS-серверов разрешаются через"
+
+msgid "nearly every program of the router runs as root"
+msgstr "от root работают почти все программы роутера"
 
 msgid "Nearly every program of the router runs as root: it cannot be told apart"
 msgstr "От root работает почти всё на роутере: его трафик отличить нельзя"
@@ -1307,6 +1418,9 @@ msgstr "Другие правила маркировки не найдены"
 msgid "no output"
 msgstr "нет вывода"
 
+msgid "no package of podkop-exp has it for this router"
+msgstr "для этого роутера его нет ни в одном пакете podkop-exp"
+
 msgid "no path"
 msgstr "нет пути"
 
@@ -1349,6 +1463,9 @@ msgstr "Ни в одном правиле серверы не отвечают (
 msgid "no server gave its address"
 msgstr "ни один сервер не дал адрес"
 
+msgid "No server is of the protocol {names}: the row takes none by it."
+msgstr "Нет серверов с протоколом {names}: по нему ничего не взято."
+
 msgid "No server of the rule %s answers"
 msgstr "В правиле %s не отвечает ни один сервер"
 
@@ -1375,6 +1492,15 @@ msgstr "Ни одно имя из белого списка не сняло ли
 
 msgid "None now: podkop does not run, or the router did not answer"
 msgstr "Сейчас её нет: podkop не работает или роутер не ответил"
+
+msgid "None of its devices is an address or a subnet: the rule takes no traffic."
+msgstr "Ни одно из устройств правила не адрес и не подсеть: в него ничего не попадает."
+
+msgid "Not a domain, left out: {names} (in all: {count})."
+msgstr "Не домен, не взято: {names} (всего: {count})."
+
+msgid "Not an address or a subnet, left out: {names} (in all: {count})."
+msgstr "Не адрес и не подсеть, не взято: {names} (всего: {count})."
 
 msgid "Not applied %s: %s"
 msgstr "Не применено %s: %s"
@@ -1610,11 +1736,17 @@ msgstr "podkop не сообщил за %d с, применены ли наст�
 msgid "podkop does not count BitTorrent while it goes as the other traffic"
 msgstr "podkop не считает BitTorrent, пока он идёт как остальной трафик"
 
+msgid "podkop does not know the type {names} of this source: it has no server."
+msgstr "podkop не знает тип {names} у этого источника: сервера у него нет."
+
 msgid "Podkop does not listen for the DNS of the LAN and the transparent proxy"
 msgstr "podkop не принимает DNS-запросы сети и соединения прозрачного прокси"
 
 msgid "podkop does not route anything: the settings cannot be used"
 msgstr "podkop ничего не маршрутизирует: настройки не подходят"
+
+msgid "podkop does not take links of WireGuard or AmneziaWG. Make an interface of it in Network, Interfaces, then choose the type Interface here."
+msgstr "Ссылки WireGuard и AmneziaWG podkop не принимает. Создайте по ней интерфейс в разделе «Сеть» → «Интерфейсы», затем выберите здесь тип «Интерфейс»."
 
 msgid "Podkop is not running: press Start podkop"
 msgstr "podkop не работает: нажмите «Запустить podkop»"
@@ -1657,6 +1789,9 @@ msgstr "Настройки podkop"
 
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr "После перезагрузки podkop не запустится (автозапуск выключен)"
+
+msgid "podkop works without this part of the settings:"
+msgstr "podkop работает без этой части настроек:"
 
 msgid "podkop works, no rule reports a failure"
 msgstr "podkop работает, сбоев в правилах нет"
@@ -1754,6 +1889,9 @@ msgstr "Правило «%s»: этот сервер выбран вручную
 msgid "Rules"
 msgstr "Правила"
 
+msgid "rules checked their servers differently, and there is one check for all of them now"
+msgstr "правила проверяли серверы по-разному, теперь проверка одна на всех"
+
 msgid "Rules mangle counters"
 msgstr "Счётчики правил mangle"
 
@@ -1783,6 +1921,9 @@ msgstr "Сначала «Сохранить и применить»: роуте�
 
 msgid "Save & Apply first: the router downloads the address it runs with"
 msgstr "Сначала «Сохранить и применить»: роутер загружает адрес, с которым работает"
+
+msgid "Save is possible all the same: what the router does not take is left out"
+msgstr "Сохранить можно и так: чего роутер не принимает, то не берётся"
 
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr "Сохранённых обходов для серверов, которых сейчас нет в работе: %d. Сервер изменился, удалён или его подписка ещё не загружена."
@@ -1913,6 +2054,12 @@ msgstr "Показать лог"
 msgid "since %s"
 msgstr "за %s"
 
+msgid "sing-box reads no links %s. Choose the type Outbound JSON and describe the server there: %s"
+msgstr "Ссылок %s sing-box не читает. Выберите тип «Outbound JSON» и опишите сервер там: %s"
+
+msgid "sing-box refuses it"
+msgstr "sing-box его не принимает"
+
 msgid "slowed?"
 msgstr "замедлен?"
 
@@ -1921,9 +2068,6 @@ msgstr "Часть проверочных подключений потерял�
 
 msgid "Some providers give the servers only to the apps they name. If the list is empty or a web page comes instead, choose another app and press “Download the list”. podkop takes the servers only: not the provider's rules, DNS or groups, and a server behind another one is connected to directly. The router takes a place of its own among the devices of the subscription"
 msgstr "Некоторые провайдеры отдают серверы только определённым приложениям. Если список пуст или вместо него приходит веб-страница, выберите другое приложение и нажмите «Скачать список». podkop берёт только серверы, без правил, DNS и групп провайдера; к серверу из цепочки подключается напрямую. Роутер занимает отдельное место среди устройств подписки"
-
-msgid "Some proxy links cannot be used"
-msgstr "Некоторые ссылки на прокси нельзя использовать"
 
 msgid "Some rows of the rules cannot be used"
 msgstr "Некоторые строки правил нельзя использовать"
@@ -2060,6 +2204,9 @@ msgstr "Биты 0x3F00 заняты маской mwan3"
 msgid "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
 msgstr "Файл кэша в оперативной памяти: адреса FakeIP и выбор серверов хранятся до перезагрузки"
 
+msgid "The certificate is not checked for {names} (in all: {count}): the link asks for that. Anyone on the way can pose as this server."
+msgstr "Сертификат не проверяется у {names} (всего: {count}): так просит ссылка. Любой на пути может выдать себя за этот сервер."
+
 msgid "the certificate is not valid by the router's clock: check the clock"
 msgstr "сертификат не действует по часам роутера: проверьте часы"
 
@@ -2072,6 +2219,12 @@ msgstr "Проверка не дала однозначного ответа, п
 msgid "The check's hello was refused, but the running connection through this server works. Nothing needs changing."
 msgstr "Приветствие проверки не принято, но рабочее соединение через этот сервер проходит. Менять ничего не нужно."
 
+msgid "The community list {names} is in no release: it is left out."
+msgstr "Списка сообщества {names} нет ни в одном выпуске: он не взят."
+
+msgid "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list."
+msgstr "Список сообщества {names} больше не выпускают: он взят таким, каким был в выпуске {1}. Выберите другой."
+
 msgid "the connection is refused"
 msgstr "соединение отклонено"
 
@@ -2081,14 +2234,29 @@ msgstr "соединение сброшено"
 msgid "The connections of such a rule are refused"
 msgstr "Соединения такого правила отклоняются"
 
+msgid "the cut of the first message does not act on this server"
+msgstr "дробление первого сообщения на этот сервер не действует"
+
+msgid "the default"
+msgstr "значение по умолчанию"
+
 msgid "The deleted source was used by the rules: %s. Their rows show it as deleted: choose another source there"
 msgstr "Удалённый источник использовался в правилах: %s. Их строки показывают его как удалённый: выберите там другой источник"
 
 msgid "The devices behind these interfaces go through podkop"
 msgstr "Через podkop идут устройства за этими интерфейсами"
 
+msgid "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing."
+msgstr "Список устройств ограничивает списки и полностью маршрутизированные адреса правила, а у него нет ни того, ни другого: поле ничего не делает."
+
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr "Устройства, с которых открывается YACD; если не выбрано ни одного — устройства из «Сетевой интерфейс источника» на вкладке «Сеть». Для устройства WAN порт 9090 нужно также открыть в межсетевом экране роутера"
+
+msgid "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."
+msgstr "DNS-сервер, который спрашивают через серверы правил, не подходит: на вопросы других типов приходит пустой ответ."
+
+msgid "the DNS server of its domain resolver cannot be used"
+msgstr "DNS-сервер его резолвера доменов не подходит"
 
 msgid "The download is lost: podkop restarted, or it ended long ago. Download the list again"
 msgstr "Загрузка потеряна: podkop перезапускался или она закончилась давно. Нажмите «Скачать список» ещё раз"
@@ -2117,9 +2285,6 @@ msgstr "Загрузочный тест группы остановился до
 msgid "The download was canceled"
 msgstr "Загрузка отменена"
 
-msgid "the engine refuses this link"
-msgstr "движок отвергает эту ссылку"
-
 msgid "the fastest first"
 msgstr "сначала самый быстрый"
 
@@ -2147,6 +2312,9 @@ msgstr "Нарезанное на мелкие записи приветстви
 msgid "The JSON has no field type"
 msgstr "В JSON нет поля type"
 
+msgid "The key of the SSH server is not checked, as the outbound names no host_key. Anyone on the way can pose as this server."
+msgstr "Ключ сервера SSH не проверяется: в outbound нет host_key. Любой на пути может выдать себя за этот сервер."
+
 msgid "The key YACD asks for; the links below carry it"
 msgstr "Ключ, который спрашивает YACD; ссылки ниже уже содержат его"
 
@@ -2171,6 +2339,9 @@ msgstr "Ссылку составил podkop из конфигурации пр�
 msgid "The links appear here after Save & Apply"
 msgstr "Ссылки появятся здесь после «Сохранить и применить»"
 
+msgid "The list {names} is left empty: {1}. Apply the settings again when it is mended."
+msgstr "Список {names} остался пустым: {1}. Исправьте его и примените настройки снова."
+
 msgid "the list broke off"
 msgstr "список оборвался"
 
@@ -2189,6 +2360,18 @@ msgstr "Список серверов скачивается"
 msgid "The mark of the connections for pbr or the router's own routing rules (not the bits of mwan3, 0x3F00, nor those of podkop). Empty: no mark"
 msgstr "Метка соединений для pbr или собственных правил маршрутизации роутера (не биты mwan3, 0x3F00, и не биты podkop). Пусто: без метки"
 
+msgid "the mask cannot be used with this server"
+msgstr "с этим сервером маску использовать нельзя"
+
+msgid "the mask is not a host name"
+msgstr "маска — не имя сайта"
+
+msgid "The mixed proxy is not made: its login has {1}."
+msgstr "Смешанный прокси не создан, в его логине {1}."
+
+msgid "The mixed proxy is not made: the address to listen on is not known."
+msgstr "Смешанный прокси не создан: неизвестно, на каком адресе его слушать."
+
 msgid "The name is longer than %d characters"
 msgstr "Имя длиннее %d символов"
 
@@ -2201,8 +2384,17 @@ msgstr "В новом списке серверов: %s, и ни один из �
 msgid "The new list has %s servers, and this podkop can use none of them: the list before stays in use"
 msgstr "В новом списке серверов: %s, и ни один из них этот podkop использовать не может: остаётся прежний список"
 
+msgid "The outbound is not a JSON object: the source has no server."
+msgstr "Это не объект JSON: у источника нет сервера."
+
 msgid "The outbound JSON of %s connects through the deleted source (detour): change its detour"
 msgstr "Outbound JSON у %s подключается через удалённый источник (detour): поменяйте его detour"
+
+msgid "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."
+msgstr "Outbound источника {names} — группа, она ни через что не подключается: серверов из строки не взято. Укажите detour у тех outbound, из которых группа выбирает."
+
+msgid "the package podkop-exp-full has it"
+msgstr "он есть в пакете podkop-exp-full"
 
 msgid "The port is open, but the TLS hello gets no answer from here; through another server of yours the handshake passes. The server is on; the provider drops the hello on the way."
 msgstr "Порт открыт, но на TLS-приветствие отсюда нет ответа; через другой ваш сервер рукопожатие проходит. Сервер включён; приветствие отбрасывает провайдер по пути."
@@ -2324,6 +2516,9 @@ msgstr "Роутер загружает список… %s с"
 msgid "The router has no internet connection (no default route)"
 msgstr "У роутера нет выхода в интернет (нет маршрута по умолчанию)"
 
+msgid "The router has no IPv6: IPv6 goes past podkop."
+msgstr "На роутере нет IPv6: IPv6 идёт мимо podkop."
+
 msgid "The router knows no DNS server of the provider now."
 msgstr "Роутер сейчас не знает ни одного DNS-сервера провайдера."
 
@@ -2336,8 +2531,23 @@ msgstr "Похоже, у роутера нет интернета: не отве
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr "Идентификатор устройства роутер отправляет сам: %s задать нельзя"
 
+msgid "the routing mark is not a number"
+msgstr "метка маршрутизации — не число"
+
+msgid "the routing mark is one of podkop's own"
+msgstr "такую метку маршрутизации использует сам podkop"
+
+msgid "The row Block is left out: it works as the only row of a rule without fallbacks, or as a fallback."
+msgstr "Строка «Блокировать» не взята: она работает единственной строкой правила без запасных или как запасная."
+
 msgid "The row connects through its own source"
 msgstr "Строка подключается через свой же источник"
+
+msgid "The row Directly is left out: next to servers it would win every check. It works as the only row, or as a fallback."
+msgstr "Строка «Напрямую» не взята: рядом с серверами она выигрывала бы каждую проверку. Она работает единственной строкой или как запасная."
+
+msgid "The row of {names} connects through the same source: it takes no server."
+msgstr "Строка {names} подключается через этот же источник: серверов из неё не взято."
 
 msgid "The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr "Правило «%s», выбранное выше для BitTorrent, выключено, удалено или без серверов: BitTorrent идёт как остальной трафик"
@@ -2345,8 +2555,23 @@ msgstr "Правило «%s», выбранное выше для BitTorrent, в
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr "Правило, выбранное для BitTorrent, выключено, удалено или без серверов: BitTorrent идёт как остальной трафик"
 
+msgid "the rule connected through another one, which has no server: it connects without it"
+msgstr "правило подключалось через другое, а у того нет сервера: подключается без него"
+
+msgid "the rule connected through the group of another one: it goes through the best server of its first subscription"
+msgstr "правило подключалось через группу другого, теперь через лучший сервер её первой подписки"
+
 msgid "The rule for BitTorrent"
 msgstr "Правило для BitTorrent"
+
+msgid "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."
+msgstr "Правила для BitTorrent нет, оно выключено или никуда не ведёт: BitTorrent идёт как остальной трафик."
+
+msgid "The rule has no list: it takes no traffic."
+msgstr "У правила нет списка: в него ничего не попадает."
+
+msgid "The rule has no servers: it does nothing."
+msgstr "У правила нет серверов: оно ничего не делает."
 
 msgid "The rule is not running now."
 msgstr "Правило сейчас не работает."
@@ -2354,8 +2579,17 @@ msgstr "Правило сейчас не работает."
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr "Правило берёт трафик только этих устройств: адреса и подсети IPv4 или IPv6. Остальные устройства идут дальше, к правилам ниже, а если ни одно их не берёт — напрямую. Ответы DNS для всех одинаковы. Закрепите за устройством постоянный адрес (статическая аренда DHCP). Адреса IPv6 важны только при «Трафик IPv6: Через podkop». На смешанный прокси не действует."
 
+msgid "the rule used a group that was not there: it has no servers"
+msgstr "группы, которую использовало правило, нет, серверов у него нет"
+
 msgid "The rule uses the servers of these rows; how one is chosen is set below. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL below"
 msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся ниже. Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите ниже адресом проверки страницу одного из сайтов правила"
+
+msgid "the rule was of a type podkop does not know: it has no servers"
+msgstr "podkop не знает прежний тип правила, серверов у него нет"
+
+msgid "the rule went through two other rules in turn: it goes through the servers of the first alone"
+msgstr "правило шло по очереди через два других, теперь только через серверы первого"
 
 msgid "The rule will go directly even if its sites do not open this way. Open connections of the rule will break once."
 msgstr "Правило будет идти напрямую, даже если его сайты так не открываются. Открытые соединения правила один раз оборвутся."
@@ -2423,11 +2657,20 @@ msgstr "Сервер ещё не ответил. Проверка продолж
 msgid "The server in use changes only for one faster by this much"
 msgstr "Сервер меняется, только если другой быстрее на столько"
 
+msgid "the server is itself the way of another treated server"
+msgstr "через этот сервер самого идёт обход другого"
+
 msgid "The server is reached through another one: the cause may be there."
 msgstr "Сервер подключается через другой: причина может быть в нём."
 
 msgid "The server is reached through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr "Сервер достижим через запасной отпечаток %s. Иногда это след блокировки; проверка скажет точно."
+
+msgid "the server it leads through is led through another one itself"
+msgstr "сервер, через который он ведёт, сам подключается через другой"
+
+msgid "the server it leads through is not there now"
+msgstr "сервера, через который он ведёт, сейчас нет"
 
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr "Сервер работает через запасной отпечаток %s. Иногда это след блокировки; проверка покажет точно."
@@ -2453,8 +2696,8 @@ msgstr "Серверы этого правила, которые сейчас о
 msgid "The sets of the BitTorrent detector are full, it tells less: %d packets and peers found no room"
 msgstr "Наборы детектора BitTorrent заполнены, он распознаёт меньше: для %d пакетов и пиров не нашлось места"
 
-msgid "The settings are not saved. The engine of the router refuses these links:"
-msgstr "Настройки не сохранены. Движок роутера отвергает эти ссылки:"
+msgid "The settings are not in use. Of them podkop could not take:"
+msgstr "Настройки не применены. Из них podkop не смог взять:"
 
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr "Настройки не сохранены. Эти строки подключаются через источник, который нельзя использовать:"
@@ -2474,6 +2717,12 @@ msgstr "Источник %s, через который идёт подключе
 msgid "The source %s to connect through is not filled"
 msgstr "Источник %s, через который идёт подключение, не заполнен"
 
+msgid "The source has no server: podkop does not permit its Tor outbound to start other programs or to open tor to others ({1}), as they would run as root. If you trust this JSON, turn on the setting tor_unrestricted. A Tor server with bridges (obfs4) needs it."
+msgstr "У источника нет сервера: podkop не разрешает его Tor-подключению запускать другие программы и открывать tor посторонним ({1}): всё это работало бы от root. Если вы доверяете этому JSON, включите настройку tor_unrestricted. Серверу Tor с мостами (obfs4) она нужна."
+
+msgid "The source is left out: {1}."
+msgstr "Источник не взят: {1}."
+
 msgid "The subscription %s was not downloaded"
 msgstr "Подписка %s не скачана"
 
@@ -2492,6 +2741,9 @@ msgstr "Проверочная загрузка прошла полностью.
 msgid "The text was decoded from base64"
 msgstr "Текст раскодирован из base64"
 
+msgid "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."
+msgstr "Серверу Tor нужна программа {1}, её на роутере нет. Источник останется без сервера, пока её не поставят и не применят настройки снова."
+
 msgid "the transfer stopped at %s"
 msgstr "передача остановилась на %s"
 
@@ -2500,6 +2752,9 @@ msgstr "Обход не подходит этому серверу: маска �
 
 msgid "The treatment does not fit this server."
 msgstr "Обход не подходит этому серверу."
+
+msgid "The treatment is left off for {names}: {1}."
+msgstr "Обход не включён для {names}: {1}."
 
 msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
 msgstr "UDP сервера %s теряется: он идёт через %s, а тот передаёт только TCP. Включите «UDP через TCP» в источнике, если сервер это поддерживает."
@@ -2510,6 +2765,9 @@ msgstr "Ссылка должна отдавать не меньше 64 КиБ �
 msgid "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why."
 msgstr "URL-тест этого сервера не прошёл, и соединения, открытые после этого, данных не получали. Нажмите «Проверить», чтобы узнать причину."
 
+msgid "The user {names} is left out: {1}."
+msgstr "Пользователь {names} не взят: {1}."
+
 msgid "The User-Agent is chosen in Ask as"
 msgstr "User-Agent выбирается в «Запрашивать как»"
 
@@ -2518,6 +2776,9 @@ msgstr "User-Agent другого приложения — так, как его
 
 msgid "The User-Agent or a header cannot be sent: %s"
 msgstr "User-Agent или заголовок нельзя отправить: %s"
+
+msgid "The value {names} cannot be used here: {1} is used."
+msgstr "Значение {names} здесь не подходит: используется {1}."
 
 msgid "The value is empty"
 msgstr "Пустое значение"
@@ -2531,11 +2792,23 @@ msgstr "Файла кэша нет: списки, адреса FakeIP и выб�
 msgid "There is no way to the provider to try"
 msgstr "Нет ни одного пути к провайдеру"
 
+msgid "There is no YACD to show: the panel does not open."
+msgstr "Файлов YACD нет: панель не откроется."
+
+msgid "there is none"
+msgstr "такого нет"
+
 msgid "These are not links of servers: %s"
 msgstr "Это не ссылки на серверы: %s"
 
 msgid "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
 msgstr "Они сохраняют DNS-настройки podkop во флеш-память; если роутер загрузится без podkop, в его сети не будет DNS"
+
+msgid "This is a key of AmneziaVPN, not a link. Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here."
+msgstr "Это ключ AmneziaVPN, а не ссылка. Создайте интерфейс AmneziaWG в разделе «Сеть» → «Интерфейсы», затем выберите здесь тип «Интерфейс»."
+
+msgid "This is the file of a WireGuard or AmneziaWG connection, not a link. Make an interface of it in Network, Interfaces, then choose the type Interface here."
+msgstr "Это файл подключения WireGuard или AmneziaWG, а не ссылка. Создайте по нему интерфейс в разделе «Сеть» → «Интерфейсы», затем выберите здесь тип «Интерфейс»."
 
 msgid "This number is from the last test, %s. “Test latency” tests the server now."
 msgstr "Это число последней проверки (%s). «Проверить задержку» проверит сервер сейчас."
@@ -2809,6 +3082,9 @@ msgstr "Что делать с трафиком BitTorrent-клиентов, к�
 
 msgid "What is below is of %s"
 msgstr "Ниже то, что было в %s"
+
+msgid "what the rule did with an empty group is not known: it has no fallback"
+msgstr "что делало правило при пустой группе, неизвестно, запасных у него нет"
 
 msgid "Where to block BitTorrent"
 msgstr "Где блокировать BitTorrent"
