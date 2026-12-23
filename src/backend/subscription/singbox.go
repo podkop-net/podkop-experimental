@@ -348,8 +348,9 @@ func (c *singBoxConversion) normalize(kind string, fields map[string]any) map[st
 		c.refuse("the outbound cannot be written by this sing-box")
 		return nil
 	}
-	if kind == "vless" && normal["packet_encoding"] == "xudp" {
-		// sing-box's VLESS takes xudp when none is named (protocol/vless/outbound.go)
+	if (kind == "vless" || kind == "vmess") && normal["packet_encoding"] == "xudp" {
+		// what a link that names none gets: sing-box's VLESS takes xudp then (protocol/vless/
+		// outbound.go), and for VMess the decoder writes it (podkop-engine r35, sharelink)
 		delete(normal, "packet_encoding")
 	}
 	// the ALPN a transport asks for when none is set (transport/v2raywebsocket, v2rayhttpupgrade,

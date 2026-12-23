@@ -198,6 +198,7 @@
           "fingerprint": "chrome"
         }
       },
+      "packet_encoding": "xudp",
       "transport": {
         "type": "ws",
         "path": "/vm",

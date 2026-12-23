@@ -192,7 +192,8 @@ func TestSingBoxIDsOfTheLinks(t *testing.T) {
 		{"type":"vless","tag":"alpn","server":"a.example.net","server_port":443,"uuid":"`+uuid+`","tls":{"enabled":true,"server_name":"a.example.net","alpn":["h2"],"utls":{"enabled":true,"fingerprint":"chrome"}}},
 		{"type":"vless","tag":"h2","server":"h2.example.net","server_port":443,"uuid":"`+uuid+`","tls":{"enabled":true,"server_name":"h2.example.net","alpn":["h2"],"utls":{"enabled":true,"fingerprint":"chrome"}},
 		 "transport":{"type":"http","host":["h2.example.net"],"path":"/h2"}},
-		{"type":"selector","tag":"proxy","outbounds":["reality","ws","grpc","hy2","alpn","h2"]},{"type":"direct","tag":"direct"}]}`)
+		{"type":"vmess","tag":"vmess","server":"m.example.net","server_port":443,"uuid":"`+uuid+`","security":"auto","packet_encoding":"xudp","tls":{"enabled":true,"server_name":"m.example.net","utls":{"enabled":true,"fingerprint":"chrome"}}},
+		{"type":"selector","tag":"proxy","outbounds":["reality","ws","grpc","hy2","alpn","h2","vmess"]},{"type":"direct","tag":"direct"}]}`)
 	for name, link := range map[string]string{
 		"reality": "vless://" + uuid + "@r.example.net:443?encryption=none&flow=xtls-rprx-vision&type=tcp&security=reality&sni=www.example.com&fp=chrome&pbk=" + key + "&sid=0123#x",
 		"ws":      "trojan://p-1@t.example.net:443?type=ws&path=%2Fw&host=t.example.net&security=tls&sni=t.example.net&fp=chrome&alpn=http%2F1.1#x",
@@ -200,7 +201,8 @@ func TestSingBoxIDsOfTheLinks(t *testing.T) {
 		"hy2":     "hysteria2://a-1@h.example.net:443/?obfs=salamander&obfs-password=o-1&sni=h.example.net#x",
 		"alpn":    "vless://" + uuid + "@a.example.net:443?encryption=none&type=tcp&security=tls&sni=a.example.net&fp=chrome&alpn=h2#x",
 		// Marzban's h2 host: sing-box's http transport asks for h2 itself, the decoder drops alpn=h2
-		"h2": "vless://" + uuid + "@h2.example.net:443?encryption=none&type=http&host=h2.example.net&path=%2Fh2&security=tls&sni=h2.example.net&fp=chrome&alpn=h2#x",
+		"h2":    "vless://" + uuid + "@h2.example.net:443?encryption=none&type=http&host=h2.example.net&path=%2Fh2&security=tls&sni=h2.example.net&fp=chrome&alpn=h2#x",
+		"vmess": "vmess://" + uuid + "@m.example.net:443?encryption=auto&type=tcp&security=tls&sni=m.example.net&fp=chrome#x",
 	} {
 		server, found := servers[name]
 		require.True(t, found, name)
@@ -209,7 +211,9 @@ func TestSingBoxIDsOfTheLinks(t *testing.T) {
 		fromLink := parseLink(link, 1, realDecode)
 		require.Equal(t, string(fromLink.outbound), string(server.outbound), name)
 		require.Equal(t, fromLink.ID, server.ID, name)
+		require.NotContains(t, server.Link, "packet_encoding", name)
 	}
+	require.Equal(t, "xudp", outboundAt(t, servers["vmess"], "packet_encoding"), "the decoder gives a VMess link XUDP (podkop-engine r35)")
 	// the control: another short id is another server
 	other := readSingBoxBody(t, `{"outbounds":[{"type":"vless","tag":"reality","server":"r.example.net","server_port":443,"uuid":"`+uuid+`","flow":"xtls-rprx-vision",
 		"tls":{"enabled":true,"server_name":"www.example.com","utls":{"enabled":true,"fingerprint":"chrome"},"reality":{"enabled":true,"public_key":"`+key+`","short_id":"4567"}}}]}`)

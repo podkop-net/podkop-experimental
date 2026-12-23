@@ -8,6 +8,7 @@
       "id": "ae224d6bf7c9d1e775c3c206",
       "link": "vmess://c0ffee00-0000-4000-8000-00000000f011@vm.example.net:443?encryption=auto&security=tls&sni=vm.example.net&type=ws&path=%2Fvm&host=vm.example.net#VMess%20WS",
       "outbound": {
+        "packet_encoding": "xudp",
         "security": "auto",
         "server": "vm.example.net",
         "server_port": 443,
@@ -36,6 +37,7 @@
       "link": "vmess://c0ffee00-0000-4000-8000-00000000f012@vm2.example.net:8080?encryption=chacha20-poly1305&sb.authenticated_length=true&security=none&type=tcp#VMess%20flat%20AEAD-length",
       "outbound": {
         "authenticated_length": true,
+        "packet_encoding": "xudp",
         "security": "chacha20-poly1305",
         "server": "vm2.example.net",
         "server_port": 8080,
