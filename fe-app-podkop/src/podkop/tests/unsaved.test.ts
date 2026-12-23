@@ -1,41 +1,56 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dropUnsaved,
   hasUnsaved,
+  heldSettings,
   keepOrder,
   unsavedRecords,
   type LocalUci,
 } from '../unsaved';
 
 // What the page holds and the router does not have yet (unsaved.ts), against a uci.js as far as it goes
-// here: its saves write what they send into calls, and it leaves the order out beside a deletion, as
-// LuCI's reorderSections does.
+// here: its saves write what they send into calls, it leaves the order out beside a deletion, as LuCI's
+// reorderSections does, and it has no settings from an unload to the next answer of the router.
 
 type Section = Record<string, unknown> & { '.name': string };
 
 class RouterUci {
   router: Section[];
   calls: string[] = [];
+  // the router does not answer while this is set
+  silent = false;
   state: LocalUci['state'] = {
+    values: {},
     creates: {},
     changes: {},
     deletes: {},
     reorder: {},
   };
-  values: Record<string, Section> = {};
-
   constructor(...names: string[]) {
     this.router = names.map((name) => ({ '.name': name }));
     this.load();
   }
 
-  load() {
-    this.values = Object.fromEntries(
+  get values() {
+    return (this.state.values.podkop ?? {}) as Record<string, Section>;
+  }
+
+  asked() {
+    return Object.fromEntries(
       this.router.map((section, index) => [
         section['.name'],
         { ...section, '.index': index },
       ]),
     );
+  }
+
+  load() {
+    this.state.values.podkop = this.asked();
+  }
+
+  async callLoad() {
+    if (this.silent) throw new Error('no answer');
+    return this.asked();
   }
 
   made() {
@@ -78,6 +93,7 @@ class RouterUci {
   }
 
   unload() {
+    delete this.state.values.podkop;
     delete this.state.creates.podkop;
     delete this.state.changes.podkop;
     delete this.state.deletes.podkop;
@@ -124,12 +140,85 @@ describe('what the page holds unsaved', () => {
     expect(hasUnsaved(local(uci))).toBe(false);
     uci.state.changes.podkop = { a: { label: 'x' } };
     expect(hasUnsaved(local(uci))).toBe(true);
-    dropUnsaved(local(uci));
-    expect(hasUnsaved(local(uci))).toBe(false);
+    uci.unload();
     uci.move('b', 'a');
     expect(hasUnsaved(local(uci))).toBe(true);
-    dropUnsaved(local(uci));
+  });
+});
+
+// a window that is dismissed: what it wrote into the page goes, and the page is never without settings
+describe('dropUnsaved', () => {
+  const loaded = vi.fn();
+
+  beforeEach(() => {
+    loaded.mockClear();
+    vi.stubGlobal('document', { dispatchEvent: loaded });
+  });
+
+  const opened = () => {
+    const uci = new RouterUci('a', 'b');
+    const before = heldSettings(local(uci));
+    // rows of a window moved, one added, one deleted, and one read as a whole after a change
+    uci.add('new1');
+    uci.move('b', 'a');
+    uci.state.deletes.podkop = { a: true };
+    uci.state.changes.podkop = { b: { label: 'x' } };
+    Object.assign(uci.get('podkop', 'b') as object, { label: 'x' });
+    return { uci, before };
+  };
+  const names = (uci: RouterUci) =>
+    uci.sections().map((section) => [section['.name'], section.label]);
+  const WAS = [
+    ['a', undefined],
+    ['b', undefined],
+  ];
+
+  it('has the settings of before at once, then those of the router', async () => {
+    const { uci, before } = opened();
+    // a Save of the window the router took, and whose answer was lost
+    uci.router[1].label = 'taken';
+    const asked = dropUnsaved(local(uci), before);
     expect(hasUnsaved(local(uci))).toBe(false);
+    expect(names(uci)).toEqual(WAS);
+    expect(await asked).toBe(true);
+    expect(names(uci)).toEqual([WAS[0], ['b', 'taken']]);
+    expect(loaded).toHaveBeenCalledOnce();
+  });
+
+  it('keeps those of before when the router does not answer', async () => {
+    const { uci, before } = opened();
+    uci.silent = true;
+    expect(await dropUnsaved(local(uci), before)).toBe(false);
+    expect(hasUnsaved(local(uci))).toBe(false);
+    expect(names(uci)).toEqual(WAS);
+    expect(loaded).not.toHaveBeenCalled();
+  });
+
+  it('has them after a Save whose load was not answered', async () => {
+    const { uci, before } = opened();
+    uci.state.reorder = {};
+    uci.unload();
+    expect(hasUnsaved(local(uci))).toBe(false);
+    uci.silent = true;
+    await dropUnsaved(local(uci), before);
+    expect(names(uci)).toEqual(WAS);
+  });
+
+  it('leaves alone what the next window has already', async () => {
+    const { uci, before } = opened();
+    uci.router[1].label = 'taken';
+    const asked = dropUnsaved(local(uci), before);
+    uci.state.changes.podkop = { a: { label: 'next' } };
+    expect(await asked).toBe(false);
+    expect(uci.state.changes.podkop).toEqual({ a: { label: 'next' } });
+    expect(names(uci)).toEqual(WAS);
+  });
+
+  it('asks nothing of the router with nothing to forget', async () => {
+    const uci = new RouterUci('a');
+    const ask = vi.spyOn(uci, 'callLoad');
+    expect(await dropUnsaved(local(uci), heldSettings(local(uci)))).toBe(false);
+    expect(ask).not.toHaveBeenCalled();
   });
 });
 

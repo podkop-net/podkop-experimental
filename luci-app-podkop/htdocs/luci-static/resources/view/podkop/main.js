@@ -7181,9 +7181,24 @@ function unsavedRecords(uci2) {
     ...part("deletes").flatMap((entry) => options("remove", entry))
   ];
 }
-function dropUnsaved(uci2) {
+var heldSettings = (uci2) => JSON.parse(JSON.stringify(uci2.state.values[CONFIG] ?? null));
+async function dropUnsaved(uci2, before) {
+  if (!before || uci2.state.values[CONFIG] && !hasUnsaved(uci2)) return false;
   uci2.unload(CONFIG);
   delete uci2.state.reorder[CONFIG];
+  uci2.state.values[CONFIG] = before;
+  let now;
+  try {
+    now = await uci2.callLoad(CONFIG);
+  } catch {
+    return false;
+  }
+  if (!now || uci2.state.values[CONFIG] !== before || hasUnsaved(uci2)) {
+    return false;
+  }
+  uci2.state.values[CONFIG] = now;
+  document.dispatchEvent(new CustomEvent("uci-loaded"));
+  return true;
 }
 function keepOrder(uci2) {
   if (uci2.pdkOrder) return;
@@ -11737,6 +11752,7 @@ return baseclass.extend({
   getYacdLinks,
   hasUnsaved,
   headerLines,
+  heldSettings,
   hostChoices,
   injectGlobalStyles,
   insertIf,

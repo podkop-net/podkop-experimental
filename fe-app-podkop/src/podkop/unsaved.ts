@@ -8,6 +8,7 @@ type Sections = Record<string, Record<string, unknown> | boolean>;
 // uci.js, as far as it is used here
 export interface LocalUci {
   state: {
+    values: Record<string, unknown>;
     creates: Record<string, Sections>;
     changes: Record<string, Sections>;
     deletes: Record<string, Sections>;
@@ -16,6 +17,7 @@ export interface LocalUci {
   sections(config: string): { '.name': string }[];
   get(config: string, section: string): Record<string, unknown> | null;
   unload(config: string): void;
+  callLoad(config: string): Promise<Record<string, unknown> | null>;
   save(): Promise<unknown>;
   pdkOrder?: boolean;
 }
@@ -33,7 +35,7 @@ export function hasUnsaved(uci: LocalUci): boolean {
 
 // unsavedRecords is what the page only holds, as records of uci.changes() (sources.ts, stagedChange).
 export function unsavedRecords(uci: LocalUci): unknown[] {
-  const part = (of: keyof LocalUci['state']) =>
+  const part = (of: 'creates' | 'changes' | 'deletes') =>
     Object.entries((uci.state?.[of]?.[CONFIG] as Sections) ?? {});
   const options = (operation: string, [section, held]: [string, unknown]) =>
     held && typeof held === 'object'
@@ -50,11 +52,39 @@ export function unsavedRecords(uci: LocalUci): unknown[] {
   ];
 }
 
-// dropUnsaved forgets it: the next load asks the router for the settings again. (uci.unload keeps the
-// mark of a new order.)
-export function dropUnsaved(uci: LocalUci): void {
+// heldSettings is a copy of the settings as the page holds them, taken when a window opens: uci.js puts
+// the changes of a section into its own copy as soon as the section is read as a whole.
+export const heldSettings = (uci: LocalUci): unknown =>
+  JSON.parse(JSON.stringify(uci.state.values[CONFIG] ?? null));
+
+// dropUnsaved forgets what the page only holds: the settings are again those of before (heldSettings),
+// at once. Without them the page has no rule to open and saves nothing, and to load them anew instead
+// is to be without them for as long as the router needs, or until the page is opened again when it does
+// not answer: uci.js keeps a load that failed. The router is asked all the same, as it may have taken a
+// Save whose answer was lost. Tells whether its settings are in the page now.
+export async function dropUnsaved(
+  uci: LocalUci,
+  before: unknown,
+): Promise<boolean> {
+  // (a Save the router took, and did not answer the load after it, leaves the page without them)
+  if (!before || (uci.state.values[CONFIG] && !hasUnsaved(uci))) return false;
   uci.unload(CONFIG);
+  // which keeps the mark of a new order
   delete uci.state.reorder[CONFIG];
+  uci.state.values[CONFIG] = before;
+  let now: Record<string, unknown> | null;
+  try {
+    now = await uci.callLoad(CONFIG);
+  } catch {
+    return false;
+  }
+  // the next window may have changes already, or its Save has loaded them meanwhile
+  if (!now || uci.state.values[CONFIG] !== before || hasUnsaved(uci)) {
+    return false;
+  }
+  uci.state.values[CONFIG] = now;
+  document.dispatchEvent(new CustomEvent('uci-loaded'));
+  return true;
 }
 
 // keepOrder makes a save keep a new order of the sections when something is deleted in the same save.

@@ -138,8 +138,14 @@ function stage(map, render) {
 // window's, then: rows added and deleted, or a Save the router did not take.
 function gridSection(grid, prefix, hooks) {
   const map = grid.map;
+  // the settings when the window opens, for a Dismiss (unsaved.ts)
+  let before = null;
+  const opening = () =>
+    stage(map).then(() => {
+      before = main.heldSettings ? main.heldSettings(uci) : null;
+    });
   grid.handleAdd = function () {
-    return stage(map).then(() => {
+    return opening().then(() => {
       // a section waiting to be filled (the empty source of a fresh install, which the rule
       // main names) opens instead of a new one: filled in a new one, it would go nowhere
       const waiting = hooks.waiting ? hooks.waiting() : null;
@@ -173,7 +179,7 @@ function gridSection(grid, prefix, hooks) {
         ev,
       );
     }
-    return stage(map).then(() =>
+    return opening().then(() =>
       form.GridSection.prototype.renderMoreOptionsModal.call(
         this,
         section_id,
@@ -211,9 +217,10 @@ function gridSection(grid, prefix, hooks) {
         hooks.removed(added);
       }
       // a Dismiss dismisses: nothing of the window goes with the next save of the page
-      if (!isSaving && !stacked && main.dropUnsaved && main.hasUnsaved(uci)) {
-        main.dropUnsaved(uci);
-        return map.load();
+      if (!isSaving && !stacked && before) {
+        return main
+          .dropUnsaved(uci, before)
+          .then((anew) => (anew ? map.load() : null));
       }
     });
   };
