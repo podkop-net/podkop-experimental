@@ -110,7 +110,8 @@ func (f *testedFixture) configuration(dnsPort int, interval string, changed bool
     {"type": "direct", "tag": "tested alone", "udp_fragment": %t},
     {"type": "urltest", "tag": "tested-urltest-out", "outbounds": ["tested one", "tested two"], "urls": [%q, %q], "interval": %q, "idle_timeout": "2h", "tolerance": 10000},
     {"type": "selector", "tag": "tested-out", "outbounds": ["tested-urltest-out", "tested one", "tested two"], "default": "tested-urltest-out"},
-    {"type": "selector", "tag": "alone-out", "outbounds": ["tested alone"]}
+    {"type": "selector", "tag": "alone-out", "outbounds": ["tested alone"]},
+    {"type": "socks", "tag": "tested named", "server": "server.lab.example", "server_port": 1080}
   ],
   "route": {"final": "direct-out", "default_domain_resolver": "names"},
   "experimental": {"clash_api": {}}
@@ -240,17 +241,28 @@ func TestTestServerAlone(t *testing.T) {
 	require.False(t, dead.Failed.IsZero())
 }
 
-// A name no DNS server replied to is asked for once: a second lookup in a row without a reply makes the
-// DNS client take that server for silent, and the queries of every rule to it fail at once.
+// The name of a server no DNS server replied to is asked for once: a second lookup in a row without a
+// reply makes the DNS client take that server for silent, and the queries of every rule to it fail at
+// once. What goes out through an interface (type direct) has no server: the name is that of the check
+// URL, and the next one has another.
 func TestTestServerAsksNoSecondNameWithoutAReply(t *testing.T) {
 	fixture := newTested(t, "1h")
-	tested, err := fixture.instance.TestServer("tested alone", []string{"http://first.lab.example/", "http://second.lab.example/"}, time.Time{})
+	links := []string{"http://first.lab.example/", fixture.site + "/second"}
+	tested, err := fixture.instance.TestServer("tested named", links, time.Time{})
 	require.NoError(t, err)
-	require.Equal(t, ServerTest{Tag: "tested alone", End: TestFailed, Silent: []string{"http://first.lab.example/"}}, tested)
+	require.Equal(t, ServerTest{Tag: "tested named", End: TestFailed, Silent: links[:1]}, tested)
+	fixture.access.Lock()
+	require.Contains(t, fixture.names, "server.lab.example")
+	require.NotContains(t, fixture.names, "first.lab.example")
+	fixture.access.Unlock()
+
+	tested, err = fixture.instance.TestServer("tested alone", links, time.Time{})
+	require.NoError(t, err)
+	require.Equal(t, ServerTest{Tag: "tested alone", End: TestPassed, Delay: tested.Delay, Asked: links[1], Silent: links[:1]}, tested)
+	require.Equal(t, []string{"/second"}, fixture.requests())
 	fixture.access.Lock()
 	defer fixture.access.Unlock()
 	require.Contains(t, fixture.names, "first.lab.example")
-	require.NotContains(t, fixture.names, "second.lab.example")
 }
 
 // Two who ask for a test of one server at once get the result of one test.

@@ -145,7 +145,8 @@ func (i *Instance) testAlone(manager adapter.OutboundManager, outbound adapter.O
 // askAlone asks the first of links through the outbound, and the second when it does not answer, the
 // second no sooner than testSpacing after the first. Not when the name of the server got no reply:
 // after a second lookup in a row without one the DNS client of the engine takes that DNS server for
-// silent, and the queries of every rule to it fail at once.
+// silent, and the queries of every rule to it fail at once. What goes out through an interface (type
+// direct) looks up the name in the URL, and the next URL has another (nameUnanswered of urltestgroup).
 func (i *Instance) askAlone(manager adapter.OutboundManager, outbound adapter.Outbound, links []string, last time.Time) (ServerTest, error) {
 	tested := ServerTest{Tag: outbound.Tag(), End: TestFailed}
 	for _, link := range links[:min(len(links), 2)] {
@@ -170,7 +171,7 @@ func (i *Instance) askAlone(manager adapter.OutboundManager, outbound adapter.Ou
 			break
 		}
 		tested.Silent = append(tested.Silent, link)
-		if unanswered := (*boxdialer.UnansweredError)(nil); errors.As(err, &unanswered) {
+		if unanswered := (*boxdialer.UnansweredError)(nil); outbound.Type() != C.TypeDirect && errors.As(err, &unanswered) {
 			break
 		}
 	}
