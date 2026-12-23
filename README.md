@@ -199,3 +199,7 @@ Then install podkop as its README says.
 Problems and questions: [issues](https://github.com/podkop-net/podkop-experimental/issues). Attach
 the output of the global check, as the [guide](docs/GUIDE.md#when-something-does-not-work)
 says.
+
+podkop-exp is under GPL-2.0-or-later ([LICENSE](LICENSE)), sing-box inside it under GPL-3.0-or-later.
+podkop-exp-full with NaiveProxy also contains Chromium's network stack: the licences of its parts are on the
+router in `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`.

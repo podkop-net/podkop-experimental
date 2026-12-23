@@ -200,3 +200,7 @@ uci commit podkop
 Проблемы и вопросы — в [issues](https://github.com/podkop-net/podkop-experimental/issues).
 Приложите вывод глобальной проверки, как сказано в
 [руководстве](docs/GUIDE.ru.md#если-что-то-не-работает).
+
+podkop-exp распространяется по GPL-2.0-or-later ([LICENSE](LICENSE)), sing-box внутри него — по
+GPL-3.0-or-later. В podkop-exp-full с NaiveProxy входит ещё сетевой стек Chromium: лицензии его частей лежат на
+роутере в `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`.
