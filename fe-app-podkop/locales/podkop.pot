@@ -20,7 +20,7 @@ msgstr ""
 msgid "“%s” is not a host name, such as packagist.org."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:626
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:620
 msgid "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "~: too few checks yet"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:805
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:799
 msgid "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7"
 msgstr ""
 
@@ -363,16 +363,16 @@ msgstr ""
 msgid "Addresses in DNS answers"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:638
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:632
 msgid "Addresses of the lists of masks"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:896
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903
 msgid "Advanced"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:615
-msgid "AES first"
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:599
+msgid "AES (as a desktop browser)"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:512
@@ -554,10 +554,6 @@ msgstr ""
 msgid "before @ a UUID and a password are needed: uuid:password@server"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:591
-msgid "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is"
-msgstr ""
-
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:543
 msgid "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped"
 msgstr ""
@@ -627,11 +623,11 @@ msgstr ""
 msgid "bypass: record fragment"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:814
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:808
 msgid "Cache File Path"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:835
 msgid "Cache file path cannot be empty"
 msgstr ""
 
@@ -664,12 +660,8 @@ msgstr ""
 msgid "certificate"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:614
-msgid "ChaCha20 first always"
-msgstr ""
-
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:613
-msgid "ChaCha20 first, for REALITY with the fallback (default)"
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:598
+msgid "ChaCha20 (default)"
 msgstr ""
 
 #: src/podkop/applyBar.ts:199
@@ -718,7 +710,7 @@ msgstr ""
 msgid "checking…"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:895
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:902
 msgid "Checks"
 msgstr ""
 
@@ -736,10 +728,6 @@ msgstr ""
 
 #: src/validators/validateSubnet.ts:42
 msgid "CIDR must be between 0 and 32"
-msgstr ""
-
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:608
-msgid "Cipher order of the Chrome fingerprints"
 msgstr ""
 
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:252
@@ -837,10 +825,6 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:595
-msgid "Default (enabled)"
-msgstr ""
-
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:53
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:97
 msgid "details"
@@ -905,11 +889,10 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:982
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1060
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:548
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:597
 msgid "Disabled"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:893
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:900
 msgid "DNS"
 msgstr ""
 
@@ -945,7 +928,7 @@ msgstr ""
 msgid "DNS Protocol Type"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:864
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:858
 msgid "DNS Rewrite TTL"
 msgstr ""
 
@@ -1063,12 +1046,12 @@ msgstr ""
 msgid "Enable Output Network Interface"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:684
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:678
 msgid "Enable YACD"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:596
-msgid "Enabled"
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:593
+msgid "Encryption of connections to servers"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/partials/renderTreatment.ts:201
@@ -1251,6 +1234,10 @@ msgstr ""
 msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
 msgstr ""
 
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:886
+msgid "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:208
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
@@ -1316,11 +1303,11 @@ msgstr ""
 msgid "Hide links"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:865
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:859
 msgid "How many seconds devices remember podkop's address for a site of the lists (default: 60)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:670
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:664
 msgid "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own"
 msgstr ""
 
@@ -1526,6 +1513,10 @@ msgstr ""
 msgid "Left out of the request: %s"
 msgstr ""
 
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:885
+msgid "Let a Tor server start other programs"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:61
 msgid "limit"
 msgstr ""
@@ -1543,7 +1534,7 @@ msgstr ""
 msgid "Link or subscription"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:669
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:663
 msgid "List Update Frequency"
 msgstr ""
 
@@ -1555,7 +1546,7 @@ msgstr ""
 msgid "lists by link: %d"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:785
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:779
 msgid "Log Level"
 msgstr ""
 
@@ -1707,7 +1698,7 @@ msgstr ""
 msgid "neither method:password@server nor base64 of it"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:894
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901
 msgid "Network"
 msgstr ""
 
@@ -2031,7 +2022,7 @@ msgstr ""
 msgid "One DNS server is needed at least: change this one, or add another first."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:639
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:633
 msgid "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru"
 msgstr ""
 
@@ -2190,15 +2181,15 @@ msgstr ""
 msgid "Path cannot be empty"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:845
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:839
 msgid "Path must be absolute (start with /)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:854
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:848
 msgid "Path must contain at least one directory (like /tmp/cache.db)"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:849
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:843
 msgid "Path must end with cache.db"
 msgstr ""
 
@@ -2325,7 +2316,7 @@ msgstr ""
 msgid "Protocols"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:625
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:619
 msgid "Public lists of masks"
 msgstr ""
 
@@ -2492,7 +2483,7 @@ msgstr ""
 msgid "Select a predefined list for routing"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:802
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:796
 msgid "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing"
 msgstr ""
 
@@ -2892,7 +2883,7 @@ msgstr ""
 msgid "The devices behind these interfaces go through podkop"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:699
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:693
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr ""
 
@@ -2972,7 +2963,7 @@ msgstr ""
 msgid "The JSON has no field type"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:721
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:715
 msgid "The key YACD asks for; the links below carry it"
 msgstr ""
 
@@ -3000,7 +2991,7 @@ msgstr ""
 msgid "The link was made by podkop from the provider's configuration: other apps may read it differently"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:768
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:762
 msgid "The links appear here after Save & Apply"
 msgstr ""
 
@@ -3068,8 +3059,8 @@ msgstr ""
 msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:609
-msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:594
+msgid "The processor of this router has no AES instructions, so ChaCha20 is about twice as fast here. The server has the last word: some sites choose AES anyway. With ChaCha20, links with the fingerprints safari, ios, qq, 360 and android connect with the fingerprint of Chrome"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:766
@@ -3480,7 +3471,7 @@ msgstr ""
 msgid "The value is empty"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:685
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:679
 msgid "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only"
 msgstr ""
 
@@ -3649,11 +3640,11 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:879
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873
 msgid "TTL must be a whole number of seconds"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:867
 msgid "TTL value cannot be empty"
 msgstr ""
 
@@ -3803,10 +3794,6 @@ msgstr ""
 msgid "User-Agent: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:590
-msgid "uTLS-fallback"
-msgstr ""
-
 #: src/podkop/tabs/bittorrent/bitTorrentTable.ts:161
 msgid "uTP"
 msgstr ""
@@ -3937,15 +3924,15 @@ msgstr ""
 msgid "Write the name in its ASCII form: %s"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:734
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:728
 msgid "YACD Links"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:698
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:692
 msgid "YACD Network Interfaces"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:720
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:714
 msgid "YACD Secret Key"
 msgstr ""
 

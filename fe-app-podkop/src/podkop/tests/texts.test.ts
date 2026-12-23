@@ -11,9 +11,6 @@ const texts = [...catalogue.matchAll(/^msgid "(.+)"\nmsgstr "(.*)"$/gm)].map(
   ([, english, russian]) => ({ english, russian }),
 );
 
-// texts that wait for a decision about their setting
-const PENDING = ['The processor of this router has no AES instructions'];
-
 describe('the texts of the page', () => {
   it('are read from the catalogue', () => {
     expect(texts.length).toBeGreaterThan(800);
@@ -23,9 +20,7 @@ describe('the texts of the page', () => {
   // 628 characters in 0.8.28, most of them on how podkop works inside
   it('fit a description: at most 380 characters in English, 420 in Russian', () => {
     const long = texts.filter(
-      ({ english, russian }) =>
-        (english.length > 380 || russian.length > 420) &&
-        !PENDING.some((start) => english.startsWith(start)),
+      ({ english, russian }) => english.length > 380 || russian.length > 420,
     );
     expect(long.map(({ english }) => english.slice(0, 60))).toEqual([]);
   });

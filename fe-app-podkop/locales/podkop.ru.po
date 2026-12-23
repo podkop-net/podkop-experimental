@@ -278,8 +278,8 @@ msgstr "Адреса списков масок"
 msgid "Advanced"
 msgstr "Прочее"
 
-msgid "AES first"
-msgstr "Сначала AES"
+msgid "AES (as a desktop browser)"
+msgstr "AES (как у настольного браузера)"
 
 msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings, Cache File Path)"
 msgstr "после перезагрузки имена из списков получают настоящие адреса, пока списки не скачаются заново, а адреса FakeIP и выбор серверов теряются. Путь во флеш-памяти их сохраняет (Настройки, Путь к файлу кэша)"
@@ -407,9 +407,6 @@ msgstr "балансировка, серверов: %d"
 msgid "before @ a UUID and a password are needed: uuid:password@server"
 msgstr "перед @ должны стоять UUID и пароль: uuid:пароль@сервер"
 
-msgid "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is"
-msgstr "Перед подключением с отпечатком uTLS из ссылки сначала пробуется этот отпечаток без ключа X25519MLKEM768, затем firefox; первый, который принимают сервер и сеть, запоминается и перепроверяется раз в сутки. Отключено: отпечаток из ссылки отправляется как есть"
-
 msgid "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped"
 msgstr "Перед переключением на сервер через него скачивается 64 КиБ: сервер, который «замораживает» соединения после ~16 КБ, пропускается"
 
@@ -479,11 +476,8 @@ msgstr "Не удалось получить результаты проверк
 msgid "certificate"
 msgstr "сертификат"
 
-msgid "ChaCha20 first always"
-msgstr "Всегда сначала ChaCha20"
-
-msgid "ChaCha20 first, for REALITY with the fallback (default)"
-msgstr "Сначала ChaCha20, для REALITY — с fallback (по умолчанию)"
+msgid "ChaCha20 (default)"
+msgstr "ChaCha20 (по умолчанию)"
 
 msgid "Changes saved but not applied: %d"
 msgstr "Изменения сохранены, но не применены: %d"
@@ -529,9 +523,6 @@ msgstr "Выбран внутри запасного"
 
 msgid "CIDR must be between 0 and 32"
 msgstr "CIDR должен быть между 0 и 32"
-
-msgid "Cipher order of the Chrome fingerprints"
-msgstr "Порядок шифров в отпечатках Chrome"
 
 msgid "Clients that hide: devices told by the burst of their connections: %d, connections they had opened before, closed: %d"
 msgstr "Клиенты, которые прячутся: распознано устройств по всплеску соединений: %d, закрыто их прежних соединений: %d"
@@ -601,9 +592,6 @@ msgstr "Дашборд"
 
 msgid "Default"
 msgstr "По умолчанию"
-
-msgid "Default (enabled)"
-msgstr "По умолчанию (включено)"
 
 msgid "details"
 msgstr "подробнее"
@@ -761,8 +749,8 @@ msgstr "Включить выходной сетевой интерфейс"
 msgid "Enable YACD"
 msgstr "Включить YACD"
 
-msgid "Enabled"
-msgstr "Включено"
+msgid "Encryption of connections to servers"
+msgstr "Шифрование соединений с серверами"
 
 msgid "Enter a whitelisted name, or press “Find a mask”."
 msgstr "Введите имя из белого списка или нажмите «Подобрать маску»."
@@ -883,6 +871,9 @@ msgstr "Отпечаток %s не проходит или зависает пр
 
 msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
 msgstr "Отпечаток %s не проходит или зависает при нескольких соединениях сразу, другой проходит. Похоже на блокировку ТСПУ по отпечатку. Соединения с этим сервером идут именно с этим отпечатком, поэтому страницы могут зависать, когда открывается много соединений сразу. Выберите обход ниже."
+
+msgid "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this"
+msgstr "Для сервера Tor, заданного в JSON: мосты (obfs4), своя программа, дополнительные аргументы. Они работают от root, поэтому включайте только для JSON, которому доверяете. Серверы подписки этого не получают никогда"
 
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr "Только для HTTP/3: «Отключить QUIC» в настройках (для всех правил)."
@@ -1078,6 +1069,9 @@ msgstr "Исключать серверы с потерями выше, %"
 
 msgid "Left out of the request: %s"
 msgstr "Не входит в запрос: %s"
+
+msgid "Let a Tor server start other programs"
+msgstr "Разрешить серверу Tor запускать другие программы"
 
 msgid "limit"
 msgstr "лимит"
@@ -2186,8 +2180,8 @@ msgstr "Длина префикса пишется без ведущего ну�
 msgid "The prefix length of IPv6 must be between 0 and 128"
 msgstr "Длина префикса IPv6 должна быть от 0 до 128"
 
-msgid "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection"
-msgstr "У процессора этого роутера нет инструкций AES, поэтому отпечатки uTLS chrome и edge предлагают сначала ChaCha20, как браузер на таком устройстве: соединения работают быстрее (в 1,7 раза на MT7621). С REALITY — только пока включён uTLS-fallback: серверы на Xray 25.4.30 и более ранних версиях отвергают ChaCha20 с REALITY, и fallback переходит к приветствию с AES первым, которое они принимают; с выключенным fallback REALITY остаётся с AES первым. «Всегда сначала ChaCha20» предлагает его с REALITY и при выключенном fallback — для серверов на Xray 25.5 и новее. Сначала AES: порядок настольного браузера везде, более распространённый отпечаток и более медленное соединение"
+msgid "The processor of this router has no AES instructions, so ChaCha20 is about twice as fast here. The server has the last word: some sites choose AES anyway. With ChaCha20, links with the fingerprints safari, ios, qq, 360 and android connect with the fingerprint of Chrome"
+msgstr "У процессора этого роутера нет инструкций AES, поэтому ChaCha20 здесь примерно вдвое быстрее. Последнее слово за сервером: некоторые сайты всё равно выбирают AES. С ChaCha20 ссылки с отпечатками safari, ios, qq, 360 и android подключаются с отпечатком Chrome"
 
 msgid "The provider advises to update every %d h"
 msgstr "Провайдер советует обновлять каждые %d ч"
@@ -2719,9 +2713,6 @@ msgstr "User-Agent"
 
 msgid "User-Agent: %s"
 msgstr "User-Agent: %s"
-
-msgid "uTLS-fallback"
-msgstr "uTLS-fallback"
 
 msgid "uTP"
 msgstr "uTP"

@@ -581,39 +581,33 @@ function checksTab(section, singBoxFeatures) {
     };
   }
 
-  if (singBoxFeatures.includes("tls.utls-fallback")) {
-    // the default writes nothing: the backend takes no option as enabled
-    o = section.taboption(
-      "checks",
-      form.ListValue,
-      "utls_fallback",
-      _("uTLS-fallback"),
-      _(
-        "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
-      ),
-    );
-    o.value("", _("Default (enabled)"));
-    o.value("enabled", _("Enabled"));
-    o.value("disabled", _("Disabled"));
-    o.rmempty = true;
-  }
-
   if (singBoxFeatures.includes("tls.cipher-order")) {
-    // the backend names the feature on a CPU without the AES instructions, where the order
-    // changes something; the default writes nothing: the engine goes by the CPU
+    // the backend names the feature on a CPU without the AES instructions: elsewhere the setting
+    // does nothing. Two choices: whatever is stored beside aes_first ("auto" and "chacha20_first" of
+    // 0.8.25 to 0.8.28) means the default, is shown as it, and stays in the file until the user
+    // chooses (LuCI would remove it with a save that changed nothing).
     o = section.taboption(
       "checks",
       form.ListValue,
       "tls_cipher_order",
-      _("Cipher order of the Chrome fingerprints"),
+      _("Encryption of connections to servers"),
       _(
-        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
+        "The processor of this router has no AES instructions, so ChaCha20 is about twice as fast here. The server has the last word: some sites choose AES anyway. With ChaCha20, links with the fingerprints safari, ios, qq, 360 and android connect with the fingerprint of Chrome",
       ),
     );
-    o.value("", _("ChaCha20 first, for REALITY with the fallback (default)"));
-    o.value("chacha20_first", _("ChaCha20 first always"));
-    o.value("aes_first", _("AES first"));
+    o.value("", _("ChaCha20 (default)"));
+    o.value("aes_first", _("AES (as a desktop browser)"));
     o.rmempty = true;
+    const stored = (section_id) =>
+      uci.get("podkop", section_id, "tls_cipher_order") === "aes_first"
+        ? "aes_first"
+        : "";
+    o.load = stored;
+    o.remove = function (section_id) {
+      if (stored(section_id)) {
+        return form.ListValue.prototype.remove.apply(this, arguments);
+      }
+    };
   }
 
   // "Find a mask" on the dashboard tries its built-in names and, in turn with them, the names of a
@@ -661,7 +655,7 @@ function checksTab(section, singBoxFeatures) {
 }
 
 // Advanced: what hardly anybody changes
-function advancedTab(section) {
+function advancedTab(section, singBoxFeatures) {
   let o = section.taboption(
     "advanced",
     form.ListValue,
@@ -881,6 +875,19 @@ function advancedTab(section) {
 
     return true;
   };
+
+  // only podkop-exp-full has the outbound of Tor; off writes nothing, no option is off
+  if (singBoxFeatures.includes("outbounds.full")) {
+    o = section.taboption(
+      "advanced",
+      form.Flag,
+      "tor_unrestricted",
+      _("Let a Tor server start other programs"),
+      _(
+        "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this",
+      ),
+    );
+  }
 }
 
 // The tab Settings in four inner tabs of LuCI, first what is changed often.
@@ -898,7 +905,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
   dnsTab(section);
   networkTab(section);
   checksTab(section, singBoxFeatures);
-  advancedTab(section);
+  advancedTab(section, singBoxFeatures);
 
   // A section with tabs draws only the fields that have one, and a save takes a field that is not
   // drawn for a hidden one and deletes its value (form.js: isActive, parse). So the page does not

@@ -7,8 +7,8 @@ const FEATURES = [
   'urltest.fallbacks',
   'urltest.download_url',
   'urltest.modes',
-  'tls.utls-fallback',
   'tls.cipher-order',
+  'outbounds.full',
 ];
 
 const FRESH: Settings = {
@@ -57,7 +57,6 @@ describe('the inner tabs of Settings', () => {
       'urltest_tolerance',
       'urltest_download_check',
       'urltest_download_url',
-      'utls_fallback',
       'tls_cipher_order',
       'mask_list',
       'mask_list_url',
@@ -71,6 +70,7 @@ describe('the inner tabs of Settings', () => {
       'log_level',
       'cache_path',
       'dns_rewrite_ttl',
+      'tor_unrestricted',
     ],
   };
 
@@ -203,5 +203,43 @@ describe('the table of the DNS servers', () => {
       { type: 'dot', server: '8.8.4.4' },
       { type: 'doh', server: '1.1.1.1' },
     ]);
+  });
+});
+
+describe('the settings for the protocols', () => {
+  it('have no uTLS-fallback any more', () => {
+    const { section } = open(FRESH, [...FEATURES, 'tls.utls-fallback']);
+    expect(section.find('utls_fallback')).toBeUndefined();
+  });
+
+  it('show the encryption on a processor without AES alone, and Tor where the engine has it', () => {
+    const { section } = open(FRESH, ['urltest.download_url']);
+    expect(section.find('tls_cipher_order')).toBeUndefined();
+    expect(section.find('tor_unrestricted')).toBeUndefined();
+  });
+
+  it.each(['auto', 'chacha20_first', undefined])(
+    'show the encryption stored as %s as the default, and leave it in the file',
+    (stored) => {
+      const { section, uci } = open({
+        settings: { '.type': 'settings', tls_cipher_order: stored },
+      });
+      const field = section.lookup('tls_cipher_order');
+      expect(field.keylist).toEqual(['', 'aes_first']);
+      expect(field.load('settings')).toBe('');
+      // what LuCI does with an empty value at a save
+      field.remove('settings');
+      expect(uci.get('podkop', 'settings', 'tls_cipher_order')).toBe(stored);
+    },
+  );
+
+  it('take AES back when the user chooses the default', () => {
+    const { section, uci } = open({
+      settings: { '.type': 'settings', tls_cipher_order: 'aes_first' },
+    });
+    const field = section.lookup('tls_cipher_order');
+    expect(field.load('settings')).toBe('aes_first');
+    field.remove('settings');
+    expect(uci.values.settings).toEqual({ '.type': 'settings' });
   });
 });

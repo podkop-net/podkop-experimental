@@ -10,7 +10,7 @@
     "call": "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
     "key": "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:626"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:620"
     ]
   },
   {
@@ -400,7 +400,7 @@
     "call": "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7",
     "key": "⚠️ /tmp and /var are in RAM: after a reboot or a power cut the names of the lists get their real addresses until the lists are downloaded again, and the FakeIP addresses and the choices made in the dashboard are lost. Flash keeps them. Podkop 0.8.8–0.8.24 set this path when they converted the settings of podkop 0.7",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:805"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:799"
     ]
   },
   {
@@ -605,21 +605,21 @@
     "call": "Addresses of the lists of masks",
     "key": "Addresses of the lists of masks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:638"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:632"
     ]
   },
   {
     "call": "Advanced",
     "key": "Advanced",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:896"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903"
     ]
   },
   {
-    "call": "AES first",
-    "key": "AES first",
+    "call": "AES (as a desktop browser)",
+    "key": "AES (as a desktop browser)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:615"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:599"
     ]
   },
   {
@@ -928,13 +928,6 @@
     ]
   },
   {
-    "call": "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
-    "key": "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:591"
-    ]
-  },
-  {
     "call": "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped",
     "key": "Before switching to a server, 64 KiB is downloaded through it, so a server that freezes connections after about 16 KB is skipped",
     "places": [
@@ -1052,14 +1045,14 @@
     "call": "Cache File Path",
     "key": "Cache File Path",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:814"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:808"
     ]
   },
   {
     "call": "Cache file path cannot be empty",
     "key": "Cache file path cannot be empty",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:841"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:835"
     ]
   },
   {
@@ -1110,17 +1103,10 @@
     ]
   },
   {
-    "call": "ChaCha20 first always",
-    "key": "ChaCha20 first always",
+    "call": "ChaCha20 (default)",
+    "key": "ChaCha20 (default)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:614"
-    ]
-  },
-  {
-    "call": "ChaCha20 first, for REALITY with the fallback (default)",
-    "key": "ChaCha20 first, for REALITY with the fallback (default)",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:613"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:598"
     ]
   },
   {
@@ -1203,7 +1189,7 @@
     "call": "Checks",
     "key": "Checks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:895"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:902"
     ]
   },
   {
@@ -1232,13 +1218,6 @@
     "key": "CIDR must be between 0 and 32",
     "places": [
       "src/validators/validateSubnet.ts:42"
-    ]
-  },
-  {
-    "call": "Cipher order of the Chrome fingerprints",
-    "key": "Cipher order of the Chrome fingerprints",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:608"
     ]
   },
   {
@@ -1406,13 +1385,6 @@
     ]
   },
   {
-    "call": "Default (enabled)",
-    "key": "Default (enabled)",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:595"
-    ]
-  },
-  {
     "call": "details",
     "key": "details",
     "places": [
@@ -1518,15 +1490,14 @@
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:982",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:1060",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:548",
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:597"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:548"
     ]
   },
   {
     "call": "DNS",
     "key": "DNS",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:893"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:900"
     ]
   },
   {
@@ -1586,7 +1557,7 @@
     "call": "DNS Rewrite TTL",
     "key": "DNS Rewrite TTL",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:864"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:858"
     ]
   },
   {
@@ -1791,14 +1762,14 @@
     "call": "Enable YACD",
     "key": "Enable YACD",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:684"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:678"
     ]
   },
   {
-    "call": "Enabled",
-    "key": "Enabled",
+    "call": "Encryption of connections to servers",
+    "key": "Encryption of connections to servers",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:596"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:593"
     ]
   },
   {
@@ -2102,6 +2073,13 @@
     ]
   },
   {
+    "call": "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this",
+    "key": "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:886"
+    ]
+  },
+  {
     "call": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "key": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "places": [
@@ -2218,14 +2196,14 @@
     "call": "How many seconds devices remember podkop's address for a site of the lists (default: 60)",
     "key": "How many seconds devices remember podkop's address for a site of the lists (default: 60)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:865"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:859"
     ]
   },
   {
     "call": "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own",
     "key": "How often the lists of domains and subnets are downloaded again. A subscription has an interval of its own",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:670"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:664"
     ]
   },
   {
@@ -2572,6 +2550,13 @@
     ]
   },
   {
+    "call": "Let a Tor server start other programs",
+    "key": "Let a Tor server start other programs",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:885"
+    ]
+  },
+  {
     "call": "limit",
     "key": "limit",
     "places": [
@@ -2604,7 +2589,7 @@
     "call": "List Update Frequency",
     "key": "List Update Frequency",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:669"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:663"
     ]
   },
   {
@@ -2625,7 +2610,7 @@
     "call": "Log Level",
     "key": "Log Level",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:785"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:779"
     ]
   },
   {
@@ -2885,7 +2870,7 @@
     "call": "Network",
     "key": "Network",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:894"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:901"
     ]
   },
   {
@@ -3437,7 +3422,7 @@
     "call": "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
     "key": "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:639"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:633"
     ]
   },
   {
@@ -3710,21 +3695,21 @@
     "call": "Path must be absolute (start with /)",
     "key": "Path must be absolute (start with /)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:845"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:839"
     ]
   },
   {
     "call": "Path must contain at least one directory (like /tmp/cache.db)",
     "key": "Path must contain at least one directory (like /tmp/cache.db)",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:854"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:848"
     ]
   },
   {
     "call": "Path must end with cache.db",
     "key": "Path must end with cache.db",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:849"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:843"
     ]
   },
   {
@@ -3941,7 +3926,7 @@
     "call": "Public lists of masks",
     "key": "Public lists of masks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:625"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:619"
     ]
   },
   {
@@ -4231,7 +4216,7 @@
     "call": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "key": "Select or enter path for the cache file: FakeIP addresses and downloaded lists. Change this ONLY if you know what you are doing",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:802"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:796"
     ]
   },
   {
@@ -4916,7 +4901,7 @@
     "call": "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
     "key": "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:699"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:693"
     ]
   },
   {
@@ -5056,7 +5041,7 @@
     "call": "The key YACD asks for; the links below carry it",
     "key": "The key YACD asks for; the links below carry it",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:721"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:715"
     ]
   },
   {
@@ -5105,7 +5090,7 @@
     "call": "The links appear here after Save & Apply",
     "key": "The links appear here after Save & Apply",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:768"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:762"
     ]
   },
   {
@@ -5221,10 +5206,10 @@
     ]
   },
   {
-    "call": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
-    "key": "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
+    "call": "The processor of this router has no AES instructions, so ChaCha20 is about twice as fast here. The server has the last word: some sites choose AES anyway. With ChaCha20, links with the fingerprints safari, ios, qq, 360 and android connect with the fingerprint of Chrome",
+    "key": "The processor of this router has no AES instructions, so ChaCha20 is about twice as fast here. The server has the last word: some sites choose AES anyway. With ChaCha20, links with the fingerprints safari, ios, qq, 360 and android connect with the fingerprint of Chrome",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:609"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:594"
     ]
   },
   {
@@ -5939,7 +5924,7 @@
     "call": "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only",
     "key": "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:685"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:679"
     ]
   },
   {
@@ -6234,14 +6219,14 @@
     "call": "TTL must be a whole number of seconds",
     "key": "TTL must be a whole number of seconds",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:879"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873"
     ]
   },
   {
     "call": "TTL value cannot be empty",
     "key": "TTL value cannot be empty",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:873"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:867"
     ]
   },
   {
@@ -6490,13 +6475,6 @@
     ]
   },
   {
-    "call": "uTLS-fallback",
-    "key": "uTLS-fallback",
-    "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:590"
-    ]
-  },
-  {
     "call": "uTP",
     "key": "uTP",
     "places": [
@@ -6714,21 +6692,21 @@
     "call": "YACD Links",
     "key": "YACD Links",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:734"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:728"
     ]
   },
   {
     "call": "YACD Network Interfaces",
     "key": "YACD Network Interfaces",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:698"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:692"
     ]
   },
   {
     "call": "YACD Secret Key",
     "key": "YACD Secret Key",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:720"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:714"
     ]
   },
   {
