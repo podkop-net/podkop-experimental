@@ -247,6 +247,10 @@ func TestOutboundLinesFallbacksAreNoServers(t *testing.T) {
 		"gone-urltest-out":     test("s-se", []string{"own"}, "s-se"),
 		"open-out":             selector("open"),
 		"open-urltest-out":     test("direct-out", []string{"own"}, "direct-out"),
+		"none-out":             selector("none"),
+		"none-urltest-out":     test("direct-out", nil, "direct-out"),
+		"void-out":             selector("void"),
+		"void-urltest-out":     test("s-se", nil, "s-se"),
 		"self-out":             selector("self"),
 		"self-urltest-out":     test("s-nl", []string{"s-nl", "own"}, "s-de"),
 		"own":                  {"type": "VLESS"},
@@ -268,7 +272,7 @@ func TestOutboundLinesFallbacksAreNoServers(t *testing.T) {
 	}
 	caller := outboundsCaller(t, proxies, groups, "s-se")
 	config := &model.Config{Sources: []model.Source{{Name: "src", Type: "links", Links: []string{"vless://x"}}}}
-	for _, name := range []string{"whole", "multi", "tier", "one", "gone", "open", "self"} {
+	for _, name := range []string{"whole", "multi", "tier", "one", "gone", "open", "none", "void", "self"} {
 		config.Sections = append(config.Sections, model.Section{Name: name, Enabled: true, Servers: []model.Member{{Source: "src"}}})
 	}
 	require.Equal(t, []string{
@@ -278,6 +282,8 @@ func TestOutboundLinesFallbacksAreNoServers(t *testing.T) {
 		"⚠️ one (urltest): none of its servers answers in time; it goes through the fallback s-de now: 120 ms",
 		"❌ gone (urltest): none of its servers answers in time, nor the fallback s-se it goes through now (no answer)",
 		"⚠️ open (urltest): none of its servers answers in time; it goes through the fallback direct-out now: 120 ms",
+		"⚠️ none (urltest): it has no server it can use; it goes through the fallback direct-out now: 120 ms",
+		"❌ void (urltest): it has no server it can use, nor the fallback s-se it goes through now (no answer)",
 		"✅ self (urltest): it goes through s-nl now: 120 ms",
 		"✅ direct (without a proxy): 120 ms, the median of 5 check URLs",
 	}, outboundLines(caller, config, checkLinks))

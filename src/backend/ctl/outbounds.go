@@ -414,7 +414,12 @@ func urlTestLine(caller *engineCaller, label string, tag string, members []strin
 		}
 		return line
 	}
-	none := "❌ " + label + ": none of its servers answers in time"
+	// (a rule whose sources give no server it can use has its fallbacks alone)
+	silent := ": none of its servers answers in time"
+	if len(members) == 0 {
+		silent = ": it has no server it can use"
+	}
+	none := "❌ " + label + silent
 	if time.Until(deadline) < leastProxyTest {
 		return none
 	}
@@ -435,7 +440,7 @@ func urlTestLine(caller *engineCaller, label string, tag string, members []strin
 	fallback := slices.Contains(fallbacks, group.Now)
 	switch {
 	case fallback && result.Delay > 0:
-		return "⚠️ " + label + ": none of its servers answers in time; it goes through the fallback " + group.Now + " now: " + result.text()
+		return "⚠️ " + label + silent + "; it goes through the fallback " + group.Now + " now: " + result.text()
 	case fallback:
 		return none + ", nor the fallback " + group.Now + " it goes through now (" + result.why() + ")"
 	case result.Delay > 0:
