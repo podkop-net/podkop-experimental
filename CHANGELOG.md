@@ -55,7 +55,8 @@ The details are in
   it is left out, everything else runs, and the page says at the source, the rule or the field what is missing
   and why. A rule that loses its servers this way goes through its fallbacks or refuses its connections; it does
   not go out directly unless its fallback is **Directly**. As before, a rule without fallbacks whose sources are
-  all deleted or empty does nothing, and its sites open directly.
+  all deleted or empty does nothing, and its sites open directly. 0.8.28 still refuses everything: before you go
+  back to it, repair or remove such a link or outbound JSON.
 - **The dashboard begins with one line** that says whether podkop works, or what is wrong and what to press.
   Each rule is a closed block with the way its traffic goes; **Servers ▾** opens its servers.
 - **Old numbers are grey:** the tile says how long ago the last test was. **Test latency** renews the numbers of

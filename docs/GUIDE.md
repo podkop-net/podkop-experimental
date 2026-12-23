@@ -829,6 +829,9 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
 - `--release 0.8.19` at the end of the command installs that release, an older one too (0.8.8 or
   newer). Your settings stay in the format of podkop-exp; an older release does not know the options
   added after it.
+- **Before you go back to 0.8.28 or older,** repair or remove the links and outbound JSON that podkop
+  [left out](#what-was-left-out). An older release refuses all the settings because of one of them: podkop
+  does not run, and the sites of all rules open directly.
 - What an update changes on a router, and what may need you, is at the top of the release in the
   [changelog](../CHANGELOG.md).
 - When GitHub refuses ("GitHub refused the request": its API allows 60 requests an hour from one
