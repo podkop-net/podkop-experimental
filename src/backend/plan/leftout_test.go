@@ -166,7 +166,7 @@ func TestLeftOutJSON(t *testing.T) {
 		require.Contains(t, result.Notices, notice.Notice{Code: notice.RuleLeftRefused, Section: "r" + name, Field: "servers"})
 	}
 	require.Equal(t, []string{"fine"}, outbounds["group"].Outbounds, "the group goes on with the others")
-	require.Empty(t, outbounds["group"].Default, "and a default that is gone goes too")
+	require.Equal(t, "fine", outbounds["group"].Default, "and has another default")
 	for _, expected := range []notice.Notice{
 		{Code: notice.ServerNotInBuild, Section: "vm", Field: "outbound_json", Names: []string{"vm"}, Args: []string{"vmess", "full"}},
 		{Code: notice.OutboundUnreadable, Section: "text", Field: "outbound_json"},
@@ -177,6 +177,44 @@ func TestLeftOutJSON(t *testing.T) {
 		{Code: notice.RowThroughUnusable, Section: "rnext", Field: "servers", Names: []string{"hop"}, Args: []string{"left_out"}},
 	} {
 		require.Contains(t, result.Notices, expected)
+	}
+	detoursThere(t, result)
+}
+
+// A group that lost its server does not send a rule out directly by naming the direct outbound too:
+// only the fallback Directly does.
+func TestLeftOutGroupWithDirect(t *testing.T) {
+	t.Parallel()
+	const vmess = `{"type":"vmess","server":"v.example","server_port":443}`
+	settings := jsonSource("vm", vmess) + linksSource("fine", "socks5://f.example:1080") + ruleText("calm", row("server", "fine"))
+	groups := []struct {
+		name, group string
+		// what is left of it: nothing when it is left out
+		outbounds, fallbacks []string
+		byDefault            string
+	}{
+		{name: "only", group: `{"type":"selector","outbounds":["vm","direct-out"],"default":"vm"}`},
+		{name: "last", group: `{"type":"urltest","outbounds":["vm"],"fallbacks":["direct-out"]}`},
+		{name: "first", group: `{"type":"selector","outbounds":["direct-out","vm","fine"],"default":"vm"}`, outbounds: []string{"direct-out", "fine"}, byDefault: "fine"},
+		{name: "test", group: `{"type":"urltest","outbounds":["vm","fine"],"fallbacks":["direct-out"]}`, outbounds: []string{"fine"}, fallbacks: []string{"direct-out"}},
+		// as the user made it: nothing was lost
+		{name: "whole", group: `{"type":"selector","outbounds":["direct-out","fine"]}`, outbounds: []string{"direct-out", "fine"}},
+	}
+	for _, test := range groups {
+		settings += jsonSource(test.name, test.group) + ruleText("r"+test.name, row("server", test.name))
+	}
+	result := buildLeft(t, settings, nil, map[string]Refusal{vmess: notInSlim})
+	_, outbounds := outboundsOf(t, result)
+	for _, test := range groups {
+		if test.outbounds == nil {
+			require.NotContains(t, outbounds, test.name)
+			require.Equal(t, []string{"block"}, outbounds["r"+test.name+"-out"].Outbounds, test.name)
+			require.Contains(t, result.Notices, notice.Notice{Code: notice.ServerThroughLeftOut, Section: test.name, Field: "outbound_json", Names: []string{test.name}, Args: []string{"vm"}})
+			continue
+		}
+		require.Equal(t, test.outbounds, outbounds[test.name].Outbounds, test.name)
+		require.Equal(t, test.fallbacks, outbounds[test.name].Fallbacks, test.name)
+		require.Equal(t, test.byDefault, outbounds[test.name].Default, test.name)
 	}
 	detoursThere(t, result)
 }

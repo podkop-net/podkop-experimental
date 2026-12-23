@@ -207,7 +207,7 @@ type jsonOutbound struct {
 // lostWay is what the outbound JSON of a source names and the configuration does not have.
 type lostWay struct {
 	// detour is the outbound it connects through: without it the server is left out. For a group
-	// none of whose outbounds is there, the first of them.
+	// that is left without a server, the first of those it lost.
 	detour string
 	// members are the outbounds a group chooses from that are not there: it goes on with the others
 	members []string
@@ -218,6 +218,9 @@ type lostWay struct {
 // for it ("dependency[gone] not found for outbound[own]"), and an outbound built alone does not show
 // it (engine.CheckJSON). build makes the configuration again without them (dropLostWays), as often
 // as that leaves another one without its way.
+//
+// A group that lost a server and has none left but the direct outbound is left out as well: it
+// would send the connections of its rule out directly, which only the fallback Directly may.
 func (b *builder) lostWays() map[string]lostWay {
 	if len(b.jsonOutbounds) == 0 {
 		return nil
@@ -238,12 +241,12 @@ func (b *builder) lostWays() map[string]lostWay {
 			continue
 		}
 		var missing []string
-		there := false
+		serves := false
 		for _, key := range []string{"outbounds", "fallbacks"} {
 			for _, name := range membersOf(entry.outbound, key) {
 				switch {
 				case present[name]:
-					there = true
+					serves = serves || key == "outbounds" && !isResort(name)
 				case !slices.Contains(missing, name):
 					missing = append(missing, name)
 				}
@@ -251,7 +254,7 @@ func (b *builder) lostWays() map[string]lostWay {
 		}
 		switch {
 		case len(missing) == 0:
-		case there:
+		case serves:
 			lost[entry.source] = lostWay{members: missing}
 		default:
 			lost[entry.source] = lostWay{detour: missing[0]}
@@ -259,6 +262,9 @@ func (b *builder) lostWays() map[string]lostWay {
 	}
 	return lost
 }
+
+// isResort tells the outbounds of podkop that are no server: direct and block.
+func isResort(tag string) bool { return tag == tagDirectOutbound || tag == tagBlockOutbound }
 
 // dropLostWays leaves out of the outbound JSON of a source what lostWays found of it; false when
 // that leaves the source without its server.
@@ -284,7 +290,12 @@ func (b *builder) dropLostWays(source *model.Source, outbound *object) bool {
 		}
 	}
 	if first, _ := outbound.get("default"); slices.Contains(way.members, textOf(first)) {
+		// a selector without a default takes the first of its list, which may be the direct outbound
 		outbound.remove("default")
+		kept := membersOf(outbound, "outbounds")
+		if server := slices.IndexFunc(kept, func(name string) bool { return !isResort(name) }); server >= 0 {
+			outbound.set("default", kept[server])
+		}
 	}
 	b.tell(notice.Notice{Code: notice.GroupMembersLeftOut, Section: source.Name, Field: "outbound_json", Names: way.members, Count: len(way.members)},
 		"the source ", b.names.SourceText(source.Name), ": the group of its outbound JSON goes without ", strings.Join(way.members, ", "), ": there are no such outbounds")
