@@ -26,6 +26,23 @@ const says = ({ count, way, tone }: RuleBlock) => [
 ];
 
 describe('the block of a rule, of the answers recorded from the backend', () => {
+  // the engine keeps the fallback Directly in use when its own check fails too
+  it('tells that a rule goes directly though nothing answers', () => {
+    const silent = (rule: Podkop.RuleState) => {
+      rule.state = 'silent';
+      rule.now!.result = 'silent';
+      delete rule.now!.delay;
+    };
+    expect(says(block('directly', 'a', silent))).toEqual([
+      '0 of 2 answer',
+      'no server answers · its connections go directly',
+      'error',
+    ]);
+    // the fallback Block, and a server
+    expect(block('block').way).toEqual(['no server answers']);
+    expect(block('fallback', 'a', silent).way).toEqual(['no server answers']);
+  });
+
   it.each([
     ['fine', 'a', '2 of 2 answer', 'Own: vless1, 1 ms', ''],
     [

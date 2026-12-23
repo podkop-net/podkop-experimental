@@ -5662,6 +5662,17 @@ function notesOf(input, report) {
       warning: true
     });
   }
+  const direct = (report.rules ?? []).filter(
+    (rule) => rule.state === "silent" && rule.now?.kind === "direct" && !rule.takes_nothing
+  );
+  if (direct.length && report.uplink !== false) {
+    notes.push({
+      text: _(
+        "Connections go directly, as the fallback says, though the check without a proxy fails too: %s"
+      ).format(names(direct)),
+      warning: true
+    });
+  }
   if (status.running && input.answer?.bitTorrentRuleOff) {
     notes.push({
       text: _(
@@ -6538,7 +6549,13 @@ function wayOf(rule, input) {
       checked(now?.result === "untested" ? void 0 : now?.age_s)
     );
   if (rule.state === "silent")
-    return { way: [_("no server answers")], tone: "error" };
+    return {
+      way: [
+        _("no server answers"),
+        ...now?.kind === "direct" ? [_("its connections go directly")] : []
+      ],
+      tone: "error"
+    };
   const goes = now?.kind === "direct" ? _("directly") : now?.kind === "block" ? _("blocked") : name;
   if (rule.state === "answers" || rule.state === "fallback") {
     if (now?.kind === "server" && now.result === "silent") {

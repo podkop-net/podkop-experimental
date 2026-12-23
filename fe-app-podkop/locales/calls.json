@@ -182,7 +182,7 @@
     "call": "%s (since %s)",
     "key": "%s (since %s)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:454"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:470"
     ]
   },
   {
@@ -217,7 +217,7 @@
     "call": "%s does not answer",
     "key": "%s does not answer",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:154"
     ]
   },
   {
@@ -386,7 +386,7 @@
     "call": "%s, %d ms",
     "key": "%s, %d ms",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:157"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:163"
     ]
   },
   {
@@ -703,7 +703,7 @@
     "call": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)",
     "key": "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:510"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:526"
     ]
   },
   {
@@ -1087,7 +1087,7 @@
     "key": "blocked",
     "places": [
       "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:104",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:142"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148"
     ]
   },
   {
@@ -1171,14 +1171,14 @@
     "call": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "key": "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206"
     ]
   },
   {
     "call": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "key": "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:205"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:211"
     ]
   },
   {
@@ -1426,6 +1426,13 @@
     ]
   },
   {
+    "call": "Connections go directly, as the fallback says, though the check without a proxy fails too: %s",
+    "key": "Connections go directly, as the fallback says, though the check without a proxy fails too: %s",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:446"
+    ]
+  },
+  {
     "call": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "key": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "places": [
@@ -1582,7 +1589,7 @@
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:611",
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153",
       "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:102",
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:146"
     ]
   },
   {
@@ -2248,7 +2255,7 @@
     "call": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "key": "For HTTP/3 alone: Disable QUIC in the settings (for all rules).",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:208"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:214"
     ]
   },
   {
@@ -2740,6 +2747,13 @@
     "key": "it needs TLS, which this server has none of",
     "places": [
       "src/podkop/noticeTexts.ts:149"
+    ]
+  },
+  {
+    "call": "its connections go directly",
+    "key": "its connections go directly",
+    "places": [
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140"
     ]
   },
   {
@@ -3486,7 +3500,7 @@
     "call": "no server answers",
     "key": "no server answers",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:137"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:139"
     ]
   },
   {
@@ -3615,14 +3629,14 @@
     "call": "not applied yet",
     "key": "not applied yet",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:348"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:354"
     ]
   },
   {
     "call": "not applied yet: the settings switch this rule off or delete it",
     "key": "not applied yet: the settings switch this rule off or delete it",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:260"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266"
     ]
   },
   {
@@ -3636,7 +3650,7 @@
     "call": "Not checked lately: %s",
     "key": "Not checked lately: %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:449"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:465"
     ]
   },
   {
@@ -4314,7 +4328,7 @@
     "call": "podkop will not start after a reboot (autostart is off)",
     "key": "podkop will not start after a reboot (autostart is off)",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:473"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:489"
     ]
   },
   {
@@ -5151,14 +5165,14 @@
     "call": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "key": "takes nothing: “Only for devices” has no address or subnet podkop can read",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:250"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:256"
     ]
   },
   {
     "call": "takes nothing: it has no list",
     "key": "takes nothing: it has no list",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:253"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:259"
     ]
   },
   {
@@ -5307,7 +5321,7 @@
     "call": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "key": "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:498"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:514"
     ]
   },
   {
@@ -6035,7 +6049,7 @@
     "call": "The router did not answer: this page shows nothing current",
     "key": "The router did not answer: this page shows nothing current",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:525"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:541"
     ]
   },
   {
@@ -6168,7 +6182,7 @@
     "call": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "key": "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:438"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:454"
     ]
   },
   {
@@ -6455,7 +6469,7 @@
     "call": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "key": "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:283"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:289"
     ]
   },
   {
@@ -6483,14 +6497,14 @@
     "call": "The servers of this rule carry only TCP.",
     "key": "The servers of this rule carry only TCP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:186"
     ]
   },
   {
     "call": "The servers of this rule that answer now carry only TCP.",
     "key": "The servers of this rule that answer now carry only TCP.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:182"
     ]
   },
   {
@@ -6518,7 +6532,7 @@
     "call": "The settings put the cache file in RAM: it is lost at every reboot",
     "key": "The settings put the cache file in RAM: it is lost at every reboot",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:507"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:523"
     ]
   },
   {
@@ -6652,7 +6666,7 @@
     "call": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
     "key": "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:231"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:237"
     ]
   },
   {
@@ -6723,7 +6737,7 @@
     "call": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "key": "There is no cache file: the lists, FakeIP addresses and choices are lost at every start",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:489"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:505"
     ]
   },
   {
@@ -7100,42 +7114,42 @@
     "call": "UDP does not get through %s",
     "key": "UDP does not get through %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:238"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:244"
     ]
   },
   {
     "call": "UDP does not get through the servers of this rule.",
     "key": "UDP does not get through the servers of this rule.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:178"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:184"
     ]
   },
   {
     "call": "UDP goes directly, past the proxy",
     "key": "UDP goes directly, past the proxy",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:201"
     ]
   },
   {
     "call": "UDP goes through the fallback %s.",
     "key": "UDP goes through the fallback %s.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:217"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223"
     ]
   },
   {
     "call": "UDP is refused: the chosen server %s carries only TCP",
     "key": "UDP is refused: the chosen server %s carries only TCP",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:229"
     ]
   },
   {
     "call": "UDP is refused.",
     "key": "UDP is refused.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:226"
+      "src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232"
     ]
   },
   {
@@ -7442,7 +7456,7 @@
     "call": "What is below is of %s",
     "key": "What is below is of %s",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/statusLine.ts:527"
+      "src/podkop/tabs/dashboard/helpers/statusLine.ts:543"
     ]
   },
   {

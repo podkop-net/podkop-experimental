@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:11+0000\n"
-"PO-Revision-Date: 2026-12-23 10:11+0000\n"
+"POT-Creation-Date: 2026-12-23 10:12+0000\n"
+"PO-Revision-Date: 2026-12-23 10:12+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -611,6 +611,9 @@ msgstr "соединения отклоняются"
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr "Проверено соединений: %d; подтверждено как BitTorrent: %d (закрыто: %d, оставлено открытыми: %d); не BitTorrent: %d; без ответа другой стороны: %d"
 
+msgid "Connections go directly, as the fallback says, though the check without a proxy fails too: %s"
+msgstr "Соединения идут напрямую, как задано в запасных, хотя проверка без прокси тоже не проходит: %s"
+
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr "Подключения к этому серверу пойдут через %s, и его владелец увидит адрес этого сервера."
 
@@ -1150,6 +1153,9 @@ msgstr "он ведёт через этот же сервер"
 
 msgid "it needs TLS, which this server has none of"
 msgstr "ему нужен TLS, а у этого сервера его нет"
+
+msgid "its connections go directly"
+msgstr "его соединения идут напрямую"
 
 msgid "its domain resolver has no DNS server"
 msgstr "у его резолвера доменов не указан DNS-сервер"

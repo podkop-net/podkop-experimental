@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 10:11+0000\n"
-"PO-Revision-Date: 2026-12-23 10:11+0000\n"
+"POT-Creation-Date: 2026-12-23 10:12+0000\n"
+"PO-Revision-Date: 2026-12-23 10:12+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -120,7 +120,7 @@ msgstr ""
 msgid "%s (off)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:454
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:470
 msgid "%s (since %s)"
 msgstr ""
 
@@ -140,7 +140,7 @@ msgstr ""
 msgid "%s belongs to the connection: podkop sets it itself"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:154
 msgid "%s does not answer"
 msgstr ""
 
@@ -237,7 +237,7 @@ msgstr ""
 msgid "%s via %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:157
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:163
 msgid "%s, %d ms"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "AES (as a desktop browser)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:510
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:526
 msgid "after a reboot the names of the lists get their real addresses until the lists are downloaded again, and FakeIP addresses and choices are lost. A path on flash keeps them (Settings → Advanced → Cache File Path)"
 msgstr ""
 
@@ -647,7 +647,7 @@ msgid "Block"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:104
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:142
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:148
 msgid "blocked"
 msgstr ""
 
@@ -695,11 +695,11 @@ msgstr ""
 msgid "Cache file path cannot be empty"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:200
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:206
 msgid "Calls and games leave from your own address. HTTP/3 is refused already (Disable QUIC)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:205
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:211
 msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback Directly or add a server that carries UDP."
 msgstr ""
 
@@ -848,6 +848,10 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:446
+msgid "Connections go directly, as the fallback says, though the check without a proxy fails too: %s"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/initController.ts:386
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr ""
@@ -938,7 +942,7 @@ msgstr ""
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:611
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:153
 #: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:102
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:146
 msgid "directly"
 msgstr ""
 
@@ -1334,7 +1338,7 @@ msgstr ""
 msgid "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:208
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:214
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
 
@@ -1623,6 +1627,10 @@ msgstr ""
 
 #: src/podkop/noticeTexts.ts:149
 msgid "it needs TLS, which this server has none of"
+msgstr ""
+
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:140
+msgid "its connections go directly"
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:172
@@ -2053,7 +2061,7 @@ msgstr ""
 msgid "no secure connection in %d s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:137
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:139
 msgid "no server answers"
 msgstr ""
 
@@ -2128,11 +2136,11 @@ msgstr ""
 msgid "Not applied %s: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:348
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:354
 msgid "not applied yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:260
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:266
 msgid "not applied yet: the settings switch this rule off or delete it"
 msgstr ""
 
@@ -2140,7 +2148,7 @@ msgstr ""
 msgid "not checked lately: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:449
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:465
 msgid "Not checked lately: %s"
 msgstr ""
 
@@ -2539,7 +2547,7 @@ msgstr ""
 msgid "Podkop Settings"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:473
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:489
 msgid "podkop will not start after a reboot (autostart is off)"
 msgstr ""
 
@@ -3028,11 +3036,11 @@ msgstr ""
 msgid "Table exists"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:250
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:256
 msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:253
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:259
 msgid "takes nothing: it has no list"
 msgstr ""
 
@@ -3118,7 +3126,7 @@ msgstr ""
 msgid "The bits 0x3F00 are the mask of mwan3"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:498
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:514
 msgid "The cache file is in RAM: FakeIP addresses and choices are kept until a reboot"
 msgstr ""
 
@@ -3537,7 +3545,7 @@ msgstr ""
 msgid "The router did not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:525
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:541
 msgid "The router did not answer: this page shows nothing current"
 msgstr ""
 
@@ -3613,7 +3621,7 @@ msgstr ""
 msgid "The rule «%s» chosen above for BitTorrent is switched off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:438
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:454
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
@@ -3777,7 +3785,7 @@ msgstr ""
 msgid "The server works through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:283
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:289
 msgid "The server's key is not checked: anyone on the path can pose as this server. Add host_key to the JSON."
 msgstr ""
 
@@ -3793,11 +3801,11 @@ msgstr ""
 msgid "The servers of the provider's configuration would take much more than the configuration itself: it is not read"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:180
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:186
 msgid "The servers of this rule carry only TCP."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:176
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:182
 msgid "The servers of this rule that answer now carry only TCP."
 msgstr ""
 
@@ -3813,7 +3821,7 @@ msgstr ""
 msgid "The settings are not saved. These rows connect through a source that cannot be used:"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:507
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:523
 msgid "The settings put the cache file in RAM: it is lost at every reboot"
 msgstr ""
 
@@ -3890,7 +3898,7 @@ msgstr ""
 msgid "The treatment is left off for {names}: {1}."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:231
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:237
 msgid "The UDP of %s is lost: it goes through %s, which carries only TCP. Turn on UDP over TCP in the source, if the server supports it."
 msgstr ""
 
@@ -3931,7 +3939,7 @@ msgstr ""
 msgid "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:489
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:505
 msgid "There is no cache file: the lists, FakeIP addresses and choices are lost at every start"
 msgstr ""
 
@@ -4149,27 +4157,27 @@ msgstr ""
 msgid "UDP (Unprotected DNS)"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:238
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:244
 msgid "UDP does not get through %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:178
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:184
 msgid "UDP does not get through the servers of this rule."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:195
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:201
 msgid "UDP goes directly, past the proxy"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:217
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223
 msgid "UDP goes through the fallback %s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:223
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:229
 msgid "UDP is refused: the chosen server %s carries only TCP"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:226
+#: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:232
 msgid "UDP is refused."
 msgstr ""
 
@@ -4356,7 +4364,7 @@ msgstr ""
 msgid "What happens to the traffic of BitTorrent clients that podkop would take (fully routed IPs, the addresses of the lists). Past podkop: straight to the internet, and the router can offload it. Block: dropped. Through the servers of a rule: for example to servers without a data cap"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/statusLine.ts:527
+#: src/podkop/tabs/dashboard/helpers/statusLine.ts:543
 msgid "What is below is of %s"
 msgstr ""
 

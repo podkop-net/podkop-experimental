@@ -132,9 +132,15 @@ function wayOf(
       name,
       checked(now?.result === 'untested' ? undefined : now?.age_s),
     );
-  // (the server named is only where the failures ended)
+  // (the server named is only where the failures ended; but directly is where the connections do go)
   if (rule.state === 'silent')
-    return { way: [_('no server answers')], tone: 'error' };
+    return {
+      way: [
+        _('no server answers'),
+        ...(now?.kind === 'direct' ? [_('its connections go directly')] : []),
+      ],
+      tone: 'error',
+    };
   const goes =
     now?.kind === 'direct'
       ? _('directly')

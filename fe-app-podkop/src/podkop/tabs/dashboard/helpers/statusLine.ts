@@ -433,6 +433,22 @@ function notesOf(input: StatusInput, report: Podkop.RulesReport): StatusNote[] {
       warning: true,
     });
   }
+  // the fallback Directly stays in use when its own check fails too, and nobody would know: the line
+  // and the block of the rule tell of its servers
+  const direct = (report.rules ?? []).filter(
+    (rule) =>
+      rule.state === 'silent' &&
+      rule.now?.kind === 'direct' &&
+      !rule.takes_nothing,
+  );
+  if (direct.length && report.uplink !== false) {
+    notes.push({
+      text: _(
+        'Connections go directly, as the fallback says, though the check without a proxy fails too: %s',
+      ).format(names(direct)),
+      warning: true,
+    });
+  }
   if (status.running && input.answer?.bitTorrentRuleOff) {
     notes.push({
       text: _(

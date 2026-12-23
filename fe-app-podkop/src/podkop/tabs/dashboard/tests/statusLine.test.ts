@@ -31,6 +31,27 @@ const noServers = (subscription: Partial<Podkop.SubscriptionState>) => ({
 });
 
 describe('statusLine, of the answers recorded from the backend', () => {
+  it('tells of a rule whose servers are silent that it goes directly', () => {
+    const report = recorded('directly');
+    const rule = report.rules!.find((item) => item.rule === 'a')!;
+    rule.state = 'silent';
+    rule.now!.result = 'silent';
+    const note = {
+      text: 'Connections go directly, as the fallback says, though the check without a proxy fails too: a',
+      warning: true,
+    };
+    expect(line(report)).toMatchObject({
+      tone: 'error',
+      title: 'No server of the rule a answers',
+      notes: [note],
+    });
+    // nothing leaves the router, or the rule takes nothing
+    expect(line({ ...report, uplink: false })?.notes).toEqual([]);
+    rule.takes_nothing = 'no_list';
+    expect(line(report)?.notes).toEqual([]);
+    expect(line(recorded('block'))?.notes).toEqual([]);
+  });
+
   it('says nothing before the first answer', () => {
     expect(line(undefined)).toBeUndefined();
   });
