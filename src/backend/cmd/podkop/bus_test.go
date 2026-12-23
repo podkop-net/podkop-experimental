@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/podkop-net/podkop-experimental/src/backend"
@@ -293,4 +295,30 @@ func TestPageFeaturesFullOutbounds(t *testing.T) {
 		require.True(t, strings.HasPrefix(naive.Error, "naive outbound is not included in this build"), naive.Error)
 	}
 	require.Equal(t, podkop.Build != "slim", full, podkop.Build)
+}
+
+// The memory the page shows is that of the whole process: NaiveProxy's stack takes its own past Go.
+func TestResidentMemory(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "status")
+	require.NoError(t, os.WriteFile(path, []byte("Name:\tpodkop\nVmHWM:\t   61234 kB\nVmRSS:\t   51200 kB\nThreads:\t9\n"), 0o644))
+	require.Equal(t, uint64(50<<20), residentMemory(path))
+	require.Zero(t, residentMemory(path+".none"))
+
+	// memory Go does not manage counts: 32 MiB of a mapping, touched
+	stats := func() Stats {
+		answer, status := busObject(ctl.Environment{}, api.Direct{}, fixedTraffic{}).Methods["stats"].Call(context.Background(), nil)
+		require.Equal(t, ubus.StatusOK, status)
+		return answer.(Stats)
+	}
+	before := stats()
+	mapped, err := syscall.Mmap(-1, 0, 32<<20, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_ANON|syscall.MAP_PRIVATE)
+	require.NoError(t, err)
+	defer syscall.Munmap(mapped)
+	for place := 0; place < len(mapped); place += os.Getpagesize() {
+		mapped[place] = 1
+	}
+	after := stats()
+	require.Greater(t, after.Memory, before.Memory+24<<20)
+	require.Less(t, after.MemoryGo, before.MemoryGo+8<<20)
+	require.Greater(t, after.Memory, after.MemoryGo)
 }

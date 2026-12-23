@@ -3,9 +3,13 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"os"
 	"runtime"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
@@ -24,11 +28,15 @@ import (
 type Stats struct {
 	Running bool `json:"running"`
 	// At is the time of the answer in milliseconds of a clock of the process
-	At          int64  `json:"at"`
-	Up          int64  `json:"up"`
-	Down        int64  `json:"down"`
-	Connections int    `json:"connections"`
-	Memory      uint64 `json:"memory"`
+	At          int64 `json:"at"`
+	Up          int64 `json:"up"`
+	Down        int64 `json:"down"`
+	Connections int   `json:"connections"`
+	// Memory is what the whole process holds of the RAM of the router (its resident memory: what
+	// Go manages, what the network stack of NaiveProxy takes past it, and the pages of the program
+	// in use); MemoryGo the part Go manages, which was all that was told up to 0.8.28.
+	Memory   uint64 `json:"memory"`
+	MemoryGo uint64 `json:"memory_go"`
 }
 
 // busBackend is the supervisor as the methods of the bus ask it, beside what the commands ask of
@@ -129,12 +137,30 @@ func stats(backend busBackend) Stats {
 	traffic, running := backend.Traffic()
 	var memory runtime.MemStats
 	runtime.ReadMemStats(&memory)
+	ofGo := memory.StackInuse + memory.HeapInuse + memory.HeapIdle - memory.HeapReleased
 	return Stats{
 		Running:     running,
 		At:          time.Since(processStart).Milliseconds(),
 		Up:          traffic.Up,
 		Down:        traffic.Down,
 		Connections: traffic.Connections,
-		Memory:      memory.StackInuse + memory.HeapInuse + memory.HeapIdle - memory.HeapReleased,
+		Memory:      cmp.Or(residentMemory("/proc/self/status"), ofGo),
+		MemoryGo:    ofGo,
 	}
+}
+
+// residentMemory is the resident memory of a process in bytes, by its status file; 0 when that
+// cannot be read.
+func residentMemory(path string) uint64 {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	for line := range strings.Lines(string(content)) {
+		if value, found := strings.CutPrefix(line, "VmRSS:"); found {
+			kilobytes, _ := strconv.ParseUint(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), "kB")), 10, 64)
+			return kilobytes << 10
+		}
+	}
+	return 0
 }
