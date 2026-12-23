@@ -39,7 +39,7 @@ import (
 // not build either; it is here so that this is the whole list.
 type (
 	// starter is the box of the fork: a start that fails leaves the box to its caller to close
-	// (0420).
+	// (0205).
 	starter interface {
 		StartWithoutClose() error
 	}
