@@ -28,6 +28,8 @@ Most fields have a hint under them; this guide covers what the hints do not.
 - [Other DNS records](#other-dns-records)
 - [Two uplinks with mwan3](#two-uplinks-with-mwan3)
 - [Dashboard](#dashboard)
+  - [A server chosen by hand](#a-server-chosen-by-hand)
+  - [A server that does not work](#a-server-that-does-not-work)
 - [Diagnostics](#diagnostics)
 - [When something does not work](#when-something-does-not-work)
   - [The address of a server is blocked](#the-address-of-a-server-is-blocked)
@@ -426,6 +428,14 @@ Two more fields:
   Deluge: the type *Socks5 Auth*): what it sends there goes through that rule's servers,
   whatever the BitTorrent mode. Transmission and aria2 have no proxy setting for peers.
 
+**Statistics** at the end of the tab shows the traffic of BitTorrent clients (not with "As the other
+traffic", when nothing is counted): by kind (DHT and trackers, uTP, TCP, incoming) and by the way it went,
+with what the devices sent and received, the connections, and a total. The router counts IPv4 with packet
+headers, so the numbers are a little over the client's own. Connections from outside (a port forward) are
+counted when the client listens on the port its DHT or uTP uses. With hardware offloading on a chip that
+does not report bytes per connection, offloaded connections may show their first packets only. **Count
+again** starts the counts from zero, without a restart of podkop.
+
 What it cannot do:
 
 - **IPv6** is not looked at.
@@ -620,47 +630,67 @@ line that works. A rule with several servers or a fallback does not need this.
 
 ## Dashboard
 
-- The tile of the server a rule uses is highlighted. With several servers, a line under the
-  rule's name also says how it was chosen: the automatic choice, a fallback, or **Manual**. The
-  servers are shown as tiles, in tiers: the fastest, then fallback 1,
-  fallback 2 …
-- A tile shows the delay. With a loss mode it also shows the loss (`~` while the checks are
-  few) and the devices in the balance (`⇄N`).
-- Click a tile to pin that server. The connections of the rule that are open are closed, and the
-  applications open them again through the pinned server. **Back to automatic choice** removes
-  the pin. **Test latency**
-  tests the servers now and shows the result next to the median. For a rule of several servers it
-  is a round of the server check, as the rule's own rounds go (each server with the URL of the
-  round, the next one when that does not answer), and the result is the new median. A rule of one
-  server has it tested alone: with the first server check URL, the next one when that does not
-  answer.
-- A server that does not work gets a chip with the cause: no answer, freeze, limit, no path,
-  refused and others. **Check server** (or **Check problem servers**) probes the server and names
-  the kind of block. The window can offer a **Treatment for this server**:
+The first line says whether podkop works ("podkop works, no rule reports a failure") or what is wrong,
+with a button for the next step. Below it each rule that is on has a closed block: how many of its
+servers answer and which way its traffic goes now. **Servers ▾** opens the list of the servers; the
+browser remembers which blocks you left open.
 
-  | Verdict | Treatment |
-  |---|---|
-  | limit (connections cut after about 16–20 KB) | a mask: a forged TLS hello of a whitelisted site goes first. **Find a mask** looks for a name that works on this server |
-  | freeze | the TLS hello is split into two records, or the uTLS fallback |
-  | no TLS (the hello gets no answer) | the TLS hello cut into small records, when the check found that a cut hello gets through |
-  | no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
+- The servers are shown as tiles, in tiers: the fastest, then fallback 1, fallback 2 … The tile of the
+  server the rule uses says "in use".
+- A tile shows the delay, the median of the last checks. With a loss mode it also shows the loss (`~`
+  while the checks are few) and the devices in the balance (`⇄N`).
+- **A grey number is old.** Nobody tests this server now, and the tile says how long ago the last test
+  was ("12 min ago"). That is no fault: podkop does not test the servers of a rule that nothing has used
+  for half an hour, of a rule kept on one server by hand, and of a rule with one server. While the
+  dashboard is open, it has the server in use of such a rule tested once an interval.
+- **Test latency** tests the servers of the rule now, and their numbers are of now again. For a rule of
+  several servers this is a round of the server check, as the rule's own rounds go (each server with the
+  URL of the round, the next one when that does not answer). A rule of one server has it tested with the
+  first server check URL, then the next one. When the router has no internet connection, the page says so
+  and the old numbers stay.
+- **A tap on a tile opens the window of the server**: its state, **Check server**, a treatment when there
+  is one, and the choice by hand.
 
-  A treatment belongs to the server and survives a rename. Once it is applied or removed, the
-  server is checked again on its own and its tile shows the outcome. A server connected through
-  another server is the exception: the check cannot reach it apart from that server, so its tile
-  keeps the verdict that led to the treatment, the direct way is not tried again, and a relay that
-  stops answering takes it down with no mark of its own. Remove the treatment to see whether the
-  server works directly again. A mark on the tile opens the window, where the treatment can be
-  removed. A source can cut the hello of all its servers
-  (Servers → a source → **Cut the TLS hello of its servers**); the cut acts only on a server reached
-  directly.
-- The **BitTorrent** card (when BitTorrent is not "As the other traffic") shows the traffic of
-  BitTorrent clients: by kind (DHT and trackers, uTP, TCP, incoming) and by the way it went, with
-  what the devices sent and received, the connections, and a total. The router counts IPv4 with
-  packet headers, so the numbers are a little over the client's own. Connections from outside (a
-  port forward) are counted when the client listens on the port its DHT or uTP uses. With hardware
-  offloading on a chip that does not report bytes per connection, offloaded connections may show
-  their first packets only. **Reset** starts the counts again, without a restart of podkop.
+### A server chosen by hand
+
+**Use only this server** in the window of a server keeps the rule on it. The open connections of the rule
+break once, and the applications open them again through this server.
+
+The rule then stays there **also when the server stops answering**: neither its other servers nor its
+fallbacks are used, and its sites do not open. The dashboard tells that on the rule and in its first line.
+**Back to automatic choice**, there or in the window of the server, lets the rule choose by itself again.
+
+The choice survives a restart, and a reboot too unless the cache file is in RAM (Settings → Advanced →
+**Cache File Path**). A row **Directly** or **Block** among the fallbacks cannot be chosen by hand, and a
+rule with one server has nothing to choose from.
+
+### A server that does not work
+
+It gets a mark with the cause: no answer, freeze, limit, no path, refused and others. **Check server** in
+its window, or **Check problem servers** above the tiles, probes it and names the kind of block. For a
+server in use it asks first, because new connections through it may hang for a couple of minutes. When
+what the check finds does not agree with the last number, the delay is tested right after it: a server
+that died does not keep its old number.
+
+The window can offer a **Treatment for this server**:
+
+| Verdict | Treatment |
+|---|---|
+| limit (connections cut after about 16–20 KB) | a mask: a forged TLS hello of a whitelisted site goes first. **Find a mask** looks for a name that works on this server |
+| freeze | the TLS hello is split into two records, and the fingerprint stays |
+| no TLS (the hello gets no answer) | the TLS hello cut into small records, when the check found that a cut hello gets through |
+| no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
+
+A treatment belongs to the server and survives a rename. Its tile has a mark, and **Remove treatment**
+in the window takes it off. Once a treatment is applied or removed, the server is checked again on its own
+and its tile shows the outcome. A server connected through another server is the exception: the check
+cannot reach it apart from that server, so its tile keeps the verdict that led to the treatment, the direct
+way is not tried again, and a relay that stops answering takes it down with no mark of its own. Remove the
+treatment to see whether the server works directly again.
+
+A source can cut the hello of all its servers (Servers → a source → **Cut the TLS hello of its servers**).
+The cut acts only on a server reached directly, and never on ShadowTLS, whose server needs the hello in one
+piece.
 
 ## Diagnostics
 
@@ -671,15 +701,22 @@ line that works. A rule with several servers or a fallback does not need this.
 - **Get global check** puts everything into one report, with keys and passwords masked. This is
   the report to attach to an issue. The addresses of the LAN are not masked: the settings in it
   show the devices of the rules, IPv6 ones too.
-- **View logs** and **Show sing-box config** show the log and the configuration that runs.
+- **View logs** and **Show sing-box config** show the log and the configuration that runs. The times of
+  the log are those of the router's time zone.
+- **Memory Usage** is the memory of the whole podkop process, **Active Connections** and **Traffic Total**
+  are what goes through it.
 - Restart, stop, start, and autostart on or off.
 
 ## When something does not work
 
-1. Diagnostics → **Run Diagnostic**. A failed line says what fails.
-2. **Get global check**. It also covers the router's clock, whether dnsmasq runs with the settings
-   written for it, the server choice and BitTorrent.
-3. A server marked on the dashboard: **Check server**, then the treatment it offers.
+1. **Dashboard**: its first line says what is wrong, the block of a rule why its traffic goes the way it
+   does. A bar above the tabs that says "Left out of the settings in use, or changed" names what podkop
+   could not use: see [What was left out](#what-was-left-out).
+2. Diagnostics → **Run Diagnostic**. A failed line says what fails and what to do. **Get global check**
+   also covers the router's clock, whether dnsmasq runs with the settings written for it, the server
+   choice and BitTorrent.
+3. A server with a mark on the dashboard: tap it, press **Check server**, then take the treatment it
+   offers.
 4. A subscription does not come: its window tells which ways were tried and why each failed. For
    the lists, `podkop list_status` shows the last error of each.
 5. A rule for some devices does not take a device: `podkop device <its address>` on the router
