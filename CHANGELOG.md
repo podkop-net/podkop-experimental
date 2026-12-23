@@ -98,6 +98,13 @@ The details are in
   other servers were asked. The cut of the TLS hello is not offered for a server whose hello is cut already.
   NaiveProxy over QUIC is checked over QUIC. A DNS server that is silent is told from a wrong name. An interval
   above 30 minutes no longer keeps sing-box from starting.
+- **Check server** and **Find a mask** no longer freeze a server that works when its link has the fingerprint
+  safari: they send the hello of Chrome in its place, as **Check server** did for ios, qq, edge and random. On some
+  lines a burst of Safari's full hellos shut the server off for everybody at home for one to six minutes.
+- **A subscription made to take all memory** (a server whose options are nested hundreds of levels deep) no
+  longer ends podkop again and again: that server is left out, the others work.
+- **podkop's own list files, deleted by something else** from `/var/run/podkop`, are written again with the next
+  change of the settings. Until now that change sent all rules out directly for a minute or longer.
 - **The clock without NTP** is set from the DoH servers of your list, and from 1.1.1.1 when there is none.
 - **install.sh** takes podkop-exp-full when your settings need it, tells in the last lines whether podkop runs
   with your settings, and keeps its output in `/tmp/podkop-install.log`.
