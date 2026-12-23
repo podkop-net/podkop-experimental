@@ -462,6 +462,7 @@ export namespace Podkop {
   // the "config settings" block, as far as the page reads it
   export interface ConfigSettings {
     dont_touch_dhcp?: string;
+    bittorrent?: string;
   }
 
   // the rules, sources and rows of the settings

@@ -507,7 +507,7 @@ msgstr ""
 msgid "Applied in part %s, podkop tries again by itself. %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:432
+#: src/podkop/tabs/dashboard/initController.ts:439
 msgid "Apply"
 msgstr ""
 
@@ -704,7 +704,7 @@ msgid "Calls, games and HTTP/3 leave from your own address. Remove the fallback 
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1035
-#: src/podkop/tabs/dashboard/initController.ts:322
+#: src/podkop/tabs/dashboard/initController.ts:329
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:252
 msgid "Cancel"
 msgstr ""
@@ -740,7 +740,7 @@ msgstr ""
 msgid "Check problem servers"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:336
+#: src/podkop/tabs/dashboard/initController.ts:343
 #: src/podkop/tabs/dashboard/partials/renderServerWindow.ts:43
 msgid "Check server"
 msgstr ""
@@ -848,7 +848,7 @@ msgstr ""
 msgid "Connections checked: %d; confirmed as BitTorrent: %d (closed: %d, left open: %d); not BitTorrent: %d; no answer from the other side: %d"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:379
+#: src/podkop/tabs/dashboard/initController.ts:386
 msgid "Connections to this server will go through %s, whose operator will see the address of this server."
 msgstr ""
 
@@ -1234,11 +1234,11 @@ msgstr ""
 msgid "Extra headers: %s"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:412
-#: src/podkop/tabs/dashboard/initController.ts:445
-#: src/podkop/tabs/dashboard/initController.ts:480
-#: src/podkop/tabs/dashboard/initController.ts:495
-#: src/podkop/tabs/dashboard/initController.ts:633
+#: src/podkop/tabs/dashboard/initController.ts:419
+#: src/podkop/tabs/dashboard/initController.ts:452
+#: src/podkop/tabs/dashboard/initController.ts:487
+#: src/podkop/tabs/dashboard/initController.ts:502
+#: src/podkop/tabs/dashboard/initController.ts:640
 #: src/podkop/tabs/diagnostic/initController.ts:308
 #: src/podkop/tabs/diagnostic/initController.ts:345
 #: src/podkop/tabs/diagnostic/initController.ts:349
@@ -1338,7 +1338,7 @@ msgstr ""
 msgid "For HTTP/3 alone: Disable QUIC in the settings (for all rules)."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:477
+#: src/podkop/tabs/dashboard/initController.ts:484
 msgid "Found a mask: %s"
 msgstr ""
 
@@ -2179,7 +2179,7 @@ msgstr ""
 msgid "Not implement yet"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:282
+#: src/podkop/tabs/dashboard/initController.ts:289
 msgid "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone."
 msgstr ""
 
@@ -2616,7 +2616,7 @@ msgstr ""
 msgid "Reload without the cache"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:510
+#: src/podkop/tabs/dashboard/initController.ts:517
 msgid "Remove them"
 msgstr ""
 
@@ -2657,15 +2657,15 @@ msgstr ""
 msgid "Rule “%s”"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:592
+#: src/podkop/tabs/dashboard/initController.ts:599
 msgid "Rule “%s” chooses the server by itself again."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:563
+#: src/podkop/tabs/dashboard/initController.ts:570
 msgid "Rule “%s”: only %s."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:562
+#: src/podkop/tabs/dashboard/initController.ts:569
 msgid "Rule “%s”: only directly."
 msgstr ""
 
@@ -2727,7 +2727,7 @@ msgstr ""
 msgid "Save is possible all the same: what the router does not take is left out"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:504
+#: src/podkop/tabs/dashboard/initController.ts:511
 msgid "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet."
 msgstr ""
 
@@ -2735,7 +2735,7 @@ msgstr ""
 msgid "Saved. podkop does not run: the settings take effect when it starts"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:465
+#: src/podkop/tabs/dashboard/initController.ts:472
 msgid "Searching…"
 msgstr ""
 
@@ -2768,7 +2768,7 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:311
+#: src/podkop/tabs/dashboard/initController.ts:318
 msgid "Server check"
 msgstr ""
 
@@ -3850,7 +3850,7 @@ msgstr ""
 msgid "The subscription server does not answer"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:635
+#: src/podkop/tabs/dashboard/initController.ts:642
 msgid "The subscriptions are being updated"
 msgstr ""
 
@@ -4003,7 +4003,7 @@ msgstr ""
 msgid "This server was not tried through another one, as none of yours was known to work. Check your other servers first, then this one again."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:383
+#: src/podkop/tabs/dashboard/initController.ts:390
 msgid "This server will be masked as a whitelisted site on the wire."
 msgstr ""
 
@@ -4011,11 +4011,11 @@ msgstr ""
 msgid "This server’s protocol has no TLS handshake over TCP for this treatment to act on."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:387
+#: src/podkop/tabs/dashboard/initController.ts:394
 msgid "This server's TLS hello will be cut into small records, sent in two pieces."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:385
+#: src/podkop/tabs/dashboard/initController.ts:392
 msgid "This server's TLS hello will be split into two records."
 msgstr ""
 
@@ -4088,7 +4088,7 @@ msgstr ""
 msgid "Traffic: %s, no limit"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:408
+#: src/podkop/tabs/dashboard/initController.ts:415
 msgid "Treatment applied."
 msgstr ""
 
@@ -4096,11 +4096,11 @@ msgstr ""
 msgid "Treatment for this server"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:442
+#: src/podkop/tabs/dashboard/initController.ts:449
 msgid "Treatment removed."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/initController.ts:492
+#: src/podkop/tabs/dashboard/initController.ts:499
 msgid "Treatments removed."
 msgstr ""
 

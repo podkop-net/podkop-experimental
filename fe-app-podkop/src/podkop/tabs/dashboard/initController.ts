@@ -19,6 +19,7 @@ import { pageActions } from './pageActions';
 import { showLog } from '../diagnostic/showLog';
 import { createTabController } from '../tabController';
 import { getConfigModel } from '../../methods/custom/getConfigModel';
+import { followSettings, settingsNow } from '../../methods/custom/settingsNow';
 import {
   CHECK_QUEUE_LIMIT,
   checkWarning,
@@ -123,12 +124,18 @@ function stopStats() {
 // while a rule has no server: they tell whether its list is on its way. When BitTorrent goes through a
 // rule, whether that rule can take it is asked too.
 async function readRules(): Promise<RulesAnswer | undefined> {
-  const throughRule = uci.get('podkop', 'settings', 'bittorrent') === 'section';
+  const throughRule = settingsNow().bittorrent === 'section';
   const [report, bitTorrent] = await Promise.all([
     CustomPodkopMethods.getRules(),
     throughRule ? CustomPodkopMethods.getBitTorrent() : undefined,
   ]);
   if (!report) return undefined;
+  // another page may have applied other settings than those this one was opened with: its new rule would
+  // be told as switched off in the settings, and its servers not be shown
+  if (await followSettings(report.status.last_at)) {
+    pageModel = await getConfigModel();
+    fetchDashboardSections();
+  }
   const answer: RulesAnswer = {
     report,
     ...(bitTorrent?.problem === 'rule' ? { bitTorrentRuleOff: true } : {}),
@@ -884,7 +891,7 @@ function readStatusView(): StatusView | undefined {
     ...rulesWidget,
     now: Date.now(),
     model: pageModel,
-    settings: (uci.get('podkop', 'settings') ?? {}) as Podkop.ConfigSettings,
+    settings: settingsNow(),
     downloadFailure: pageActions().downloadFailure,
   });
 }
@@ -920,7 +927,7 @@ function renderRatesWidget() {
     ?.replaceChildren(...renderRates(store.get().ratesWidget.rates));
 }
 
-// the rules, the sources and the rows of the settings as the page has them
+// the rules, the sources and the rows of the settings
 let pageModel: Podkop.ConfigModel = { rules: [], sources: [], members: [] };
 
 async function onStoreUpdate(

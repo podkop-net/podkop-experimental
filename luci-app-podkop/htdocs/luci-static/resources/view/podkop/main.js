@@ -952,10 +952,36 @@ async function getConfigSections() {
   );
 }
 
+// src/podkop/methods/custom/settingsNow.ts
+var loaded = () => uci;
+var newer;
+var newerThan;
+var readAfter;
+var held = () => newer && loaded().state.values.podkop === newerThan ? newer : void 0;
+async function followSettings(applied) {
+  if (!applied || applied === readAfter) return false;
+  try {
+    const before = loaded().state.values.podkop;
+    const values = await loaded().callLoad("podkop");
+    if (!before || !values || !Object.keys(values).length) return false;
+    [newer, newerThan, readAfter] = [values, before, applied];
+    return true;
+  } catch {
+    return false;
+  }
+}
+function sectionsNow() {
+  const now = held();
+  return now ? Object.values(now).sort((a, b) => (a[".index"] ?? 0) - (b[".index"] ?? 0)) : uci.sections("podkop");
+}
+function settingsNow() {
+  return held()?.settings ?? uci.get("podkop", "settings") ?? {};
+}
+
 // src/podkop/methods/custom/getConfigModel.ts
 async function getConfigModel() {
   await uci.load("podkop");
-  const all = uci.sections("podkop");
+  const all = sectionsNow();
   const ofType = (type) => all.filter((section) => section[".type"] === type);
   return {
     rules: ofType("section"),
@@ -7228,7 +7254,7 @@ function hasUnsaved(uci2) {
 }
 function unsavedRecords(uci2) {
   const part = (of) => Object.entries(uci2.state?.[of]?.[CONFIG] ?? {});
-  const options = (operation, [section, held]) => held && typeof held === "object" ? Object.keys(held).map(
+  const options = (operation, [section, held2]) => held2 && typeof held2 === "object" ? Object.keys(held2).map(
     (option) => operation === "set" ? [operation, section, option, ""] : [operation, section, option]
   ) : [[operation, section]];
   return [
@@ -8163,12 +8189,16 @@ function stopStats() {
   lastStats = void 0;
 }
 async function readRules() {
-  const throughRule = uci.get("podkop", "settings", "bittorrent") === "section";
+  const throughRule = settingsNow().bittorrent === "section";
   const [report, bitTorrent] = await Promise.all([
     CustomPodkopMethods.getRules(),
     throughRule ? CustomPodkopMethods.getBitTorrent() : void 0
   ]);
   if (!report) return void 0;
+  if (await followSettings(report.status.last_at)) {
+    pageModel = await getConfigModel();
+    fetchDashboardSections();
+  }
   const answer = {
     report,
     ...bitTorrent?.problem === "rule" ? { bitTorrentRuleOff: true } : {}
@@ -8754,7 +8784,7 @@ function readStatusView() {
     ...rulesWidget,
     now: Date.now(),
     model: pageModel,
-    settings: uci.get("podkop", "settings") ?? {},
+    settings: settingsNow(),
     downloadFailure: pageActions().downloadFailure
   });
 }

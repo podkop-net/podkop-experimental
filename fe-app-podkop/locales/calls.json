@@ -854,7 +854,7 @@
     "call": "Apply",
     "key": "Apply",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:432"
+      "src/podkop/tabs/dashboard/initController.ts:439"
     ]
   },
   {
@@ -1186,7 +1186,7 @@
     "key": "Cancel",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:1035",
-      "src/podkop/tabs/dashboard/initController.ts:322",
+      "src/podkop/tabs/dashboard/initController.ts:329",
       "src/podkop/tabs/dashboard/partials/renderSections.ts:252"
     ]
   },
@@ -1246,7 +1246,7 @@
     "call": "Check server",
     "key": "Check server",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:336",
+      "src/podkop/tabs/dashboard/initController.ts:343",
       "src/podkop/tabs/dashboard/partials/renderServerWindow.ts:43"
     ]
   },
@@ -1429,7 +1429,7 @@
     "call": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "key": "Connections to this server will go through %s, whose operator will see the address of this server.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:379"
+      "src/podkop/tabs/dashboard/initController.ts:386"
     ]
   },
   {
@@ -2088,11 +2088,11 @@
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:412",
-      "src/podkop/tabs/dashboard/initController.ts:445",
-      "src/podkop/tabs/dashboard/initController.ts:480",
-      "src/podkop/tabs/dashboard/initController.ts:495",
-      "src/podkop/tabs/dashboard/initController.ts:633",
+      "src/podkop/tabs/dashboard/initController.ts:419",
+      "src/podkop/tabs/dashboard/initController.ts:452",
+      "src/podkop/tabs/dashboard/initController.ts:487",
+      "src/podkop/tabs/dashboard/initController.ts:502",
+      "src/podkop/tabs/dashboard/initController.ts:640",
       "src/podkop/tabs/diagnostic/initController.ts:308",
       "src/podkop/tabs/diagnostic/initController.ts:345",
       "src/podkop/tabs/diagnostic/initController.ts:349",
@@ -2255,7 +2255,7 @@
     "call": "Found a mask: %s",
     "key": "Found a mask: %s",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:477"
+      "src/podkop/tabs/dashboard/initController.ts:484"
     ]
   },
   {
@@ -3702,7 +3702,7 @@
     "call": "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone.",
     "key": "Not queued: %d of %d. Their addresses were checked recently or are already in the queue, or they are gone.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:282"
+      "src/podkop/tabs/dashboard/initController.ts:289"
     ]
   },
   {
@@ -4448,7 +4448,7 @@
     "call": "Remove them",
     "key": "Remove them",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:510"
+      "src/podkop/tabs/dashboard/initController.ts:517"
     ]
   },
   {
@@ -4519,21 +4519,21 @@
     "call": "Rule “%s” chooses the server by itself again.",
     "key": "Rule “%s” chooses the server by itself again.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:592"
+      "src/podkop/tabs/dashboard/initController.ts:599"
     ]
   },
   {
     "call": "Rule “%s”: only %s.",
     "key": "Rule “%s”: only %s.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:563"
+      "src/podkop/tabs/dashboard/initController.ts:570"
     ]
   },
   {
     "call": "Rule “%s”: only directly.",
     "key": "Rule “%s”: only directly.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:562"
+      "src/podkop/tabs/dashboard/initController.ts:569"
     ]
   },
   {
@@ -4640,7 +4640,7 @@
     "call": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "key": "Saved treatments for servers not in use now: %d. A server changed, was removed, or its subscription is not loaded yet.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:504"
+      "src/podkop/tabs/dashboard/initController.ts:511"
     ]
   },
   {
@@ -4654,7 +4654,7 @@
     "call": "Searching…",
     "key": "Searching…",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:465"
+      "src/podkop/tabs/dashboard/initController.ts:472"
     ]
   },
   {
@@ -4711,7 +4711,7 @@
     "call": "Server check",
     "key": "Server check",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:311"
+      "src/podkop/tabs/dashboard/initController.ts:318"
     ]
   },
   {
@@ -6582,7 +6582,7 @@
     "call": "The subscriptions are being updated",
     "key": "The subscriptions are being updated",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:635"
+      "src/podkop/tabs/dashboard/initController.ts:642"
     ]
   },
   {
@@ -6849,7 +6849,7 @@
     "call": "This server will be masked as a whitelisted site on the wire.",
     "key": "This server will be masked as a whitelisted site on the wire.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:383"
+      "src/podkop/tabs/dashboard/initController.ts:390"
     ]
   },
   {
@@ -6863,14 +6863,14 @@
     "call": "This server's TLS hello will be cut into small records, sent in two pieces.",
     "key": "This server's TLS hello will be cut into small records, sent in two pieces.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:387"
+      "src/podkop/tabs/dashboard/initController.ts:394"
     ]
   },
   {
     "call": "This server's TLS hello will be split into two records.",
     "key": "This server's TLS hello will be split into two records.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:385"
+      "src/podkop/tabs/dashboard/initController.ts:392"
     ]
   },
   {
@@ -6997,7 +6997,7 @@
     "call": "Treatment applied.",
     "key": "Treatment applied.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:408"
+      "src/podkop/tabs/dashboard/initController.ts:415"
     ]
   },
   {
@@ -7011,14 +7011,14 @@
     "call": "Treatment removed.",
     "key": "Treatment removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:442"
+      "src/podkop/tabs/dashboard/initController.ts:449"
     ]
   },
   {
     "call": "Treatments removed.",
     "key": "Treatments removed.",
     "places": [
-      "src/podkop/tabs/dashboard/initController.ts:492"
+      "src/podkop/tabs/dashboard/initController.ts:499"
     ]
   },
   {
