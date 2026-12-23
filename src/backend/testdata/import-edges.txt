@@ -78,6 +78,7 @@ dnsmasq -> uci
 dnsmasq/dnsmasqtest -> uci
 engine -> detect
 engine -> engine/bittorrent
+engine -> model              # the fingerprint that stands in for one without ChaCha20 (engine/cpu.go), which plan has from there too
 firewall -> dataplane
 lists -> engine             # noted: a small helper above the adapter of sing-box (lists/derive.go)
 lists -> firewall           # noted: a small helper above the adapter of nftables (lists/derive.go)

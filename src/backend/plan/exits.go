@@ -12,7 +12,6 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/serverid"
-	C "github.com/sagernet/sing-box/constant"
 	E "github.com/sagernet/sing/common/exceptions"
 	"github.com/sagernet/sing/common/json/badoption"
 )
@@ -312,7 +311,11 @@ func poolsFallbacks(section *model.Section) bool {
 	return false
 }
 
-// addURLTest makes a URL test of the outbounds with the server check of the settings.
+// engineIdleTimeout is how long a URL test of the engine is tested on without traffic when its options do
+// not say it (sing-box, constant.DefaultURLTestIdleTimeout; engine/interval_test.go starts groups on
+// both sides of it).
+const engineIdleTimeout = 30 * time.Minute
+
 // addURLTest adds a URL test of the members. urls are the check URLs of the rule it is of,
 // when the rule has its own (ownCheck); none: those of the settings.
 func (b *builder) addURLTest(tag string, members []string, fallbacks []string, urls []string) *object {
@@ -327,7 +330,7 @@ func (b *builder) addURLTest(tag string, members []string, fallbacks []string, u
 	// configuration with it: an interval set by hand above the timeout of the engine has its own
 	// length for it, the least that fits
 	var interval badoption.Duration
-	if text, err := json.Marshal(check.Interval); err == nil && interval.UnmarshalJSON(text) == nil && time.Duration(interval) > C.DefaultURLTestIdleTimeout {
+	if text, err := json.Marshal(check.Interval); err == nil && interval.UnmarshalJSON(text) == nil && time.Duration(interval) > engineIdleTimeout {
 		group.set("idle_timeout", check.Interval)
 	}
 	if len(fallbacks) > 0 {
