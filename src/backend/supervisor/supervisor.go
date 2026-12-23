@@ -1076,7 +1076,7 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 	} else if !present {
 		err = s.options.System.ApplyRouting(ipv6)
 		if err != nil {
-			problems = append(problems, problem{"error", "put the routing back: " + err.Error()})
+			problems = s.notPutBack(current, E.Cause(err, "put the routing back"), problems)
 		} else {
 			restored = append(restored, "the rule and the route of the routing table")
 		}
@@ -1088,6 +1088,7 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 		// (without a plan the table was not set up: finish has it)
 		err = s.updateFirewall(nil, current.firewall)
 		if err != nil {
+			current.firewall = nil
 			s.notFinished(current, E.Cause(err, "put the firewall table back"))
 			// that was the first try
 			s.finishFailed()
@@ -1103,7 +1104,7 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 		if lookDNS || s.options.System.DNSStamp() != s.dnsSeen {
 			changed, err := s.options.System.TakeOverDNS()
 			if err != nil {
-				problems = append(problems, problem{"error", "point the DNS of the LAN at the backend: " + err.Error()})
+				problems = s.notPutBack(current, E.Cause(err, "point the DNS of the LAN at the backend"), problems)
 			} else {
 				s.dnsTaken.Store(true)
 				// after the take-over's own change, if it made one
@@ -1115,6 +1116,19 @@ func (s *Supervisor) putBack(current *running, lookDNS bool) (restored []string,
 		}
 	}
 	return restored, problems
+}
+
+// notPutBack takes what putBack could not put back of the routing or the DNS: the settings do not run
+// whole from then on, and it is told and tried again as what an apply could not set up. While something is
+// missing already it is told, and this is one more problem for the log.
+func (s *Supervisor) notPutBack(current *running, err error, problems []problem) []problem {
+	if current.unfinished != nil {
+		return append(problems, problem{"error", err.Error()})
+	}
+	s.notFinished(current, err)
+	// that was the first try
+	s.finishFailed()
+	return problems
 }
 
 // lanDNS is what putBack tells when it took the DNS of the LAN over again.
@@ -1143,6 +1157,10 @@ func (s *Supervisor) keepDataplane() {
 	restored, problems := s.putBack(current, false)
 	if len(restored) > 0 {
 		s.log("warn", "the regular check: ", strings.Join(restored, ", "), " had gone and are back")
+		if current.unfinished != nil {
+			// it may be all that was missing: the settings are told as applied now, not at the next try
+			s.finish(true)
+		}
 	}
 	if slices.Contains(restored, lanDNS) {
 		// the take-over started dnsmasq with its settings, as a start of the backend does: the
@@ -1166,7 +1184,7 @@ func (s *Supervisor) keepDataplane() {
 // next regular check try it again.
 func (s *Supervisor) notFinished(current *running, err error) {
 	s.log("error", err)
-	current.firewall, current.unfinished = nil, err
+	current.unfinished = err
 	s.finishFailures, s.finishAt = 0, time.Time{}
 	s.tellAgain("")
 }
@@ -2446,6 +2464,7 @@ func (s *Supervisor) refreshFirewall() {
 	err := s.updateFirewall(current.firewall, next)
 	if err != nil {
 		// a set may be half filled: the next try sets the whole table up
+		current.firewall = nil
 		s.notFinished(current, E.Cause(err, "update the firewall sets"))
 		return
 	}

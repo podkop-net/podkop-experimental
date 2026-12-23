@@ -81,6 +81,8 @@ type recorder struct {
 	ntpNames []string
 	// routingError is what setting up the routing fails with
 	routingError error
+	// dnsError is what the take-over of the DNS fails with
+	dnsError error
 	// uplinks are the devices RouteUplinks adds a rule for, once
 	uplinks []string
 	// noUplink: no interface has a default route; netifdSilent: netifd does not answer
@@ -156,6 +158,9 @@ func (r *recorder) RemoveRouting() error  { r.calls = append(r.calls, "no routin
 func (r *recorder) RemoveFirewall() error { r.calls = append(r.calls, "no firewall"); return nil }
 func (r *recorder) TakeOverDNS() (bool, error) {
 	r.calls = append(r.calls, "dns")
+	if r.dnsError != nil {
+		return false, r.dnsError
+	}
 	changed := !r.dnsOurs
 	r.dnsOurs = true
 	return changed, nil

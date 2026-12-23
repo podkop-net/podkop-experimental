@@ -270,6 +270,87 @@ func TestCheckFinishesAGoneTableAtOnce(t *testing.T) {
 	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
 }
 
+// What the regular check cannot put back is told as what an apply could not set up: the names of the rules
+// go directly while dnsmasq does not ask podkop, and the status said that all is well. Once a look brings it
+// back the settings are told as applied at that look, not at the next due try.
+func TestCheckTellsWhatItCannotPutBack(t *testing.T) {
+	for name, test := range map[string]struct {
+		take, cure func(system *recorder)
+		message    string
+	}{
+		"dns": {
+			take: func(system *recorder) {
+				system.dnsStamp, system.dnsOurs, system.dnsError = "other", false, errors.New("no space left on device")
+			},
+			cure:    func(system *recorder) { system.dnsError = nil },
+			message: "point the DNS of the LAN at the backend: no space left on device",
+		},
+		"routing": {
+			take:    func(system *recorder) { system.routingGone, system.routingError = true, errors.New("no such device") },
+			cure:    func(system *recorder) { system.routingGone, system.routingError = false, nil },
+			message: "put the routing back: no such device",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, _, system, settings := fakeFixture(t)
+			var log []string
+			s.options.Log = func(level string, message string) { log = append(log, "["+level+"] "+message) }
+			settings("one.lab.example", "60")
+			require.True(t, s.Boot().OK)
+			defer s.Stop()
+			s.keepDataplane()
+			system.take()
+			test.take(system)
+			for range 5 {
+				s.keepDataplane()
+			}
+			last := s.Status().Last
+			require.Equal(t, api.OutcomeIncomplete, last.Code)
+			require.Equal(t, "sing-box runs the settings, but podkop could not "+test.message+"; it is tried again by itself", last.Message)
+			require.NotContains(t, system.take(), "firewall", "the table is as it should be")
+			told := 0
+			for _, line := range log {
+				if strings.HasPrefix(line, "[error]") {
+					told++
+				}
+			}
+			require.LessOrEqual(t, told, 2, "%v", log)
+			test.cure(system)
+			s.keepDataplane()
+			if name == "routing" {
+				s.finishAt = time.Now()
+				s.keepDataplane()
+			}
+			require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+			require.Nil(t, s.current.unfinished)
+			system.take()
+			s.keepDataplane()
+			require.Empty(t, system.take())
+		})
+	}
+}
+
+// A DNS an apply could not point at podkop, taken over by the next look of the check, ends "in part" then.
+func TestCheckFinishesWithTheDNS(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	settings("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	s.keepDataplane()
+	settings("two.lab.example", "61")
+	system.dnsStamp, system.dnsOurs, system.dnsError = "other", false, errors.New("no space left on device")
+	require.Equal(t, api.OutcomeIncomplete, s.Apply().Code)
+	for range 3 {
+		s.finishAt = time.Now()
+		s.keepDataplane()
+	}
+	require.True(t, s.finishAt.After(time.Now().Add(checkInterval)), "the next try is not due at the next look")
+	system.dnsError = nil
+	s.keepDataplane()
+	require.True(t, system.dnsOurs)
+	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}
+
 // A rule-set file that cannot be written while sing-box runs (a full /tmp) is told and tried again, by the
 // check, by an apply and by a new sing-box: the name added to the list went directly while podkop said
 // "applied", until it was started anew. Nothing around sing-box is set up again for it.
