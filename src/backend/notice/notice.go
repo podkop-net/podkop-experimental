@@ -94,6 +94,10 @@ func Report(notices []Notice) (items []Item, more int) {
 		args := make([]string, len(one.Args))
 		for place, arg := range one.Args {
 			args[place] = Clean(arg, maxArg)
+			if words[args[place]] != "" && kinds[one.Code].word != place+1 {
+				// a text that happens to be a word (an outbound named "gone") is not to be read as it
+				args[place] = strconv.Quote(args[place])
+			}
 		}
 		if len(args) == 0 {
 			args = nil

@@ -170,14 +170,16 @@ var words = map[string]string{
 }
 
 // kind is what is known of a code: its text in English, with {names}, {count} and the arguments
-// {1} and {2}, and whether it is only worth knowing (Item.Note).
+// {1} and {2}, whether it is only worth knowing (Item.Note), and which argument is one of the words,
+// from 1 (0: none). The others are a text of a user, of a provider or of sing-box.
 type kind struct {
 	text string
 	note bool
+	word int
 }
 
 var kinds = map[Code]kind{
-	ServerNotInBuild:     {text: "Left out: {names}. This package has no protocol {1}: {2}."},
+	ServerNotInBuild:     {text: "Left out: {names}. This package has no protocol {1}: {2}.", word: 2},
 	ServerRefused:        {text: "Left out: {names}. sing-box does not take it: {1}."},
 	ServerThroughLeftOut: {text: "Left out: {names}. It connects through {1}, which is not there."},
 	GroupMembersLeftOut:  {text: "Left out of the group: {names}. There are no such servers."},
@@ -185,9 +187,9 @@ var kinds = map[Code]kind{
 	AmneziaKey:           {text: "This is a key of AmneziaVPN, not a link. Make an AmneziaWG interface in Network, Interfaces, then choose the type Interface here."},
 	OutboundUnreadable:   {text: "The outbound is not a JSON object: the source has no server."},
 	TorProgramMissing:    {text: "The Tor server needs the program {1}, which this router does not have. The source has no server until the settings are applied with it."},
-	InterfaceUnusable:    {text: "The source is left out: {1}."},
+	InterfaceUnusable:    {text: "The source is left out: {1}.", word: 1},
 	SourceTypeUnknown:    {text: "podkop does not know the type {names} of this source: it has no server."},
-	TreatmentLeftOff:     {text: "The treatment is left off for {names}: {1}."},
+	TreatmentLeftOff:     {text: "The treatment is left off for {names}: {1}.", word: 1},
 	LinkPartIgnored:      {text: "{names}: a part of the link is not used: {1}.", note: true},
 	TLSNotVerified:       {text: "The certificate is not checked for {names} (in all: {count}): the link asks for that. Anyone on the way can pose as this server.", note: true},
 	SSHNoHostKey:         {text: "The key of the SSH server is not checked, as the outbound names no host_key. Anyone on the way can pose as this server.", note: true},
@@ -205,12 +207,12 @@ var kinds = map[Code]kind{
 	RowSourceGone:        {text: "A row names the source {names}, which is not there: it takes no server."},
 	RowProtocolUnknown:   {text: "No server is of the protocol {names}: the row takes none by it."},
 	RowThroughItself:     {text: "The row of {names} connects through the same source: it takes no server."},
-	RowThroughUnusable:   {text: "A row connects through the source {names} and takes no server: {1}."},
+	RowThroughUnusable:   {text: "A row connects through the source {names} and takes no server: {1}.", word: 1},
 	RowInterfaceThrough:  {text: "An interface does not connect through another source: the row of {names} takes no server."},
 	RowGroupThrough:      {text: "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."},
 	CheckURLLeftOut:      {text: "Check URLs left out: {count}. A URL with http or https and a host is needed."},
 	MixedProxyNoAddress:  {text: "The mixed proxy is not made: the address to listen on is not known."},
-	MixedProxyLogin:      {text: "The mixed proxy is not made: its login has {1}."},
+	MixedProxyLogin:      {text: "The mixed proxy is not made: its login has {1}.", word: 1},
 	OnlyDevicesUseless:   {text: "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing.", note: true},
 	RoutedOutsideDevices: {text: "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."},
 
@@ -219,21 +221,21 @@ var kinds = map[Code]kind{
 	DevicesLeftOut:        {text: "Not an address or a subnet, left out: {names} (in all: {count})."},
 	CommunityListGone:     {text: "The community list {names} is in no release: it is left out."},
 	CommunityListOld:      {text: "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list.", note: true},
-	LocalListUnreadable:   {text: "The list {names} is left empty: {1}. Apply the settings again when it is mended."},
+	LocalListUnreadable:   {text: "The list {names} is left empty: {1}. Apply the settings again when it is mended.", word: 1},
 	LocalListItemsLeftOut: {text: "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}.", note: true},
 
-	SettingReplaced:       {text: "The value {names} cannot be used here: {1} is used."},
+	SettingReplaced:       {text: "The value {names} cannot be used here: {1} is used.", word: 1},
 	IPv6Missing:           {text: "The router has no IPv6: IPv6 goes past podkop."},
 	IPv6Failed:            {text: "IPv6 could not be set up on this router: IPv6 goes past podkop."},
 	DNSRowEmpty:           {text: "Empty rows of the DNS servers left out: {count}.", note: true},
 	DNSRowTwice:           {text: "A DNS server is in the list twice: it is asked once.", note: true},
 	RuleDNSServerUnusable: {text: "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."},
 	BitTorrentRuleGone:    {text: "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."},
-	BitTorrentUserLeftOut: {text: "The user {names} is left out: {1}."},
+	BitTorrentUserLeftOut: {text: "The user {names} is left out: {1}.", word: 1},
 	YACDMissing:           {text: "There is no YACD to show: the panel does not open."},
 
 	ConvertedChoice: {text: "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.", note: true},
-	ConvertedOther:  {text: "Changed when the settings of the earlier version were converted: {1}.", note: true},
+	ConvertedOther:  {text: "Changed when the settings of the earlier version were converted: {1}.", word: 1, note: true},
 }
 
 // Text is the text of a code in English, with its places; the code itself for one without.

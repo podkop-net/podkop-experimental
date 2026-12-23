@@ -100,6 +100,26 @@ func TestItemText(t *testing.T) {
 	}
 }
 
+// An argument is looked up in the words, so a text of a user that is one of them (an outbound named
+// "gone") is told in quotes, and the word itself is not.
+func TestArgNamedAsWord(t *testing.T) {
+	t.Parallel()
+	for code, known := range kinds {
+		for word := range words {
+			items, _ := Report([]Notice{{Code: code, Args: []string{word, word}}})
+			for place, arg := range items[0].Args {
+				if known.word == place+1 {
+					require.Equal(t, word, arg, code)
+				} else {
+					require.Equal(t, strconv.Quote(word), arg, code)
+				}
+			}
+		}
+	}
+	items, _ := Report([]Notice{{Code: ServerThroughLeftOut, Names: []string{"hop"}, Args: []string{WhyGone}}})
+	require.Equal(t, `Left out: hop. It connects through "gone", which is not there.`, items[0].Text())
+}
+
 // Nothing a person would not want in a chat gets into a notice, and the names people give their
 // servers stay.
 func TestClean(t *testing.T) {
