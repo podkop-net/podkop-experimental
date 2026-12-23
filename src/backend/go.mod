@@ -34,7 +34,6 @@ require (
 	github.com/anchore/go-lzo v0.1.0 // indirect
 	github.com/andybalholm/brotli v1.1.0 // indirect
 	github.com/anmitsu/go-shlex v0.0.0-20200514113438-38f4b401e2be // indirect
-	github.com/anytls/sing-anytls v0.0.11 // indirect
 	github.com/axiomhq/hyperloglog v0.0.0-20240319100328-84253e514e02 // indirect
 	github.com/caddyserver/certmagic v0.25.3-0.20260421143802-60d9d8b415d6 // indirect
 	github.com/caddyserver/zerossl v0.1.5 // indirect
@@ -135,6 +134,7 @@ require (
 	github.com/sagernet/fswatch v0.1.3-0.20261206004412-0f3da2cc8c36 // indirect
 	github.com/sagernet/gliderssh v0.3.4-0.20261023092853-e0cad6d28647 // indirect
 	github.com/sagernet/gvisor v0.0.0-20260727.0-sing-box-mod.1 // indirect
+	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1 // indirect
 	github.com/sagernet/sing-cloudflared v0.1.4-0.20261215151234-52a3a5dde868 // indirect
 	github.com/sagernet/sing-mux v0.3.10-0.20261130041420-bc4e03cf6f04 // indirect
 	github.com/sagernet/sing-openconnect v0.1.1-0.20261217090357-61861c9f342a // indirect
@@ -188,8 +188,8 @@ require (
 )
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
-// podkop-net/sing-box (podkop-engine r34, sing-box 1.14.10)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261220220801-6b49468b9925
+// podkop-net/sing-box (podkop-engine r35, sing-box 1.14.10)
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261223101259-7b9db9969cfb
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
 // main module)
@@ -216,3 +216,9 @@ replace github.com/metacubex/utls => github.com/podkop-net/utls v1.9.0-alpha.1-p
 // chosen from the CPU, XCRYPTO_CHACHA20_MIPS=r1 or go chooses another); every other target builds
 // x/crypto v0.57.0 as it is
 replace golang.org/x/crypto => github.com/podkop-net/crypto v0.57.0-pdk.3
+
+// the fork podkop-engine r35 builds with (its go.mod has it; a replace counts only in the main
+// module), for NaiveProxy in podkop-exp-full: upstream's main with the generated headers, and the
+// receive windows of a stream and of the connection apart. The modules cronet-go/all and
+// cronet-go/lib/... stay upstream's
+replace github.com/sagernet/cronet-go => github.com/podkop-net/cronet-go v0.0.0-pdk.1
