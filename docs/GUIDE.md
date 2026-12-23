@@ -8,8 +8,8 @@ window or at the bottom of the page, only keeps them: the bar above the tabs the
 but not applied". After Save & Apply the bar tells what the router did with them:
 
 - "Applied 12:03: …": the new settings run.
-- "Applied in part 12:03: …": sing-box runs the new settings, but something around it (the firewall, the
-  routes, the DNS of the LAN) could not be set up. podkop tries again by itself.
+- "Applied in part 12:03, podkop tries again by itself. …": sing-box runs the new settings, but something
+  around it (the firewall, the routes, the DNS of the LAN) could not be set up.
 - "Not applied 12:03: …": the reason follows, and the settings of before stay in use.
 
 Most fields have a hint under them; this guide covers what the hints do not.
@@ -147,7 +147,8 @@ trust every outbound JSON with Tor you have. Servers of a subscription never get
 **NaiveProxy and memory.** All downloads through one server share one connection, and each brings some data
 before anybody reads it. podkop limits that by the free memory: 8 to 64 MB with less than 512 MB free. When
 paused downloads (a video on pause) fill it, the one that has waited longest is closed so that the others go
-on; a player asks for the rest again. `insecure-concurrency` is 4 at most.
+on; a player asks for the rest again. Each server has a limit of its own, and several NaiveProxy servers at once
+can take the sum. `insecure-concurrency` is 4 at most.
 
 **SSH: put the key of the server into the JSON** as `host_key`. Without it podkop takes any server that
 answers, and whoever stands on the way gets the password. The page marks such a source, and the log has the
@@ -347,7 +348,7 @@ The tab has four inner tabs.
 
 | Tab | Field | What it sets |
 |---|---|---|
-| DNS | DNS servers | the servers asked for names outside the lists of the rules: rows of DoH, DoT, UDP or **The provider's DNS**, asked **In their order** or **The fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`). A server given by name has its address looked up at the servers of the list given by address (DoH and DoT first, then UDP), then at the provider's DNS, then at 77.88.8.8 (another address: the option `bootstrap_dns_server` in `/etc/config/podkop`); when every server is given by address, nothing is looked up |
+| DNS | DNS servers | the servers asked for every name whose traffic goes directly, one of the lists too when its rule goes **Directly**, and for the names of a rule with **Resolve real IP for routing**: rows of DoH, DoT, UDP or **The provider's DNS**, asked **In their order** or **The fastest first** (an IPv6 server as `[2001:4860:4860::8888]:853`). A server given by name has its address looked up at the servers of the list given by address (DoH and DoT first, then UDP), then at the provider's DNS, then at 77.88.8.8 (another address: the option `bootstrap_dns_server` in `/etc/config/podkop`); when every server is given by address, nothing is looked up |
 | DNS | Addresses in DNS answers | for names outside the lists: **Prefer IPv4** (an IPv6 address only for a name without IPv4), **IPv4 only**, or **IPv4 and IPv6**. See [IPv6](#ipv6) |
 | DNS | Other DNS records of the names of the lists | what a question for a record other than an address (MX, TXT, SRV, NS, CNAME and so on) gets for a name of the lists: **No record**, **From the DNS servers above**, or **From a DNS server asked through the servers of the name's rule**. See [Other DNS records](#other-dns-records) |
 | DNS | Dont Touch My DHCP! | podkop leaves dnsmasq alone, and you send the DNS of the network to 127.0.0.42 yourself |
@@ -705,11 +706,12 @@ The window can offer a **Treatment for this server**:
 |---|---|
 | limit (connections cut after about 16–20 KB) | a mask: a forged TLS hello of a whitelisted site goes first. **Find a mask** looks for a name that works on this server |
 | freeze | the TLS hello is split into two records, and the fingerprint stays |
-| no TLS (the hello gets no answer) | the TLS hello cut into small records, when the check found that a cut hello gets through |
+| no TLS (the hello gets no answer) | the TLS hello cut into small records, unless the check found that a cut one gets no answer either; or connecting through another server of yours that works, marked "not tried yet" |
 | no path | the hello cut first, when the hello was what got no answer and a cut one gets through; connecting through the server the check reached it through |
 
 A treatment belongs to the server and survives a rename. Its tile has a mark, and **Remove treatment**
-in the window takes it off. Once a treatment is applied or removed, the server is checked again on its own
+in the window takes it off. While the window offers treatments to choose from, take **No treatment** there and
+press **Apply the treatment**. Once a treatment is applied or removed, the server is checked again on its own
 and its tile shows the outcome. A server connected through another server is the exception: the check
 cannot reach it apart from that server, so its tile keeps the verdict that led to the treatment, the direct
 way is not tried again, and a relay that stops answering takes it down with no mark of its own. Remove the
@@ -725,6 +727,8 @@ piece.
   rules use now, each with the first server check URL, the next one when that does not answer.
   Without a proxy it asks all the server check URLs at once and shows their median; a URL that
   does not answer is named (the provider may block it). The global check does the same.
+  Two yellow answers are no fault of a server: "not tested: the router has no internet connection now",
+  and "no answer yet, the test is not finished. Run the checks again in half a minute".
 - **Get global check** puts everything into one report, with keys and passwords masked. This is
   the report to attach to an issue. The addresses of the LAN are not masked: the settings in it
   show the devices of the rules, IPv6 ones too.
