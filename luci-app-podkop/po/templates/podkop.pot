@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:26+0000\n"
-"PO-Revision-Date: 2026-12-23 06:26+0000\n"
+"POT-Creation-Date: 2026-12-23 06:28+0000\n"
+"PO-Revision-Date: 2026-12-23 06:28+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -34,6 +34,10 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:814
 msgid "(data as of %s)"
+msgstr ""
+
+#: src/podkop/noticeTexts.ts:83
+msgid "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through."
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:37
@@ -277,7 +281,7 @@ msgstr ""
 msgid "192.168.1.50 or 192.168.1.0/24"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:170
+#: src/podkop/noticeTexts.ts:176
 msgid "a character or a length the proxy cannot take"
 msgstr ""
 
@@ -289,7 +293,7 @@ msgstr ""
 msgid "A DNS server gave no address for the name of the server. The name in the link may be wrong or no longer used."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:121
+#: src/podkop/noticeTexts.ts:124
 msgid "A DNS server is in the list twice: it is asked once."
 msgstr ""
 
@@ -317,7 +321,7 @@ msgstr ""
 msgid "A number is expected, as 0x10000"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:169
+#: src/podkop/noticeTexts.ts:175
 msgid "a password and no user name"
 msgstr ""
 
@@ -345,6 +349,10 @@ msgstr ""
 msgid "A server losing more than this, beyond the loss every server shows, gets no devices"
 msgstr ""
 
+#: src/podkop/noticeTexts.ts:153
+msgid "a ShadowTLS server takes the first message only in one piece"
+msgstr ""
+
 #: src/validators/validateDevice.ts:100
 msgid "A subnet of the whole internet is no device"
 msgstr ""
@@ -357,7 +365,7 @@ msgstr ""
 msgid "A tunnel, a modem or a second WAN. A tunnel that is not up now is not in the list: type its name. Empty: the main route"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:168
+#: src/podkop/noticeTexts.ts:174
 msgid "a user name and no password"
 msgstr ""
 
@@ -442,7 +450,7 @@ msgstr ""
 msgid "an address with a path is a page, not a proxy"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:181
+#: src/podkop/noticeTexts.ts:187
 msgid "an empty group sent the rule to another one, which has no servers: its fallback is Block"
 msgstr ""
 
@@ -716,7 +724,7 @@ msgstr ""
 msgid "ChaCha20 (default)"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:133
+#: src/podkop/noticeTexts.ts:136
 msgid "Changed when the settings of the earlier version were converted: {1}."
 msgstr ""
 
@@ -737,7 +745,7 @@ msgstr ""
 msgid "Check that the text is copied whole, or choose the type by hand"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:83
+#: src/podkop/noticeTexts.ts:86
 msgid "Check URLs left out: {count}. A URL with http or https and a host is needed."
 msgstr ""
 
@@ -1090,7 +1098,7 @@ msgstr ""
 msgid "Each rule asks this server through the server it uses now, the same way its traffic goes. Exceptions: a rule with only Directly asks the DNS servers above, and a rule that blocks gives no record. UDP works only through servers that carry UDP"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:120
+#: src/podkop/noticeTexts.ts:123
 msgid "Empty rows of the DNS servers left out: {count}."
 msgstr ""
 
@@ -1194,7 +1202,7 @@ msgstr ""
 msgid "Every hour"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:154
+#: src/podkop/noticeTexts.ts:160
 msgid "every server it could lead through is led through another one itself"
 msgstr ""
 
@@ -1350,7 +1358,7 @@ msgstr ""
 msgid "From the provider: %s"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:93
+#: src/podkop/noticeTexts.ts:96
 msgid "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule."
 msgstr ""
 
@@ -1440,7 +1448,7 @@ msgstr ""
 msgid "In the balance: %d devices"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:130
+#: src/podkop/noticeTexts.ts:133
 msgid "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard."
 msgstr ""
 
@@ -1557,7 +1565,7 @@ msgstr ""
 msgid "IPv4 only"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:117
+#: src/podkop/noticeTexts.ts:120
 msgid "IPv6 could not be set up on this router: IPv6 goes past podkop."
 msgstr ""
 
@@ -1569,7 +1577,7 @@ msgstr ""
 msgid "Issues detected"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:162
+#: src/podkop/noticeTexts.ts:168
 msgid "it cannot be read as a list"
 msgstr ""
 
@@ -1581,7 +1589,7 @@ msgstr ""
 msgid "It does not connect from here, but the handshake passes through another server of yours. The server is on; the provider cuts the path or the server does not accept your network."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:157
+#: src/podkop/noticeTexts.ts:163
 msgid "it does not work through another server"
 msgstr ""
 
@@ -1597,27 +1605,27 @@ msgstr ""
 msgid "It has no server it can use: its traffic goes out directly, past any server, until it has one."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:159
+#: src/podkop/noticeTexts.ts:165
 msgid "it is not filled"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:158
+#: src/podkop/noticeTexts.ts:164
 msgid "it is not there"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:151
+#: src/podkop/noticeTexts.ts:157
 msgid "it leads through the server itself"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:146
+#: src/podkop/noticeTexts.ts:149
 msgid "it needs TLS, which this server has none of"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:166
+#: src/podkop/noticeTexts.ts:172
 msgid "its domain resolver has no DNS server"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:160
+#: src/podkop/noticeTexts.ts:166
 msgid "its servers were left out"
 msgstr ""
 
@@ -1701,7 +1709,7 @@ msgstr ""
 msgid "limit?"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:112
+#: src/podkop/noticeTexts.ts:115
 msgid "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}."
 msgstr ""
 
@@ -1874,7 +1882,7 @@ msgstr ""
 msgid "Names of the DNS servers are looked up at"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:163
+#: src/podkop/noticeTexts.ts:169
 msgid "nearly every program of the router runs as root"
 msgstr ""
 
@@ -1993,7 +2001,7 @@ msgstr ""
 msgid "no output"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:143
+#: src/podkop/noticeTexts.ts:146
 msgid "no package of podkop-exp has it for this router"
 msgstr ""
 
@@ -2099,12 +2107,12 @@ msgstr ""
 msgid "None of its devices is an address or a subnet: the rule takes no traffic."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:96
+#: src/podkop/noticeTexts.ts:99
 msgid "Not a domain, left out: {names} (in all: {count})."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:97
 #: src/podkop/noticeTexts.ts:100
+#: src/podkop/noticeTexts.ts:103
 msgid "Not an address or a subnet, left out: {names} (in all: {count})."
 msgstr ""
 
@@ -2656,7 +2664,7 @@ msgstr ""
 msgid "Rules"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:171
+#: src/podkop/noticeTexts.ts:177
 msgid "rules checked their servers differently, and there is one check for all of them now"
 msgstr ""
 
@@ -2895,7 +2903,7 @@ msgstr ""
 msgid "sing-box reads no links %s. Choose the type Outbound JSON and describe the server there: %s"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:145
+#: src/podkop/noticeTexts.ts:148
 msgid "sing-box refuses it"
 msgstr ""
 
@@ -3119,11 +3127,11 @@ msgstr ""
 msgid "The check's hello was refused, but the running connection through this server works. Nothing needs changing."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:103
+#: src/podkop/noticeTexts.ts:106
 msgid "The community list {names} is in no release: it is left out."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:106
+#: src/podkop/noticeTexts.ts:109
 msgid "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list."
 msgstr ""
 
@@ -3139,11 +3147,11 @@ msgstr ""
 msgid "The connections of such a rule are refused"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:149
+#: src/podkop/noticeTexts.ts:152
 msgid "the cut of the first message does not act on this server"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:144
+#: src/podkop/noticeTexts.ts:147
 msgid "the default"
 msgstr ""
 
@@ -3155,7 +3163,7 @@ msgstr ""
 msgid "The devices behind these interfaces go through podkop"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:90
+#: src/podkop/noticeTexts.ts:93
 msgid "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing."
 msgstr ""
 
@@ -3163,11 +3171,11 @@ msgstr ""
 msgid "The devices YACD is opened from; with none chosen, those of Source Network Interface on the tab Network. A device of the WAN also needs its port 9090 opened in the firewall of the router"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:122
+#: src/podkop/noticeTexts.ts:125
 msgid "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:167
+#: src/podkop/noticeTexts.ts:173
 msgid "the DNS server of its domain resolver cannot be used"
 msgstr ""
 
@@ -3279,7 +3287,7 @@ msgstr ""
 msgid "The links appear here after Save & Apply"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:109
+#: src/podkop/noticeTexts.ts:112
 msgid "The list {names} is left empty: {1}. Apply the settings again when it is mended."
 msgstr ""
 
@@ -3307,19 +3315,19 @@ msgstr ""
 msgid "The mark of the connections for pbr or the router's own routing rules (not the bits of mwan3, 0x3F00, nor those of podkop). Empty: no mark"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:148
+#: src/podkop/noticeTexts.ts:151
 msgid "the mask cannot be used with this server"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:147
+#: src/podkop/noticeTexts.ts:150
 msgid "the mask is not a host name"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:89
+#: src/podkop/noticeTexts.ts:92
 msgid "The mixed proxy is not made: its login has {1}."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:86
+#: src/podkop/noticeTexts.ts:89
 msgid "The mixed proxy is not made: the address to listen on is not known."
 msgstr ""
 
@@ -3351,7 +3359,7 @@ msgstr ""
 msgid "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:142
+#: src/podkop/noticeTexts.ts:145
 msgid "the package podkop-exp-full has it"
 msgstr ""
 
@@ -3522,7 +3530,7 @@ msgstr ""
 msgid "The router has no internet connection (no default route)"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:116
+#: src/podkop/noticeTexts.ts:119
 msgid "The router has no IPv6: IPv6 goes past podkop."
 msgstr ""
 
@@ -3542,11 +3550,11 @@ msgstr ""
 msgid "The router sends the device identifier itself: %s cannot be set"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:164
+#: src/podkop/noticeTexts.ts:170
 msgid "the routing mark is not a number"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:165
+#: src/podkop/noticeTexts.ts:171
 msgid "the routing mark is one of podkop's own"
 msgstr ""
 
@@ -3574,11 +3582,11 @@ msgstr ""
 msgid "The rule chosen for BitTorrent is off, deleted or has no servers: BitTorrent goes as the other traffic"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:187
+#: src/podkop/noticeTexts.ts:193
 msgid "the rule connected through another one, which has no server: it connects without it"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:190
+#: src/podkop/noticeTexts.ts:196
 msgid "the rule connected through the group of another one: it goes through the best server of its first subscription"
 msgstr ""
 
@@ -3586,7 +3594,7 @@ msgstr ""
 msgid "The rule for BitTorrent"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:125
+#: src/podkop/noticeTexts.ts:128
 msgid "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic."
 msgstr ""
 
@@ -3606,7 +3614,7 @@ msgstr ""
 msgid "The rule takes the traffic of these devices only: IPv4 or IPv6 addresses and subnets. The other devices go on to the rules below, and directly when none takes them. The DNS answers stay the same for all. Give a device a fixed address (a static DHCP lease). IPv6 addresses matter only with IPv6 traffic: Through podkop. Does not limit the mixed proxy."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:177
+#: src/podkop/noticeTexts.ts:183
 msgid "the rule used a group that was not there: it has no servers"
 msgstr ""
 
@@ -3614,11 +3622,11 @@ msgstr ""
 msgid "The rule uses the servers of these rows; how one is chosen is set below. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL below"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:174
+#: src/podkop/noticeTexts.ts:180
 msgid "the rule was of a type podkop does not know: it has no servers"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:184
+#: src/podkop/noticeTexts.ts:190
 msgid "the rule went through two other rules in turn: it goes through the servers of the first alone"
 msgstr ""
 
@@ -3710,7 +3718,7 @@ msgstr ""
 msgid "The server in use changes only for one faster by this much"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:150
+#: src/podkop/noticeTexts.ts:156
 msgid "the server is itself the way of another treated server"
 msgstr ""
 
@@ -3722,11 +3730,11 @@ msgstr ""
 msgid "The server is reached through the fallback fingerprint %s. Sometimes this is the trace of a block; a check will tell for sure."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:152
+#: src/podkop/noticeTexts.ts:158
 msgid "the server it leads through is led through another one itself"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:153
+#: src/podkop/noticeTexts.ts:159
 msgid "the server it leads through is not there now"
 msgstr ""
 
@@ -3855,7 +3863,7 @@ msgstr ""
 msgid "The URL test of this server failed, and no connection opened since then has received data. Press “Check server” to learn why."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:128
+#: src/podkop/noticeTexts.ts:131
 msgid "The user {names} is left out: {1}."
 msgstr ""
 
@@ -3872,7 +3880,7 @@ msgstr ""
 msgid "The User-Agent or a header cannot be sent: %s"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:115
+#: src/podkop/noticeTexts.ts:118
 msgid "The value {names} cannot be used here: {1} is used."
 msgstr ""
 
@@ -3892,11 +3900,11 @@ msgstr ""
 msgid "There is no way to the provider to try"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:129
+#: src/podkop/noticeTexts.ts:132
 msgid "There is no YACD to show: the panel does not open."
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:161
+#: src/podkop/noticeTexts.ts:167
 msgid "there is none"
 msgstr ""
 
@@ -4313,7 +4321,7 @@ msgstr ""
 msgid "What is below is of %s"
 msgstr ""
 
-#: src/podkop/noticeTexts.ts:178
+#: src/podkop/noticeTexts.ts:184
 msgid "what the rule did with an empty group is not known: it has no fallback"
 msgstr ""
 

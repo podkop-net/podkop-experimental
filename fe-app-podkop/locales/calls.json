@@ -35,6 +35,13 @@
     ]
   },
   {
+    "call": "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through.",
+    "key": "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through.",
+    "places": [
+      "src/podkop/noticeTexts.ts:83"
+    ]
+  },
+  {
     "call": "{names}: a part of the link is not used: {1}.",
     "key": "{names}: a part of the link is not used: {1}.",
     "places": [
@@ -456,7 +463,7 @@
     "call": "a character or a length the proxy cannot take",
     "key": "a character or a length the proxy cannot take",
     "places": [
-      "src/podkop/noticeTexts.ts:170"
+      "src/podkop/noticeTexts.ts:176"
     ]
   },
   {
@@ -477,7 +484,7 @@
     "call": "A DNS server is in the list twice: it is asked once.",
     "key": "A DNS server is in the list twice: it is asked once.",
     "places": [
-      "src/podkop/noticeTexts.ts:121"
+      "src/podkop/noticeTexts.ts:124"
     ]
   },
   {
@@ -526,7 +533,7 @@
     "call": "a password and no user name",
     "key": "a password and no user name",
     "places": [
-      "src/podkop/noticeTexts.ts:169"
+      "src/podkop/noticeTexts.ts:175"
     ]
   },
   {
@@ -572,6 +579,13 @@
     ]
   },
   {
+    "call": "a ShadowTLS server takes the first message only in one piece",
+    "key": "a ShadowTLS server takes the first message only in one piece",
+    "places": [
+      "src/podkop/noticeTexts.ts:153"
+    ]
+  },
+  {
     "call": "A subnet of the whole internet is no device",
     "key": "A subnet of the whole internet is no device",
     "places": [
@@ -596,7 +610,7 @@
     "call": "a user name and no password",
     "key": "a user name and no password",
     "places": [
-      "src/podkop/noticeTexts.ts:168"
+      "src/podkop/noticeTexts.ts:174"
     ]
   },
   {
@@ -741,7 +755,7 @@
     "call": "an empty group sent the rule to another one, which has no servers: its fallback is Block",
     "key": "an empty group sent the rule to another one, which has no servers: its fallback is Block",
     "places": [
-      "src/podkop/noticeTexts.ts:181"
+      "src/podkop/noticeTexts.ts:187"
     ]
   },
   {
@@ -1204,7 +1218,7 @@
     "call": "Changed when the settings of the earlier version were converted: {1}.",
     "key": "Changed when the settings of the earlier version were converted: {1}.",
     "places": [
-      "src/podkop/noticeTexts.ts:133"
+      "src/podkop/noticeTexts.ts:136"
     ]
   },
   {
@@ -1240,7 +1254,7 @@
     "call": "Check URLs left out: {count}. A URL with http or https and a host is needed.",
     "key": "Check URLs left out: {count}. A URL with http or https and a host is needed.",
     "places": [
-      "src/podkop/noticeTexts.ts:83"
+      "src/podkop/noticeTexts.ts:86"
     ]
   },
   {
@@ -1839,7 +1853,7 @@
     "call": "Empty rows of the DNS servers left out: {count}.",
     "key": "Empty rows of the DNS servers left out: {count}.",
     "places": [
-      "src/podkop/noticeTexts.ts:120"
+      "src/podkop/noticeTexts.ts:123"
     ]
   },
   {
@@ -2018,7 +2032,7 @@
     "call": "every server it could lead through is led through another one itself",
     "key": "every server it could lead through is led through another one itself",
     "places": [
-      "src/podkop/noticeTexts.ts:154"
+      "src/podkop/noticeTexts.ts:160"
     ]
   },
   {
@@ -2276,7 +2290,7 @@
     "call": "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule.",
     "key": "Fully routed addresses left out: {names} (in all: {count}). They are not among the devices of the rule.",
     "places": [
-      "src/podkop/noticeTexts.ts:93"
+      "src/podkop/noticeTexts.ts:96"
     ]
   },
   {
@@ -2432,7 +2446,7 @@
     "call": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.",
     "key": "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now; a server can be pinned on the dashboard.",
     "places": [
-      "src/podkop/noticeTexts.ts:130"
+      "src/podkop/noticeTexts.ts:133"
     ]
   },
   {
@@ -2627,7 +2641,7 @@
     "call": "IPv6 could not be set up on this router: IPv6 goes past podkop.",
     "key": "IPv6 could not be set up on this router: IPv6 goes past podkop.",
     "places": [
-      "src/podkop/noticeTexts.ts:117"
+      "src/podkop/noticeTexts.ts:120"
     ]
   },
   {
@@ -2648,7 +2662,7 @@
     "call": "it cannot be read as a list",
     "key": "it cannot be read as a list",
     "places": [
-      "src/podkop/noticeTexts.ts:162"
+      "src/podkop/noticeTexts.ts:168"
     ]
   },
   {
@@ -2669,7 +2683,7 @@
     "call": "it does not work through another server",
     "key": "it does not work through another server",
     "places": [
-      "src/podkop/noticeTexts.ts:157"
+      "src/podkop/noticeTexts.ts:163"
     ]
   },
   {
@@ -2697,42 +2711,42 @@
     "call": "it is not filled",
     "key": "it is not filled",
     "places": [
-      "src/podkop/noticeTexts.ts:159"
+      "src/podkop/noticeTexts.ts:165"
     ]
   },
   {
     "call": "it is not there",
     "key": "it is not there",
     "places": [
-      "src/podkop/noticeTexts.ts:158"
+      "src/podkop/noticeTexts.ts:164"
     ]
   },
   {
     "call": "it leads through the server itself",
     "key": "it leads through the server itself",
     "places": [
-      "src/podkop/noticeTexts.ts:151"
+      "src/podkop/noticeTexts.ts:157"
     ]
   },
   {
     "call": "it needs TLS, which this server has none of",
     "key": "it needs TLS, which this server has none of",
     "places": [
-      "src/podkop/noticeTexts.ts:146"
+      "src/podkop/noticeTexts.ts:149"
     ]
   },
   {
     "call": "its domain resolver has no DNS server",
     "key": "its domain resolver has no DNS server",
     "places": [
-      "src/podkop/noticeTexts.ts:166"
+      "src/podkop/noticeTexts.ts:172"
     ]
   },
   {
     "call": "its servers were left out",
     "key": "its servers were left out",
     "places": [
-      "src/podkop/noticeTexts.ts:160"
+      "src/podkop/noticeTexts.ts:166"
     ]
   },
   {
@@ -2879,7 +2893,7 @@
     "call": "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}.",
     "key": "Lines of the list {names} that are no domain and no subnet are left out (in all: {count}), the first: {1}.",
     "places": [
-      "src/podkop/noticeTexts.ts:112"
+      "src/podkop/noticeTexts.ts:115"
     ]
   },
   {
@@ -3175,7 +3189,7 @@
     "call": "nearly every program of the router runs as root",
     "key": "nearly every program of the router runs as root",
     "places": [
-      "src/podkop/noticeTexts.ts:163"
+      "src/podkop/noticeTexts.ts:169"
     ]
   },
   {
@@ -3381,7 +3395,7 @@
     "call": "no package of podkop-exp has it for this router",
     "key": "no package of podkop-exp has it for this router",
     "places": [
-      "src/podkop/noticeTexts.ts:143"
+      "src/podkop/noticeTexts.ts:146"
     ]
   },
   {
@@ -3565,15 +3579,15 @@
     "call": "Not a domain, left out: {names} (in all: {count}).",
     "key": "Not a domain, left out: {names} (in all: {count}).",
     "places": [
-      "src/podkop/noticeTexts.ts:96"
+      "src/podkop/noticeTexts.ts:99"
     ]
   },
   {
     "call": "Not an address or a subnet, left out: {names} (in all: {count}).",
     "key": "Not an address or a subnet, left out: {names} (in all: {count}).",
     "places": [
-      "src/podkop/noticeTexts.ts:97",
-      "src/podkop/noticeTexts.ts:100"
+      "src/podkop/noticeTexts.ts:100",
+      "src/podkop/noticeTexts.ts:103"
     ]
   },
   {
@@ -4515,7 +4529,7 @@
     "call": "rules checked their servers differently, and there is one check for all of them now",
     "key": "rules checked their servers differently, and there is one check for all of them now",
     "places": [
-      "src/podkop/noticeTexts.ts:171"
+      "src/podkop/noticeTexts.ts:177"
     ]
   },
   {
@@ -4922,7 +4936,7 @@
     "call": "sing-box refuses it",
     "key": "sing-box refuses it",
     "places": [
-      "src/podkop/noticeTexts.ts:145"
+      "src/podkop/noticeTexts.ts:148"
     ]
   },
   {
@@ -5308,14 +5322,14 @@
     "call": "The community list {names} is in no release: it is left out.",
     "key": "The community list {names} is in no release: it is left out.",
     "places": [
-      "src/podkop/noticeTexts.ts:103"
+      "src/podkop/noticeTexts.ts:106"
     ]
   },
   {
     "call": "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list.",
     "key": "The community list {names} is no longer made: it is taken as the release {1} had it. Choose another list.",
     "places": [
-      "src/podkop/noticeTexts.ts:106"
+      "src/podkop/noticeTexts.ts:109"
     ]
   },
   {
@@ -5343,14 +5357,14 @@
     "call": "the cut of the first message does not act on this server",
     "key": "the cut of the first message does not act on this server",
     "places": [
-      "src/podkop/noticeTexts.ts:149"
+      "src/podkop/noticeTexts.ts:152"
     ]
   },
   {
     "call": "the default",
     "key": "the default",
     "places": [
-      "src/podkop/noticeTexts.ts:144"
+      "src/podkop/noticeTexts.ts:147"
     ]
   },
   {
@@ -5371,7 +5385,7 @@
     "call": "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing.",
     "key": "The devices limit the lists and the fully routed addresses of the rule, and it has neither: the field does nothing.",
     "places": [
-      "src/podkop/noticeTexts.ts:90"
+      "src/podkop/noticeTexts.ts:93"
     ]
   },
   {
@@ -5385,14 +5399,14 @@
     "call": "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer.",
     "key": "The DNS server asked through the servers of the rules cannot be used: questions of other types get an empty answer.",
     "places": [
-      "src/podkop/noticeTexts.ts:122"
+      "src/podkop/noticeTexts.ts:125"
     ]
   },
   {
     "call": "the DNS server of its domain resolver cannot be used",
     "key": "the DNS server of its domain resolver cannot be used",
     "places": [
-      "src/podkop/noticeTexts.ts:167"
+      "src/podkop/noticeTexts.ts:173"
     ]
   },
   {
@@ -5588,7 +5602,7 @@
     "call": "The list {names} is left empty: {1}. Apply the settings again when it is mended.",
     "key": "The list {names} is left empty: {1}. Apply the settings again when it is mended.",
     "places": [
-      "src/podkop/noticeTexts.ts:109"
+      "src/podkop/noticeTexts.ts:112"
     ]
   },
   {
@@ -5637,28 +5651,28 @@
     "call": "the mask cannot be used with this server",
     "key": "the mask cannot be used with this server",
     "places": [
-      "src/podkop/noticeTexts.ts:148"
+      "src/podkop/noticeTexts.ts:151"
     ]
   },
   {
     "call": "the mask is not a host name",
     "key": "the mask is not a host name",
     "places": [
-      "src/podkop/noticeTexts.ts:147"
+      "src/podkop/noticeTexts.ts:150"
     ]
   },
   {
     "call": "The mixed proxy is not made: its login has {1}.",
     "key": "The mixed proxy is not made: its login has {1}.",
     "places": [
-      "src/podkop/noticeTexts.ts:89"
+      "src/podkop/noticeTexts.ts:92"
     ]
   },
   {
     "call": "The mixed proxy is not made: the address to listen on is not known.",
     "key": "The mixed proxy is not made: the address to listen on is not known.",
     "places": [
-      "src/podkop/noticeTexts.ts:86"
+      "src/podkop/noticeTexts.ts:89"
     ]
   },
   {
@@ -5714,7 +5728,7 @@
     "call": "the package podkop-exp-full has it",
     "key": "the package podkop-exp-full has it",
     "places": [
-      "src/podkop/noticeTexts.ts:142"
+      "src/podkop/noticeTexts.ts:145"
     ]
   },
   {
@@ -6008,7 +6022,7 @@
     "call": "The router has no IPv6: IPv6 goes past podkop.",
     "key": "The router has no IPv6: IPv6 goes past podkop.",
     "places": [
-      "src/podkop/noticeTexts.ts:116"
+      "src/podkop/noticeTexts.ts:119"
     ]
   },
   {
@@ -6043,14 +6057,14 @@
     "call": "the routing mark is not a number",
     "key": "the routing mark is not a number",
     "places": [
-      "src/podkop/noticeTexts.ts:164"
+      "src/podkop/noticeTexts.ts:170"
     ]
   },
   {
     "call": "the routing mark is one of podkop's own",
     "key": "the routing mark is one of podkop's own",
     "places": [
-      "src/podkop/noticeTexts.ts:165"
+      "src/podkop/noticeTexts.ts:171"
     ]
   },
   {
@@ -6099,14 +6113,14 @@
     "call": "the rule connected through another one, which has no server: it connects without it",
     "key": "the rule connected through another one, which has no server: it connects without it",
     "places": [
-      "src/podkop/noticeTexts.ts:187"
+      "src/podkop/noticeTexts.ts:193"
     ]
   },
   {
     "call": "the rule connected through the group of another one: it goes through the best server of its first subscription",
     "key": "the rule connected through the group of another one: it goes through the best server of its first subscription",
     "places": [
-      "src/podkop/noticeTexts.ts:190"
+      "src/podkop/noticeTexts.ts:196"
     ]
   },
   {
@@ -6120,7 +6134,7 @@
     "call": "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic.",
     "key": "The rule for BitTorrent is not there, is off or goes nowhere: BitTorrent goes as the other traffic.",
     "places": [
-      "src/podkop/noticeTexts.ts:125"
+      "src/podkop/noticeTexts.ts:128"
     ]
   },
   {
@@ -6155,7 +6169,7 @@
     "call": "the rule used a group that was not there: it has no servers",
     "key": "the rule used a group that was not there: it has no servers",
     "places": [
-      "src/podkop/noticeTexts.ts:177"
+      "src/podkop/noticeTexts.ts:183"
     ]
   },
   {
@@ -6169,14 +6183,14 @@
     "call": "the rule was of a type podkop does not know: it has no servers",
     "key": "the rule was of a type podkop does not know: it has no servers",
     "places": [
-      "src/podkop/noticeTexts.ts:174"
+      "src/podkop/noticeTexts.ts:180"
     ]
   },
   {
     "call": "the rule went through two other rules in turn: it goes through the servers of the first alone",
     "key": "the rule went through two other rules in turn: it goes through the servers of the first alone",
     "places": [
-      "src/podkop/noticeTexts.ts:184"
+      "src/podkop/noticeTexts.ts:190"
     ]
   },
   {
@@ -6337,7 +6351,7 @@
     "call": "the server is itself the way of another treated server",
     "key": "the server is itself the way of another treated server",
     "places": [
-      "src/podkop/noticeTexts.ts:150"
+      "src/podkop/noticeTexts.ts:156"
     ]
   },
   {
@@ -6358,14 +6372,14 @@
     "call": "the server it leads through is led through another one itself",
     "key": "the server it leads through is led through another one itself",
     "places": [
-      "src/podkop/noticeTexts.ts:152"
+      "src/podkop/noticeTexts.ts:158"
     ]
   },
   {
     "call": "the server it leads through is not there now",
     "key": "the server it leads through is not there now",
     "places": [
-      "src/podkop/noticeTexts.ts:153"
+      "src/podkop/noticeTexts.ts:159"
     ]
   },
   {
@@ -6590,7 +6604,7 @@
     "call": "The user {names} is left out: {1}.",
     "key": "The user {names} is left out: {1}.",
     "places": [
-      "src/podkop/noticeTexts.ts:128"
+      "src/podkop/noticeTexts.ts:131"
     ]
   },
   {
@@ -6619,7 +6633,7 @@
     "call": "The value {names} cannot be used here: {1} is used.",
     "key": "The value {names} cannot be used here: {1} is used.",
     "places": [
-      "src/podkop/noticeTexts.ts:115"
+      "src/podkop/noticeTexts.ts:118"
     ]
   },
   {
@@ -6654,14 +6668,14 @@
     "call": "There is no YACD to show: the panel does not open.",
     "key": "There is no YACD to show: the panel does not open.",
     "places": [
-      "src/podkop/noticeTexts.ts:129"
+      "src/podkop/noticeTexts.ts:132"
     ]
   },
   {
     "call": "there is none",
     "key": "there is none",
     "places": [
-      "src/podkop/noticeTexts.ts:161"
+      "src/podkop/noticeTexts.ts:167"
     ]
   },
   {
@@ -7366,7 +7380,7 @@
     "call": "what the rule did with an empty group is not known: it has no fallback",
     "key": "what the rule did with an empty group is not known: it has no fallback",
     "places": [
-      "src/podkop/noticeTexts.ts:178"
+      "src/podkop/noticeTexts.ts:184"
     ]
   },
   {

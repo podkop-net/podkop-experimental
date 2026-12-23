@@ -1274,6 +1274,9 @@ var codeTexts = () => ({
   row_group_through: _(
     "The outbound of {names} is a group, which connects through nothing: the row takes no server. Set detour in the outbounds the group chooses from."
   ),
+  shadowtls_alone: _(
+    "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through."
+  ),
   check_url_left_out: _(
     "Check URLs left out: {count}. A URL with http or https and a host is needed."
   ),
@@ -1337,6 +1340,9 @@ var wordTexts = () => ({
   mask_name: _("the mask is not a host name"),
   mask_unusable: _("the mask cannot be used with this server"),
   cut_useless: _("the cut of the first message does not act on this server"),
+  whole_hello: _(
+    "a ShadowTLS server takes the first message only in one piece"
+  ),
   loop: _("the server is itself the way of another treated server"),
   itself: _("it leads through the server itself"),
   chain: _("the server it leads through is led through another one itself"),

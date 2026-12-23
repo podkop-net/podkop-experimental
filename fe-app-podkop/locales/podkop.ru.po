@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 06:26+0000\n"
-"PO-Revision-Date: 2026-12-23 06:26+0000\n"
+"POT-Creation-Date: 2026-12-23 06:28+0000\n"
+"PO-Revision-Date: 2026-12-23 06:28+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -31,6 +31,9 @@ msgstr "(и ещё %d на других страницах: кнопки зат�
 
 msgid "(data as of %s)"
 msgstr "(данные на %s)"
+
+msgid "{names} is a ShadowTLS server: by itself it carries no traffic, it only covers another protocol, usually Shadowsocks. Put the server of that protocol in the row and choose this source in its column Through."
+msgstr "{names} — сервер ShadowTLS: сам по себе он трафик не несёт, это только оболочка для другого протокола, обычно Shadowsocks. Поставьте в строку сервер того протокола, а этот источник выберите в его столбце «Через»."
 
 msgid "{names}: a part of the link is not used: {1}."
 msgstr "{names}: часть ссылки не используется: {1}."
@@ -259,6 +262,9 @@ msgstr "Идёт поиск для другого сервера; повтори
 
 msgid "A server losing more than this, beyond the loss every server shows, gets no devices"
 msgstr "Сервер, который теряет больше (сверх потерь, общих для всех серверов), не получает устройств"
+
+msgid "a ShadowTLS server takes the first message only in one piece"
+msgstr "сервер ShadowTLS принимает первое сообщение только целиком, одним куском"
 
 msgid "A subnet of the whole internet is no device"
 msgstr "Подсеть всего интернета — не устройство"
