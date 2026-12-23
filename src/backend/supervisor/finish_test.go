@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
+	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 )
 
 // A firewall that could not be set up at a change is told, not called applied, and the regular check
@@ -164,4 +165,49 @@ func TestCheckFinishesAFailedRouting(t *testing.T) {
 	s.keepDataplane()
 	require.Equal(t, []string{"routing", "firewall", "dns"}, system.take())
 	require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+}
+
+// A firewall that fails with IPv6 and then without it did not fail for IPv6: once the cause is gone,
+// IPv6 goes through podkop again too. One that fails for IPv6 alone leaves IPv6 out, as at a start.
+func TestCheckFinishesWithIPv6(t *testing.T) {
+	s, _, system, settings := fakeFixture(t)
+	system.ipv6 = true
+	write := func(name string, ttl string) {
+		settings(name, ttl)
+		content, err := os.ReadFile(s.options.SettingsPath)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(strings.Replace(string(content), "config settings 'settings'\n", "config settings 'settings'\n\toption ipv6_routing 'podkop'\n", 1)), 0o644))
+	}
+	write("one.lab.example", "60")
+	require.True(t, s.Boot().OK)
+	defer s.Stop()
+	// the first look takes the DNS over again
+	s.keepDataplane()
+	require.True(t, s.current.ipv6())
+	fail := func(ttl string) {
+		t.Helper()
+		system.firewallFails = 1000
+		write("two.lab.example", ttl)
+		result := s.Apply()
+		require.Equal(t, api.OutcomeIncomplete, result.Code)
+		s.keepDataplane()
+		system.firewallFails = 0
+		system.take()
+		s.finishAt = time.Now()
+		s.keepDataplane()
+		require.Equal(t, api.OutcomeApplied, s.Status().Last.Code)
+	}
+	fail("61")
+	require.Equal(t, []string{"routing ipv6", "firewall", "dns"}, system.take())
+	require.True(t, s.current.ipv6())
+	require.True(t, system.plans[len(system.plans)-1].IPv6)
+	require.Empty(t, s.Status().Last.Notices)
+
+	system.firewallFailsIPv6 = true
+	fail("62")
+	require.Equal(t, []string{"routing ipv6", "firewall", "routing", "firewall", "dns"}, system.take())
+	require.False(t, s.current.ipv6())
+	require.Equal(t, notice.IPv6Failed, s.Status().Last.Notices[0].Code)
+	s.keepDataplane()
+	require.Empty(t, system.take())
 }

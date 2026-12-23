@@ -516,7 +516,8 @@ type running struct {
 	// to what a rule set holds now. It is tried again (finish); nil: nothing is missing.
 	unfinished error
 	// noIPv6 tells that the routing or the firewall of IPv6 failed when the state was brought up
-	// (surround): IPv6 goes past podkop for its life, IPv4 as the settings say
+	// (surround): IPv6 goes past podkop for its life, IPv4 as the settings say. A state that was not
+	// brought up whole has it tried again with the rest (finish).
 	noIPv6 bool
 }
 
@@ -1166,6 +1167,8 @@ func (s *Supervisor) finish(asked bool) bool {
 		return false
 	}
 	before := current.unfinished.Error()
+	// IPv6 as well, as at a start: what failed with it and then without it was not of IPv6 alone
+	current.noIPv6 = false
 	err := s.surround(nil)
 	if err == nil {
 		current.unfinished, s.finishFailures = nil, 0
