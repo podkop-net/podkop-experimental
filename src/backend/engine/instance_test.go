@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/netip"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,11 +18,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// nextPort is where freePort looks next, from a place of its own for each run.
+var nextPort atomic.Uint32
+
+func init() { nextPort.Store(rand.Uint32N(freePorts)) }
+
+const freePorts = 12000
+
+// freePort gives a port of 20000 to 31999 nobody listens on. Not one the kernel gives (32768 and
+// up): the tests of the other packages run beside this one, and the kernel would give the same
+// port to one of their servers before the instance of the test listens on it.
 func freePort(t *testing.T) int {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	defer listener.Close()
-	return listener.Addr().(*net.TCPAddr).Port
+	t.Helper()
+	for range freePorts {
+		port := 20000 + int(nextPort.Add(1)%freePorts)
+		listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err == nil {
+			listener.Close()
+			return port
+		}
+	}
+	require.Fail(t, "no port is free")
+	return 0
 }
 
 // a configuration of the shape the backend makes, at ports of this test: a DNS inbound
