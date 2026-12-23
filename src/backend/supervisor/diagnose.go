@@ -465,7 +465,9 @@ func (r *detectorRuntime) diagnoseServer(tag string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), detect.Budget)
 	defer cancel()
-	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Hello: detect.HelloOf(server, snapshot.instance.DetectOutcome), Relays: r.relaysFor(server, snapshot), CutMask: model.HelloCutMask})
+	relays, others := r.relaysFor(server, snapshot)
+	verdict := detect.Run(ctx, snapshot.instance.Prober(), server, detect.RunOptions{Hello: detect.HelloOf(server, snapshot.instance.DetectOutcome),
+		Relays: relays, Others: others, CutMask: model.HelloCutMask})
 	d := &r.diag
 	d.access.Lock()
 	if d.quiet == nil {
@@ -505,8 +507,8 @@ func diagnosisLine(tag string, verdict detect.Verdict) string {
 }
 
 // relaysFor are the servers a probe may ask through: a probe or the traffic found them working, or
-// their URL test passed.
-func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapshot) []detect.Server {
+// their URL test passed. others are those it may ask whether anything gets out of the router.
+func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapshot) (relays []detect.Server, others []detect.Server) {
 	passive := r.passiveVerdicts(snapshot)
 	tags := make([]string, len(snapshot.servers))
 	for index, candidate := range snapshot.servers {
@@ -521,9 +523,10 @@ func (r *detectorRuntime) relaysFor(server detect.Server, snapshot detectSnapsho
 		probed[tag] = found.verdict.Block == detect.BlockNone && now.Sub(found.at) < activeVerdictTTL
 	}
 	d.access.Unlock()
-	return detect.RelayCandidates(server, snapshot.servers, func(candidate detect.Server) bool {
+	works := func(candidate detect.Server) bool {
 		return probed[candidate.Tag] || passive[candidate.Tag].Block == detect.BlockNone || delays[candidate.Tag] > 0
-	})
+	}
+	return detect.RelayCandidates(server, snapshot.servers, works), detect.OtherServers(server, snapshot.servers, works)
 }
 
 // The detector as the supervisor has it: what it reads of what runs, then what is asked from any

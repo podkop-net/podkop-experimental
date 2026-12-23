@@ -34,8 +34,11 @@ const (
 	burstSize     = 8
 	// pooled connections are asked one after another, each through outbounds of its own
 	pooledRequests = 3
-	// how many other servers are asked at most
+	// how many other servers a server is asked through at most
 	relayCandidates = 2
+	// how many are asked at once whether anything gets out (othersCarry): no more than the probe opens
+	// at once anyway
+	othersAsked = burstSize
 )
 
 // uplinkAddresses are asked to tell a router without internet from a server without an answer.
@@ -74,6 +77,9 @@ type RunOptions struct {
 	Hello Hello
 	// Relays are the servers to ask through, the first ones first (RelayCandidates).
 	Relays []Server
+	// Others are the servers asked whether anything gets out when the addresses of the uplink check
+	// do not answer, the first ones first (OtherServers).
+	Others []Server
 	// CutMask is the finalmask of the treatment hello_cut: a hello drop of a server it acts on
 	// (Server.HelloCut) is asked once more with it. None: not asked.
 	CutMask string
@@ -100,7 +106,7 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 			}
 			return verdict
 		}
-		runStep(ctx, prober, server, options, stages, step)
+		runStep(ctx, prober, server, &options, stages, step)
 		if ctx.Err() != nil && step == StepHelloCutAgain {
 			// the second request with the cut comes only in the time left (CutRoom), and a
 			// request that gets no answer takes all of it: one the budget cut short is left out,
@@ -118,7 +124,7 @@ func Run(ctx context.Context, prober Prober, server Server, options RunOptions) 
 	}
 }
 
-func runStep(ctx context.Context, prober Prober, server Server, options RunOptions, stages *Stages, step Step) {
+func runStep(ctx context.Context, prober Prober, server Server, options *RunOptions, stages *Stages, step Step) {
 	switch step {
 	case StepTCP:
 		attemptCtx, cancel := context.WithTimeout(ctx, tcpTimeout)
@@ -149,8 +155,14 @@ func runStep(ctx context.Context, prober Prober, server Server, options RunOptio
 		up := uplinkUp(ctx, prober)
 		stages.Uplink = &up
 	case StepOthers:
-		carried := othersCarry(ctx, prober, options.Relays)
+		carrier := othersCarry(ctx, prober, options.Others)
+		carried := carrier != nil
 		stages.Others = &carried
+		if carried && canRelay(server, *carrier) {
+			// it answered a moment ago: the first of its rank to ask the server through
+			relays := slices.DeleteFunc(slices.Clone(options.Relays), func(known Server) bool { return known.Tag == carrier.Tag })
+			options.Relays = sortRelays(server, append([]Server{*carrier}, relays...))
+		}
 	case StepRelay:
 		// without TLS (ServerName is set exactly with it) what goes through a relay is the secret of
 		// the server in the clear, in the hands of another operator: the base verdict stands
@@ -230,31 +242,34 @@ func uplinkUp(ctx context.Context, prober Prober) bool {
 	return false
 }
 
-// othersCarry tells that a request goes through another server of the user, which has an address of
-// its own to be let through at. They are asked at once: one that answers is enough, and a router
-// without internet waits for one of them, not for each.
-func othersCarry(ctx context.Context, prober Prober, relays []Server) bool {
+// othersCarry is the first of the other servers of the user a request went through, nil when none
+// carried it: the provider may let another address through, or another protocol of the same one. They
+// are asked at once: one that answers is enough, and a router without internet waits for one of them,
+// not for each.
+func othersCarry(ctx context.Context, prober Prober, others []Server) *Server {
 	ctx, cancel := context.WithTimeout(ctx, singleTimeout)
 	defer cancel()
-	candidates := relays[:min(len(relays), relayCandidates)]
-	answers := make(chan bool, len(candidates))
-	for _, candidate := range candidates {
+	candidates := others[:min(len(others), othersAsked)]
+	answers := make(chan *Server, len(candidates))
+	for index := range candidates {
 		go func() {
-			carried := false
+			var carrier *Server
 			// as in burst: a fault here is out of reach of the worker's guard
 			defer func() {
 				_ = recover()
-				answers <- carried
+				answers <- carrier
 			}()
-			carried = prober.Control(ctx, candidate.Tag, ProbeSecondTarget).Bytes > 0
+			if prober.Control(ctx, candidates[index].Tag, ProbeSecondTarget).Bytes > 0 {
+				carrier = &candidates[index]
+			}
 		}()
 	}
 	for range candidates {
-		if <-answers {
-			return true
+		if carrier := <-answers; carrier != nil {
+			return carrier
 		}
 	}
-	return false
+	return nil
 }
 
 // relay asks the server through other ones. Only an answer of the server proves anything: most
@@ -290,24 +305,52 @@ func relay(ctx context.Context, prober Prober, server Server, fingerprint string
 	return result
 }
 
+// canRelay tells that a probe of server may ask it through the candidate: one with no detour of its
+// own, of another host.
+func canRelay(server Server, candidate Server) bool {
+	return candidate.Tag != server.Tag && candidate.Kind != KindNone && candidate.Detour == "" && hostOf(candidate.Destination) != hostOf(server.Destination)
+}
+
 // RelayCandidates are the servers a probe of server may ask through: those works tells of, with
 // no detour of their own, of another host. Servers of the same source go first: the operator of a
 // relay sees the address of the server.
 func RelayCandidates(server Server, servers []Server, works func(Server) bool) []Server {
 	var candidates []Server
-	host := hostOf(server.Destination)
 	for _, candidate := range servers {
-		if candidate.Tag == server.Tag || candidate.Kind == KindNone || candidate.Detour != "" ||
-			hostOf(candidate.Destination) == host || !works(candidate) {
-			continue
+		if canRelay(server, candidate) && works(candidate) {
+			candidates = append(candidates, candidate)
 		}
-		candidates = append(candidates, candidate)
 	}
+	return sortRelays(server, candidates)
+}
+
+// sortRelays puts the servers of the source of server first, and leaves their order otherwise.
+func sortRelays(server Server, relays []Server) []Server {
 	source := sourceOf(server.Tag)
-	slices.SortStableFunc(candidates, func(left, right Server) int {
+	slices.SortStableFunc(relays, func(left, right Server) int {
 		return rank(left.Tag, source) - rank(right.Tag, source)
 	})
-	return candidates
+	return relays
+}
+
+// OtherServers are the servers a request may go through to tell that something gets out of the router:
+// the relays of server, then the others works tells of (another protocol of the same host, a server
+// reached another way), then those no URL test asks (the one server of a rule), of which nothing is
+// known: the request is their test. One whose URL test fails is not among them.
+func OtherServers(server Server, servers []Server, works func(Server) bool) []Server {
+	others := RelayCandidates(server, servers, works)
+	relays := others
+	var untested []Server
+	for _, candidate := range servers {
+		switch {
+		case candidate.Tag == server.Tag || slices.ContainsFunc(relays, func(relay Server) bool { return relay.Tag == candidate.Tag }):
+		case works(candidate):
+			others = append(others, candidate)
+		case candidate.TestInterval == 0:
+			untested = append(untested, candidate)
+		}
+	}
+	return append(others, untested...)
 }
 
 func rank(tag string, source string) int {

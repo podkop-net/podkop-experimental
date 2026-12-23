@@ -688,12 +688,15 @@ func TestDetectCache(t *testing.T) {
 	require.Equal(t, first+2, reads())
 }
 
-// The relays of a probe: working by a probe, by the traffic or by a URL test.
+// The relays of a probe: working by a probe, by the traffic or by a URL test. Whether anything gets
+// out of the router is asked of those too that no URL test asks, and not of one whose test fails.
 func TestRelaysFor(t *testing.T) {
 	a := probed("a", "192.0.2.1:443")
 	working, tested, traffic, idle, frozen := probed("working", "192.0.2.2:443"), probed("tested", "192.0.2.3:443"), probed("traffic", "192.0.2.4:443"), probed("idle", "192.0.2.5:443"), probed("frozen", "192.0.2.6:443")
-	s, fake, _ := diagnoseFixture(t, a, working, tested, traffic, idle, frozen)
-	fake.delays = map[string]uint16{"tested": 100}
+	idle.TestInterval = time.Minute
+	one, sameHost := probed("one", "192.0.2.7:443"), probed("same host", "192.0.2.1:8443")
+	s, fake, _ := diagnoseFixture(t, a, one, working, tested, traffic, idle, frozen, sameHost)
+	fake.delays = map[string]uint16{"tested": 100, "same host": 90}
 	fake.flows = map[string]detect.FlowSample{"traffic": {LastBigAt: time.Now()}}
 	s.detector.diag.access.Lock()
 	s.detector.diag.active = map[string]activeVerdict{
@@ -701,11 +704,15 @@ func TestRelaysFor(t *testing.T) {
 		"frozen":  {verdict: detect.Verdict{Block: detect.BlockFreeze}, at: time.Now()},
 	}
 	s.detector.diag.access.Unlock()
-	var tags []string
-	for _, relay := range s.detector.relaysFor(a, s.detectSnapshot()) {
-		tags = append(tags, relay.Tag)
+	relays, others := s.detector.relaysFor(a, s.detectSnapshot())
+	tagsOf := func(servers []detect.Server) (tags []string) {
+		for _, server := range servers {
+			tags = append(tags, server.Tag)
+		}
+		return tags
 	}
-	require.Equal(t, []string{"working", "tested", "traffic"}, tags)
+	require.Equal(t, []string{"working", "tested", "traffic"}, tagsOf(relays))
+	require.Equal(t, []string{"working", "tested", "traffic", "same host", "one", "frozen"}, tagsOf(others))
 }
 
 // The servers of a configuration the plan makes, every kind of source.

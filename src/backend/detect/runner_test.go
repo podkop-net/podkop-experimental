@@ -2,6 +2,7 @@ package detect
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -73,7 +74,7 @@ func runAll(prober *fakeProber, server Server, relays ...Server) Verdict {
 func runHello(prober *fakeProber, server Server, hello Hello, relays ...Server) Verdict {
 	ctx, cancel := context.WithTimeout(context.Background(), Budget)
 	defer cancel()
-	return Run(ctx, prober, server, RunOptions{Hello: hello, Relays: relays})
+	return Run(ctx, prober, server, RunOptions{Hello: hello, Relays: relays, Others: relays})
 }
 
 func always(attempt Attempt) func(Server, ProbeRequest) Attempt {
@@ -382,7 +383,7 @@ func TestRunRelay(t *testing.T) {
 		require.Equal(t, BlockUnreachable, verdict.Block)
 		require.Equal(t, []string{NoteUplinkDown}, verdict.Notes)
 		require.Equal(t, len(uplinkAddresses), prober.uplinks)
-		require.ElementsMatch(t, []string{relayOne.Tag, relayTwo.Tag}, prober.controls, "two at most, each once")
+		require.ElementsMatch(t, []string{relayOne.Tag, relayTwo.Tag, relayThree.Tag}, prober.controls, "each once")
 		require.Empty(t, prober.requests, "nothing goes through a server that carries nothing")
 	})
 	// a whitelist: 1.1.1.1 and 8.8.8.8 do not answer, a server at an address it allows does
@@ -412,6 +413,53 @@ func TestRunRelay(t *testing.T) {
 
 		prober = &fakeProber{tcp: ClassDNS, reachable: false, control: map[string]Attempt{relayOne.Tag: probeFull}}
 		require.Equal(t, []string{NoteDNSFailed}, runAll(prober, testA, relayOne).Notes)
+	})
+	// no relay is known: the other server is the one server of its rule, which no URL test asks, or of
+	// the same host as the one probed (REALITY and Hysteria2 of one VPS)
+	t.Run("the other server is no relay", func(t *testing.T) {
+		others := func(prober *fakeProber, server Server, others ...Server) Verdict {
+			ctx, cancel := context.WithTimeout(context.Background(), Budget)
+			defer cancel()
+			return Run(ctx, prober, server, RunOptions{Others: others})
+		}
+		prober := &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayTwo.Tag: probeFull}, fetch: proof(Attempt{Handshake: true})}
+		verdict := others(prober, testA, relayOne, relayTwo)
+		require.Equal(t, BlockPathBlock, verdict.Block, "it answered: the server is asked through it")
+		require.Equal(t, relayTwo.Tag, verdict.Via)
+
+		// two relays that answered before and do not now: the one that did is asked through first
+		prober = &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{relayThree.Tag: probeFull}, fetch: proof(Attempt{Handshake: true})}
+		ctx, cancel := context.WithTimeout(context.Background(), Budget)
+		defer cancel()
+		verdict = Run(ctx, prober, testA, RunOptions{Relays: []Server{relayOne, relayTwo}, Others: []Server{relayOne, relayTwo, relayThree}})
+		require.Equal(t, BlockPathBlock, verdict.Block)
+		require.Equal(t, relayThree.Tag, verdict.Via)
+		// but not before a relay of the server's own source
+		foreign := Server{Tag: "other: x", Kind: KindPlain, Destination: "192.0.2.30:443"}
+		require.Equal(t, []Server{relayTwo, relayOne, foreign}, sortRelays(testA, []Server{foreign, relayTwo, relayOne}))
+
+		sameHost := Server{Tag: "sub: tcp", Kind: KindFingerprint, ServerName: "a.example", Destination: "192.0.2.9:443"}
+		udp := Server{Tag: "sub: udp", Kind: KindUDP, ServerName: "a.example", Destination: "192.0.2.9:443"}
+		prober = &fakeProber{reachable: false, control: map[string]Attempt{sameHost.Tag: probeFull}, fetch: always(probeZero)}
+		verdict = others(prober, udp, sameHost)
+		require.Equal(t, BlockUnreachable, verdict.Block)
+		require.Empty(t, verdict.Notes, "the router has internet")
+
+		prober = &fakeProber{tcp: ClassNoTCP, reachable: false, control: map[string]Attempt{sameHost.Tag: probeFull}, fetch: proof(Attempt{Handshake: true})}
+		reality := testA
+		reality.Destination = "192.0.2.9:8443"
+		verdict = others(prober, reality, sameHost)
+		require.Equal(t, BlockUnreachable, verdict.Block)
+		require.Empty(t, verdict.Notes)
+		require.Empty(t, prober.requests, "a server is not asked through its own host")
+
+		many := make([]Server, 20)
+		for index := range many {
+			many[index] = Server{Tag: "s" + strconv.Itoa(index), Kind: KindPlain, Destination: "192.0.2.50:443"}
+		}
+		prober = &fakeProber{tcp: ClassNoTCP, reachable: false}
+		require.Equal(t, []string{NoteUplinkDown}, others(prober, testA, many...).Notes)
+		require.Len(t, prober.controls, othersAsked)
 	})
 	t.Run("the name does not resolve", func(t *testing.T) {
 		prober := &fakeProber{tcp: ClassDNS, reachable: true}
@@ -629,6 +677,27 @@ func TestRelayCandidates(t *testing.T) {
 	require.Equal(t, []string{"sub: same", "sub: second", "other: first"}, tags)
 }
 
+// The servers asked whether anything gets out: the relays, the others that work, those nothing is
+// known of; not the one probed and not one whose URL test fails.
+func TestOtherServers(t *testing.T) {
+	a := Server{Tag: "sub: a", Kind: KindUDP, Destination: "192.0.2.1:443", TestInterval: time.Minute}
+	servers := []Server{
+		{Tag: "one", Kind: KindPlain, Destination: "192.0.2.7:443"},
+		{Tag: "sub: fails", Kind: KindFingerprint, Destination: "192.0.2.4:443", TestInterval: time.Minute},
+		a,
+		{Tag: "sub: same host", Kind: KindFingerprint, Destination: "192.0.2.1:443", TestInterval: time.Minute},
+		{Tag: "sub: wan2", Kind: KindFingerprint, Destination: "192.0.2.6:443", Detour: "wan2", TestInterval: time.Minute},
+		{Tag: "sub: relay", Kind: KindFingerprint, Destination: "192.0.2.3:443", TestInterval: time.Minute},
+	}
+	others := OtherServers(a, servers, func(server Server) bool { return server.Tag != "sub: fails" && server.Tag != "one" })
+	tags := make([]string, len(others))
+	for index, other := range others {
+		tags[index] = other.Tag
+	}
+	require.Equal(t, []string{"sub: relay", "sub: same host", "sub: wan2", "one"}, tags)
+	require.Empty(t, OtherServers(a, []Server{a}, func(Server) bool { return true }))
+}
+
 func TestProbeTimesFitTheBudget(t *testing.T) {
 	require.GreaterOrEqual(t, relayCandidates, deadRelays, "a probe asks enough relays to name a server dead")
 	// the longest paths: both bursts; a hello drop and its relays; no TCP, the uplink and the relays
@@ -642,6 +711,8 @@ func TestProbeTimesFitTheBudget(t *testing.T) {
 	require.Less(t, tcpTimeout+singleTimeout+singleTimeout+singleTimeout, Budget)
 	// no answer of the uplink check: the other servers, asked at once
 	require.Less(t, tcpTimeout+time.Duration(len(uplinkAddresses))*tcpTimeout+singleTimeout+relays, Budget)
+	// the same after a server that took the TCP of the first step and not that of the request
+	require.Less(t, tcpTimeout+singleTimeout+time.Duration(len(uplinkAddresses))*tcpTimeout+singleTimeout+relays, Budget)
 }
 
 // A hello drop is asked once more with the hello cut, the server's own fingerprint, before the
