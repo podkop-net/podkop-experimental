@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:41+0000\n"
-"PO-Revision-Date: 2026-12-23 04:41+0000\n"
+"POT-Creation-Date: 2026-12-23 04:42+0000\n"
+"PO-Revision-Date: 2026-12-23 04:42+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -800,9 +800,6 @@ msgstr "Дополнительные заголовки"
 msgid "Extra headers: %s"
 msgstr "Дополнительные заголовки: %s"
 
-msgid "Failed to copy!"
-msgstr "Не удалось скопировать!"
-
 msgid "Failed to execute!"
 msgstr "Не удалось выполнить!"
 
@@ -1342,6 +1339,9 @@ msgstr "ещё не проверялся"
 
 msgid "Not copied: show the links and copy them by hand"
 msgstr "Не скопировано: покажите ссылки и скопируйте их вручную"
+
+msgid "Not copied: the browser refused. Select the text and copy it by hand."
+msgstr "Не скопировано: браузер отказал. Выделите текст и скопируйте его вручную."
 
 msgid "Not downloaded yet: the router downloads the list after Save & Apply"
 msgstr "Ещё не загружен: роутер загрузит список после «Сохранить и применить»"

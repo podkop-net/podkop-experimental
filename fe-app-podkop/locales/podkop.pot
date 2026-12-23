@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:41+0000\n"
-"PO-Revision-Date: 2026-12-23 04:41+0000\n"
+"POT-Creation-Date: 2026-12-23 04:42+0000\n"
+"PO-Revision-Date: 2026-12-23 04:42+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -1122,10 +1122,6 @@ msgstr ""
 msgid "Extra headers: %s"
 msgstr ""
 
-#: src/helpers/copyToClipboard.ts:12
-msgid "Failed to copy!"
-msgstr ""
-
 #: src/podkop/tabs/dashboard/initController.ts:406
 #: src/podkop/tabs/dashboard/initController.ts:439
 #: src/podkop/tabs/dashboard/initController.ts:474
@@ -1895,6 +1891,10 @@ msgstr ""
 msgid "Not copied: show the links and copy them by hand"
 msgstr ""
 
+#: src/helpers/copyToClipboard.ts:21
+msgid "Not copied: the browser refused. Select the text and copy it by hand."
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:604
 msgid "Not downloaded yet: the router downloads the list after Save & Apply"
 msgstr ""
@@ -2648,7 +2648,7 @@ msgstr ""
 msgid "Subscriptions, links of servers and interfaces. The rules take their servers from here. Drag ☰ to put them in the order you like: it changes nothing else."
 msgstr ""
 
-#: src/helpers/copyToClipboard.ts:10
+#: src/helpers/copyToClipboard.ts:18
 msgid "Successfully copied!"
 msgstr ""
 

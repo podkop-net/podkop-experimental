@@ -5913,14 +5913,24 @@ function copyToClipboard(text) {
   textarea.value = text;
   document.body.appendChild(textarea);
   textarea.select();
+  let copied = false;
   try {
-    document.execCommand("copy");
-    showToast(_("Successfully copied!"), "success");
-  } catch (_err) {
-    showToast(_("Failed to copy!"), "error");
-    console.error("copyToClipboard - e", _err);
+    copied = document.execCommand("copy");
+  } catch (err) {
+    console.error("copyToClipboard - e", err);
   }
   document.body.removeChild(textarea);
+  if (copied) {
+    showToast(_("Successfully copied!"), "success");
+  } else {
+    showToast(
+      _(
+        "Not copied: the browser refused. Select the text and copy it by hand."
+      ),
+      "error",
+      5e3
+    );
+  }
 }
 
 // src/partials/modal/renderModal.ts

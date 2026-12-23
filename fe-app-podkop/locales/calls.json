@@ -1889,13 +1889,6 @@
     ]
   },
   {
-    "call": "Failed to copy!",
-    "key": "Failed to copy!",
-    "places": [
-      "src/helpers/copyToClipboard.ts:12"
-    ]
-  },
-  {
     "call": "Failed to execute!",
     "key": "Failed to execute!",
     "places": [
@@ -3205,6 +3198,13 @@
     ]
   },
   {
+    "call": "Not copied: the browser refused. Select the text and copy it by hand.",
+    "key": "Not copied: the browser refused. Select the text and copy it by hand.",
+    "places": [
+      "src/helpers/copyToClipboard.ts:21"
+    ]
+  },
+  {
     "call": "Not downloaded yet: the router downloads the list after Save & Apply",
     "key": "Not downloaded yet: the router downloads the list after Save & Apply",
     "places": [
@@ -4489,7 +4489,7 @@
     "call": "Successfully copied!",
     "key": "Successfully copied!",
     "places": [
-      "src/helpers/copyToClipboard.ts:10"
+      "src/helpers/copyToClipboard.ts:18"
     ]
   },
   {
