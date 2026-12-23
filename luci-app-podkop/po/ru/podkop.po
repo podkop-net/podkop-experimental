@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 05:56+0000\n"
-"PO-Revision-Date: 2026-12-23 05:56+0000\n"
+"POT-Creation-Date: 2026-12-23 06:25+0000\n"
+"PO-Revision-Date: 2026-12-23 06:25+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -275,6 +275,9 @@ msgstr "Адреса в ответах DNS"
 msgid "Addresses of the lists of masks"
 msgstr "Адреса списков масок"
 
+msgid "Advanced"
+msgstr "Прочее"
+
 msgid "AES first"
 msgstr "Сначала AES"
 
@@ -512,6 +515,9 @@ msgstr "Проверяем, пожалуйста подождите"
 msgid "checking…"
 msgstr "проверка…"
 
+msgid "Checks"
+msgstr "Проверки"
+
 msgid "Checks failed"
 msgstr "Проверки не пройдены"
 
@@ -640,6 +646,9 @@ msgstr "Отключить QUIC протокол для улучшения со�
 
 msgid "Disabled"
 msgstr "Отключено"
+
+msgid "DNS"
+msgstr "DNS"
 
 msgid "DNS %d"
 msgstr "DNS %d"
@@ -1198,6 +1207,9 @@ msgstr "От root работает почти всё на роутере: его
 
 msgid "neither method:password@server nor base64 of it"
 msgstr "нет ни method:password@сервер, ни base64 этой строки"
+
+msgid "Network"
+msgstr "Сеть"
 
 msgid "Network Interface"
 msgstr "Сетевой интерфейс"

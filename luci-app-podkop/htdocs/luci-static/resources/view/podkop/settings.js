@@ -49,7 +49,8 @@ function keepUndrawn(column) {
 // rows of a rule are. A file without the list has the one server of its options as the first row:
 // it is made in the page and written with the next save, so opening the page changes nothing.
 function dnsServersTable(section) {
-  const o = section.option(
+  const o = section.taboption(
+    "dns",
     form.SectionValue,
     "_dns_servers",
     form.TableSection,
@@ -161,10 +162,12 @@ function dnsServersTable(section) {
   };
 }
 
-function createSettingsContent(section, singBoxFeatures = []) {
+// DNS: which servers are asked and what the devices get
+function dnsTab(section) {
   dnsServersTable(section);
 
-  let o = section.option(
+  let o = section.taboption(
+    "dns",
     form.ListValue,
     "dns_mode",
     _("How the DNS servers are asked"),
@@ -179,7 +182,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
 
   // The names of the lists get a FakeIP IPv4 address in every mode, and never an IPv6 one:
   // the servers resolve them, in either family
-  o = section.option(
+  o = section.taboption(
+    "dns",
     form.ListValue,
     "dns_addresses",
     _("Addresses in DNS answers"),
@@ -199,7 +203,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
   // A name of the lists has a FakeIP address; what a question of another type gets is a choice:
   // nothing (it stays on the router), what the DNS servers above say, or what one DNS server
   // says when asked through the servers of the rule the name belongs to
-  o = section.option(
+  o = section.taboption(
+    "dns",
     form.ListValue,
     "dns_other_types",
     _("Other DNS records of the names of the lists"),
@@ -219,7 +224,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "empty";
   o.rmempty = false;
 
-  o = section.option(
+  o = section.taboption(
+    "dns",
     form.ListValue,
     "rule_dns_type",
     _("DNS server through the rules: type"),
@@ -230,8 +236,10 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "doh";
   o.rmempty = false;
   o.depends("dns_other_types", "rule");
+  o.retain = true;
 
-  o = section.option(
+  o = section.taboption(
+    "dns",
     form.Value,
     "rule_dns_server",
     _("DNS server through the rules: address"),
@@ -245,6 +253,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = Object.keys(main.DNS_SERVER_OPTIONS)[0] || "1.1.1.1";
   o.rmempty = false;
   o.depends("dns_other_types", "rule");
+  o.retain = true;
   o.validate = function (section_id, value) {
     const validation = main.validateDNS(value);
 
@@ -255,31 +264,23 @@ function createSettingsContent(section, singBoxFeatures = []) {
     return validation.message;
   };
 
-  o = section.option(
-    form.Value,
-    "dns_rewrite_ttl",
-    _("DNS Rewrite TTL"),
+  o = section.taboption(
+    "dns",
+    form.Flag,
+    "dont_touch_dhcp",
+    _("Dont Touch My DHCP!"),
     _(
-      "How many seconds devices remember podkop's address for a site of the lists (default: 60)",
+      "podkop leaves dnsmasq alone. The lists of domains then work only if you send the network's DNS to 127.0.0.42 yourself, as the only server; while podkop is stopped, no name is resolved then",
     ),
   );
-  o.default = "60";
+  o.default = "0";
   o.rmempty = false;
-  o.validate = function (section_id, value) {
-    if (!value) {
-      return _("TTL value cannot be empty");
-    }
+}
 
-    // a whole number of seconds, as sing-box takes it: "60s" or "1.5" would have it refuse the
-    // whole configuration (the backend uses 60 for them, with a warning)
-    if (!/^\s*\+?\d+\s*$/.test(value) || Number(value) > 4294967295) {
-      return _("TTL must be a whole number of seconds");
-    }
-
-    return true;
-  };
-
-  o = section.option(
+// Network: whose traffic podkop takes, what it leaves alone, and the way out of its own
+function networkTab(section) {
+  let o = section.taboption(
+    "network",
     widgets.DeviceSelect,
     "source_network_interfaces",
     _("Source Network Interface"),
@@ -289,30 +290,32 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.multiple = true;
   devices.forRole(o, "lan");
 
-  o = section.option(
-    form.Flag,
-    "enable_output_network_interface",
-    _("Enable Output Network Interface"),
-    _(
-      "Without it, podkop's own connections go where the routing of the router sends them (mwan3 included)",
-    ),
+  o = section.taboption(
+    "network",
+    form.DynamicList,
+    "routing_excluded_ips",
+    _("Routing Excluded IPs"),
+    _("Specify a local IP address to be excluded from routing"),
   );
-  o.default = "0";
-  o.rmempty = false;
+  o.placeholder = "IP";
+  o.rmempty = true;
+  o.validate = function (section_id, value) {
+    // Optional
+    if (!value || value.length === 0) {
+      return true;
+    }
 
-  o = section.option(
-    widgets.DeviceSelect,
-    "output_network_interface",
-    _("Output Network Interface"),
-    _(
-      "Every connection of podkop goes out through this WAN or tunnel, whatever the routing of the router says",
-    ),
-  );
-  o.multiple = false;
-  o.depends("enable_output_network_interface", "1");
-  devices.forRole(o, "out");
+    const validation = main.validateIP(value);
 
-  o = section.option(
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+
+  o = section.taboption(
+    "network",
     form.ListValue,
     "ipv6_routing",
     _("IPv6 traffic"),
@@ -325,133 +328,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "bypass";
   o.rmempty = false;
 
-  o = section.option(
-    form.Flag,
-    "enable_yacd",
-    _("Enable YACD"),
-    _(
-      "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only",
-    ),
-  );
-  o.default = "0";
-  o.rmempty = false;
-
-  // The API of YACD listens on every address, and the firewall of the backend lets in only
-  // these devices (and the router itself); none chosen: the devices of the sources
-  o = section.option(
-    widgets.DeviceSelect,
-    "yacd_interfaces",
-    _("YACD Network Interfaces"),
-    _(
-      "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
-    ),
-  );
-  o.depends("enable_yacd", "1");
-  o.multiple = true;
-  // none is a value: the backend takes the devices of the sources then. Settings of podkop
-  // 0.7 have no such option, and a field that asked for one refused every save of the page,
-  // of any tab (issue #6)
-  o.optional = true;
-  o.rmempty = true;
-  // only the devices with an address of their own: the firewall lets in the device a
-  // connection comes in through, which is the one with the address (a bridge, not its
-  // ports)
-  devices.forRole(o, "yacd");
-
-  o = section.option(
-    form.Value,
-    "yacd_secret_key",
-    _("YACD Secret Key"),
-    _("The key YACD asks for; the links below carry it"),
-  );
-  o.depends("enable_yacd", "1");
-  o.rmempty = false;
-  // the backend keeps a key in it with YACD off too, and makes one when there is none:
-  // hidden, the option must not be deleted by a save
-  o.retain = true;
-
-  // The links that open YACD logged in: an address of each device of YACD, from the
-  // settings as they were saved
-  o = section.option(form.DummyValue, "_yacd_links", _("YACD Links"));
-  o.depends("enable_yacd", "1");
-  o.load = function (section_id) {
-    const enabled = uci.get("podkop", section_id, "enable_yacd") === "1";
-    const secret = uci.get("podkop", section_id, "yacd_secret_key") || "";
-    let names = L.toArray(uci.get("podkop", section_id, "yacd_interfaces"));
-    if (!names.length) {
-      names = L.toArray(
-        uci.get("podkop", section_id, "source_network_interfaces"),
-      );
-    }
-    if (!names.length) {
-      names = ["br-lan"];
-    }
-    // a name of a network of netifd stands for its device of layer 3, as in the backend
-    return Promise.all([network.getDevices(), network.getNetworks()]).then(
-      ([all, networks]) => {
-        const addresses = names.flatMap((name) => {
-          const net = networks.find(
-            (candidate) => candidate.getName() === name.replace(/^@/, ""),
-          );
-          const device =
-            (net && net.getL3Device()) ||
-            all.find((candidate) => candidate.getName() === name);
-          return device ? device.getIPAddrs() : [];
-        });
-        this.links =
-          enabled && secret ? main.getYacdLinks(addresses, secret) : [];
-      },
-    );
-  };
-  o.renderWidget = function () {
-    if (!this.links.length) {
-      return E("em", {}, [_("The links appear here after Save & Apply")]);
-    }
-    return E(
-      "div",
-      {},
-      this.links.map((link) =>
-        E("div", {}, [
-          E("a", { href: link, target: "_blank", rel: "noopener" }, [link]),
-        ]),
-      ),
-    );
-  };
-
-  if (singBoxFeatures.includes("tls.utls-fallback")) {
-    // the default writes nothing: the backend takes no option as enabled
-    o = section.option(
-      form.ListValue,
-      "utls_fallback",
-      _("uTLS-fallback"),
-      _(
-        "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
-      ),
-    );
-    o.value("", _("Default (enabled)"));
-    o.value("enabled", _("Enabled"));
-    o.value("disabled", _("Disabled"));
-    o.rmempty = true;
-  }
-
-  if (singBoxFeatures.includes("tls.cipher-order")) {
-    // the backend names the feature on a CPU without the AES instructions, where the order
-    // changes something; the default writes nothing: the engine goes by the CPU
-    o = section.option(
-      form.ListValue,
-      "tls_cipher_order",
-      _("Cipher order of the Chrome fingerprints"),
-      _(
-        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
-      ),
-    );
-    o.value("", _("ChaCha20 first, for REALITY with the fallback (default)"));
-    o.value("chacha20_first", _("ChaCha20 first always"));
-    o.value("aes_first", _("AES first"));
-    o.rmempty = true;
-  }
-
-  o = section.option(
+  o = section.taboption(
+    "network",
     form.Flag,
     "disable_quic",
     _("Disable QUIC"),
@@ -462,49 +340,78 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "0";
   o.rmempty = false;
 
-  // "Find a mask" on the dashboard tries its built-in names and, in turn with them, the names of a
-  // public whitelists; the backend downloads them for each search and keeps the last copies in RAM
-  o = section.option(
+  o = section.taboption(
+    "network",
     form.Flag,
-    "mask_list",
-    _("Public lists of masks"),
+    "exclude_ntp",
+    _("Exclude NTP"),
     _(
-      "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
+      "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
     ),
   );
-  o.default = "1";
+  o.default = "0";
   o.rmempty = false;
 
-  // the defaults are those of the backend (model.DefaultMaskLists): an empty list is them
-  o = section.option(
-    form.DynamicList,
-    "mask_list_url",
-    _("Addresses of the lists of masks"),
+  o = section.taboption(
+    "network",
+    form.Flag,
+    "enable_output_network_interface",
+    _("Enable Output Network Interface"),
     _(
-      "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
+      "Without it, podkop's own connections go where the routing of the router sends them (mwan3 included)",
     ),
   );
-  o.default = MASK_LISTS;
-  o.placeholder = "https://example.com/whitelist.txt";
-  o.rmempty = true;
-  o.depends("mask_list", "1");
-  o.validate = function (section_id, value) {
-    if (!value || value.length === 0) {
-      return true;
+  o.default = "0";
+  o.rmempty = false;
+
+  o = section.taboption(
+    "network",
+    widgets.DeviceSelect,
+    "output_network_interface",
+    _("Output Network Interface"),
+    _(
+      "Every connection of podkop goes out through this WAN or tunnel, whatever the routing of the router says",
+    ),
+  );
+  o.multiple = false;
+  // (no "retain": createSettingsContent)
+  o.depends("enable_output_network_interface", "1");
+  devices.forRole(o, "out");
+}
+
+// Checks: how the servers are judged, and what is tried where one is blocked
+function checksTab(section, singBoxFeatures) {
+  let o = section.taboption(
+    "checks",
+    form.ListValue,
+    "urltest_check_interval",
+    _("Server check interval"),
+  );
+  o.renderWidget = function (section_id, option_index, cfgvalue) {
+    this.keylist = [];
+    this.vallist = [];
+    this.value("30s", _("Every 30 seconds"));
+    this.value("1m", _("Every 1 minute"));
+    this.value("3m", _("Every 3 minutes"));
+    this.value("5m", _("Every 5 minutes"));
+    // an interval set by hand stays shown
+    if (cfgvalue && !this.keylist.includes(cfgvalue)) {
+      this.value(cfgvalue, cfgvalue);
     }
-
-    const validation = main.validateUrl(value);
-
-    if (validation.valid) {
-      return true;
-    }
-
-    return validation.message;
+    return form.ListValue.prototype.renderWidget.call(
+      this,
+      section_id,
+      option_index,
+      cfgvalue,
+    );
   };
+  o.default = "1m";
+  o.rmempty = false;
 
   // The check of the servers: one for the servers of every rule (urltest of sing-box). The
   // rounds take the URLs in turn; the delay of a server is the median of a cycle of them.
-  o = section.option(
+  o = section.taboption(
+    "checks",
     form.DynamicList,
     "urltest_testing_url",
     _("Server check URLs"),
@@ -554,33 +461,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
     return validation.message;
   };
 
-  o = section.option(
-    form.ListValue,
-    "urltest_check_interval",
-    _("Server check interval"),
-  );
-  o.renderWidget = function (section_id, option_index, cfgvalue) {
-    this.keylist = [];
-    this.vallist = [];
-    this.value("30s", _("Every 30 seconds"));
-    this.value("1m", _("Every 1 minute"));
-    this.value("3m", _("Every 3 minutes"));
-    this.value("5m", _("Every 5 minutes"));
-    // an interval set by hand stays shown
-    if (cfgvalue && !this.keylist.includes(cfgvalue)) {
-      this.value(cfgvalue, cfgvalue);
-    }
-    return form.ListValue.prototype.renderWidget.call(
-      this,
-      section_id,
-      option_index,
-      cfgvalue,
-    );
-  };
-  o.default = "1m";
-  o.rmempty = false;
-
-  o = section.option(
+  o = section.taboption(
+    "checks",
     form.Value,
     "urltest_tolerance",
     _("Server check tolerance, ms"),
@@ -609,7 +491,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
   };
 
   if (singBoxFeatures.includes("urltest.download_url")) {
-    o = section.option(
+    o = section.taboption(
+      "checks",
       form.ListValue,
       "urltest_download_check",
       _("Download Check"),
@@ -622,7 +505,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
     o.value("custom", _("Custom URL"));
     o.default = "default";
 
-    o = section.option(
+    o = section.taboption(
+      "checks",
       form.Value,
       "urltest_download_url",
       _("Download Check URL"),
@@ -636,6 +520,7 @@ function createSettingsContent(section, singBoxFeatures = []) {
     o.default = "https://speed.cloudflare.com/__down?bytes=65536";
     o.rmempty = false;
     o.depends("urltest_download_check", "custom");
+    o.retain = true;
 
     o.validate = function (section_id, value) {
       if (!value || value.length === 0) {
@@ -652,7 +537,89 @@ function createSettingsContent(section, singBoxFeatures = []) {
     };
   }
 
-  o = section.option(
+  if (singBoxFeatures.includes("tls.utls-fallback")) {
+    // the default writes nothing: the backend takes no option as enabled
+    o = section.taboption(
+      "checks",
+      form.ListValue,
+      "utls_fallback",
+      _("uTLS-fallback"),
+      _(
+        "Before a connection with the uTLS fingerprint of a link, that fingerprint without the X25519MLKEM768 key share is tried, then firefox; the first one the server and the network take is kept and checked again once a day. Disabled: the fingerprint of the link is sent as it is",
+      ),
+    );
+    o.value("", _("Default (enabled)"));
+    o.value("enabled", _("Enabled"));
+    o.value("disabled", _("Disabled"));
+    o.rmempty = true;
+  }
+
+  if (singBoxFeatures.includes("tls.cipher-order")) {
+    // the backend names the feature on a CPU without the AES instructions, where the order
+    // changes something; the default writes nothing: the engine goes by the CPU
+    o = section.taboption(
+      "checks",
+      form.ListValue,
+      "tls_cipher_order",
+      _("Cipher order of the Chrome fingerprints"),
+      _(
+        "The processor of this router has no AES instructions, so the uTLS fingerprints chrome and edge offer ChaCha20 first, as the browser does on such a device: the connections are faster (1.7 times on an MT7621). With REALITY only while the uTLS-fallback is enabled: servers of Xray 25.4.30 and older refuse ChaCha20 with REALITY, and the fallback goes on to a hello with AES first, which they take; with the fallback disabled REALITY keeps AES first. “ChaCha20 first always” offers it with REALITY with the fallback disabled too, for servers of Xray 25.5 and newer. AES first: the order of a desktop browser everywhere, a more common fingerprint and a slower connection",
+      ),
+    );
+    o.value("", _("ChaCha20 first, for REALITY with the fallback (default)"));
+    o.value("chacha20_first", _("ChaCha20 first always"));
+    o.value("aes_first", _("AES first"));
+    o.rmempty = true;
+  }
+
+  // "Find a mask" on the dashboard tries its built-in names and, in turn with them, the names of a
+  // public whitelists; the backend downloads them for each search and keeps the last copies in RAM
+  o = section.taboption(
+    "checks",
+    form.Flag,
+    "mask_list",
+    _("Public lists of masks"),
+    _(
+      "“Find a mask” on the dashboard also tries the names of public whitelists, downloaded for each search directly or through your servers. Off: only the built-in names",
+    ),
+  );
+  o.default = "1";
+  o.rmempty = false;
+
+  // the defaults are those of the backend (model.DefaultMaskLists): an empty list is them
+  o = section.taboption(
+    "checks",
+    form.DynamicList,
+    "mask_list_url",
+    _("Addresses of the lists of masks"),
+    _(
+      "One host name per line in each list; their names are tried in turn with the built-in ones. Empty: the lists of Runnin4ik/dpi-detector and cheburcheck.ru",
+    ),
+  );
+  o.default = MASK_LISTS;
+  o.placeholder = "https://example.com/whitelist.txt";
+  o.rmempty = true;
+  o.depends("mask_list", "1");
+  o.retain = true;
+  o.validate = function (section_id, value) {
+    if (!value || value.length === 0) {
+      return true;
+    }
+
+    const validation = main.validateUrl(value);
+
+    if (validation.valid) {
+      return true;
+    }
+
+    return validation.message;
+  };
+}
+
+// Advanced: what hardly anybody changes
+function advancedTab(section) {
+  let o = section.taboption(
+    "advanced",
     form.ListValue,
     "update_interval",
     _("List Update Frequency"),
@@ -666,15 +633,121 @@ function createSettingsContent(section, singBoxFeatures = []) {
   o.default = "1d";
   o.rmempty = false;
 
-  o = section.option(
+  o = section.taboption(
+    "advanced",
     form.Flag,
-    "dont_touch_dhcp",
-    _("Dont Touch My DHCP!"),
+    "enable_yacd",
+    _("Enable YACD"),
     _(
-      "podkop leaves dnsmasq alone. The lists of domains then work only if you send the network's DNS to 127.0.0.42 yourself, as the only server; while podkop is stopped, no name is resolved then",
+      "The web panel of sing-box, opened from the devices chosen below; without it the panel's API is reached from the router only",
     ),
   );
   o.default = "0";
+  o.rmempty = false;
+
+  // The API of YACD listens on every address, and the firewall of the backend lets in only
+  // these devices (and the router itself); none chosen: the devices of the sources
+  o = section.taboption(
+    "advanced",
+    widgets.DeviceSelect,
+    "yacd_interfaces",
+    _("YACD Network Interfaces"),
+    _(
+      "The devices YACD is opened from; with none chosen, those of Source Network Interface. A device of the WAN also needs its port 9090 opened in the firewall of the router",
+    ),
+  );
+  o.depends("enable_yacd", "1");
+  o.retain = true;
+  o.multiple = true;
+  // none is a value: the backend takes the devices of the sources then. Settings of podkop
+  // 0.7 have no such option, and a field that asked for one refused every save of the page,
+  // of any tab (issue #6)
+  o.optional = true;
+  o.rmempty = true;
+  // only the devices with an address of their own: the firewall lets in the device a
+  // connection comes in through, which is the one with the address (a bridge, not its
+  // ports)
+  devices.forRole(o, "yacd");
+
+  o = section.taboption(
+    "advanced",
+    form.Value,
+    "yacd_secret_key",
+    _("YACD Secret Key"),
+    _("The key YACD asks for; the links below carry it"),
+  );
+  o.depends("enable_yacd", "1");
+  o.rmempty = false;
+  // (the backend keeps a key in it with YACD off too, and makes one when there is none)
+  o.retain = true;
+
+  // The links that open YACD logged in: an address of each device of YACD, from the
+  // settings as they were saved
+  o = section.taboption(
+    "advanced",
+    form.DummyValue,
+    "_yacd_links",
+    _("YACD Links"),
+  );
+  o.depends("enable_yacd", "1");
+  o.load = function (section_id) {
+    const enabled = uci.get("podkop", section_id, "enable_yacd") === "1";
+    const secret = uci.get("podkop", section_id, "yacd_secret_key") || "";
+    let names = L.toArray(uci.get("podkop", section_id, "yacd_interfaces"));
+    if (!names.length) {
+      names = L.toArray(
+        uci.get("podkop", section_id, "source_network_interfaces"),
+      );
+    }
+    if (!names.length) {
+      names = ["br-lan"];
+    }
+    // a name of a network of netifd stands for its device of layer 3, as in the backend
+    return Promise.all([network.getDevices(), network.getNetworks()]).then(
+      ([all, networks]) => {
+        const addresses = names.flatMap((name) => {
+          const net = networks.find(
+            (candidate) => candidate.getName() === name.replace(/^@/, ""),
+          );
+          const device =
+            (net && net.getL3Device()) ||
+            all.find((candidate) => candidate.getName() === name);
+          return device ? device.getIPAddrs() : [];
+        });
+        this.links =
+          enabled && secret ? main.getYacdLinks(addresses, secret) : [];
+      },
+    );
+  };
+  o.renderWidget = function () {
+    if (!this.links.length) {
+      return E("em", {}, [_("The links appear here after Save & Apply")]);
+    }
+    return E(
+      "div",
+      {},
+      this.links.map((link) =>
+        E("div", { style: "overflow-wrap: anywhere" }, [
+          E("a", { href: link, target: "_blank", rel: "noopener" }, [link]),
+        ]),
+      ),
+    );
+  };
+
+  o = section.taboption(
+    "advanced",
+    form.ListValue,
+    "log_level",
+    _("Log Level"),
+  );
+  o.value("trace", "Trace");
+  o.value("debug", "Debug");
+  o.value("info", "Info");
+  o.value("warn", "Warn");
+  o.value("error", "Error");
+  o.value("fatal", "Fatal");
+  o.value("panic", "Panic");
+  o.default = "warn";
   o.rmempty = false;
 
   // a path in RAM loses what the cache keeps at every reboot, and podkop 0.8.8–0.8.24 wrote one
@@ -690,7 +763,8 @@ function createSettingsContent(section, singBoxFeatures = []) {
   );
   const cacheInRAM = (value) =>
     /^\/(tmp|var|dev\/shm)(\/|$)/.test(String(value || ""));
-  o = section.option(
+  o = section.taboption(
+    "advanced",
     form.Value,
     "cache_path",
     _("Cache File Path"),
@@ -739,50 +813,60 @@ function createSettingsContent(section, singBoxFeatures = []) {
     return true;
   };
 
-  o = section.option(form.ListValue, "log_level", _("Log Level"));
-  o.value("trace", "Trace");
-  o.value("debug", "Debug");
-  o.value("info", "Info");
-  o.value("warn", "Warn");
-  o.value("error", "Error");
-  o.value("fatal", "Fatal");
-  o.value("panic", "Panic");
-  o.default = "warn";
-  o.rmempty = false;
-
-  o = section.option(
-    form.Flag,
-    "exclude_ntp",
-    _("Exclude NTP"),
+  o = section.taboption(
+    "advanced",
+    form.Value,
+    "dns_rewrite_ttl",
+    _("DNS Rewrite TTL"),
     _(
-      "Exclude NTP protocol traffic from the tunnel to prevent it from being routed through the proxy or VPN",
+      "How many seconds devices remember podkop's address for a site of the lists (default: 60)",
     ),
   );
-  o.default = "0";
+  o.default = "60";
   o.rmempty = false;
-
-  o = section.option(
-    form.DynamicList,
-    "routing_excluded_ips",
-    _("Routing Excluded IPs"),
-    _("Specify a local IP address to be excluded from routing"),
-  );
-  o.placeholder = "IP";
-  o.rmempty = true;
   o.validate = function (section_id, value) {
-    // Optional
-    if (!value || value.length === 0) {
-      return true;
+    if (!value) {
+      return _("TTL value cannot be empty");
     }
 
-    const validation = main.validateIP(value);
-
-    if (validation.valid) {
-      return true;
+    // a whole number of seconds, as sing-box takes it: "60s" or "1.5" would have it refuse the
+    // whole configuration (the backend uses 60 for them, with a warning)
+    if (!/^\s*\+?\d+\s*$/.test(value) || Number(value) > 4294967295) {
+      return _("TTL must be a whole number of seconds");
     }
 
-    return validation.message;
+    return true;
   };
+}
+
+// The tab Settings in four inner tabs of LuCI, first what is changed often.
+//
+// A field its condition hides keeps its value ("retain"), as those of the tab BitTorrent do: LuCI
+// takes the value of a hidden field out of the settings with the next save, whatever that save was
+// for. Only where the backend reads the option under the same condition: it follows
+// output_network_interface with the switch off too, so that one goes with the switch.
+function createSettingsContent(section, singBoxFeatures = []) {
+  section.tab("dns", _("DNS"));
+  section.tab("network", _("Network"));
+  section.tab("checks", _("Checks"));
+  section.tab("advanced", _("Advanced"));
+
+  dnsTab(section);
+  networkTab(section);
+  checksTab(section, singBoxFeatures);
+  advancedTab(section);
+
+  // A section with tabs draws only the fields that have one, and a save takes a field that is not
+  // drawn for a hidden one and deletes its value (form.js: isActive, parse). So the page does not
+  // open with a field that has no tab (section.option instead of section.taboption).
+  const astray = section.children.filter((field) => !field.tab);
+  if (astray.length) {
+    throw new Error(
+      "settings.js: no tab for " +
+        astray.map((field) => field.option).join(", ") +
+        ": the next save would delete its value",
+    );
+  }
 }
 
 const EntryPoint = {
