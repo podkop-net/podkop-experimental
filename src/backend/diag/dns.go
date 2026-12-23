@@ -27,6 +27,10 @@ const (
 	probeName = "google.com."
 	// probeTimeout is what the shell backend gives its DNS tool: one try of two seconds.
 	probeTimeout = 2 * time.Second
+	// probeRepeat is when a question over UDP goes out again: when the engine repeats one that
+	// got no answer (it does so once more after 3 s, which is past probeTimeout). A packet that
+	// the line lost is not a server that is silent.
+	probeRepeat = time.Second
 )
 
 // DNS is what the check of the DNS found.
@@ -363,12 +367,25 @@ func (p *probe) plainReply(ctx context.Context, address string) int {
 	return rcodeOf(p.plainAsk(ctx, address, question()))
 }
 
-// plainAsk sends a question over UDP; nil when no reply came.
+// plainAsk sends a question over UDP, and the same again from the same socket when no reply
+// came within probeRepeat; nil when none came within probeTimeout. The reply to either of them
+// counts, so that a server slower than probeRepeat still answers.
 func (p *probe) plainAsk(ctx context.Context, address string, message *mDNS.Msg) *mDNS.Msg {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	client := &mDNS.Client{Net: "udp", Timeout: probeTimeout}
-	reply, _, err := client.ExchangeContext(ctx, message, address)
+	connection, err := client.DialContext(ctx, address)
+	if err != nil {
+		return nil
+	}
+	defer connection.Close()
+	packet, err := message.Pack()
+	if err != nil {
+		return nil
+	}
+	again := time.AfterFunc(probeRepeat, func() { connection.Write(packet) })
+	defer again.Stop()
+	reply, _, err := client.ExchangeWithConnContext(ctx, message, connection)
 	if err != nil {
 		return nil
 	}

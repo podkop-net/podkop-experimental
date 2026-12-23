@@ -127,6 +127,9 @@ The details are in
 - **podkop's own list files, deleted by something else** from `/var/run/podkop`, are written again with the next
   change of the settings. Until now that change sent all rules out directly for a minute or longer.
 - **The clock without NTP** is set from the DoH servers of your list, and from 1.1.1.1 when there is none.
+- **Diagnostics no longer calls a DNS server silent for one lost packet:** a plain server (UDP) is asked again
+  after 1 s, as sing-box itself does. On a line that loses 5 % of the packets each way a server that works was
+  red in about every tenth check.
 - **install.sh** takes podkop-exp-full when your settings need it, tells in the last lines whether podkop runs
   with your settings, and keeps its output in `/tmp/podkop-install.log`.
 - **A power cut right after an update** no longer leaves a broken program or an empty page: OpenWrt 24.10 kept the

@@ -8,7 +8,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
@@ -159,6 +162,51 @@ func TestCheckDNS(t *testing.T) {
 	got = (&probe{localAddress: refuser}).check(context.Background(), one("udp", refuser, ""), nil)
 	require.True(t, got.RouterAnswers)
 	require.False(t, got.ServerAnswers)
+}
+
+// A packet lost on the line does not make a server silent: the question goes out again, the
+// same one from the same socket. A server slower than that still answers, one that never does
+// is told as silent when it was before.
+func TestCheckDNSAsksAgain(t *testing.T) {
+	var access sync.Mutex
+	asked := make(map[string][]time.Time)
+	// it replies to the question of the given number from one socket and drops those before
+	from := func(number int, wait time.Duration) string {
+		return serveUDPWith(t, func(writer mDNS.ResponseWriter, request *mDNS.Msg) {
+			key := writer.LocalAddr().String() + " " + writer.RemoteAddr().String() + " " + strconv.Itoa(int(request.Id)) + " " + request.Question[0].String()
+			access.Lock()
+			asked[key] = append(asked[key], time.Now())
+			count := len(asked[key])
+			access.Unlock()
+			if count != number {
+				return
+			}
+			time.Sleep(wait)
+			answering(writer, request)
+		})
+	}
+	losing, slow, silent := from(2, 0), from(1, 1500*time.Millisecond), from(0, 0)
+	var settings DNSSettings
+	for _, server := range []string{losing, slow, silent} {
+		settings.Upstreams = append(settings.Upstreams, model.DNSUpstream{Type: "udp", Server: server})
+	}
+	started := time.Now()
+	got := (&probe{localAddress: serveUDP(t)}).check(context.Background(), settings, nil)
+	took := time.Since(started)
+	require.Equal(t, []DNSUpstreamReport{
+		{Type: "udp", Server: losing, Answers: true},
+		{Type: "udp", Server: slow, Answers: true},
+		{Type: "udp", Server: silent},
+	}, got.Upstreams)
+	require.GreaterOrEqual(t, took, probeTimeout)
+	require.Less(t, took, probeTimeout+probeRepeat)
+	access.Lock()
+	defer access.Unlock()
+	require.Len(t, asked, 3, "both questions of a server are one, from one socket")
+	for key, times := range asked {
+		require.Len(t, times, 2, key)
+		require.InDelta(t, probeRepeat.Seconds(), times[1].Sub(times[0]).Seconds(), 0.5, key)
+	}
 }
 
 // replying makes a server that replies to a question for an address of IPv4 with the rcode
