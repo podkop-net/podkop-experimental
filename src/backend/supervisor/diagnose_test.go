@@ -566,6 +566,45 @@ func TestDetectMergeByWhatAVerdictSays(t *testing.T) {
 	require.GreaterOrEqual(t, verdict.Age, int64(60))
 }
 
+// A verdict that the server does not work is over once the server passes a URL test: the tile told "no
+// answer" beside the new delay for up to 30 minutes. One of a block on the way stays, with its treatment.
+func TestDetectVerdictOverByATestPassedSince(t *testing.T) {
+	a := probed("a", "192.0.2.1:443")
+	s, fake, _ := diagnoseFixture(t, a)
+	const age = time.Minute
+	of := func(passed time.Time, block detect.Block, notes ...string) string {
+		at := time.Now().Add(-age)
+		s.detector.diag.access.Lock()
+		s.detector.diag.passive, s.detector.diag.passiveAt, s.detector.diag.passiveEpoch = map[string]detect.Verdict{"a": {Block: detect.BlockNone, Source: detect.SourcePassive}}, time.Now(), s.liveEpoch
+		s.detector.diag.active = map[string]activeVerdict{"a": {verdict: detect.Verdict{Block: block, Source: detect.SourceActive, Notes: notes}, at: at, hash: a.Hash}}
+		s.detector.diag.access.Unlock()
+		fake.access.Lock()
+		fake.states = map[string]engine.OutboundState{"a": {Type: "vless", Passed: passed}}
+		fake.access.Unlock()
+		return s.Detect().Verdicts["a"].Source
+	}
+	before, since := time.Now().Add(-2*age), time.Now()
+	for _, down := range []struct {
+		block detect.Block
+		notes []string
+	}{
+		{detect.BlockDead, nil},
+		{detect.BlockUnreachable, nil},
+		{detect.BlockUnreachable, []string{detect.NoteUplinkDown}},
+		{detect.BlockRejected, nil},
+		{detect.BlockWrongParams, nil},
+		{detect.BlockUnknown, []string{detect.NoteServerSilent}},
+	} {
+		require.Equal(t, detect.SourceActive, of(time.Time{}, down.block, down.notes...), "%v: never passed", down)
+		require.Equal(t, detect.SourceActive, of(before, down.block, down.notes...), "%v: passed before the probe", down)
+		require.Equal(t, detect.SourcePassive, of(since, down.block, down.notes...), "%v: passed since", down)
+	}
+	for _, block := range []detect.Block{detect.BlockNone, detect.BlockHelloDrop, detect.BlockPathBlock, detect.BlockFreeze, detect.BlockLimit} {
+		require.Equal(t, detect.SourceActive, of(since, block), block)
+	}
+	require.Equal(t, detect.SourceActive, of(since, detect.BlockUnknown, detect.NoteInconclusive))
+}
+
 // hungProber is a server whose handshake completes and which sends no byte (a hung server): its
 // verdict lives as long as a weak one.
 type hungProber struct{}

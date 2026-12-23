@@ -71,6 +71,42 @@ func (a activeVerdict) holds(passive detect.Verdict, now time.Time) bool {
 	return a.verdict.Block == detect.BlockWrongParams || !slices.Contains(passive.Notes, detect.NoteHandshakeFailed)
 }
 
+// saysDown tells a verdict that the server does not work at all: a URL test it passes later says that it
+// does (answeredSince). Not one of a block on the way, whose treatment is still of use to a server that
+// passes the tests, and not a check that failed itself.
+func (a activeVerdict) saysDown() bool {
+	switch a.verdict.Block {
+	case detect.BlockDead, detect.BlockUnreachable, detect.BlockRejected, detect.BlockWrongParams:
+		return true
+	}
+	return slices.Contains(a.verdict.Notes, detect.NoteServerSilent)
+}
+
+// answeredSince are the servers of the verdicts which say that it is down, and which have passed a URL
+// test after the probe: the verdict is over. It stood for its 30 minutes beside the new delay before, "no
+// answer" and "62 ms" on one tile. The test right after a probe (testAfterProbe) is older than its
+// verdict: that contradiction the verdict tells itself.
+func answeredSince(instance Instance, active map[string]activeVerdict) map[string]bool {
+	var down []string
+	for tag, found := range active {
+		if found.saysDown() {
+			down = append(down, tag)
+		}
+	}
+	if len(down) == 0 {
+		return nil
+	}
+	states, err := instance.OutboundStates(down)
+	if err != nil {
+		return nil
+	}
+	answered := make(map[string]bool)
+	for tag, state := range states {
+		answered[tag] = state.Passed.After(active[tag].at)
+	}
+	return answered
+}
+
 // diagnosis is the state of the probes, under its own lock: a read of the status does not wait
 // for it, nor it for a read of the status (the two are never held together).
 type diagnosis struct {
@@ -216,12 +252,13 @@ func (r *detectorRuntime) report() detect.Report {
 		active[tag] = found
 	}
 	d.access.Unlock()
+	answered := answeredSince(snapshot.instance, active)
 	for _, server := range snapshot.servers {
 		if server.Kind == detect.KindNone {
 			report.NoProbe = append(report.NoProbe, server.Tag)
 		}
 		verdict, known := passive[server.Tag]
-		if found, has := active[server.Tag]; has && found.hash == server.Hash && found.holds(verdict, now) {
+		if found, has := active[server.Tag]; has && found.hash == server.Hash && found.holds(verdict, now) && !answered[server.Tag] {
 			verdict, known = found.verdict, true
 			verdict.Age = int64(now.Sub(found.at) / time.Second)
 			if verdict.Block == detect.BlockFreeze {
