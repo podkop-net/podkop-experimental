@@ -958,8 +958,9 @@ function createRulesContent(
   communityLists = null,
 ) {
   offered = main.offeredProtocols(singBoxFeatures);
+  // escaped twice, as LuCI reads a title twice (source.js)
   section.modaltitle = function (section_id) {
-    return _("Rules") + " » " + ruleLabel(section_id);
+    return _("Rules") + " » " + "%h".format("%h".format(ruleLabel(section_id)));
   };
   // the order of the rules is the order of their route rules: dragging only
   section.handleSort = function () {};

@@ -1277,9 +1277,13 @@ const VALUE_OPTIONS = [
 ];
 
 function createSourceContent(section) {
+  // LuCI makes a text of the title (stripTags) and writes that as HTML: two rounds of reading, so the
+  // name is escaped twice. It may be a stranger's, the one of a pasted link or an outbound JSON: once
+  // read, "&lt;img onerror=...&gt;" ran in the session of the administrator.
   section.modaltitle = function (section_id) {
     const item = sourceOf(section_id);
-    return _("Servers") + " » " + (item ? main.sourceLabel(item) : section_id);
+    const name = item ? main.sourceLabel(item) : section_id;
+    return _("Servers") + " » " + "%h".format("%h".format(name));
   };
   // the states of the subscriptions are asked anew whenever the list is drawn
   section.load = function () {
