@@ -95,8 +95,10 @@ func notIncluded(told string, message string, advice string) error {
 // CheckJSON builds an outbound JSON alone, as CheckLink does a link: without the parts of it that
 // name something of the configuration around it (its detour, its DNS server), which is not there,
 // with a stand-in for each outbound a group chooses from, and with the values the user wrote left
-// out of the message, but for those that are words of sing-box (plainKeys).
-func CheckJSON(outbound []byte) error {
+// out of the message, but for those that are words of sing-box (plainKeys). torUnrestricted is the
+// setting tor_unrestricted, as of CheckOutbound: a Tor outbound it permits is no worse for being
+// checked alone.
+func CheckJSON(outbound []byte, torUnrestricted bool) error {
 	var fields map[string]json.RawMessage
 	err := json.Unmarshal(outbound, &fields)
 	if err != nil {
@@ -108,7 +110,7 @@ func CheckJSON(outbound []byte) error {
 	if err != nil {
 		return E.New("it is not a JSON object")
 	}
-	_, err = checkOutbound(append(content, standIns(fields)...), false)
+	_, err = checkOutbound(append(content, standIns(fields)...), torUnrestricted)
 	if err != nil {
 		return refused(err, Values(outbound))
 	}

@@ -25,8 +25,9 @@ type verdict struct {
 	// that sing-box refuses it in any configuration.
 	outbound []byte
 	alone    bool
-	// settings are those it was refused with
-	settings [sha256.Size]byte
+	// settings are those it was refused with, torUnrestricted the setting tor_unrestricted in them
+	settings        [sha256.Size]byte
+	torUnrestricted bool
 }
 
 // refusals are the servers sing-box refused, by the text of their link or outbound JSON.
@@ -66,7 +67,7 @@ func (r *refusals) of(text string) *plan.Refusal {
 	}
 	if found.outbound != nil && found.alone && !r.rebuilt[key] {
 		r.rebuilt[key] = true
-		if engine.CheckJSON(found.outbound) == nil {
+		if engine.CheckJSON(found.outbound, found.torUnrestricted) == nil {
 			delete(r.known, key)
 			return nil
 		}
@@ -93,7 +94,7 @@ func (r *refusals) learn(refused *render.Refused, settings *model.Config) bool {
 		if _, known := r.known[key]; known {
 			continue
 		}
-		one := verdict{refusal: plan.Refusal{Reason: server.Err.Error()}, outbound: server.Outbound, alone: server.Alone, settings: r.settings}
+		one := verdict{refusal: plan.Refusal{Reason: server.Err.Error()}, outbound: server.Outbound, alone: server.Alone, settings: r.settings, torUnrestricted: settings.Settings.TorUnrestricted}
 		var notIncluded *engine.NotIncluded
 		if errors.As(server.Err, &notIncluded) {
 			one.refusal.Protocol, one.refusal.Full = notIncluded.Protocol, notIncluded.Full

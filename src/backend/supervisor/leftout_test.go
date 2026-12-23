@@ -224,6 +224,47 @@ func TestFakeRefusalsKept(t *testing.T) {
 	s.Stop()
 }
 
+// A Tor outbound the user permitted (tor_unrestricted) stays when sing-box refuses the configuration
+// for another server: every outbound JSON is built alone then, and is to be built with the setting.
+// The Tor outbound that is refused for something else stays left out with it, and comes back mended.
+func TestFakePermittedTorBesideRefused(t *testing.T) {
+	if podkop.Build == "slim" {
+		t.Skip("this build has no Tor")
+	}
+	// the program is looked for on the PATH and not started: no sing-box starts here (fakeEngine)
+	programs := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(programs, "tor"), nil, 0o755))
+	t.Setenv("PATH", programs)
+	s, fake, _, _ := fakeFixture(t)
+	fake.sound = func(config []byte, links []plan.Link) error {
+		_, err := render.Check(config, links)
+		return err
+	}
+	directory := filepath.Dir(s.options.SettingsPath)
+	write := func(outbound string, more string) {
+		text := leftOutSettings(directory, map[string][]string{"own": {goodLink, badRealityLink}, "json": {outbound}}, [][]string{{"one", "server own"}, {"two", "server json"}})
+		require.NoError(t, os.WriteFile(s.options.SettingsPath, []byte(strings.Replace(text, "\toption yacd", "\toption tor_unrestricted '1'\n"+more+"\toption yacd", 1)), 0o644))
+	}
+	sections := func(result Result) (sections []string) {
+		require.True(t, result.OK, result.Message)
+		for _, item := range result.Notices {
+			sections = append(sections, item.Section+" "+string(item.Code))
+		}
+		return sections
+	}
+	write(`{"type":"tor","extra_args":["--quiet"]}`, "")
+	require.Equal(t, []string{"own server_refused"}, sections(s.Boot()))
+	require.Contains(t, string(fake.built[0].config), `"--quiet"`)
+	require.NotContains(t, string(fake.built[0].config), "203.0.113.16")
+
+	fake.swapRefused = []string{"no_such_option"}
+	write(`{"type":"tor","extra_args":["--quiet"],"no_such_option":1}`, "")
+	require.ElementsMatch(t, []string{"own server_refused", "json server_refused", "two rule_left_refused"}, sections(s.Apply()))
+	write(`{"type":"tor","extra_args":["--quiet"],"data_directory":"/tmp/x"}`, "\toption dns_rewrite_ttl '61'\n")
+	require.Equal(t, []string{"own server_refused"}, sections(s.Apply()))
+	s.Stop()
+}
+
 // What the conversion of older settings changed is in the result until the user saves the rules.
 func TestFakeConvertedChoice(t *testing.T) {
 	s, _, _, _ := fakeFixture(t)

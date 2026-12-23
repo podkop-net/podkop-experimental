@@ -167,7 +167,7 @@ func Check(config []byte, uses []plan.Link) ([]string, error) {
 	if err == nil {
 		return notes, nil
 	}
-	outbounds := outboundsOf(config)
+	outbounds, torUnrestricted := outboundsOf(config)
 	var servers []RefusedServer
 	seen := make(map[string]error)
 	links := func(ofSubscriptions bool) {
@@ -192,7 +192,7 @@ func Check(config []byte, uses []plan.Link) ([]string, error) {
 		if use.Text != "" || outbound == nil || sources[use.Source] {
 			continue
 		}
-		if jsonErr := engine.CheckJSON(outbound); jsonErr != nil {
+		if jsonErr := engine.CheckJSON(outbound, torUnrestricted); jsonErr != nil {
 			sources[use.Source] = true
 			servers = append(servers, RefusedServer{Use: use, Err: jsonErr, Outbound: outbound, Alone: true})
 		}
@@ -222,13 +222,18 @@ type outboundList struct {
 	byTag map[string]json.RawMessage
 }
 
-func outboundsOf(config []byte) outboundList {
+// outboundsOf are those of a configuration, and whether it permits a Tor outbound to start other
+// programs (the setting tor_unrestricted): one of them checked alone is checked with it.
+func outboundsOf(config []byte) (outboundList, bool) {
 	list := outboundList{byTag: make(map[string]json.RawMessage)}
 	var document struct {
-		Outbounds []json.RawMessage `json:"outbounds"`
+		Outbounds    []json.RawMessage `json:"outbounds"`
+		Experimental struct {
+			TorUnrestricted bool `json:"tor_unrestricted"`
+		} `json:"experimental"`
 	}
 	if json.Unmarshal(config, &document) != nil {
-		return list
+		return list, false
 	}
 	for _, outbound := range document.Outbounds {
 		var head struct {
@@ -238,7 +243,7 @@ func outboundsOf(config []byte) outboundList {
 		list.tags = append(list.tags, head.Tag)
 		list.byTag[head.Tag] = outbound
 	}
-	return list
+	return list, document.Experimental.TorUnrestricted
 }
 
 // place is how sing-box names an outbound of a configuration it refuses: "outbounds[3].uuid: ..."

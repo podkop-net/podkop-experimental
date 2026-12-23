@@ -32,6 +32,8 @@ import (
 type fakeEngine struct {
 	// refuse is the error of Check for a configuration that has it in its text
 	refuse map[string]error
+	// sound, when set, is the Check of a configuration none of them is in (that of sing-box)
+	sound func(config []byte, links []plan.Link) error
 	// broken are the texts of configurations whose build fails, failing those whose start
 	// fails, silent those whose instance never answers, stuck those whose instance does not
 	// close
@@ -110,6 +112,9 @@ func (e *fakeEngine) Check(config []byte, links []plan.Link) error {
 		if strings.Contains(string(config), text) {
 			return err
 		}
+	}
+	if e.sound != nil {
+		return e.sound(config, links)
 	}
 	return nil
 }

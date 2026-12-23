@@ -18,6 +18,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/btstats"
 	"github.com/podkop-net/podkop-experimental/src/backend/ctl"
 	"github.com/podkop-net/podkop-experimental/src/backend/detect"
+	"github.com/podkop-net/podkop-experimental/src/backend/diag"
 	"github.com/podkop-net/podkop-experimental/src/backend/engine"
 	"github.com/podkop-net/podkop-experimental/src/backend/notice"
 	"github.com/podkop-net/podkop-experimental/src/backend/supervisor"
@@ -344,4 +345,36 @@ func TestCheckJSONWithTheEngine(t *testing.T) {
 	}
 	require.False(t, results[2].OK)
 	require.Equal(t, notice.ServerRefused, results[2].Code)
+}
+
+// The outbound JSON is checked with the setting tor_unrestricted of the settings, as the backend
+// takes it, by check_links and by podkop device.
+func TestPermittedTorWithTheEngine(t *testing.T) {
+	if podkop.Build == "slim" {
+		t.Skip("this build has no Tor")
+	}
+	const outbound = `{"type":"tor","extra_args":["--quiet"]}`
+	for _, permitted := range []bool{false, true} {
+		option := ""
+		if permitted {
+			option = "\toption tor_unrestricted '1'\n"
+		}
+		environment := ctl.Environment{CheckLink: engine.CheckLink, CheckJSON: engine.CheckJSON, Paths: diag.Paths{Settings: filepath.Join(t.TempDir(), "podkop")}}
+		require.NoError(t, os.WriteFile(environment.Paths.Settings, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '8.8.8.8'\n"+option+
+			"\nconfig source 'onion'\n\toption type 'json'\n\toption outbound_json '"+outbound+"'\n"+
+			"\nconfig section 'main'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'example.com'\n"+
+			"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'onion'\n"), 0o600))
+		var output, errorOutput bytes.Buffer
+		require.Zero(t, ctl.Run(environment, []string{"check_links", outbound}, &output, &errorOutput))
+		var results []ctl.LinkCheck
+		require.NoError(t, json.Unmarshal(output.Bytes(), &results))
+		require.Equal(t, permitted, results[0].OK, results[0].Error)
+		output.Reset()
+		ctl.Run(environment, []string{"device", "192.0.2.7"}, &output, &errorOutput)
+		if permitted {
+			require.Contains(t, output.String(), "through its servers")
+		} else {
+			require.Contains(t, output.String(), "its connections are refused")
+		}
+	}
 }

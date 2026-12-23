@@ -194,8 +194,8 @@ func TestNoTorOfALink(t *testing.T) {
 // An outbound JSON is built alone: what it names of the configuration around it is no fault of it,
 // and the words of sing-box about it come without what the user wrote in it.
 func TestCheckJSON(t *testing.T) {
-	require.NoError(t, CheckJSON([]byte(`{"type":"socks","server":"proxy.example","server_port":1080,"detour":"another","domain_resolver":{"server":"dns-none"}}`)))
-	require.EqualError(t, CheckJSON([]byte(`[]`)), "it is not a JSON object")
+	require.NoError(t, CheckJSON([]byte(`{"type":"socks","server":"proxy.example","server_port":1080,"detour":"another","domain_resolver":{"server":"dns-none"}}`), false))
+	require.EqualError(t, CheckJSON([]byte(`[]`), false), "it is not a JSON object")
 	for _, test := range []struct{ outbound, says string }{
 		{`{"type":"brook","server":"canary.example","server_port":1}`, "unknown outbound type: brook"},
 		{`{"type":"vless","server":"canary.example","server_port":443,"uuid":"canary-uuid","tls":{"enabled":true,"server_name":"canary.example","utls":{"enabled":true},"reality":{"enabled":true,"public_key":"canary-key"}}}`, "public_key"},
@@ -203,7 +203,7 @@ func TestCheckJSON(t *testing.T) {
 		{`{"type":"socks","server":"canary.example","server_port":"canary"}`, ""},
 		{`{"type":"trojan","server":"canary.example","server_port":443,"password":"canary","tls":{"enabled":true,"certificate_path":"/etc/canary/x.pem"}}`, ""},
 	} {
-		err := CheckJSON([]byte(test.outbound))
+		err := CheckJSON([]byte(test.outbound), false)
 		require.ErrorContains(t, err, test.says, test.outbound)
 		require.NotContains(t, err.Error(), "canary", test.outbound)
 		require.NotContains(t, err.Error(), "outbound[0]", test.outbound)
@@ -214,11 +214,17 @@ func TestCheckJSON(t *testing.T) {
 		`{"type":"selector","tag":"own","outbounds":["a","b","direct-out"],"default":"b"}`,
 		`{"type":"urltest","tag":"own","outbounds":["a","b"],"fallbacks":["c"],"detour":"gone"}`,
 	} {
-		require.NoError(t, CheckJSON([]byte(group)), group)
+		require.NoError(t, CheckJSON([]byte(group), false), group)
 	}
-	require.ErrorContains(t, CheckJSON([]byte(`{"type":"urltest","outbounds":[]}`)), "missing")
-	require.Error(t, CheckJSON([]byte(`{"type":"selector","tag":"own","outbounds":["own"]}`)), "a group of itself")
-	err := CheckJSON([]byte(`{"type":"ssh","server":"192.0.2.2","server_port":22,"user":"u","password":"p"}`))
+	require.ErrorContains(t, CheckJSON([]byte(`{"type":"urltest","outbounds":[]}`), false), "missing")
+	require.Error(t, CheckJSON([]byte(`{"type":"selector","tag":"own","outbounds":["own"]}`), false), "a group of itself")
+	// a Tor outbound is checked with the setting tor_unrestricted
+	if podkop.Build != "slim" {
+		quiet := []byte(`{"type":"tor","tag":"own","extra_args":["--quiet"]}`)
+		require.ErrorContains(t, CheckJSON(quiet, false), "extra_args")
+		require.NoError(t, CheckJSON(quiet, true))
+	}
+	err := CheckJSON([]byte(`{"type":"ssh","server":"192.0.2.2","server_port":22,"user":"u","password":"p"}`), false)
 	if podkop.Build != "slim" {
 		require.NoError(t, err)
 		return

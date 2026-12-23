@@ -57,8 +57,9 @@ type Environment struct {
 	// CheckLink tells why the engine of this build cannot use a proxy link, as the
 	// configuration would refuse it (engine.CheckLink); nil returns are links it can use.
 	CheckLink func(link string) error
-	// CheckJSON tells the same of the outbound JSON of a source (engine.CheckJSON).
-	CheckJSON func(outbound []byte) error
+	// CheckJSON tells the same of the outbound JSON of a source, with the setting tor_unrestricted
+	// (engine.CheckJSON).
+	CheckJSON func(outbound []byte, torUnrestricted bool) error
 	// IPv6 tells whether the router has IPv6, the address ::1 the inbound of IPv6 listens on
 	// (netcfg.IPv6Loopback when nil): podkop device builds the route rules with it, as the
 	// backend does.
@@ -354,7 +355,7 @@ func (c *Call) checkLink(link string, file bool) LinkCheck {
 		if !json.Valid([]byte(text)) {
 			return refused(notice.OutboundUnreadable)
 		}
-		check = func(text string) error { return c.env.CheckJSON([]byte(text)) }
+		check = func(text string) error { return c.env.CheckJSON([]byte(text), c.config().Settings.TorUnrestricted) }
 	} else {
 		name = notice.Name(model.LinkName(text))
 	}

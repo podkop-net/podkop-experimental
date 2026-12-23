@@ -96,7 +96,7 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 		return []string{"❌ " + text + " is not an IPv4 or an IPv6 address"}, false
 	}
 	address = address.Unmap()
-	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink, Refused: refusedAlone})
+	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink, Refused: refusedAlone(config.Settings.TorUnrestricted)})
 	if err != nil {
 		return []string{"❌ The settings make no configuration, podkop does not apply them: " + err.Error()}, false
 	}
@@ -171,16 +171,18 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 
 // refusedAlone tells whether sing-box refuses a proxy link or an outbound JSON of the settings, as
 // the backend finds out when sing-box refuses the configuration (plan.Options.Refused).
-func refusedAlone(text string) *plan.Refusal {
-	check := engine.CheckLink
-	if strings.HasPrefix(strings.TrimSpace(text), "{") {
-		check = func(text string) error { return engine.CheckJSON([]byte(text)) }
+func refusedAlone(torUnrestricted bool) func(text string) *plan.Refusal {
+	return func(text string) *plan.Refusal {
+		check := engine.CheckLink
+		if strings.HasPrefix(strings.TrimSpace(text), "{") {
+			check = func(text string) error { return engine.CheckJSON([]byte(text), torUnrestricted) }
+		}
+		err := check(text)
+		if err == nil {
+			return nil
+		}
+		return refusal(err)
 	}
-	err := check(text)
-	if err == nil {
-		return nil
-	}
-	return refusal(err)
 }
 
 // refusal is why sing-box refuses a server (engine.CheckLink, CheckJSON).

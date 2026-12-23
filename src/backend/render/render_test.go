@@ -471,6 +471,18 @@ func TestRefusedServers(t *testing.T) {
 	if !strings.HasPrefix(err.Error(), "section main: cannot use the proxy link of own: b: ") {
 		t.Fatalf("the first is told as %q", err)
 	}
+	// a Tor outbound the settings permit is not refused for the bad link beside it
+	const tor = `{"type":"tor","tag":"json","extra_args":["--quiet"]}`
+	if podkop.Build != "slim" {
+		_, err = Check(config(socks, vless, tor), uses)
+		if got := named(err); got != "own true, json true" {
+			t.Fatalf("not permitted: refused are %s (%v)", got, err)
+		}
+		_, err = Check(append([]byte(`{"experimental":{"tor_unrestricted":true},`), config(socks, vless, tor)[1:]...), uses)
+		if got := named(err); got != "own true" {
+			t.Fatalf("permitted: refused are %s (%v)", got, err)
+		}
+	}
 	// none of the user's own: the links of the subscriptions
 	_, err = Check(config(socks, vless), append(uses[:1:1], uses[2:3]...))
 	if got := named(err); got != "sub true" {

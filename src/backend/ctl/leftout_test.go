@@ -60,7 +60,7 @@ func TestCheckLink(t *testing.T) {
 			}
 			return nil
 		},
-		CheckJSON: func([]byte) error { return &engine.NotIncluded{Protocol: "naive"} },
+		CheckJSON: func([]byte, bool) error { return &engine.NotIncluded{Protocol: "naive"} },
 	}}
 	file := "[Interface]\nPrivateKey = SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB+ed4eEE7YnRc=\n[Peer]"
 	for _, test := range []struct {
