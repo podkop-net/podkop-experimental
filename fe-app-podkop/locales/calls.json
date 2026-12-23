@@ -549,7 +549,7 @@
     "call": "Additional marking rules found",
     "key": "Additional marking rules found",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:103"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:123"
     ]
   },
   {
@@ -1038,7 +1038,7 @@
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:113",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25",
       "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:150",
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:25"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40"
     ]
   },
   {
@@ -1129,7 +1129,7 @@
       "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:13",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13",
       "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:138",
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:13"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28"
     ]
   },
   {
@@ -1137,13 +1137,6 @@
     "key": "checking…",
     "places": [
       "src/podkop/tabs/dashboard/helpers/detectWidget.ts:49"
-    ]
-  },
-  {
-    "call": "checks",
-    "key": "checks",
-    "places": [
-      "src/podkop/tabs/diagnostic/helpers/getCheckTitle.ts:2"
     ]
   },
   {
@@ -1481,6 +1474,13 @@
     "key": "DNS %d of %d, %s",
     "places": [
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:48"
+    ]
+  },
+  {
+    "call": "DNS checks",
+    "key": "DNS checks",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/contstants.ts:15"
     ]
   },
   {
@@ -1905,6 +1905,13 @@
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:427",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:669",
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:701"
+    ]
+  },
+  {
+    "call": "FakeIP checks",
+    "key": "FakeIP checks",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/contstants.ts:35"
     ]
   },
   {
@@ -2829,6 +2836,13 @@
     ]
   },
   {
+    "call": "Nftables checks",
+    "key": "Nftables checks",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/contstants.ts:25"
+    ]
+  },
+  {
     "call": "No “:” in the user name: HTTP cannot send it",
     "key": "No “:” in the user name: HTTP cannot send it",
     "places": [
@@ -2947,7 +2961,7 @@
     "call": "No other marking rules found",
     "key": "No other marking rules found",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:102"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:122"
     ]
   },
   {
@@ -2997,6 +3011,27 @@
     "key": "No rule yet: press Add",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:787"
+    ]
+  },
+  {
+    "call": "No rules that hand the marked traffic to podkop",
+    "key": "No rules that hand the marked traffic to podkop",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:109"
+    ]
+  },
+  {
+    "call": "No rules that mark the traffic of the devices",
+    "key": "No rules that mark the traffic of the devices",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:77"
+    ]
+  },
+  {
+    "call": "No rules that mark the traffic of the router itself",
+    "key": "No rules that mark the traffic of the router itself",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:93"
     ]
   },
   {
@@ -3454,6 +3489,13 @@
     ]
   },
   {
+    "call": "Outbounds checks",
+    "key": "Outbounds checks",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/contstants.ts:30"
+    ]
+  },
+  {
     "call": "Output Network Interface",
     "key": "Output Network Interface",
     "places": [
@@ -3566,6 +3608,13 @@
     ]
   },
   {
+    "call": "Podkop checks",
+    "key": "Podkop checks",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/contstants.ts:20"
+    ]
+  },
+  {
     "call": "podkop could not start",
     "key": "podkop could not start",
     "places": [
@@ -3594,10 +3643,24 @@
     ]
   },
   {
+    "call": "Podkop does not listen for the DNS of the LAN and the transparent proxy",
+    "key": "Podkop does not listen for the DNS of the LAN and the transparent proxy",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:16"
+    ]
+  },
+  {
     "call": "podkop does not route anything: the settings cannot be used",
     "key": "podkop does not route anything: the settings cannot be used",
     "places": [
       "src/podkop/tabs/dashboard/helpers/statusLine.ts:128"
+    ]
+  },
+  {
+    "call": "Podkop is not running: press Start podkop",
+    "key": "Podkop is not running: press Start podkop",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:71"
     ]
   },
   {
@@ -3620,7 +3683,7 @@
     "call": "Podkop is running",
     "key": "Podkop is running",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:54"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:70"
     ]
   },
   {
@@ -3662,7 +3725,7 @@
     "call": "Podkop listens for the DNS of the LAN and the transparent proxy",
     "key": "Podkop listens for the DNS of the LAN and the transparent proxy",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:59"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:10"
     ]
   },
   {
@@ -3670,6 +3733,13 @@
     "key": "podkop runs with the previous settings: the last changes were refused. %s",
     "places": [
       "src/podkop/tabs/dashboard/helpers/statusLine.ts:413"
+    ]
+  },
+  {
+    "call": "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop",
+    "key": "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:13"
     ]
   },
   {
@@ -3876,42 +3946,42 @@
     "call": "Rules mangle counters",
     "key": "Rules mangle counters",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:76"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:83"
     ]
   },
   {
     "call": "Rules mangle exist",
     "key": "Rules mangle exist",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:71"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:76"
     ]
   },
   {
     "call": "Rules mangle output counters",
     "key": "Rules mangle output counters",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:86"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:99"
     ]
   },
   {
     "call": "Rules mangle output exist",
     "key": "Rules mangle output exist",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:81"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:92"
     ]
   },
   {
     "call": "Rules proxy counters",
     "key": "Rules proxy counters",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:96"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:115"
     ]
   },
   {
     "call": "Rules proxy exist",
     "key": "Rules proxy exist",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:91"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:108"
     ]
   },
   {
@@ -4437,10 +4507,10 @@
     ]
   },
   {
-    "call": "Table exist",
-    "key": "Table exist",
+    "call": "Table exists",
+    "key": "Table exists",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:66"
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:67"
     ]
   },
   {
@@ -4772,6 +4842,13 @@
     "key": "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected.",
     "places": [
       "src/podkop/tabs/dashboard/helpers/verdictText.ts:390"
+    ]
+  },
+  {
+    "call": "The firewall table of podkop is missing: start podkop, or restart it if it runs",
+    "key": "The firewall table of podkop is missing: start podkop, or restart it if it runs",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:68"
     ]
   },
   {
@@ -5292,10 +5369,31 @@
     ]
   },
   {
+    "call": "The rules for the devices counted no packets: open a site of the lists on a device of the network",
+    "key": "The rules for the devices counted no packets: open a site of the lists on a device of the network",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:84"
+    ]
+  },
+  {
+    "call": "The rules for the traffic of the router itself counted no packets",
+    "key": "The rules for the traffic of the router itself counted no packets",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:100"
+    ]
+  },
+  {
     "call": "The rules that are on name no server yet",
     "key": "The rules that are on name no server yet",
     "places": [
       "src/podkop/tabs/dashboard/helpers/statusLine.ts:184"
+    ]
+  },
+  {
+    "call": "The rules that hand the traffic to podkop counted no packets",
+    "key": "The rules that hand the traffic to podkop counted no packets",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:116"
     ]
   },
   {

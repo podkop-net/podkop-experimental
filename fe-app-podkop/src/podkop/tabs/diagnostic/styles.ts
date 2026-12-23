@@ -147,24 +147,33 @@ export const styles = `
     border: 2px var(--primary-color-high, dodgerblue) solid;
 }
 
+/* the state is told by the border and the icon; the words keep the colour of the page's text (yellow
+   on white is 1.6:1 in Bootstrap, measured) */
 .pdk_diagnostic_alert--warning {
     border: 2px var(--warn-color-medium, orange) solid;
+}
+
+.pdk_diagnostic_alert--warning > .pdk_diagnostic_alert__icon {
     color: var(--warn-color-medium, orange);
 }
 
 .pdk_diagnostic_alert--error {
     border: 2px var(--error-color-medium, red) solid;
+}
+
+.pdk_diagnostic_alert--error > .pdk_diagnostic_alert__icon {
     color: var(--error-color-medium, red);
 }
 
 .pdk_diagnostic_alert--success {
     border: 2px var(--success-color-medium, green) solid;
+}
+
+.pdk_diagnostic_alert--success > .pdk_diagnostic_alert__icon {
     color: var(--success-color-medium, green);
 }
 
 .pdk_diagnostic_alert--skipped {}
-
-.pdk_diagnostic_alert__icon {}
 
 .pdk_diagnostic_alert__content {}
 
@@ -184,15 +193,15 @@ export const styles = `
     grid-column-gap: 10px;
 }
 
-.pdk_diagnostic_alert__summary__item--error {
+.pdk_diagnostic_alert__summary__item--error > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--error-color-medium, red);
 }
 
-.pdk_diagnostic_alert__summary__item--warning {
+.pdk_diagnostic_alert__summary__item--warning > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--warn-color-medium, orange);
 }
 
-.pdk_diagnostic_alert__summary__item--success {
+.pdk_diagnostic_alert__summary__item--success > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--success-color-medium, green);
 }
 

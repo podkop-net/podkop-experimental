@@ -331,7 +331,7 @@ msgstr ""
 msgid "Add a server"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:103
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:123
 msgid "Additional marking rules found"
 msgstr ""
 
@@ -622,7 +622,7 @@ msgstr ""
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:113
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25
 #: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:150
-#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:25
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40
 msgid "Cannot receive checks result"
 msgstr ""
 
@@ -677,16 +677,12 @@ msgstr ""
 #: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:13
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13
 #: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:138
-#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:13
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28
 msgid "Checking, please wait"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/detectWidget.ts:49
 msgid "checking…"
-msgstr ""
-
-#: src/podkop/tabs/diagnostic/helpers/getCheckTitle.ts:2
-msgid "checks"
 msgstr ""
 
 #: src/podkop/tabs/diagnostic/helpers/getMeta.ts:26
@@ -886,6 +882,10 @@ msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:48
 msgid "DNS %d of %d, %s"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/contstants.ts:15
+msgid "DNS checks"
 msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:169
@@ -1136,6 +1136,10 @@ msgstr ""
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:669
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:701
 msgid "Failed to execute!"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/contstants.ts:35
+msgid "FakeIP checks"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:412
@@ -1678,6 +1682,10 @@ msgstr ""
 msgid "Next try: %s"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/contstants.ts:25
+msgid "Nftables checks"
+msgstr ""
+
 #: src/validators/validateMixedProxyLogin.ts:42
 msgid "No “:” in the user name: HTTP cannot send it"
 msgstr ""
@@ -1745,7 +1753,7 @@ msgstr ""
 msgid "no lists"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:102
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:122
 msgid "No other marking rules found"
 msgstr ""
 
@@ -1775,6 +1783,18 @@ msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:787
 msgid "No rule yet: press Add"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:109
+msgid "No rules that hand the marked traffic to podkop"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:77
+msgid "No rules that mark the traffic of the devices"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:93
+msgid "No rules that mark the traffic of the router itself"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:166
@@ -2045,6 +2065,10 @@ msgstr ""
 msgid "Outbound JSON: %s"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/contstants.ts:30
+msgid "Outbounds checks"
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:306
 msgid "Output Network Interface"
 msgstr ""
@@ -2112,6 +2136,10 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/contstants.ts:20
+msgid "Podkop checks"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:146
 msgid "podkop could not start"
 msgstr ""
@@ -2128,8 +2156,16 @@ msgstr ""
 msgid "podkop does not count BitTorrent while it goes as the other traffic"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:16
+msgid "Podkop does not listen for the DNS of the LAN and the transparent proxy"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:128
 msgid "podkop does not route anything: the settings cannot be used"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:71
+msgid "Podkop is not running: press Start podkop"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:349
@@ -2142,7 +2178,7 @@ msgstr ""
 msgid "Podkop is not running."
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:54
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:70
 msgid "Podkop is running"
 msgstr ""
 
@@ -2166,12 +2202,16 @@ msgstr ""
 msgid "podkop leaves dnsmasq alone. The lists of domains then work only if you send the network's DNS to 127.0.0.42 yourself, as the only server; while podkop is stopped, no name is resolved then"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:59
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:10
 msgid "Podkop listens for the DNS of the LAN and the transparent proxy"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:413
 msgid "podkop runs with the previous settings: the last changes were refused. %s"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:13
+msgid "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/podkop.js:231
@@ -2290,27 +2330,27 @@ msgstr ""
 msgid "Rules"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:76
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:83
 msgid "Rules mangle counters"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:71
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:76
 msgid "Rules mangle exist"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:86
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:99
 msgid "Rules mangle output counters"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:81
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:92
 msgid "Rules mangle output exist"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:96
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:115
 msgid "Rules proxy counters"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:91
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:108
 msgid "Rules proxy exist"
 msgstr ""
 
@@ -2620,8 +2660,8 @@ msgstr ""
 msgid "System information"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:66
-msgid "Table exist"
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:67
+msgid "Table exists"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:218
@@ -2812,6 +2852,10 @@ msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:390
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:68
+msgid "The firewall table of podkop is missing: start podkop, or restart it if it runs"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/rules.js:190
@@ -3112,8 +3156,20 @@ msgstr ""
 msgid "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:84
+msgid "The rules for the devices counted no packets: open a site of the lists on a device of the network"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:100
+msgid "The rules for the traffic of the router itself counted no packets"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:184
 msgid "The rules that are on name no server yet"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:116
+msgid "The rules that hand the traffic to podkop counted no packets"
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/statusLine.ts:183

@@ -488,9 +488,6 @@ msgstr "Проверяем, пожалуйста подождите"
 msgid "checking…"
 msgstr "проверка…"
 
-msgid "checks"
-msgstr "проверки"
-
 msgid "Checks failed"
 msgstr "Проверки не пройдены"
 
@@ -628,6 +625,9 @@ msgstr "DNS %d"
 
 msgid "DNS %d of %d, %s"
 msgstr "DNS %d из %d, %s"
+
+msgid "DNS checks"
+msgstr "Проверка DNS"
 
 msgid "DNS on router"
 msgstr "DNS на роутере"
@@ -802,6 +802,9 @@ msgstr "Не удалось скопировать!"
 
 msgid "Failed to execute!"
 msgstr "Не удалось выполнить!"
+
+msgid "FakeIP checks"
+msgstr "Проверка FakeIP"
 
 msgid "Fallback"
 msgstr "Запасные"
@@ -1184,6 +1187,9 @@ msgstr "Следующая проверка: %s"
 msgid "Next try: %s"
 msgstr "Следующая попытка: %s"
 
+msgid "Nftables checks"
+msgstr "Проверка файрвола"
+
 msgid "No “:” in the user name: HTTP cannot send it"
 msgstr "В имени не должно быть «:» — HTTP не может его передать"
 
@@ -1255,6 +1261,15 @@ msgstr "Ни одно правило не включено"
 
 msgid "No rule yet: press Add"
 msgstr "Правил пока нет: нажмите «Добавить»"
+
+msgid "No rules that hand the marked traffic to podkop"
+msgstr "Нет правил, которые передают отмеченный трафик в podkop"
+
+msgid "No rules that mark the traffic of the devices"
+msgstr "Нет правил, которые отмечают трафик устройств"
+
+msgid "No rules that mark the traffic of the router itself"
+msgstr "Нет правил, которые отмечают трафик самого роутера"
 
 msgid "no secure connection in %d s"
 msgstr "нет защищённого соединения за %d с"
@@ -1442,6 +1457,9 @@ msgstr "Outbound JSON"
 msgid "Outbound JSON: %s"
 msgstr "Outbound JSON: %s"
 
+msgid "Outbounds checks"
+msgstr "Проверка серверов"
+
 msgid "Output Network Interface"
 msgstr "Выходной сетевой интерфейс"
 
@@ -1487,6 +1505,9 @@ msgstr "Узнано пиров: %d (прочитано ответов трек�
 msgid "Pending"
 msgstr "Ожидает запуска"
 
+msgid "Podkop checks"
+msgstr "Проверка podkop"
+
 msgid "podkop could not start"
 msgstr "podkop не запустился"
 
@@ -1499,8 +1520,14 @@ msgstr "podkop не сообщил за %d с, применены ли наст�
 msgid "podkop does not count BitTorrent while it goes as the other traffic"
 msgstr "podkop не считает BitTorrent, пока он идёт как остальной трафик"
 
+msgid "Podkop does not listen for the DNS of the LAN and the transparent proxy"
+msgstr "podkop не принимает DNS-запросы сети и соединения прозрачного прокси"
+
 msgid "podkop does not route anything: the settings cannot be used"
 msgstr "podkop ничего не маршрутизирует: настройки не подходят"
+
+msgid "Podkop is not running: press Start podkop"
+msgstr "podkop не работает: нажмите «Запустить podkop»"
 
 msgid "podkop is not running: start it to load the list"
 msgstr "podkop не запущен: запустите его, чтобы загрузить список"
@@ -1531,6 +1558,9 @@ msgstr "Podkop принимает DNS-запросы локальной сети
 
 msgid "podkop runs with the previous settings: the last changes were refused. %s"
 msgstr "podkop работает на прежних настройках: последние изменения не приняты. %s"
+
+msgid "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop"
+msgstr "podkop работает, но не принимает DNS-запросы сети или соединения прозрачного прокси: нажмите «Перезапустить Podkop»"
 
 msgid "Podkop Settings"
 msgstr "Настройки podkop"
@@ -1850,7 +1880,7 @@ msgstr "Поддерживаются"
 msgid "System information"
 msgstr "Системная информация"
 
-msgid "Table exist"
+msgid "Table exists"
 msgstr "Таблица существует"
 
 msgid "takes nothing: “Only for devices” has no address or subnet podkop can read"
@@ -1993,6 +2023,9 @@ msgstr "Сначала самый быстрый"
 
 msgid "The fingerprint of the link was not tested: this one stood in for it, so real connections may not be affected."
 msgstr "Отпечаток из ссылки не проверялся: вместо него взят этот, поэтому настоящие соединения это могло не затронуть."
+
+msgid "The firewall table of podkop is missing: start podkop, or restart it if it runs"
+msgstr "Таблицы podkop в файрволе нет: запустите podkop, а если он работает — перезапустите"
 
 msgid "The fully routed IP %s is not among the devices: left out"
 msgstr "IP %s, направляемого целиком, нет среди устройств: он пропущен"
@@ -2213,8 +2246,17 @@ msgstr "Правило берёт трафик только этих устро�
 msgid "The rule uses the servers of these rows; how one is chosen is set on the tab Extra. Filter words go by commas and match the start of a word: “AI” finds “USA AI-1”, but not “Spain”. Directly and Block work only as the one row, Block also only without fallbacks. For Directly with fallbacks, set a page of one of the rule's sites as the check URL (tab Extra)"
 msgstr "Правило использует серверы этих строк; как выбирается сервер, задаётся на вкладке «Доп. настройки». Слова фильтра пишите через запятую, ищется начало слова: «AI» найдёт «USA AI-1», но не «Spain». «Напрямую» и «Блокировать» работают только единственной строкой, «Блокировать» — ещё и без запасных. Для «Напрямую» с запасными укажите адресом проверки страницу одного из сайтов правила («Доп. настройки»)"
 
+msgid "The rules for the devices counted no packets: open a site of the lists on a device of the network"
+msgstr "Правила для устройств не посчитали ни одного пакета: откройте на устройстве сети сайт из списков"
+
+msgid "The rules for the traffic of the router itself counted no packets"
+msgstr "Правила для трафика самого роутера не посчитали ни одного пакета"
+
 msgid "The rules that are on name no server yet"
 msgstr "Во включённых правилах пока не выбран ни один сервер"
+
+msgid "The rules that hand the traffic to podkop counted no packets"
+msgstr "Правила, которые передают трафик в podkop, не посчитали ни одного пакета"
 
 msgid "The rules that run have no server yet"
 msgstr "В работающих настройках у правил пока нет серверов"

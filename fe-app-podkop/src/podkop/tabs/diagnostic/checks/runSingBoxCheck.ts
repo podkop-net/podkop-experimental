@@ -3,6 +3,21 @@ import { PodkopShellMethods } from '../../../methods';
 import { updateCheckStore } from './updateCheckStore';
 import { getMeta } from '../helpers/getMeta';
 
+// what the second line says: the state, and the next step where it is this line that is wrong (a
+// podkop that does not run listens nowhere, and the first line says what to press)
+function listeningText(running: boolean, listening: boolean): string {
+  if (listening) {
+    return _('Podkop listens for the DNS of the LAN and the transparent proxy');
+  }
+  return running
+    ? _(
+        'Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop',
+      )
+    : _(
+        'Podkop does not listen for the DNS of the LAN and the transparent proxy',
+      );
+}
+
 export async function runSingBoxCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.SINGBOX;
 
@@ -51,14 +66,14 @@ export async function runSingBoxCheck() {
     items: [
       {
         state: running ? 'success' : 'error',
-        key: _('Podkop is running'),
+        key: running
+          ? _('Podkop is running')
+          : _('Podkop is not running: press Start podkop'),
         value: '',
       },
       {
         state: listening ? 'success' : 'error',
-        key: _(
-          'Podkop listens for the DNS of the LAN and the transparent proxy',
-        ),
+        key: listeningText(running, listening),
         value: '',
       },
     ],

@@ -1,5 +1,3 @@
-import { getCheckTitle } from '../helpers/getCheckTitle';
-
 export enum DIAGNOSTICS_CHECKS {
   DNS = 'DNS',
   SINGBOX = 'SINGBOX',
@@ -14,27 +12,27 @@ export const DIAGNOSTICS_CHECKS_MAP: Record<
 > = {
   [DIAGNOSTICS_CHECKS.DNS]: {
     order: 1,
-    title: getCheckTitle('DNS'),
+    title: _('DNS checks'),
     code: DIAGNOSTICS_CHECKS.DNS,
   },
   [DIAGNOSTICS_CHECKS.SINGBOX]: {
     order: 2,
-    title: getCheckTitle('Podkop'),
+    title: _('Podkop checks'),
     code: DIAGNOSTICS_CHECKS.SINGBOX,
   },
   [DIAGNOSTICS_CHECKS.NFT]: {
     order: 3,
-    title: getCheckTitle('Nftables'),
+    title: _('Nftables checks'),
     code: DIAGNOSTICS_CHECKS.NFT,
   },
   [DIAGNOSTICS_CHECKS.OUTBOUNDS]: {
     order: 4,
-    title: getCheckTitle('Outbounds'),
+    title: _('Outbounds checks'),
     code: DIAGNOSTICS_CHECKS.OUTBOUNDS,
   },
   [DIAGNOSTICS_CHECKS.FAKEIP]: {
     order: 5,
-    title: getCheckTitle('FakeIP'),
+    title: _('FakeIP checks'),
     code: DIAGNOSTICS_CHECKS.FAKEIP,
   },
 };

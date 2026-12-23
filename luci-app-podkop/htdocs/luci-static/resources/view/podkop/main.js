@@ -2461,36 +2461,31 @@ var TabService = class _TabService {
 };
 var TabServiceInstance = TabService.getInstance();
 
-// src/podkop/tabs/diagnostic/helpers/getCheckTitle.ts
-function getCheckTitle(name) {
-  return `${name} ${_("checks")}`;
-}
-
 // src/podkop/tabs/diagnostic/checks/contstants.ts
 var DIAGNOSTICS_CHECKS_MAP = {
   ["DNS" /* DNS */]: {
     order: 1,
-    title: getCheckTitle("DNS"),
+    title: _("DNS checks"),
     code: "DNS" /* DNS */
   },
   ["SINGBOX" /* SINGBOX */]: {
     order: 2,
-    title: getCheckTitle("Podkop"),
+    title: _("Podkop checks"),
     code: "SINGBOX" /* SINGBOX */
   },
   ["NFT" /* NFT */]: {
     order: 3,
-    title: getCheckTitle("Nftables"),
+    title: _("Nftables checks"),
     code: "NFT" /* NFT */
   },
   ["OUTBOUNDS" /* OUTBOUNDS */]: {
     order: 4,
-    title: getCheckTitle("Outbounds"),
+    title: _("Outbounds checks"),
     code: "OUTBOUNDS" /* OUTBOUNDS */
   },
   ["FAKEIP" /* FAKEIP */]: {
     order: 5,
-    title: getCheckTitle("FakeIP"),
+    title: _("FakeIP checks"),
     code: "FAKEIP" /* FAKEIP */
   }
 };
@@ -8192,6 +8187,16 @@ async function runDnsCheck() {
 }
 
 // src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts
+function listeningText(running2, listening) {
+  if (listening) {
+    return _("Podkop listens for the DNS of the LAN and the transparent proxy");
+  }
+  return running2 ? _(
+    "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop"
+  ) : _(
+    "Podkop does not listen for the DNS of the LAN and the transparent proxy"
+  );
+}
 async function runSingBoxCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.SINGBOX;
   updateCheckStore({
@@ -8229,14 +8234,12 @@ async function runSingBoxCheck() {
     items: [
       {
         state: running2 ? "success" : "error",
-        key: _("Podkop is running"),
+        key: running2 ? _("Podkop is running") : _("Podkop is not running: press Start podkop"),
         value: ""
       },
       {
         state: listening ? "success" : "error",
-        key: _(
-          "Podkop listens for the DNS of the LAN and the transparent proxy"
-        ),
+        key: listeningText(running2, listening),
         value: ""
       }
     ]
@@ -8282,37 +8285,43 @@ async function runNftCheck(label) {
     items: [
       {
         state: data.table_exist ? "success" : "error",
-        key: _("Table exist"),
+        key: data.table_exist ? _("Table exists") : _(
+          "The firewall table of podkop is missing: start podkop, or restart it if it runs"
+        ),
         value: ""
       },
       {
         state: data.rules_mangle_exist ? "success" : "error",
-        key: _("Rules mangle exist"),
+        key: data.rules_mangle_exist ? _("Rules mangle exist") : _("No rules that mark the traffic of the devices"),
         value: ""
       },
       {
         state: data.rules_mangle_counters ? "success" : "error",
-        key: _("Rules mangle counters"),
+        key: data.rules_mangle_counters ? _("Rules mangle counters") : _(
+          "The rules for the devices counted no packets: open a site of the lists on a device of the network"
+        ),
         value: ""
       },
       {
         state: data.rules_mangle_output_exist ? "success" : "error",
-        key: _("Rules mangle output exist"),
+        key: data.rules_mangle_output_exist ? _("Rules mangle output exist") : _("No rules that mark the traffic of the router itself"),
         value: ""
       },
       {
         state: data.rules_mangle_output_counters ? "success" : "error",
-        key: _("Rules mangle output counters"),
+        key: data.rules_mangle_output_counters ? _("Rules mangle output counters") : _(
+          "The rules for the traffic of the router itself counted no packets"
+        ),
         value: ""
       },
       {
         state: data.rules_proxy_exist ? "success" : "error",
-        key: _("Rules proxy exist"),
+        key: data.rules_proxy_exist ? _("Rules proxy exist") : _("No rules that hand the marked traffic to podkop"),
         value: ""
       },
       {
         state: data.rules_proxy_counters ? "success" : "error",
-        key: _("Rules proxy counters"),
+        key: data.rules_proxy_counters ? _("Rules proxy counters") : _("The rules that hand the traffic to podkop counted no packets"),
         value: ""
       },
       {
@@ -9720,24 +9729,33 @@ var styles5 = `
     border: 2px var(--primary-color-high, dodgerblue) solid;
 }
 
+/* the state is told by the border and the icon; the words keep the colour of the page's text (yellow
+   on white is 1.6:1 in Bootstrap, measured) */
 .pdk_diagnostic_alert--warning {
     border: 2px var(--warn-color-medium, orange) solid;
+}
+
+.pdk_diagnostic_alert--warning > .pdk_diagnostic_alert__icon {
     color: var(--warn-color-medium, orange);
 }
 
 .pdk_diagnostic_alert--error {
     border: 2px var(--error-color-medium, red) solid;
+}
+
+.pdk_diagnostic_alert--error > .pdk_diagnostic_alert__icon {
     color: var(--error-color-medium, red);
 }
 
 .pdk_diagnostic_alert--success {
     border: 2px var(--success-color-medium, green) solid;
+}
+
+.pdk_diagnostic_alert--success > .pdk_diagnostic_alert__icon {
     color: var(--success-color-medium, green);
 }
 
 .pdk_diagnostic_alert--skipped {}
-
-.pdk_diagnostic_alert__icon {}
 
 .pdk_diagnostic_alert__content {}
 
@@ -9757,15 +9775,15 @@ var styles5 = `
     grid-column-gap: 10px;
 }
 
-.pdk_diagnostic_alert__summary__item--error {
+.pdk_diagnostic_alert__summary__item--error > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--error-color-medium, red);
 }
 
-.pdk_diagnostic_alert__summary__item--warning {
+.pdk_diagnostic_alert__summary__item--warning > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--warn-color-medium, orange);
 }
 
-.pdk_diagnostic_alert__summary__item--success {
+.pdk_diagnostic_alert__summary__item--success > .pdk_diagnostic_alert__summary__item__icon {
     color: var(--success-color-medium, green);
 }
 
