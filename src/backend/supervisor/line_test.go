@@ -3,11 +3,14 @@ package supervisor
 import (
 	"context"
 	"fmt"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/api"
@@ -105,4 +108,105 @@ func ruleAtRestAfterAnOutage(t *testing.T, name string, before bool) {
 	conn, err := instance.Dial(context.Background(), selector, strings.TrimPrefix(site.URL, "http://"))
 	require.NoError(t, err)
 	conn.Close()
+}
+
+// flappingLine is a line that comes and goes: a connection takes 20 ms while it works, else it is tried again
+// after 1 and 3 s and given up when the context ends, as the kernel does.
+type flappingLine struct {
+	Instance
+	hungProber
+	access        sync.Mutex
+	out           bool
+	changed       time.Time
+	running, most int
+	asked         int
+}
+
+func (l *flappingLine) Prober() detect.Prober { return l }
+
+func (l *flappingLine) state() (bool, time.Time) {
+	l.access.Lock()
+	defer l.access.Unlock()
+	return l.out, l.changed
+}
+
+func (l *flappingLine) Reachable(ctx context.Context, address string) bool {
+	if address == "1.1.1.1:443" {
+		l.access.Lock()
+		l.running++
+		l.asked++
+		l.most = max(l.most, l.running)
+		l.access.Unlock()
+		defer func() {
+			l.access.Lock()
+			defer l.access.Unlock()
+			l.running--
+		}()
+	}
+	for _, wait := range []time.Duration{time.Second, 2 * time.Second, time.Hour} {
+		if out, _ := l.state(); !out {
+			time.Sleep(20 * time.Millisecond)
+			return true
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(wait):
+		}
+	}
+	return false
+}
+
+// Many who ask at once, for a test of a rule, for one that failed and for the page, on a line that comes and
+// goes: each is told how the line is, they share the looks, and none waits for ever.
+func TestLineAskedByMany(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		live, line := &flappingLine{changed: time.Now()}, new(lineRuntime)
+		survive := func(string, func()) {}
+		line.learn(live, time.Now(), survive)
+		time.Sleep(time.Second)
+		require.False(t, line.unknown())
+
+		stop := make(chan struct{})
+		var work sync.WaitGroup
+		loop := func(pause time.Duration, each func()) {
+			work.Go(func() {
+				for {
+					select {
+					case <-stop:
+						return
+					case <-time.After(1 + time.Duration(rand.Int63n(int64(pause)))):
+						each()
+					}
+				}
+			})
+		}
+		var right atomic.Int64
+		for index := range 8 {
+			loop(3*time.Second, func() {
+				was, changed := live.state()
+				began := time.Now()
+				got := line.isOut(live, func() []detect.Server { return nil }, began.Add(-time.Duration(index%2)*lineMemory))
+				assert.LessOrEqual(t, time.Since(began), 2*lineMemory)
+				// the line was as it is for as long as a look takes, and what is remembered of it is worth
+				if _, now := live.state(); now.Equal(changed) && began.Sub(changed) > 2*lineMemory {
+					assert.Equal(t, was, got)
+					right.Add(1)
+				}
+			})
+		}
+		loop(15*time.Second, func() { line.told(live, time.Time{}, survive) })
+		loop(15*time.Second, func() { line.learn(live, time.Now(), survive) })
+		for range 60 {
+			time.Sleep(time.Duration(rand.Int63n(int64(time.Minute))))
+			live.access.Lock()
+			live.out, live.changed = !live.out, time.Now()
+			live.access.Unlock()
+		}
+		close(stop)
+		work.Wait()
+		time.Sleep(time.Minute)
+		require.Greater(t, right.Load(), int64(1000))
+		require.LessOrEqual(t, live.most, 2, "one look at a time, and one question to the two addresses alone")
+	})
 }
