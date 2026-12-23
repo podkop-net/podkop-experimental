@@ -80,6 +80,8 @@ func outboundLinesBy(caller *engineCaller, config *model.Config, links []string,
 type outboundTest struct {
 	label, tag, kind string
 	direct           bool
+	// pinned: tag was chosen by hand on the dashboard, and the rule goes nowhere else
+	pinned bool
 }
 
 // outboundPlan is what is tested: the tests, the lines of the rules whose connections are
@@ -131,6 +133,7 @@ func planOutbounds(caller *engineCaller, config *model.Config) outboundPlan {
 			// a selector of one outbound is a rule of one server: nothing is pinned
 			if proxy.Now != outbounds.Test && proxy.Now != ruleTest(outbounds) && len(proxy.All) > 1 {
 				details = append(details, "pinned "+proxy.Now)
+				item.pinned = true
 			}
 		}
 		if item.kind == "URLTest" {
@@ -152,8 +155,19 @@ func planOutbounds(caller *engineCaller, config *model.Config) outboundPlan {
 	return outboundPlan{tests: tests, refused: refused, proxies: listed.Proxies, wait: groupWait(servers)}
 }
 
+// pinnedAdvice is why a rule stays on what does not work, and the way out: the button of the dashboard.
+const pinnedAdvice = ". The rule goes only through it, as it was chosen by hand: “Back to automatic choice” on the dashboard lets the rule take another server"
+
 // test makes the line of a test of the plan.
 func (p *outboundPlan) test(caller *engineCaller, item outboundTest, links []string, deadline time.Time) string {
+	line := p.testLine(caller, item, links, deadline)
+	if item.pinned && strings.HasPrefix(line, "❌") {
+		line += pinnedAdvice
+	}
+	return line
+}
+
+func (p *outboundPlan) testLine(caller *engineCaller, item outboundTest, links []string, deadline time.Time) string {
 	switch {
 	case item.kind == "URLTest":
 		proxy := p.proxies[item.tag]

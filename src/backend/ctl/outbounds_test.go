@@ -191,6 +191,35 @@ func TestOutboundLinesTestWhatTheRuleUses(t *testing.T) {
 	}, lines)
 }
 
+// A rule on something chosen by hand that does not work says why it stays there, and the way back; one
+// that found nothing by itself does not. Without a network nothing was tested, and no advice is given.
+func TestOutboundLinesOfAPinnedRule(t *testing.T) {
+	proxies := map[string]map[string]any{
+		"pin-out":             {"type": "Selector", "now": "s-de", "all": []string{"pin-urltest-out", "s-de"}},
+		"tier-out":            {"type": "Selector", "now": "tier-fallback-1-out", "all": []string{"tier-urltest-out", "tier-fallback-1-out"}},
+		"tier-fallback-1-out": {"type": "URLTest", "now": "s-de", "all": []string{"s-de"}},
+		"one-out":             {"type": "Selector", "now": "s-de", "all": []string{"s-de"}},
+		"s-de":                {"type": "VLESS"},
+	}
+	config := &model.Config{Sources: []model.Source{{Name: "src", Type: "links", Links: []string{"vless://x"}}}}
+	for _, name := range []string{"pin", "tier", "one"} {
+		config.Sections = append(config.Sections, model.Section{Name: name, Enabled: true, Servers: []model.Member{{Source: "src"}}})
+	}
+	const advice = ". The rule goes only through it, as it was chosen by hand: “Back to automatic choice” on the dashboard lets the rule take another server"
+	dead := &fakeClash{proxies: proxies, failing: []string{"s-de"}}
+	require.Equal(t, []string{
+		"❌ pin (pinned s-de): does not work (no answer)" + advice,
+		"❌ tier (pinned tier-fallback-1-out, urltest): s-de, which it goes through now, does not work (no answer)" + advice,
+		"❌ one: does not work (no answer)",
+	}, outboundLines(dead.caller(t), config, checkLinks))
+	offline := &fakeClash{proxies: proxies, groups: map[string]string{"tier-fallback-1-out": `{"not_tested":true}`}, answers: map[string]string{"s-de": `{"result":"not_tested","tag":"s-de"}`}}
+	require.Equal(t, []string{
+		"⚠️ pin (pinned s-de): not tested (the router has no network)",
+		"⚠️ tier (pinned tier-fallback-1-out, urltest): not tested (the router has no network)",
+		"⚠️ one: not tested (the router has no network)",
+	}, outboundLines(offline.caller(t), config, checkLinks))
+}
+
 // The delay test of a URL test answers for its fallbacks too, and for the servers inside them. The
 // servers of a rule and their count are its own: a fallback that answers is no server that answers.
 // A fallback is what the URL test lists as one, whatever its type: a row that gave one server is
@@ -512,7 +541,7 @@ func TestOutboundLinesTellASilentServerInTime(t *testing.T) {
 		Sections: []model.Section{{Name: "main", Enabled: true, Servers: []model.Member{{Source: "src"}}}},
 	}
 	lines := outboundLinesBy(fake.caller(t), config, checkLinks, time.Now().Add(backgroundBudget))
-	require.Equal(t, []string{"❌ main (pinned s1): does not work (no answer within 10 s, the test goes on)"}, lines)
+	require.Equal(t, []string{"❌ main (pinned s1): does not work (no answer within 10 s, the test goes on)" + pinnedAdvice}, lines)
 	require.Len(t, fake.tests(), 1)
 	wait, err := strconv.Atoi(strings.Fields(fake.tests()[0])[2])
 	require.NoError(t, err)
