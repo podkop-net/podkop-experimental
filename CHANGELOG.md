@@ -126,6 +126,8 @@ The details are in
 - **The clock without NTP** is set from the DoH servers of your list, and from 1.1.1.1 when there is none.
 - **install.sh** takes podkop-exp-full when your settings need it, tells in the last lines whether podkop runs
   with your settings, and keeps its output in `/tmp/podkop-install.log`.
+- **A power cut right after an update** no longer leaves a broken program or an empty page: OpenWrt 24.10 kept the
+  new files in the memory for up to 30 s, and now they are written before the installation ends.
 - **The guide** has new chapters: what was left out, a blocked server address, a line with a small MTU, two
   uplinks with mwan3, what the server checks cost, the protocols of podkop-exp-full, and how to remove
   podkop-exp completely.

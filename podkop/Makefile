@@ -145,6 +145,12 @@ endef
 # itself when it keeps ending. An upgrade by apk runs no script of the removal, so the guard
 # that runs is deleted from procd here; the link of its init script, which the upgrade
 # removed, goes too, and so do its files.
+# opkg writes the files in place and never asks the kernel to put them on the flash, which it does up to
+# 30 s later: a power cut within that time left half a program or an empty page behind an update that had
+# ended well. One sync here is for all the packages of the call: opkg runs the scripts after the files of
+# every one are written. It comes last: a restart of the service returns when podkop runs and the DNS of the
+# LAN is back (service_started), so that a slow flash holds up neither. (At a first installation OpenWrt
+# starts the service after this script: the DNS is still the router's own then.)
 define Package/podkop-exp/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
@@ -161,6 +167,7 @@ fi
 # fw4 reads podkop's rule of its input (/usr/share/nftables.d/chain-pre/input/30-podkop.nft) at
 # its next start: now, when its table is loaded (a firewall stopped, or one that is not fw4, stays so)
 nft list table inet fw4 > /dev/null 2>&1 && /etc/init.d/firewall reload > /dev/null 2>&1
+sync
 exit 0
 endef
 

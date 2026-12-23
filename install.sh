@@ -1137,6 +1137,9 @@ if ! WHY=$(/usr/bin/podkop show_version 2>&1); then
 fi
 [ "$GOT" = "${TAG#v}" ] || note "$PM kept $WANT v$GOT, not $TAG (the output is above)"
 rm -rf /etc/config/podkop-opkg /etc/config/podkop.apk-new
+# on the flash before the user is told that it is done: opkg leaves the files in the memory for up to 30 s,
+# and who pulls the plug meanwhile has half a program
+sync
 msg "$WANT v$GOT is installed. Clear the browser's cache (or use a private window) before opening Services → Podkop."
 msg "$WANT v$GOT установлен. Перед открытием «Службы → Podkop» очистите кэш браузера (или откройте приватное окно)."
 first_result "$FIRST_MAX"
