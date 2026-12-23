@@ -119,6 +119,9 @@ type Facts struct {
 	// uplink (netcfg.ForwardingDevices): the FakeIP traffic of those that are no source goes
 	// out directly (dataplane.Intent.Others, F26).
 	Forwarding []string
+	// NoAES tells that the CPU has no AES instructions (engine.AESHardware): the servers whose
+	// fingerprint asks for AES first there too connect with that of Chrome (builder.standIn).
+	NoAES bool
 }
 
 // Options are the builder's ways to the outside.
@@ -551,6 +554,9 @@ type Link struct {
 	// Text is the link as the settings hold it, a secret; empty for an outbound JSON, whose
 	// outbound the configuration has under Tag.
 	Text string
+	// StandIn tells that the server connects with another fingerprint than the link names, one that
+	// does without AES on this CPU (builder.standIn): it is judged with that one.
+	StandIn bool
 }
 
 // RuleSet names a rule set of the configuration for the code that reads its content.
@@ -602,6 +608,8 @@ type builder struct {
 	notices      []notice.Notice
 	leftServers  map[string]bool
 	leftOfSource map[string]int
+	// stoodIn are the fingerprints of the servers of a source that connect with that of Chrome (standIn)
+	stoodIn map[string][]string
 	// leftRules are the rules without a server they can use, and what becomes of them (tellRuleLeft)
 	leftRules map[string]notice.Code
 	// unverified are the servers whose certificate is not checked, by source; awaited the rules
@@ -932,6 +940,7 @@ func (b *builder) buildOutbounds() error {
 	if err := b.buildExits(); err != nil {
 		return err
 	}
+	b.tellStandIns()
 	b.renameOldTags()
 	return nil
 }

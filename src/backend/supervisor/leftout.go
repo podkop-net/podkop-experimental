@@ -28,25 +28,30 @@ type verdict struct {
 	// settings are those it was refused with, torUnrestricted the setting tor_unrestricted in them
 	settings        [sha256.Size]byte
 	torUnrestricted bool
+	// keepsHellos is whether they kept the fingerprint of the link (engine.CheckLink)
+	keepsHellos bool
 }
 
 // refusals are the servers sing-box refused, by the text of their link or outbound JSON.
 //
-// A link refused by itself stays so while this sing-box runs: nothing but its text decides. An
+// A link refused by itself stays so while this sing-box runs: nothing but its text decides, and
+// whether the settings keep the fingerprints of the links (model.Settings.KeepsHellos). An
 // outbound JSON may name what is outside of it (a file of a certificate, an interface), so it is
 // built again at each apply, alone; and one refused for the configuration around it is tried again
 // once the settings change.
 type refusals struct {
 	known map[[sha256.Size]byte]verdict
-	// of the apply that goes on: the settings, the servers asked about, the outbound JSONs built again
-	settings [sha256.Size]byte
-	asked    map[[sha256.Size]byte]bool
-	rebuilt  map[[sha256.Size]byte]bool
+	// of the apply that goes on: the settings and whether they keep the fingerprints, the servers
+	// asked about, the outbound JSONs built again
+	settings    [sha256.Size]byte
+	keepsHellos bool
+	asked       map[[sha256.Size]byte]bool
+	rebuilt     map[[sha256.Size]byte]bool
 }
 
 // begin starts an apply of the settings.
-func (r *refusals) begin(settings []byte) {
-	r.settings = sha256.Sum256(settings)
+func (r *refusals) begin(settings []byte, keepsHellos bool) {
+	r.settings, r.keepsHellos = sha256.Sum256(settings), keepsHellos
 	r.asked = make(map[[sha256.Size]byte]bool)
 	r.rebuilt = make(map[[sha256.Size]byte]bool)
 }
@@ -61,7 +66,7 @@ func (r *refusals) of(text string) *plan.Refusal {
 	if !known {
 		return nil
 	}
-	if (found.outbound != nil || !found.alone) && found.settings != r.settings {
+	if (found.outbound != nil || !found.alone) && found.settings != r.settings || found.keepsHellos != r.keepsHellos {
 		delete(r.known, key)
 		return nil
 	}
@@ -94,7 +99,7 @@ func (r *refusals) learn(refused *render.Refused, settings *model.Config) bool {
 		if _, known := r.known[key]; known {
 			continue
 		}
-		one := verdict{refusal: plan.Refusal{Reason: server.Err.Error()}, outbound: server.Outbound, alone: server.Alone, settings: r.settings, torUnrestricted: settings.Settings.TorUnrestricted}
+		one := verdict{refusal: plan.Refusal{Reason: server.Err.Error()}, outbound: server.Outbound, alone: server.Alone, settings: r.settings, torUnrestricted: settings.Settings.TorUnrestricted, keepsHellos: r.keepsHellos}
 		var notIncluded *engine.NotIncluded
 		if errors.As(server.Err, &notIncluded) {
 			one.refusal.Protocol, one.refusal.Full = notIncluded.Protocol, notIncluded.Full

@@ -177,7 +177,7 @@ func Check(config []byte, uses []plan.Link) ([]string, error) {
 			}
 			linkErr, checked := seen[use.Text]
 			if !checked {
-				linkErr = engine.CheckLink(use.Text)
+				linkErr = engine.CheckLink(use.Text, !use.StandIn)
 				seen[use.Text] = linkErr
 				if linkErr != nil {
 					servers = append(servers, RefusedServer{Use: use, Err: linkErr, Alone: true})

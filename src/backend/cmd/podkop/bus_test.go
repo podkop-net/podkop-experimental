@@ -24,6 +24,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/supervisor"
 	"github.com/podkop-net/podkop-experimental/src/backend/ubus"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/cpu"
 )
 
 type fixedTraffic struct {
@@ -345,6 +346,37 @@ func TestCheckJSONWithTheEngine(t *testing.T) {
 	}
 	require.False(t, results[2].OK)
 	require.Equal(t, notice.ServerRefused, results[2].Code)
+}
+
+// A link and an outbound JSON are checked with the fingerprint they connect with: android, which REALITY
+// does not take, gives way to chrome on a CPU without the AES instructions, unless the settings ask for
+// AES.
+func TestCheckHelloInUse(t *testing.T) {
+	const key = "jYM97hnBoGvH3Wyf0ExRqCn75nTpzcUVIVb0_q18RvY"
+	texts := []string{"vless://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?security=reality&sni=a.example&pbk=" + key + "&sid=01&fp=android",
+		`{"type":"vless","server":"192.0.2.1","server_port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","tls":{"enabled":true,"server_name":"a.example","utls":{"enabled":true,"fingerprint":"android"},"reality":{"enabled":true,"public_key":"` + key + `","short_id":"01"}}}`}
+	x86, arm64 := cpu.X86.HasAES, cpu.ARM64.HasAES
+	defer func() { cpu.X86.HasAES, cpu.ARM64.HasAES = x86, arm64 }()
+	for _, test := range []struct{ aes, asked, taken bool }{{true, false, false}, {false, false, true}, {false, true, false}} {
+		if test.aes && !engine.AESHardware() {
+			continue
+		}
+		cpu.X86.HasAES, cpu.ARM64.HasAES = x86 && test.aes, arm64 && test.aes
+		option := ""
+		if test.asked {
+			option = "\toption tls_cipher_order 'aes_first'\n"
+		}
+		environment := ctl.Environment{CheckLink: engine.CheckLink, CheckJSON: engine.CheckJSON, Paths: diag.Paths{Settings: filepath.Join(t.TempDir(), "podkop")}}
+		require.NoError(t, os.WriteFile(environment.Paths.Settings, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '8.8.8.8'\n"+option), 0o600))
+		var output, errorOutput bytes.Buffer
+		require.Zero(t, ctl.Run(environment, append([]string{"check_links"}, texts...), &output, &errorOutput))
+		var results []ctl.LinkCheck
+		require.NoError(t, json.Unmarshal(output.Bytes(), &results))
+		require.Len(t, results, 2)
+		for _, result := range results {
+			require.Equal(t, test.taken, result.OK, "%+v: %s", test, result.Error)
+		}
+	}
 }
 
 // The outbound JSON is checked with the setting tor_unrestricted of the settings, as the backend

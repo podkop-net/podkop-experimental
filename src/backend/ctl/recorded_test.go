@@ -306,7 +306,7 @@ func TestRecordedAnswers(t *testing.T) {
 		Paths:         diag.Paths{Settings: filepath.Join(inputsDir, "podkop"), DHCP: filepath.Join(inputsDir, "dhcp"), Network: filepath.Join(inputsDir, "network")},
 		ConfigDir:     filepath.Join(inputsDir, "run"),
 		AutostartPath: autostart,
-		CheckLink: func(link string) error {
+		CheckLink: func(link string, _ bool) error {
 			switch {
 			case strings.Contains(link, "type=kcp"):
 				return errors.New("the mKCP transport is not supported")

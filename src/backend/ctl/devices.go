@@ -96,7 +96,7 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 		return []string{"❌ " + text + " is not an IPv4 or an IPv6 address"}, false
 	}
 	address = address.Unmap()
-	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink, Refused: refusedAlone(config.Settings.TorUnrestricted)})
+	routes, err := plan.BuildDeviceRoutes(config, facts, plan.Options{DecodeLink: engine.DecodeLink, Refused: refusedAlone(&config.Settings)})
 	if err != nil {
 		return []string{"❌ The settings make no configuration, podkop does not apply them: " + err.Error()}, false
 	}
@@ -171,11 +171,13 @@ func deviceReport(config *model.Config, facts plan.Facts, text string) ([]string
 
 // refusedAlone tells whether sing-box refuses a proxy link or an outbound JSON of the settings, as
 // the backend finds out when sing-box refuses the configuration (plan.Options.Refused).
-func refusedAlone(torUnrestricted bool) func(text string) *plan.Refusal {
+func refusedAlone(settings *model.Settings) func(text string) *plan.Refusal {
 	return func(text string) *plan.Refusal {
-		check := engine.CheckLink
+		check := func(text string) error { return engine.CheckLink(text, settings.KeepsHellos()) }
 		if strings.HasPrefix(strings.TrimSpace(text), "{") {
-			check = func(text string) error { return engine.CheckJSON([]byte(text), torUnrestricted) }
+			check = func(text string) error {
+				return engine.CheckJSON(asConnected([]byte(text), settings.KeepsHellos()), settings.TorUnrestricted)
+			}
 		}
 		err := check(text)
 		if err == nil {
@@ -183,6 +185,14 @@ func refusedAlone(torUnrestricted bool) func(text string) *plan.Refusal {
 		}
 		return refusal(err)
 	}
+}
+
+// asConnected is the outbound of an outbound JSON as the settings have it connect on this router.
+func asConnected(outbound []byte, keepsHello bool) []byte {
+	if keepsHello {
+		return outbound
+	}
+	return engine.HelloInUse(outbound)
 }
 
 // refusal is why sing-box refuses a server (engine.CheckLink, CheckJSON).

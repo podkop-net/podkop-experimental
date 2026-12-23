@@ -272,7 +272,9 @@ func (realEngine) CheckServers(servers []subscription.Server, known map[string]s
 		_, err := engine.Check(configuration)
 		return err
 	}
-	return subscription.Check(servers, known, checkAll, engine.CheckLink)
+	// a server that only the fingerprint of its link keeps out is of use on a CPU without the AES
+	// instructions: whether the settings keep the fingerprints is seen when the configuration is checked
+	return subscription.Check(servers, known, checkAll, func(link string) error { return engine.CheckLink(link, false) })
 }
 
 func (realEngine) ExcludeDownloads(tags []string)         { engine.ExcludeDownloads(tags) }
@@ -1662,7 +1664,7 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	if err != nil {
 		return nil, E.Cause(err, "read the settings")
 	}
-	s.refusals.begin(content)
+	s.refusals.begin(content, settings.Settings.KeepsHellos())
 	// a configuration checked after a swap sing-box refused is built again: its warnings were told
 	s.clashKey(settings, !checked)
 	s.syncSubscriptions(settings, !checked)
@@ -1672,7 +1674,8 @@ func (s *Supervisor) prepare(checked bool) (next *candidate, err error) {
 	}
 	servers := s.servers()
 	facts := plan.Facts{LANAddress: s.options.System.LANAddress(), Devices: s.options.System.Devices(plan.InterfaceNames(settings)), NTPServerNames: s.options.System.NTPServerNames(),
-		UserIDs: userIDs(settings.Settings.BitTorrentRouterUsers), IPv6: settings.Settings.IPv6Routing == model.IPv6Podkop && s.options.System.IPv6()}
+		UserIDs: userIDs(settings.Settings.BitTorrentRouterUsers), IPv6: settings.Settings.IPv6Routing == model.IPv6Podkop && s.options.System.IPv6(),
+		NoAES: !engine.AESHardware()}
 	if facts.Devices == nil && s.current != nil {
 		// netifd did not answer: the devices the names stood for so far, not the names
 		facts.Devices = s.current.result.Facts.Devices

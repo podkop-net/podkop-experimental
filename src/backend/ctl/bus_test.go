@@ -75,7 +75,7 @@ func TestBusObject(t *testing.T) {
 	require.Equal(t, ubus.StatusInvalidArgument, status)
 
 	// the links the page asks about before it saves: in the order asked
-	env.CheckLink = func(link string) error {
+	env.CheckLink = func(link string, _ bool) error {
 		if strings.Contains(link, "kcp") {
 			return errors.New("the mKCP transport is not supported")
 		}

@@ -20,15 +20,15 @@ func TestDecodeLinkDoesNotBuild(t *testing.T) {
 	link := "vless://" + uuid + "@example.org:443?security=reality&pbk=" + canary + "&sid=01"
 	_, _, err := DecodeLink(link)
 	require.NoError(t, err)
-	err = CheckLink(link)
+	err = CheckLink(link, false)
 	require.Error(t, err)
 	require.NotContains(t, err.Error(), canary)
 	require.NotContains(t, err.Error(), uuid)
-	require.NoError(t, CheckLink("socks5://203.0.113.15:1080"))
+	require.NoError(t, CheckLink("socks5://203.0.113.15:1080", false))
 	// what the decoder refuses is refused by both
 	_, _, err = DecodeLink("vless://broken")
 	require.Error(t, err)
-	require.Error(t, CheckLink("vless://broken"))
+	require.Error(t, CheckLink("vless://broken", false))
 }
 
 // The protocols the rows of the rules choose servers by (model.Protocols) are the types of the
@@ -119,7 +119,7 @@ func TestCheckLinkWordsTheBuild(t *testing.T) {
 		"hysteria://example.org:443?auth=full&peer=example.org&upmbps=10&downmbps=50",
 		"anytls://full@example.org:443?sni=example.org",
 	} {
-		err := CheckLink(link)
+		err := CheckLink(link, false)
 		if podkop.Build != "slim" {
 			require.NoError(t, err, link)
 			continue
@@ -127,7 +127,7 @@ func TestCheckLinkWordsTheBuild(t *testing.T) {
 		require.EqualError(t, err, model.LinkProtocol(link)+leftOut+inFull, link)
 	}
 	for _, link := range []string{"naive+https://engine:full@example.org:443", "naive+https://u:p@example.org:443"} {
-		err := CheckLink(link)
+		err := CheckLink(link, false)
 		switch {
 		case podkop.Naive:
 			require.NoError(t, err, link)
@@ -187,7 +187,7 @@ func TestNoTorOfALink(t *testing.T) {
 			require.NotContains(t, string(content), "extra_args", link)
 			continue
 		}
-		require.Error(t, CheckLink(link))
+		require.Error(t, CheckLink(link, false))
 	}
 }
 
@@ -236,7 +236,7 @@ func TestCheckJSON(t *testing.T) {
 	require.EqualError(t, err, "ssh outbound is not included in this build: podkop-exp-full has it")
 	require.EqualError(t, &NotIncluded{Protocol: "ssh", Full: true}, err.Error())
 	// of a link too, and of a whole configuration
-	require.ErrorAs(t, CheckLink("vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=ws"), &notIncluded)
+	require.ErrorAs(t, CheckLink("vmess://b831381d-6324-4d53-ad4f-8cda48b30811@192.0.2.1:443?type=ws", false), &notIncluded)
 	require.Equal(t, "vmess", notIncluded.Protocol)
 	_, err = Check([]byte(`{"outbounds":[{"type":"direct","tag":"d"},{"type":"tor","tag":"t"}]}`))
 	require.ErrorAs(t, err, &notIncluded)

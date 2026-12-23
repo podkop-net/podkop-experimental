@@ -81,7 +81,7 @@ func parseList(path string, input io.Reader, output io.Writer, errorOutput io.Wr
 	subscription.Check(list.Servers, nil, func(configuration []byte) error {
 		_, err := engine.Check(configuration)
 		return err
-	}, engine.CheckLink)
+	}, func(link string) error { return engine.CheckLink(link, false) })
 	parsed := parsedList{Format: list.Format, Configs: list.Configs, Servers: []parsedServer{}}
 	for _, server := range list.Servers {
 		entry := parsedServer{Name: server.Name, ID: server.ID, Reason: server.Reason, Notes: server.Notes, Made: list.Format != ""}

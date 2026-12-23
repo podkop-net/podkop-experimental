@@ -37,10 +37,17 @@ func DecodeLink(text string) ([]byte, []string, error) {
 // CheckLink builds the outbound of a link alone, as the only one of a configuration: the
 // error tells why this sing-box cannot use the link, for a person: without what the link keeps
 // secret, and with podkop's advice in place of the engine's about its own packages (refusal).
-func CheckLink(text string) error {
+//
+// asItIs is the choice of the user that keeps the fingerprints of the servers (tls_cipher_order
+// 'aes_first'): without it the link is judged with the one its server connects with on this router
+// (HelloInUse).
+func CheckLink(text string, asItIs bool) error {
 	outbound, content, _, err := decodeLink(text)
 	if err != nil {
 		return err
+	}
+	if !asItIs {
+		content = HelloInUse(content)
 	}
 	// never with the setting tor_unrestricted: a link, that of a subscription too, comes from others
 	_, err = checkOutbound(content, false)

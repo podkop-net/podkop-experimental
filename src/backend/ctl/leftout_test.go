@@ -51,7 +51,7 @@ func TestCheckLink(t *testing.T) {
 	t.Parallel()
 	const vmess = "vmess://eyJwcyI6IkZyYW5rZnVydCAxIiwiYWRkIjoiYS5leGFtcGxlIiwiaWQiOiJiODMxMzgxZC02MzI0LTRkNTMtYWQ0Zi04Y2RhNDhiMzA4MTEifQ=="
 	call := &Call{env: Environment{
-		CheckLink: func(link string) error {
+		CheckLink: func(link string, _ bool) error {
 			switch link {
 			case vmess:
 				return &engine.NotIncluded{Protocol: "vmess", Full: true}

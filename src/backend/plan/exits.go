@@ -597,12 +597,16 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	sourceCut := cure == nil && source != nil && source.HelloCut
 	outbound := server.outbound
 	aesFirst := b.aesFirst()
-	if via != "" || tag != server.tag || cure != nil || sourceCut || aesFirst || check != "" {
+	standsIn := b.facts.NoAES && !aesFirst
+	if via != "" || tag != server.tag || cure != nil || sourceCut || aesFirst || standsIn || check != "" {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
 	if aesFirst {
 		orderCiphers(outbound)
+	}
+	if standsIn {
+		standsIn = b.standIn(server.source, outbound)
 	}
 	if via != "" {
 		// the way of the tag, also over a detour of an outbound JSON (rowServers)
@@ -635,7 +639,7 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	// proxy detour without it: the engine would fail every connection of it (it needs its own socket)
 	b.dropSpoofThrough(server.source, tag, outbound, through)
 	b.outbounds = append(b.outbounds, outbound)
-	use := Link{Section: section.Name, Source: server.source, Name: tag, Tag: tag, Text: server.link}
+	use := Link{Section: section.Name, Source: server.source, Name: tag, Tag: tag, Text: server.link, StandIn: standsIn}
 	switch {
 	case source == nil:
 	case source.Type == "subscription", source.Type == "links":
@@ -717,11 +721,103 @@ var sshCiphersAESFirst = []any{
 	"aes128-gcm@openssh.com", "aes256-gcm@openssh.com", "chacha20-poly1305@openssh.com", "aes128-ctr", "aes192-ctr", "aes256-ctr",
 }
 
+// utlsLegs are the uTLS options of the connections of an outbound: those of its own TLS and, of XHTTP
+// that downloads over a connection of its own, those of that one, which carries most of the traffic.
+// None of a connection over QUIC, whose TLS has no fingerprint (engine serverHead.overQUIC).
+func utlsLegs(outbound *object) []*object {
+	kind, _ := outbound.get("type")
+	switch kind {
+	case "hysteria", "hysteria2", "tuic":
+		return nil
+	}
+	value, _ := outbound.get("transport")
+	transport, isObject := value.(*object)
+	if !isObject {
+		transport = newObject()
+	}
+	carrier, _ := transport.get("type")
+	if carrier == "quic" {
+		return nil
+	}
+	ends := []*object{outbound}
+	value, _ = transport.get("download")
+	if download, isObject := value.(*object); isObject {
+		ends = append(ends, download)
+	}
+	var legs []*object
+	for _, end := range ends {
+		if utls := utlsOf(end); utls != nil && !(carrier == "xhttp" && overHTTP3(end)) {
+			legs = append(legs, utls)
+		}
+	}
+	return legs
+}
+
+// overHTTP3 tells a leg of XHTTP that goes over QUIC: its only ALPN is h3, and it is not REALITY
+// (podkop-engine, v2rayxhttp decideHTTPVersion).
+func overHTTP3(end *object) bool {
+	value, _ := end.get("tls")
+	tls := value.(*object)
+	value, _ = tls.get("reality")
+	if reality, isObject := value.(*object); isObject {
+		if enabled, _ := reality.get("enabled"); enabled == true {
+			return false
+		}
+	}
+	alpn, _ := tls.get("alpn")
+	if list, isList := alpn.([]any); isList && len(list) == 1 {
+		alpn = list[0]
+	}
+	return alpn == "h3"
+}
+
+// standIn has a server connect with the fingerprint of Chrome where its own asks for AES first on a CPU
+// without the AES instructions too (model.StandInFingerprint), and tells whether it did. android and 360,
+// which REALITY does not take, work with it there. Left as they are: a fingerprint of an outbound JSON
+// that says the order of its ciphers itself, and ShadowTLS, whose traffic is that of the protocol inside,
+// not of its own TLS.
+func (b *builder) standIn(source string, outbound *object) bool {
+	if kind, _ := outbound.get("type"); kind == protocolShadowTLS {
+		return false
+	}
+	stands := false
+	for _, utls := range utlsLegs(outbound) {
+		value, _ := utls.get("fingerprint")
+		own, _ := value.(string)
+		_, ordered := utls.get("cipher_order")
+		instead := model.StandInFingerprint(own)
+		if instead == "" || ordered {
+			continue
+		}
+		utls.set("fingerprint", instead)
+		stands = true
+		if b.stoodIn == nil {
+			b.stoodIn = make(map[string][]string)
+		}
+		if !slices.Contains(b.stoodIn[source], own) {
+			b.stoodIn[source] = append(b.stoodIn[source], own)
+		}
+	}
+	return stands
+}
+
+// tellStandIns says once for a source which fingerprints its servers do not connect with (standIn).
+func (b *builder) tellStandIns() {
+	for index := range b.config.Sources {
+		name := b.config.Sources[index].Name
+		if replaced := b.stoodIn[name]; len(replaced) > 0 {
+			b.logOnly("the source ", b.names.SourceText(name), ": its servers with the TLS fingerprint ", strings.Join(replaced, ", "),
+				" connect with that of chrome: theirs encrypts with AES first, which is slow on this router, whose CPU has no AES instructions. ",
+				"The setting tls_cipher_order '", model.TLSCipherOrderAES, "' keeps theirs")
+		}
+	}
+}
+
 // orderCiphers puts AES first in an outbound: in the hello of a uTLS fingerprint and in the list
 // of an SSH server, unless its outbound JSON says the order itself. TLS without a fingerprint has
 // no order to set: Go goes by the CPU.
 func orderCiphers(outbound *object) {
-	if utls := utlsOf(outbound); utls != nil {
+	for _, utls := range utlsLegs(outbound) {
 		if _, own := utls.get("cipher_order"); !own {
 			utls.set("cipher_order", model.TLSCipherOrderAES)
 		}

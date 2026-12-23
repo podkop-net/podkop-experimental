@@ -122,6 +122,9 @@ import (
 //     written to every server that connects with a uTLS fingerprint, and as the list cipher to
 //     every SSH server, unless its outbound JSON says it itself (builder.orderCiphers). The
 //     default writes nothing, and so does 'chacha20_first' of 0.8.25 to 0.8.28 (0.8.29).
+//     On a CPU without the instructions, and unless the setting asks for AES, a server whose
+//     fingerprint has no order for one (safari, ios, qq, android, 360) connects with that of
+//     Chrome (0.8.29, builder.standIn).
 // 22. Every URL test has udp_test (podkop-engine r31): the engine asks 77.88.8.8 (since 0.8.29,
 //     for a server whose exit is inside Russia), 1.1.1.1 and 8.8.8.8 a DNS question over UDP
 //     through a server whose UDP flows get no answer, and the choice for UDP passes over a
