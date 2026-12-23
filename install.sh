@@ -742,7 +742,11 @@ first_result() {
     ok=$(jsonfilter -s "$STATUS" -e '@.last.ok')
     running=$(jsonfilter -s "$STATUS" -e '@.running')
     text=$(jsonfilter -s "$STATUS" -e '@.last.message')
-    if [ "$ok" != true ]; then
+    if [ "$(jsonfilter -s "$STATUS" -e '@.last.code' 2>/dev/null)" = incomplete ]; then
+        # the settings run, what is around sing-box is not all set up (0.8.29); podkop tries it again
+        note "podkop runs, but not all around it is set up yet: $text"
+        note "podkop работает, но ещё не всё вокруг него настроено: $text"
+    elif [ "$ok" != true ]; then
         red "But podkop DOES NOT RUN your settings: $text"
         red "Но podkop НЕ РАБОТАЕТ с вашими настройками: $text"
         [ "$running" = true ] || note "Until that is mended the router works as without podkop: the sites of your rules go directly."
