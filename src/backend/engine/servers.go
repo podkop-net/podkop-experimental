@@ -131,9 +131,10 @@ func ServersOf(configuration []byte) []detect.Server {
 // helloCut tells an outbound the hello cut can act on, as the plan puts it on (plan helloCutActs): a
 // TLS handshake over TCP from the outbound's own dialer, the default one, which puts the masks on:
 // no detour (a server through another source, an interface too), not QUIC, not NaiveProxy (a
-// network stack of its own); and no finalmask of its own, which is the provider's treatment.
+// network stack of its own), not ShadowTLS (its server takes the hello only in one record); and no
+// finalmask of its own, which is the provider's treatment.
 func (h serverHead) helloCut() bool {
-	return h.TLS != nil && h.TLS.Enabled && !h.overQUIC() && h.Type != C.TypeNaive && h.Detour == "" && !bool(h.FinalMask)
+	return h.TLS != nil && h.TLS.Enabled && !h.overQUIC() && h.Type != C.TypeNaive && h.Type != C.TypeShadowTLS && h.Detour == "" && !bool(h.FinalMask)
 }
 
 // usesUTLS tells a ClientHello of a fingerprint: QUIC has its own.

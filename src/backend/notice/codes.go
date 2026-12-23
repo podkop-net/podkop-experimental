@@ -92,6 +92,7 @@ const (
 	WhyMaskName      = "mask_name"
 	WhyMaskUnusable  = "mask_unusable"
 	WhyCutUseless    = "cut_useless"
+	WhyWholeHello    = "whole_hello"
 	WhyLoop          = "loop"
 	WhyItself        = "itself"
 	WhyChain         = "chain"
@@ -142,6 +143,7 @@ var words = map[string]string{
 	WhyMaskName:      "the mask is not a host name",
 	WhyMaskUnusable:  "the mask cannot be used with this server",
 	WhyCutUseless:    "the cut of the first message does not act on this server",
+	WhyWholeHello:    "a ShadowTLS server takes the first message only in one piece",
 	WhyLoop:          "the server is itself the way of another treated server",
 	WhyItself:        "it leads through the server itself",
 	WhyChain:         "the server it leads through is led through another one itself",

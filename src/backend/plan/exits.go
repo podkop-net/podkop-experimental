@@ -600,8 +600,13 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 		}
 	} else if sourceCut {
 		// the server's own finalmask (a provider's fm) is the provider's cure: it is kept, as a
-		// server the cut does not act on is left alone, without a word for each
-		if _, own := outbound.get("finalmask"); !own && b.helloCutActs(outbound, through) == "" {
+		// server the cut does not act on is left alone, without a word for each. ShadowTLS has a word:
+		// its source has the one server, and whoever turned the cut on for it waits for an effect
+		if wantsWholeHello(outbound) {
+			about := treatmentOff(server.source, tag, notice.WhyWholeHello)
+			about.Field = "hello_cut"
+			b.tell(about, "server ", tag, ": the cut of the hello of its source ", breaksShadowTLS, "; it is left off")
+		} else if _, own := outbound.get("finalmask"); !own && b.helloCutActs(outbound, through) == "" {
 			b.setHelloCut(outbound)
 		}
 	}
@@ -897,6 +902,10 @@ func (b *builder) applyCure(source string, tag string, outbound *object, cure *m
 		b.tell(treatmentOff(source, tag, notice.WhyNoTLS), "server ", tag, ": a treatment needs TLS, which this server has none of; it is left off")
 		return
 	}
+	if (cure.Kind == model.CureHelloCut || cure.Kind == model.CureRecordFragment) && wantsWholeHello(outbound) {
+		b.tell(treatmentOff(source, tag, notice.WhyWholeHello), "server ", tag, ": its treatment cuts the hello, which ", breaksShadowTLS, "; it is left off")
+		return
+	}
 	switch cure.Kind {
 	case model.CureSpoof:
 		// a row written by hand may hold a name the engine refuses (not a host name, or the
@@ -945,12 +954,28 @@ func (b *builder) treatmentRefused(treated *object, untreated *object) string {
 	return err.Error()
 }
 
+// wantsWholeHello tells a server that takes only a ClientHello in one TLS record: a ShadowTLS server
+// reads the first record, checks the signature of the client in it (version 3) and hands a
+// connection without it to the site it imitates. The hello cut and record_fragment send several
+// records: such an outbound carried nothing (0 of 3 requests with the cut, 3 of 3 without it).
+func wantsWholeHello(outbound *object) bool {
+	kind, _ := outbound.get("type")
+	return kind == protocolShadowTLS
+}
+
+// protocolShadowTLS is the type of an outbound of ShadowTLS, breaksShadowTLS what cutting its hello
+// does.
+const (
+	protocolShadowTLS = "shadowtls"
+	breaksShadowTLS   = "breaks ShadowTLS, whose server checks the first message in one piece"
+)
+
 // helloCutActs tells why the hello cut would not act on an outbound reached this way, or "" when
 // it does. The masks are put on by the default dialer of the outbound (engine 0701), which an
 // outbound with a detour does not have: a server reached through another source (a proxy, and an
 // interface too, which is a detour to its direct outbound) or with a detour of its own gets no cut;
 // neither does QUIC (hysteria, hysteria2, tuic) or NaiveProxy, which dials with its own network
-// stack.
+// stack. On ShadowTLS it acts and breaks it (wantsWholeHello).
 func (b *builder) helloCutActs(outbound *object, through string) string {
 	if value, _ := outbound.get("tls"); value == nil {
 		return "needs TLS, which this server has none of"

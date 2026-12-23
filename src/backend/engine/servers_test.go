@@ -114,8 +114,10 @@ func TestServersOf(t *testing.T) {
 	}
 	own := ServersOf([]byte(`{"outbounds": [{"type": "vless", "tag": "fm", "server": "192.0.2.1", "server_port": 443, "tls": {"enabled": true},
 		"finalmask": {"tcp": [{"type": "fragment", "packets": "tlshello", "length": "5-9"}]}},
-		{"type": "naive", "tag": "naive", "server": "192.0.2.2", "server_port": 443, "tls": {"enabled": true}}]}`))
-	require.Len(t, own, 2)
+		{"type": "naive", "tag": "naive", "server": "192.0.2.2", "server_port": 443, "tls": {"enabled": true}},
+		{"type": "shadowtls", "tag": "stls", "server": "192.0.2.3", "server_port": 443, "version": 3, "tls": {"enabled": true}}]}`))
+	require.Len(t, own, 3)
+	require.False(t, own[2].HelloCut, "a ShadowTLS server takes the hello only in one record")
 	require.False(t, own[0].HelloCut, "a finalmask of its own is the provider's treatment")
 	require.False(t, own[1].HelloCut, "NaiveProxy dials with a network stack of its own")
 	require.Equal(t, detect.KindPooled, own[1].Kind)
