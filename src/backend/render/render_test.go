@@ -435,6 +435,39 @@ func TestLeftOutJSONOutboundIsNamed(t *testing.T) {
 	}
 }
 
+// A Tor outbound of an outbound JSON that sing-box does not permit is left out with a warning, as the
+// backend leaves it out: sing-box takes a configuration with it, and only keeps it closed.
+func TestRestrictedTorIsLeftOut(t *testing.T) {
+	if podkop.Build == "slim" {
+		t.Skip("this build has no Tor")
+	}
+	root := t.TempDir()
+	settings := filepath.Join(root, "podkop")
+	err := os.WriteFile(settings, []byte("config settings 'settings'\n\toption config_version '2'\n\toption dns_type 'udp'\n\toption dns_server '8.8.8.8'\n"+
+		"\nconfig source 'plain'\n\toption type 'links'\n\tlist link 'socks5://203.0.113.15:1080'\n"+
+		"\nconfig source 'quiet'\n\toption type 'json'\n\toption outbound_json '{\"type\": \"tor\", \"extra_args\": [\"--quiet\"]}'\n"+
+		"\nconfig section 'main'\n\toption user_domain_list_type 'dynamic'\n\tlist user_domains 'example.com'\n"+
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'plain'\n"+
+		"\nconfig member\n\toption section 'main'\n\toption role 'server'\n\toption source 'quiet'\n"), 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outcome, err := Run(Request{UCIPath: settings, Root: root, OutputPath: outputPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	config, err := os.ReadFile(outcome.ConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(config), "203.0.113.15") || strings.Contains(string(config), "extra_args") {
+		t.Fatalf("the configuration is %s", config)
+	}
+	if warnings := strings.Join(outcome.Warnings, "\n"); strings.Count(warnings, "(extra_args: arguments for tor): the source has no server") != 1 {
+		t.Fatalf("the warnings are %q", warnings)
+	}
+}
+
 // A configuration sing-box refuses names every server of the user's it refuses at once, each with
 // its source, so that the backend leaves them out together; a server it takes alone and not in
 // this configuration is found by the place sing-box names.

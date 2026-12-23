@@ -1489,9 +1489,9 @@ func hostKeyMissing(outbound *object) bool {
 
 // torRefused tells what of the Tor outbound of an outbound JSON sing-box does not permit
 // (Options.TorRestricted), "" for another outbound, for one it takes and with the setting
-// tor_unrestricted. sing-box refuses the whole configuration for it, every rule with it: the source
-// has no server instead, the rules that have another one go by that, and one that has none has its
-// connections refused.
+// tor_unrestricted. sing-box would keep the outbound closed and say so in its log alone: the source
+// has no server instead, which the page tells, the rules that have another one go by that, and one
+// that has none has its connections refused.
 func (b *builder) torRefused(outbound *object) string {
 	if b.options.TorRestricted == nil || b.config.Settings.TorUnrestricted {
 		return ""

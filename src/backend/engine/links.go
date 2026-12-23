@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -118,7 +119,8 @@ func CheckJSON(outbound []byte, torUnrestricted bool) error {
 		return E.New("it is not a JSON object")
 	}
 	_, err = checkOutbound(append(content, standIns(fields)...), torUnrestricted)
-	if restricted := torNotPermitted(err); restricted != nil {
+	var restricted *TorNotPermitted
+	if errors.As(err, &restricted) {
 		return restricted
 	}
 	if err != nil {

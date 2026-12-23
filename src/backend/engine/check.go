@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sagernet/sing-box"
+	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/experimental/deprecated"
 	"github.com/sagernet/sing-box/option"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -94,25 +95,35 @@ func Check(configuration []byte) ([]string, error) {
 
 // CheckOutbound builds one outbound, as the only one of a configuration: an outbound that
 // passes is one this very sing-box takes, with the protocols and the options it was built
-// with. One the build leaves out is told as Check tells it. With torUnrestricted it is built as the
-// setting tor_unrestricted has it: a Tor outbound may start other programs than tor.
+// with. One the build leaves out is told as Check tells it. A Tor outbound that may start other
+// programs than tor is refused (TorNotPermitted), but not with torUnrestricted, which is the setting
+// tor_unrestricted.
 func CheckOutbound(outbound []byte, torUnrestricted bool) ([]string, error) {
 	notes, err := checkOutbound(outbound, torUnrestricted)
 	return notes, worded(err)
 }
 
-// torPermitted ends the refusal of a Tor outbound that names a program to start, arguments for tor
-// or an option that opens it to others (podkop-engine r35, protocol/tor/restrict.go).
-const torPermitted = "; experimental.tor_unrestricted permits it"
-
 // TorRestricted tells what of a Tor outbound sing-box does not permit while the setting
-// tor_unrestricted is off, without the engine's advice; "" when it is not refused for that.
+// tor_unrestricted is off: a program to start, arguments for tor, an option that opens it to others.
+// It is sing-box's own rule, asked before anything is built (tor.Restricted of podkop-engine r35).
+// sing-box itself refuses no configuration for it: it keeps the outbound closed and says so in its
+// log. "" for one it takes, for another outbound, in a build without Tor and for one it cannot read,
+// which the check tells.
 func TorRestricted(outbound []byte) string {
-	_, err := checkOutbound(outbound, false)
-	if restricted := torNotPermitted(err); restricted != nil {
-		return restricted.Why
+	var head struct {
+		Type string `json:"type"`
 	}
-	return ""
+	if json.Unmarshal(outbound, &head) != nil || head.Type != C.TypeTor {
+		return ""
+	}
+	why, _ := guarded(func() ([]string, error) {
+		read, err := json.UnmarshalExtendedContext[option.Outbound](boxContext(context.Background(), Services{}), outbound)
+		if err != nil {
+			return nil, err
+		}
+		return []string{torRestricted(read.Options)}, nil
+	})
+	return strings.Join(why, "")
 }
 
 // TorNotPermitted is the refusal of a Tor outbound the setting tor_unrestricted would permit.
@@ -125,26 +136,15 @@ func (e *TorNotPermitted) Error() string {
 	return e.Why + "; the setting tor_unrestricted permits it"
 }
 
-// torNotPermitted is that refusal by the words of sing-box, nil for another one and for none.
-func torNotPermitted(err error) *TorNotPermitted {
-	if err == nil {
-		return nil
-	}
-	why, restricted := strings.CutSuffix(err.Error(), torPermitted)
-	if !restricted {
-		return nil
-	}
-	return &TorNotPermitted{Why: why}
-}
-
 // checkOutbound is CheckOutbound with the words of sing-box as they are.
 func checkOutbound(outbound []byte, torUnrestricted bool) ([]string, error) {
-	return guarded(func() ([]string, error) {
-		head := `{"log":{"disabled":true},"outbounds":[`
-		if torUnrestricted {
-			head = `{"log":{"disabled":true},"experimental":{"tor_unrestricted":true},"outbounds":[`
+	if !torUnrestricted {
+		if why := TorRestricted(outbound); why != "" {
+			return nil, &TorNotPermitted{Why: why}
 		}
-		configuration := append(append([]byte(head), outbound...), "]}"...)
+	}
+	return guarded(func() ([]string, error) {
+		configuration := append(append([]byte(`{"log":{"disabled":true},"outbounds":[`), outbound...), "]}"...)
 		list, err := build(configuration, false)
 		if err != nil {
 			message := err.Error()

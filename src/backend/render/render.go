@@ -74,10 +74,11 @@ func Run(request Request) (*Outcome, error) {
 		return filepath.Join(request.Root, path)
 	}
 	result, err := plan.Build(config, request.Facts, plan.Options{
-		RuleSetDir: request.RuleSetDir,
-		ReadFile:   func(path string) ([]byte, error) { return os.ReadFile(rooted(path)) },
-		CheckList:  engine.CheckRuleSet,
-		DecodeLink: engine.DecodeLink,
+		RuleSetDir:    request.RuleSetDir,
+		ReadFile:      func(path string) ([]byte, error) { return os.ReadFile(rooted(path)) },
+		CheckList:     engine.CheckRuleSet,
+		DecodeLink:    engine.DecodeLink,
+		TorRestricted: engine.TorRestricted,
 	})
 	if err != nil {
 		return nil, err
@@ -95,11 +96,12 @@ func Run(request Request) (*Outcome, error) {
 			// the files of this run are under the root, the configuration names them
 			// where a router has them
 			again, err := plan.Build(config, request.Facts, plan.Options{
-				RuleSetDir: rooted(cmp.Or(request.RuleSetDir, plan.DefaultRuleSetDir)),
-				ReadFile:   func(path string) ([]byte, error) { return os.ReadFile(rooted(path)) },
-				CheckList:  engine.CheckRuleSet,
-				LocalPath:  rooted,
-				DecodeLink: engine.DecodeLink,
+				RuleSetDir:    rooted(cmp.Or(request.RuleSetDir, plan.DefaultRuleSetDir)),
+				ReadFile:      func(path string) ([]byte, error) { return os.ReadFile(rooted(path)) },
+				CheckList:     engine.CheckRuleSet,
+				LocalPath:     rooted,
+				DecodeLink:    engine.DecodeLink,
+				TorRestricted: engine.TorRestricted,
 			})
 			if err != nil {
 				return nil, err

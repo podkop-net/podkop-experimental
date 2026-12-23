@@ -175,7 +175,8 @@ type Options struct {
 	LookPath func(file string) (string, error)
 	// TorRestricted tells what of a Tor outbound sing-box does not permit while the settings do not
 	// (tor_unrestricted), "" when it takes it (engine.TorRestricted): the server of an outbound JSON
-	// refused for that is left out, in place of the whole configuration. None: it is not asked.
+	// refused for that is left out, and the user is told. None: it is not asked, and sing-box keeps
+	// such an outbound closed.
 	TorRestricted func(outbound []byte) string
 	// Refused tells why sing-box is known to refuse the server of a proxy link or of an outbound
 	// JSON, by its text in the settings; nil for one it takes, or that was not asked about. Such a

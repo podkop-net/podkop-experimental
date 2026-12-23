@@ -222,9 +222,9 @@ func TestTorWithoutItsProgram(t *testing.T) {
 	require.Contains(t, checked, `{"type":"tor","tag":"Onion"}`, "the outbound is checked alone")
 }
 
-// A Tor outbound sing-box does not permit (it may start another program than tor) refuses the whole
-// configuration: the source has no server instead, told once with the setting that permits it, a
-// rule goes by its other servers or by its fallback, and one that has none is closed. With the
+// A Tor outbound sing-box does not permit (it may start another program than tor) would stay closed
+// there: the source has no server instead, told once with the setting that permits it, a rule goes
+// by its other servers or by its fallback, and one that has none is closed. With the
 // setting the outbound is there and the configuration says so; without it the configuration says
 // nothing (an engine before r35 does not know the option).
 func TestTorRestricted(t *testing.T) {
