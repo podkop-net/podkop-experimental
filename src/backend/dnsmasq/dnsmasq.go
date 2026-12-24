@@ -536,6 +536,21 @@ func GiveBackBeforeStart(system System) (bool, error) {
 	return Restore(notApplied{system})
 }
 
+// RestoreForUpdate gives dnsmasq back as Restore does, for the time opkg takes to put a new podkop in
+// place: dnsmasq gives its answers a short life meanwhile (awayLine). Asked again ("podkop release"
+// after the stop) it leaves that as it is.
+func RestoreForUpdate(system System) (bool, error) {
+	return restore(forgetful{system}, awayLine)
+}
+
+// forgetful is a System whose dnsmasq is started with awayLine.
+type forgetful struct{ System }
+
+func (f forgetful) Apply() error {
+	forget(f.System)
+	return f.System.Apply()
+}
+
 // notApplied is a System whose dnsmasq is not running yet: nothing to apply.
 type notApplied struct{ System }
 
@@ -558,8 +573,11 @@ func (notApplied) Apply() error { return nil }
 // 0.8.24 committed that marker, and such a file is given back as one that has it.
 // The lines of the backend in dnsmasq's configuration (line) go whatever the settings say.
 // It tells whether anything was changed.
-func Restore(system System) (bool, error) {
-	removeLines(system)
+func Restore(system System) (bool, error) { return restore(system) }
+
+// restore is Restore, but for the lines that stay.
+func restore(system System, but ...line) (bool, error) {
+	removeLines(system, but...)
 	current, err := read(system)
 	if err != nil {
 		return false, err

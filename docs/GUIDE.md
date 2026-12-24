@@ -851,9 +851,14 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
 - `--release 0.8.19` at the end of the command installs that release, an older one too (0.8.8 or
   newer). Your settings stay in the format of podkop-exp; an older release does not know the options
   added after it.
-- **During the update all sites open directly for some seconds,** those of a rule with **Block** too. With opkg
-  (OpenWrt 24.10) it was 2.7 to 5.3 s in containers (x86-64), and a slow router needs longer: opkg stops podkop
-  before it unpacks the new files. With apk (OpenWrt 25.12) it takes about as long as a restart of podkop.
+- **With opkg (OpenWrt 24.10) all sites open directly for some seconds during the update,** those of a rule with
+  **Block** too. It was 2.7 to 5.3 s in containers (x86-64), and a slow router needs longer: opkg stops podkop
+  before it unpacks the new files. A device keeps an address it got in these seconds for 10 s at most, then it asks
+  again and the site goes by its rule. With apk (OpenWrt 25.12) the update is a restart of podkop. For that moment the
+  sites a rule knows by name do not open; what a rule catches by address (its subnets, the devices in its **Fully
+  Routed IPs**) goes directly, as at every restart. This is true for an update *from* 0.8.30 or newer: an older podkop,
+  stopped for the update, still lets all sites open directly with apk too, and a device may keep an address for as
+  long as the site allows (minutes).
 - **Before you go back to 0.8.28 or older,** repair or remove the links, outbound JSON and DNS servers that podkop
   [left out](#what-was-left-out), and shorten a **Server check interval** of more than 30 minutes (`45m`, say; only
   the settings file can have one). An older release refuses all the settings because of one broken link or such an

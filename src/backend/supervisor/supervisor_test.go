@@ -196,8 +196,11 @@ func (r *recorder) HandOverDNS() (bool, error) {
 	}
 	return r.handOverError != nil, r.handOverError
 }
-func (r *recorder) RestoreDNS() (bool, error) {
+func (r *recorder) RestoreDNS(update bool) (bool, error) {
 	r.calls = append(r.calls, "no dns")
+	if update {
+		r.calls[len(r.calls)-1] += " for an update"
+	}
 	changed := r.dnsOurs
 	r.dnsOurs = false
 	return changed, nil

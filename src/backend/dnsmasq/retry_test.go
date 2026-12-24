@@ -162,6 +162,74 @@ func TestRetryLineAfterTheSettings(t *testing.T) {
 	require.Empty(t, ownLines(system))
 }
 
+// The stop of an update by opkg: dnsmasq is given back and started with a short life of its answers.
+// The release command after it leaves the line, the next stop of any other kind takes it out.
+func TestRestoreForUpdate(t *testing.T) {
+	t.Parallel()
+	const away = dnsmasqtest.Folder + "/podkop-away.conf"
+	system := ran(nil)
+	_, err := TakeOver(system)
+	require.NoError(t, err)
+	changed, err := RestoreForUpdate(system)
+	require.NoError(t, err)
+	require.True(t, changed)
+	require.False(t, gets(t, system).taken())
+	require.Equal(t, 2, system.Applies)
+	require.Equal(t, "max-ttl=10\n", system.Files[away])
+	require.NotContains(t, system.Files, retryPath)
+	require.Empty(t, system.Told)
+	require.NoError(t, system.Start())
+	changed, err = RestoreForUpdate(system)
+	require.NoError(t, err)
+	require.False(t, changed)
+	require.Equal(t, []string{away}, ownLines(system))
+	require.Equal(t, 2, system.Applies)
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Empty(t, ownLines(system))
+
+	const kept = "[info] devices keep the addresses they get during the update for as long as those live: dnsmasq gets no max-ttl from podkop: "
+	for name, test := range map[string]struct {
+		file  string
+		files map[string]string
+		full  error
+		told  string
+	}{
+		"of the user's, in a file":     {files: map[string]string{"/etc/dnsmasq.conf": "max-ttl=77\n"}, told: kept + "/etc/dnsmasq.conf has max-ttl"},
+		"of the user's, in LuCI":       {file: "config dnsmasq\n\toption max_ttl '60'\n", told: kept + "its settings have max_ttl"},
+		"of the user's, in LuCI's box": {file: "config dnsmasq\n\toption extraconftext 'max-ttl=5'\n", told: kept + "the further text of its settings (extraconftext) has max-ttl"},
+		"a full /tmp":                  {full: syscall.ENOSPC, told: "[warn] devices keep the addresses they get during the update for as long as those live: no space left on device"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			system := ran(test.files)
+			if test.file != "" {
+				system.File = test.file
+			}
+			_, err := TakeOver(system)
+			require.NoError(t, err)
+			require.Empty(t, system.Told)
+			system.WriteError = test.full
+			changed, err := RestoreForUpdate(system)
+			require.NoError(t, err)
+			require.True(t, changed)
+			require.Equal(t, 2, system.Applies)
+			require.Empty(t, ownLines(system))
+			require.Equal(t, []string{test.told}, system.Told)
+		})
+	}
+
+	// a take-over that was committed goes out of the file as at any stop
+	system = ran(nil)
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	system.File, system.Staged = string(must(system.ReadSettings())), nil
+	_, err = RestoreForUpdate(system)
+	require.NoError(t, err)
+	require.False(t, inFile(t, system).taken())
+	require.Equal(t, []string{away}, ownLines(system))
+}
+
 // A dnsmasq that does not run loses the line of the backend when that is what keeps it from running: the
 // option came in a second time. dnsmasq itself is not asked: procd starts one meanwhile, and two that
 // read a blocker's list at once need the memory twice.

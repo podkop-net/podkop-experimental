@@ -124,9 +124,10 @@ type System interface {
 	BitTorrentDrops() (btstats.Drops, error)
 	RemoveFirewall() error
 	// TakeOverDNS points the resolver of the LAN at the backend, RestoreDNS gives it back
-	// what it had. Each tells whether it changed anything.
+	// what it had, with a short life of its answers for an update (dnsmasq.RestoreForUpdate).
+	// Each tells whether it changed anything.
 	TakeOverDNS() (bool, error)
-	RestoreDNS() (bool, error)
+	RestoreDNS(update bool) (bool, error)
 	// HandOverDNS leaves the resolver of the LAN pointed at the backend, for the next one; it tells
 	// whether it had to give it back all the same (dnsmasq.HandOver).
 	HandOverDNS() (bool, error)
@@ -2285,7 +2286,7 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 		// dont_touch_dhcp turned on while the backend had dnsmasq: it is given back now,
 		// not at the stop; a dnsmasq set by hand is not touched (dnsmasq.Restore)
 		s.dnsTaken.Store(false)
-		changed, err := s.options.System.RestoreDNS()
+		changed, err := s.options.System.RestoreDNS(false)
 		if err != nil {
 			s.log("error", "give the DNS of the LAN back: ", err)
 		}
@@ -2708,7 +2709,7 @@ func (s *Supervisor) idle(current *running) Result {
 // devices ask a resolver that answers.
 func (s *Supervisor) Stop() { s.stop(stopForGood) }
 
-// stop is Stop, for a reason of the init script: before a restart the DNS stays (releaseFor).
+// stop is Stop, for a reason of the init script (releaseFor).
 func (s *Supervisor) stop(reason string) {
 	current := s.current
 	s.current = nil
@@ -2759,6 +2760,8 @@ func (s *Supervisor) Release() {
 const (
 	stopForGood    = ""
 	stopForRestart = "restart"
+	// stopForUpdate is the stop of an update by opkg: podkop is started again some seconds later
+	stopForUpdate = "update"
 )
 
 // stopReason is what the stop is for, as the init script tells it in Options.StopReasonPath
@@ -2771,7 +2774,7 @@ func (s *Supervisor) stopReason() string {
 		return stopForGood
 	}
 	fields := strings.Fields(string(content))
-	if len(fields) != 2 || fields[0] != stopForRestart {
+	if len(fields) != 2 || fields[0] != stopForRestart && fields[0] != stopForUpdate {
 		return stopForGood
 	}
 	pid, err := strconv.Atoi(fields[1])
@@ -2802,6 +2805,7 @@ func (s *Supervisor) release() { s.releaseFor(stopForGood) }
 // on asking the address of the backend, where the next one answers in a moment: given back for that
 // moment, it handed out the real addresses of the sites of the rules, which devices keep for minutes
 // and go past podkop with (15 of 15 restarts, for 0.3 s each; lab/runs/2026-12-24-cores/G.md).
+// Before an update by opkg, which is longer, it is given back with a short life of those addresses.
 func (s *Supervisor) releaseFor(reason string) {
 	s.retireConfig()
 	// what was read of the lists for the firewall goes with the firewall table: with
@@ -2816,7 +2820,7 @@ func (s *Supervisor) releaseFor(reason string) {
 		s.handOverDNS(hadDNS)
 	} else {
 		s.arrived()
-		s.restoreDNS()
+		s.restoreDNS(reason == stopForUpdate)
 	}
 	s.dnsSeen = ""
 	err := s.options.System.RemoveFirewall()
@@ -2832,8 +2836,8 @@ func (s *Supervisor) releaseFor(reason string) {
 }
 
 // restoreDNS gives the DNS of the LAN back (release).
-func (s *Supervisor) restoreDNS() {
-	changed, err := s.options.System.RestoreDNS()
+func (s *Supervisor) restoreDNS(update bool) {
+	changed, err := s.options.System.RestoreDNS(update)
 	if err != nil {
 		// also when it was given back until the next boot only (dnsmasq.FileKept): changed
 		s.log("error", "give the DNS of the LAN back: ", err)

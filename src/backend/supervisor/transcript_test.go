@@ -460,7 +460,7 @@ func (r *tapeSystem) HandOverDNS() (bool, error) {
 	return false, nil
 }
 
-func (r *tapeSystem) RestoreDNS() (bool, error) {
+func (r *tapeSystem) RestoreDNS(bool) (bool, error) {
 	changed := r.dnsOurs
 	r.dnsOurs = false
 	r.tape.add("system RestoreDNS -> changed %v", changed)

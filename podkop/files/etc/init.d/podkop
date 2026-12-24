@@ -9,8 +9,12 @@ STOP=10
 USE_PROCD=1
 
 # What the stop of a backend is for, for the backend that stops and "podkop release" after it
-# (stop_for below, stopReason in src/backend/supervisor): "restart PID". In RAM.
+# (stop_for below, stopReason in src/backend/supervisor): "restart PID", "update PID". In RAM.
 STOP_REASON=/var/run/podkop/stop-reason
+
+# The lifetime of 10 s dnsmasq gives its answers during an update by opkg, from the stop on
+# (awayLine in src/backend/dnsmasq/retry.go).
+AWAY_LINES='/tmp/dnsmasq*.d/podkop-away.conf'
 
 # /usr/bin/podkop does not run (an upgrade cut short by a full overlay, say): this script gives
 # the DNS of the LAN back, and the firewall table goes. The rules of the marks left behind
@@ -111,6 +115,8 @@ write_dhcp() {
 }
 
 start_service() {
+    # shellcheck disable=SC2086 # a pattern
+    rm -f $AWAY_LINES
     # A binary that does not run would be started again every second for good (respawn below),
     # with the DNS of the LAN still asking it: not started, and the DNS given back.
     if ! /usr/bin/podkop show_version >/dev/null 2>&1; then
@@ -161,10 +167,16 @@ start_service() {
 # it will answer: devices get no answer for that moment, and dnsmasq asks again (src/backend/
 # dnsmasq/retry.go). Given back for that moment, dnsmasq handed out the real addresses of the sites
 # of the rules, and devices went past podkop with them for as long as those live, minutes.
+# opkg stops podkop before it unpacks an update (prerm, with PKG_UPGRADE=1), which takes seconds:
+# too long without DNS, so dnsmasq is given back, and gives its answers a short life meanwhile.
 stop_service() {
-    local untouched
+    local untouched word
     rm -f "$STOP_REASON"
-    [ "$action" = restart ] || return 0
+    case "$action$PKG_UPGRADE" in
+    restart*) word=restart ;;
+    stop1) word=update ;;
+    *) return 0 ;;
+    esac
     # not taken (podkop was stopped), or set by hand: nothing here is podkop's to hold or to give back
     case " $(uci -q get 'dhcp.@dnsmasq[0].server') " in
     *' 127.0.0.42 '*) ;;
@@ -172,20 +184,23 @@ stop_service() {
     esac
     config_load podkop
     config_get_bool untouched settings dont_touch_dhcp 0
-    [ "$untouched" -eq 1 ] || stop_for restart
+    [ "$untouched" -eq 1 ] || stop_for $word
 }
 
-# stop_for restart: tells the backend what the stop is for, and stands behind it: when no backend
-# has the DNS of the LAN 15 s later (one that hangs, one that ends at each start), it is given back
-# here; within a second when this script is gone and left no backend to procd (Ctrl-C, a kill). The
-# backend that takes the DNS, or gives it back because it cannot start, deletes the file. 15 s:
-# longer than the starts measured but the slowest (0.1-6 s on the stands and routers, 23 s once,
-# src/backend/supervisor/ends.go); a slower one ends like every restart before, with the router's
-# own DNS until it is up.
+# stop_for restart|update: tells the backend what the stop is for, and stands behind it.
+# restart: when no backend has the DNS of the LAN 15 s later (one that hangs, one that ends at each
+# start), it is given back here; within a second when this script is gone and left no backend to
+# procd (Ctrl-C, a kill). The backend that takes the DNS, or gives it back because it cannot start,
+# deletes the file. 15 s: longer than the starts measured but the slowest (0.1-6 s on the stands and
+# routers, 23 s once, src/backend/supervisor/ends.go); a slower one ends like every restart before,
+# with the router's own DNS until it is up.
 # The one that waits is started first and its PID is in the file: the backend holds a file nobody
 # waits behind for none. So this script may be killed at any point, and /tmp may be full. One case
 # is left: the one that waits is killed as well (kill -9 of the whole process group) after the old
 # backend has stopped. The LAN has no DNS then until podkop is started or stopped again.
+# update: the line of the short life has done its work once dnsmasq has started with it. It is
+# taken out after the same 15 s when no start did (an update that failed, an older podkop that does
+# not know it): a max-ttl the user sets later would be the second, and dnsmasq would not start.
 stop_for() {
     local self pid state waited=0 why="podkop is not back 15 s after the restart"
     # 1000 is the lock of procd (procd_lock of rc.common), which the next stop or start waits for
@@ -200,12 +215,14 @@ stop_for() {
             read -r _ pid 2>/dev/null <"$STOP_REASON"
             # a backend took the file, or a later stop has one of its own
             [ "$pid" = "$self" ] || exit 0
-            if [ ! -d "/proc/$$" ] && ! procd_says running; then
+            if [ "$1" = restart ] && [ ! -d "/proc/$$" ] && ! procd_says running; then
                 why="a restart was cut short"
                 break
             fi
         done
         rm -f "$STOP_REASON"
+        # shellcheck disable=SC2086 # a pattern
+        [ "$1" != update ] || { rm -f $AWAY_LINES; exit 0; }
         # one that runs and did not take the file: the one before, when the restart was cut short
         # before its stop, or an older program put in place by hand
         read -r state pid _ 2>/dev/null </var/run/podkop/state

@@ -59,6 +59,21 @@ var retryLine = line{
 	},
 }
 
+// awayLine has dnsmasq give its answers a life of 10 s at most while opkg updates podkop. opkg stops
+// podkop before it unpacks the new files, and dnsmasq hands out the real addresses of the sites of the
+// rules for that time (1.8 s on x86-64 in a container, 2.7-5.3 s in others, longer on a slow router):
+// without the line devices keep them for as long as they live, 300 s say, and go past podkop with
+// them after it is back; with it they ask again 10 s later at the latest, during a long update too.
+var awayLine = line{
+	file: "podkop-away.conf", option: "max-ttl", value: "10",
+	set: func(first *uci.Section) string {
+		if first.Get("max_ttl") != "" {
+			return "its settings have max_ttl"
+		}
+		return ""
+	},
+}
+
 func (l line) text() string { return l.option + "=" + l.value + "\n" }
 
 const (
@@ -264,6 +279,20 @@ func askAgain(system System, first *uci.Section) {
 	}
 }
 
+// forget puts awayLine in place for the next start of dnsmasq, with its settings as they are now.
+func forget(system System) {
+	current, err := read(system)
+	kept := ""
+	if err == nil {
+		kept, err = awayLine.put(system, current.section)
+	}
+	if err != nil {
+		system.Tell("warn", "devices keep the addresses they get during the update for as long as those live: "+err.Error())
+	} else if kept != "" {
+		system.Tell("info", "devices keep the addresses they get during the update for as long as those live: dnsmasq gets no "+awayLine.option+" from podkop: "+kept)
+	}
+}
+
 // ownLines are the files of the backend in the folders of dnsmasq in RAM, those of a write cut
 // short among them.
 func ownLines(system System) []string {
@@ -283,9 +312,13 @@ func ownLines(system System) []string {
 	return found
 }
 
-// removeLines takes the lines of the backend out again, for the next start of dnsmasq.
-func removeLines(system System) {
+// removeLines takes the lines of the backend out again, for the next start of dnsmasq; but may be one
+// that stays.
+func removeLines(system System, but ...line) {
 	for _, file := range ownLines(system) {
+		if slices.ContainsFunc(but, func(l line) bool { return l.file == path.Base(file) }) {
+			continue
+		}
 		if err := system.Remove(file); err != nil {
 			system.Tell("warn", "take the line of podkop out of the configuration of dnsmasq: "+err.Error())
 		}

@@ -99,8 +99,12 @@ func (r Router) TakeOverDNS() (bool, error) { return dnsmasq.TakeOver(r.DNS) }
 
 func (Router) DNSStamp() string { return dnsmasq.Stamp() }
 
-func (r Router) RestoreDNS() (bool, error) {
-	changed, err := dnsmasq.Restore(r.DNS)
+func (r Router) RestoreDNS(update bool) (bool, error) {
+	restore := dnsmasq.Restore
+	if update {
+		restore = dnsmasq.RestoreForUpdate
+	}
+	changed, err := restore(r.DNS)
 	markCleanShutdown()
 	return changed, err
 }

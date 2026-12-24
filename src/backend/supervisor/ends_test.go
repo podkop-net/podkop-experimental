@@ -226,6 +226,16 @@ func TestStopReason(t *testing.T) {
 	s.stop(s.stopReason())
 	require.True(t, system.dnsOurs)
 
+	// an update by opkg: given back, and the release command after the stop knows it too
+	s, _, system = endsFixture(t, directory, &log)
+	runs(t, s, func() { stopsFor(t, directory, "update", os.Getpid()) })
+	require.False(t, system.dnsOurs)
+	require.Contains(t, system.take(), "no dns for an update")
+	s, _, system = endsFixture(t, directory, &log)
+	s.Release()
+	require.Equal(t, []string{"no dns for an update", "no firewall", "no routing"}, system.take())
+	require.FileExists(t, reason)
+
 	// what could not be left is given back, and told
 	log = nil
 	s, _, system = endsFixture(t, directory, &log)

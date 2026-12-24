@@ -123,6 +123,7 @@ taken="config dnsmasq
 kept='{"podkop":{"instances":{"main":{"running":true,"pid":1,"respawn":{"threshold":600,"timeout":1,"retry":0}}}}}'
 stopping='{"podkop":{"instances":{"main":{"running":true,"pid":1}}}}'
 retry=/tmp/dnsmasq.cfg01411c.d/podkop-retry.conf
+away=/tmp/dnsmasq.cfg01411c.d/podkop-away.conf
 
 stage() { # what the backend stages at its take-over
 	uci add_list "dhcp.@dnsmasq[0].server=127.0.0.42"
@@ -320,6 +321,42 @@ for value in 1 on; do
 	[ ! -e "$STOP_REASON" ] || fail "there is a file"
 	is "one that waits" "$(cat "$T/slept")" ""
 done
+
+router "the stop of an update by opkg" staged
+# shellcheck disable=SC2034 # the script reads it
+PKG_UPGRADE=1
+stops stop
+waits update
+ours # the backend gives it back, with the short life of the answers
+uci revert dhcp
+echo max-ttl=10 > "$away"
+passes 15
+[ ! -e "$away" ] || fail "the line of the short life is still there"
+[ ! -e "$STOP_REASON" ] || fail "the file is still there"
+is "calls" "$(cat "$T/calls")" ""
+
+router "the start after it" staged
+stops stop
+waits update
+echo max-ttl=10 > "$away"
+start_service || fail "it is not started"
+[ ! -e "$away" ] || fail "the line of the short life is still there"
+[ -e "$retry" ] || fail "the line of the repeat is gone"
+passes 15
+ours
+
+router "a restart by the script of an update (apk)" staged
+stops restart
+waits restart
+rm "$STOP_REASON"
+passes 1
+ours
+
+router "an update with Dont Touch My DHCP" committed
+printf "\toption dont_touch_dhcp '1'\n" >> /etc/config/podkop
+stops stop
+[ ! -e "$STOP_REASON" ] || fail "there is a file"
+unset PKG_UPGRADE
 
 for word in stop shutdown; do
 	router "action $word" staged
