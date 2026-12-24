@@ -2,7 +2,9 @@ package supervisor
 
 import (
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -22,7 +24,7 @@ func endsFixture(t *testing.T, directory string, log *[]string) (*Supervisor, *f
 	s := New(Options{
 		SettingsPath: filepath.Join(directory, "podkop"), RuleSetDir: filepath.Join(directory, "rulesets"),
 		StagingDir: filepath.Join(directory, "candidate"), StatePath: filepath.Join(directory, "state"),
-		EndsPath: filepath.Join(directory, "ends"), ConfigDir: filepath.Join(directory, "run"),
+		EndsPath: filepath.Join(directory, "ends"), StopReasonPath: filepath.Join(directory, "stop-reason"), ConfigDir: filepath.Join(directory, "run"),
 		ReadyTimeout: time.Second, System: system, Engine: fake,
 		Log: func(level string, message string) { *log = append(*log, "["+level+"] "+message) },
 	})
@@ -143,6 +145,94 @@ func TestBeginEnds(t *testing.T) {
 	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Equal(t, "none", endsCount(t, directory))
 	s.Stop()
+}
+
+// stopsFor has the init script tell what a stop is for, with a process that stands behind it.
+func stopsFor(t *testing.T, directory string, word string, pid int) {
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "stop-reason"), []byte(word+" "+strconv.Itoa(pid)+"\n"), 0o644))
+}
+
+// runs runs a backend until it has come up, and stops it as procd does, with before in between.
+func runs(t *testing.T, s *Supervisor, before func()) {
+	ctx, cancel := context.WithCancel(t.Context())
+	ended := make(chan error, 1)
+	go func() { ended <- s.Run(ctx, nil) }()
+	require.Eventually(t, func() bool { return s.Status().Running }, 10*time.Second, 5*time.Millisecond)
+	before()
+	cancel()
+	require.NoError(t, <-ended)
+}
+
+// In a restart the DNS of the LAN stays with podkop: the backend that stops leaves it, so does the
+// release command after it, and the next one tells the init script that it has it. Any other stop
+// gives it back, and so does a next backend that cannot start.
+func TestRestartKeepsTheDNS(t *testing.T) {
+	directory := t.TempDir()
+	reason := filepath.Join(directory, "stop-reason")
+	var log []string
+	s, _, system := endsFixture(t, directory, &log)
+	runs(t, s, func() { stopsFor(t, directory, "restart", os.Getpid()) })
+	require.True(t, system.dnsOurs)
+	calls := system.take()
+	require.Equal(t, []string{"dns stays", "no firewall", "no routing"}, calls[len(calls)-3:])
+	require.Contains(t, log[len(log)-1], "[info] a restart: the DNS of the LAN goes on asking podkop, where the next backend answers")
+	require.Equal(t, stateStopped, state(t, s))
+
+	log = nil
+	s, _, system = endsFixture(t, directory, &log)
+	system.dnsOurs = true
+	s.Release()
+	require.Equal(t, []string{"dns stays", "no firewall", "no routing"}, system.take())
+	require.Empty(t, log)
+	require.FileExists(t, reason, "for the next backend")
+
+	// the next one has it, and is stopped for good
+	s, _, system = endsFixture(t, directory, &log)
+	system.dnsOurs = true
+	runs(t, s, func() { require.NoFileExists(t, reason) })
+	require.False(t, system.dnsOurs)
+	require.Contains(t, system.take(), "no dns")
+
+	// one that cannot start gives it back, and the init script has nothing to do any more
+	stopsFor(t, directory, "restart", os.Getpid())
+	s, fake, system := endsFixture(t, directory, &log)
+	fake.refuse[`"rewrite_ttl": 60`] = os.ErrInvalid
+	system.dnsOurs = true
+	require.False(t, s.Begin(t.Context()).OK)
+	require.False(t, system.dnsOurs)
+	require.NoFileExists(t, reason)
+}
+
+// The file of the init script counts with the process that waits behind it only, and a backend that
+// was not waited for leaves it: the restart that comes is the next one's.
+func TestStopReason(t *testing.T) {
+	directory := t.TempDir()
+	reason := filepath.Join(directory, "stop-reason")
+	var log []string
+	s, _, system := endsFixture(t, directory, &log)
+	require.Equal(t, stopForGood, s.stopReason())
+	gone := exec.Command("true")
+	require.NoError(t, gone.Run())
+	for _, content := range []string{"", "restart", "restart x", "restart 0", "restart -1", "restart " + strconv.Itoa(gone.Process.Pid), "else 1", "restart 1 1"} {
+		require.NoError(t, os.WriteFile(reason, []byte(content), 0o644))
+		require.Equal(t, stopForGood, s.stopReason(), content)
+	}
+	require.True(t, s.Begin(t.Context()).OK)
+	// the restart begins while the settings are applied
+	stopsFor(t, directory, "restart", os.Getpid())
+	require.True(t, s.apply(true).OK)
+	require.FileExists(t, reason)
+	require.Equal(t, stopForRestart, s.stopReason())
+	s.stop(s.stopReason())
+	require.True(t, system.dnsOurs)
+
+	// what could not be left is given back, and told
+	log = nil
+	s, _, system = endsFixture(t, directory, &log)
+	system.handOverError = errors.New("no space left on device")
+	runs(t, s, func() { stopsFor(t, directory, "restart", os.Getpid()) })
+	require.False(t, system.dnsOurs)
+	require.Contains(t, strings.Join(log, "\n"), "[error] leave the DNS of the LAN to the next backend: no space left on device\n[info] the DNS of the LAN is as it was before the backend")
 }
 
 // looks is a Clock whose look before the start runs a function.

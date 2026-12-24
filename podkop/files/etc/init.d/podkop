@@ -8,9 +8,19 @@ START=99
 STOP=10
 USE_PROCD=1
 
-# The DNS of the LAN given back by this script, when /usr/bin/podkop does not run (an upgrade
-# cut short by a full overlay, say), and the firewall table goes. The rules of the marks left
-# behind (priorities 104 and 105) do nothing without the marks of the table.
+# What the stop of a backend is for, for the backend that stops and "podkop release" after it
+# (stop_for below, stopReason in src/backend/supervisor): "restart PID". In RAM.
+STOP_REASON=/var/run/podkop/stop-reason
+
+# /usr/bin/podkop does not run (an upgrade cut short by a full overlay, say): this script gives
+# the DNS of the LAN back, and the firewall table goes. The rules of the marks left behind
+# (priorities 104 and 105) do nothing without the marks of the table.
+give_back_all() {
+    nft delete table inet PodkopTable 2>/dev/null
+    give_back_dns "/usr/bin/podkop does not run"
+}
+
+# give_back_dns WHY: the DNS of the LAN given back by this script.
 # The backend stages its take-over of dnsmasq and never commits it: what is staged is dropped,
 # and dnsmasq gets /etc/config/dhcp as the user made it. A take-over the file itself holds
 # (another program's "uci commit dhcp", a release before 0.8.25) is given back from what the
@@ -22,7 +32,7 @@ USE_PROCD=1
 # at each start).
 give_back_dns() {
     local S='dhcp.@dnsmasq[0]' current servers server general noresolv cachesize forwardmax option
-    nft delete table inet PodkopTable 2>/dev/null
+    rm -f "$STOP_REASON"
     # the backend's lines in dnsmasq's configuration (src/backend/dnsmasq/retry.go), out of the
     # next start of dnsmasq
     rm -f /tmp/dnsmasq*.d/podkop-*.conf
@@ -78,7 +88,7 @@ give_back_dns() {
     esac
     # a restart: only a restart replaces a dnsmasq left running with an older file
     /etc/init.d/dnsmasq restart >/dev/null 2>&1
-    logger -t podkop "/usr/bin/podkop does not run: dnsmasq asks the router's servers again and the firewall table is removed"
+    logger -t podkop "$1: dnsmasq asks the router's servers again"
 }
 
 # write_dhcp puts what is staged on dhcp into /etc/config/dhcp, whole or not at all: a "uci
@@ -105,7 +115,7 @@ start_service() {
     # with the DNS of the LAN still asking it: not started, and the DNS given back.
     if ! /usr/bin/podkop show_version >/dev/null 2>&1; then
         logger -t podkop "/usr/bin/podkop does not run: podkop is not started"
-        give_back_dns
+        give_back_all
         return 1
     fi
     procd_open_instance main
@@ -146,6 +156,73 @@ start_service() {
     procd_close_instance
 }
 
+# Before a backend is stopped. In a restart (the page, "service podkop restart", the installation
+# of an update by apk) the next one comes in a moment, and dnsmasq goes on asking the address where
+# it will answer: devices get no answer for that moment, and dnsmasq asks again (src/backend/
+# dnsmasq/retry.go). Given back for that moment, dnsmasq handed out the real addresses of the sites
+# of the rules, and devices went past podkop with them for as long as those live, minutes.
+stop_service() {
+    local untouched
+    rm -f "$STOP_REASON"
+    [ "$action" = restart ] || return 0
+    # not taken (podkop was stopped), or set by hand: nothing here is podkop's to hold or to give back
+    case " $(uci -q get 'dhcp.@dnsmasq[0].server') " in
+    *' 127.0.0.42 '*) ;;
+    *) return 0 ;;
+    esac
+    config_load podkop
+    config_get_bool untouched settings dont_touch_dhcp 0
+    [ "$untouched" -eq 1 ] || stop_for restart
+}
+
+# stop_for restart: tells the backend what the stop is for, and stands behind it: when no backend
+# has the DNS of the LAN 15 s later (one that hangs, one that ends at each start), it is given back
+# here; within a second when this script is gone and left no backend to procd (Ctrl-C, a kill). The
+# backend that takes the DNS, or gives it back because it cannot start, deletes the file. 15 s:
+# longer than the starts measured but the slowest (0.1-6 s on the stands and routers, 23 s once,
+# src/backend/supervisor/ends.go); a slower one ends like every restart before, with the router's
+# own DNS until it is up.
+# The one that waits is started first and its PID is in the file: the backend holds a file nobody
+# waits behind for none. So this script may be killed at any point, and /tmp may be full. One case
+# is left: the one that waits is killed as well (kill -9 of the whole process group) after the old
+# backend has stopped. The LAN has no DNS then until podkop is started or stopped again.
+stop_for() {
+    local self pid state waited=0 why="podkop is not back 15 s after the restart"
+    # 1000 is the lock of procd (procd_lock of rc.common), which the next stop or start waits for
+    # shellcheck disable=SC3023 # busybox has descriptors above 9
+    (
+        trap '' HUP INT TERM
+        read -r self _ </proc/self/stat
+        while [ $waited -lt 15 ]; do
+            sleep 1
+            waited=$((waited + 1))
+            pid=
+            read -r _ pid 2>/dev/null <"$STOP_REASON"
+            # a backend took the file, or a later stop has one of its own
+            [ "$pid" = "$self" ] || exit 0
+            if [ ! -d "/proc/$$" ] && ! procd_says running; then
+                why="a restart was cut short"
+                break
+            fi
+        done
+        rm -f "$STOP_REASON"
+        # one that runs and did not take the file: the one before, when the restart was cut short
+        # before its stop, or an older program put in place by hand
+        read -r state pid _ 2>/dev/null </var/run/podkop/state
+        [ "$state" = running ] && [ -d "/proc/${pid:-none}" ] && procd_says respawn && exit 0
+        give_back_dns "$why"
+    ) </dev/null >/dev/null 2>&1 1000>&- &
+    echo "$1 $!" 2>/dev/null >"$STOP_REASON"
+    # half a file on a full /tmp: none
+    [ "$(cat "$STOP_REASON" 2>/dev/null)" = "$1 $!" ] || rm -f "$STOP_REASON"
+}
+
+# procd_says running: procd has a backend, one that is being stopped too. procd_says respawn: it has
+# one it keeps, which it does not say of one it has been told to stop.
+procd_says() {
+    ubus call service list '{"name":"podkop"}' 2>/dev/null | grep -q "\"$1\""
+}
+
 # a change of the settings is applied by the running backend: nothing is restarted
 reload_service() {
     procd_send_signal podkop
@@ -160,7 +237,7 @@ service_triggers() {
 # not run gives nothing back: this script does.
 service_stopped() {
     /usr/bin/podkop release && return 0
-    /usr/bin/podkop show_version >/dev/null 2>&1 || give_back_dns
+    /usr/bin/podkop show_version >/dev/null 2>&1 || give_back_all
 }
 
 # After a Start or a Restart, not after the start at boot (which must not be held): wait

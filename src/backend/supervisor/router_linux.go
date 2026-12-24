@@ -105,6 +105,8 @@ func (r Router) RestoreDNS() (bool, error) {
 	return changed, err
 }
 
+func (r Router) HandOverDNS() (bool, error) { return dnsmasq.HandOver(r.DNS) }
+
 // EndCause looks in the kernel's log for the OOM-killer's line of the process ("Killed
 // process 1234 (podkop) ... anon-rss:51200kB"), and adds the memory of the router now: a
 // report then shows whether memory ran out there or the backend grew.

@@ -107,6 +107,8 @@ var commandDaemon = &cobra.Command{
 			Watcher:      watcher,
 			StatePath:    statePath,
 			EndsPath:     endsPath,
+			// what a stop is for: before a restart the DNS of the LAN stays
+			StopReasonPath: stopReasonPath,
 			// the dashboard of the package, served from a copy sing-box may write
 			YACDBuiltinDir: yacd.BuiltinDir,
 			YACDServedDir:  yacd.ServedDir,
@@ -179,10 +181,11 @@ var commandRelease = &cobra.Command{
 			os.Stdout.WriteString("[" + level + "] " + message + "\n")
 		}
 		supervisor.New(supervisor.Options{
-			System:    supervisor.Router{DNS: dnsmasq.Router{Log: say}},
-			ConfigDir: configDir,
-			Dnsmasq:   dnsmasq.NewWatch(say),
-			Log:       say,
+			System:         supervisor.Router{DNS: dnsmasq.Router{Log: say}},
+			StopReasonPath: stopReasonPath,
+			ConfigDir:      configDir,
+			Dnsmasq:        dnsmasq.NewWatch(say),
+			Log:            say,
 		}).Release()
 	},
 }
@@ -193,6 +196,8 @@ const (
 	statePath = dataplane.RunDir + "/state"
 	// endsPath counts the ends of the backend without its stop in a row.
 	endsPath = dataplane.RunDir + "/ends"
+	// stopReasonPath is where the init script tells what a stop is for (STOP_REASON).
+	stopReasonPath = dataplane.RunDir + "/stop-reason"
 	// configDir keeps the configuration that runs and the last one refused, for
 	// show_sing_box_config.
 	configDir = dataplane.RunDir

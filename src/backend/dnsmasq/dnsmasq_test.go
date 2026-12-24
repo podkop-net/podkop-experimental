@@ -2,6 +2,8 @@ package dnsmasq
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -384,6 +386,81 @@ func TestRestoreFileLater(t *testing.T) {
 	require.Empty(t, system.Staged)
 	require.False(t, inFile(t, system).taken())
 	require.Equal(t, []string{"8.8.8.8"}, inFile(t, system).servers)
+}
+
+// Before a restart dnsmasq stays as it is: nothing is given back, nothing is started. Only a
+// take-over another program committed (apk does after every package) goes out of the file, and is
+// staged again: the give-back after it finds the file as the user made it.
+func TestHandOver(t *testing.T) {
+	t.Parallel()
+	user := "config dnsmasq\n\toption cachesize '1000'\n\tlist server '8.8.8.8'\n\tlist server '/lan/192.168.1.1'\n"
+	system := &router{File: user}
+	_, err := TakeOver(system)
+	require.NoError(t, err)
+	staged, files := slices.Clone(system.Staged), maps.Clone(system.Files)
+	givenBack, err := HandOver(system)
+	require.NoError(t, err)
+	require.False(t, givenBack)
+	require.Equal(t, staged, system.Staged)
+	require.Equal(t, files, system.Files)
+	require.Equal(t, 1, system.Applies)
+	require.Zero(t, system.Edits)
+
+	commit := func(system *router) {
+		system.File, system.Staged = string(must(system.ReadSettings())), nil
+		require.True(t, inFile(t, system).taken())
+	}
+	commit(system)
+	givenBack, err = HandOver(system)
+	require.NoError(t, err)
+	require.False(t, givenBack)
+	require.Equal(t, 1, system.Edits)
+	require.Equal(t, 1, system.Applies, "dnsmasq runs on")
+	require.False(t, inFile(t, system).taken())
+	require.Equal(t, []string{"/lan/192.168.1.1", "8.8.8.8"}, inFile(t, system).servers)
+	require.True(t, gets(t, system).ours())
+	require.Equal(t, files, system.Files)
+	// the next backend finds nothing to do, and its stop gives back what the user had
+	changed, err := TakeOver(system)
+	require.NoError(t, err)
+	require.False(t, changed)
+	_, err = Restore(system)
+	require.NoError(t, err)
+	require.Equal(t, 1, system.Edits)
+	require.Equal(t, "1000", gets(t, system).cacheSize)
+
+	// a full overlay: it stays in the file and dnsmasq goes on asking the backend
+	system = &router{File: user}
+	_, err = TakeOver(system)
+	require.NoError(t, err)
+	commit(system)
+	system.EditError = errFull
+	givenBack, err = HandOver(system)
+	require.ErrorIs(t, err, errFull)
+	require.False(t, givenBack)
+	require.True(t, gets(t, system).ours())
+	require.Equal(t, 1, system.Applies)
+
+	// a full /tmp: out of the file, and not staged again: dnsmasq is given back for good
+	system.EditError = nil
+	givenBack, err = HandOver(lost{system})
+	require.ErrorContains(t, err, "did not hold")
+	require.True(t, givenBack)
+	require.False(t, gets(t, system).ours())
+	require.False(t, gets(t, system).taken())
+	require.Equal(t, 2, system.Applies)
+	require.Empty(t, ownLines(system))
+
+	// a dnsmasq that is not taken is nobody's to hand over
+	for _, file := range []string{user, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"} {
+		system = &router{File: file}
+		givenBack, err = HandOver(system)
+		require.NoError(t, err)
+		require.False(t, givenBack)
+		require.Empty(t, system.Scripts)
+		require.Empty(t, system.Files)
+		require.Equal(t, file, system.File)
+	}
 }
 
 // A file that asks the backend with nothing kept and no marker (podkop 0.7 ended without its

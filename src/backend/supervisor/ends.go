@@ -160,6 +160,7 @@ func (s *Supervisor) countEnd() (before previousState, count int, ended bool, un
 // early, with nothing brought up, when the context does.
 func (s *Supervisor) Begin(ctx context.Context) Result {
 	before, count, ended, unrecorded := s.countEnd()
+	s.awaited = s.stopReason() == stopForRestart
 	// an end from here on is counted by the next backend: whatever can end this one comes after
 	s.writeState(stateBooting)
 	if !ended {

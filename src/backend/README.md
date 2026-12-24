@@ -106,6 +106,10 @@ first (the Dockerfiles run it).
   that the one before ended so; from the second such end in a row on it waits 4 s before it comes
   up, and after a few more it gives the router its own DNS back and tries again later
   (`/var/run/podkop/ends` counts them).
+- At a restart the DNS of the LAN stays with podkop, and devices get no answer for a moment in place
+  of the real addresses. The init script tells the backend that stops so by
+  `/var/run/podkop/stop-reason`, and gives the DNS back itself when no backend has it after 15 s, or
+  when the restart was cut short.
 - The running backend listens on `/var/run/podkop/ctl.sock`; the commands of the program ask
   it there. Those it answers itself on ubus (`ubus call podkop run`, as the page does) ask it
   with no socket.

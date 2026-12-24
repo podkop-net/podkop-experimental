@@ -127,6 +127,9 @@ type System interface {
 	// what it had. Each tells whether it changed anything.
 	TakeOverDNS() (bool, error)
 	RestoreDNS() (bool, error)
+	// HandOverDNS leaves the resolver of the LAN pointed at the backend, for the next one; it tells
+	// whether it had to give it back all the same (dnsmasq.HandOver).
+	HandOverDNS() (bool, error)
 	// DNSStamp tells the settings of dnsmasq apart without reading them (dnsmasq.Stamp): the
 	// take-over is looked at again when the stamp changed.
 	DNSStamp() string
@@ -317,6 +320,9 @@ type Options struct {
 	StatePath string
 	// EndsPath keeps the count of the ends without a stop in a row (Begin); none when empty.
 	EndsPath string
+	// StopReasonPath is the file in which the init script tells what a stop is for (stopReason);
+	// none when empty.
+	StopReasonPath string
 	// ConfigDir is where the configuration that runs and the last one that was refused
 	// are kept for the user interface (RunningConfig, RejectedConfig); in RAM; none when
 	// empty.
@@ -456,6 +462,9 @@ type Supervisor struct {
 	failedAt time.Time
 	// endWait is the constant of that name, shorter in a test
 	endWait time.Duration
+	// awaited tells that the init script waits for this backend to take the DNS of the LAN, which
+	// the one before left pointed at it (stopReason)
+	awaited bool
 	// rolledBack tells that the last apply ended with the configuration before it started
 	// again: the new one did not come up (done)
 	rolledBack bool
@@ -1542,7 +1551,7 @@ func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
 			}
 			s.retryFailed()
 		case <-ctx.Done():
-			s.Stop()
+			s.stop(s.stopReason())
 			s.settleDnsmasq()
 			return s.stuckError()
 		case <-check.C:
@@ -2261,6 +2270,7 @@ func (s *Supervisor) surround(previousFirewall *firewall.Plan) error {
 	}
 	current.firewall = plan
 	s.tellFirewall(plan)
+	s.arrived()
 	if current.result.Dataplane.TakeDNS {
 		changed, err := s.options.System.TakeOverDNS()
 		if err != nil {
@@ -2696,11 +2706,14 @@ func (s *Supervisor) idle(current *running) Result {
 
 // Stop takes everything back. The DNS of the LAN first: whatever happens after, the
 // devices ask a resolver that answers.
-func (s *Supervisor) Stop() {
+func (s *Supervisor) Stop() { s.stop(stopForGood) }
+
+// stop is Stop, for a reason of the init script: before a restart the DNS stays (releaseFor).
+func (s *Supervisor) stop(reason string) {
 	current := s.current
 	s.current = nil
 	s.failed = false
-	s.release()
+	s.releaseFor(reason)
 	if current != nil {
 		s.close(current.instance)
 	}
@@ -2734,17 +2747,62 @@ func (s *Supervisor) removeFiles() {
 
 // Release gives the router back what a backend that is gone left taken: one that was
 // killed, or one that ended before it could clean up. Nothing must run while it is
-// called. What is not there is no error.
+// called. What is not there is no error. In a restart the DNS stays, as in the stop before it.
 func (s *Supervisor) Release() {
-	s.release()
+	s.releaseFor(s.stopReason())
 	s.settleDnsmasq()
 	s.removeFiles()
 	s.keepConfig(RejectedConfig, nil)
 }
 
+// What a stop is for (stopReason).
+const (
+	stopForGood    = ""
+	stopForRestart = "restart"
+)
+
+// stopReason is what the stop is for, as the init script tells it in Options.StopReasonPath
+// (stop_for in /etc/init.d/podkop): its word, and the PID of the process that gives the DNS of the
+// LAN back itself when no backend has come in time. A file that process
+// does not stand behind any more, or not yet, is none: the DNS is given back here then.
+func (s *Supervisor) stopReason() string {
+	content, err := os.ReadFile(s.options.StopReasonPath)
+	if err != nil {
+		return stopForGood
+	}
+	fields := strings.Fields(string(content))
+	if len(fields) != 2 || fields[0] != stopForRestart {
+		return stopForGood
+	}
+	pid, err := strconv.Atoi(fields[1])
+	if err != nil || pid <= 0 {
+		return stopForGood
+	}
+	if _, err = os.Stat("/proc/" + strconv.Itoa(pid)); err != nil {
+		return stopForGood
+	}
+	return fields[0]
+}
+
+// arrived tells the init script that this backend has the DNS of the LAN from here on, to take it or
+// to give it back: nobody has to do it in its place (stopReason). Only one that was waited for tells
+// it: a backend that is about to be stopped leaves the file to the next one.
+func (s *Supervisor) arrived() {
+	if s.awaited {
+		s.awaited = false
+		_ = os.Remove(s.options.StopReasonPath)
+	}
+}
+
 // release gives the router back what the backend took: the DNS of the LAN, the firewall
 // table, the routing. Each is no error when it is not there. Nothing runs after it.
-func (s *Supervisor) release() {
+func (s *Supervisor) release() { s.releaseFor(stopForGood) }
+
+// releaseFor is release for a reason of the init script (stopReason). Before a restart dnsmasq goes
+// on asking the address of the backend, where the next one answers in a moment: given back for that
+// moment, it handed out the real addresses of the sites of the rules, which devices keep for minutes
+// and go past podkop with (15 of 15 restarts, for 0.3 s each; lab/runs/2026-12-24-cores/G.md).
+func (s *Supervisor) releaseFor(reason string) {
 	s.retireConfig()
 	// what was read of the lists for the firewall goes with the firewall table: with
 	// nothing running it would hold the addresses of every list until the next start
@@ -2753,7 +2811,28 @@ func (s *Supervisor) release() {
 	// (its rule-set files with it): the next start tells it again
 	s.excluded = nil
 	s.written = nil
-	s.dnsTaken.Store(false)
+	hadDNS := s.dnsTaken.Swap(false)
+	if reason == stopForRestart {
+		s.handOverDNS(hadDNS)
+	} else {
+		s.arrived()
+		s.restoreDNS()
+	}
+	s.dnsSeen = ""
+	err := s.options.System.RemoveFirewall()
+	if err != nil {
+		s.log("error", "remove the firewall table: ", err)
+	}
+	s.firewallSeen = firewall.Fingerprint{}
+	s.bitTorrent.released(err == nil)
+	err = s.options.System.RemoveRouting()
+	if err != nil {
+		s.log("error", "remove the routing: ", err)
+	}
+}
+
+// restoreDNS gives the DNS of the LAN back (release).
+func (s *Supervisor) restoreDNS() {
 	changed, err := s.options.System.RestoreDNS()
 	if err != nil {
 		// also when it was given back until the next boot only (dnsmasq.FileKept): changed
@@ -2763,16 +2842,20 @@ func (s *Supervisor) release() {
 		s.log("info", "the DNS of the LAN is as it was before the backend")
 		s.kickDnsmasq(dnsmasqAfterChange)
 	}
-	s.dnsSeen = ""
-	err = s.options.System.RemoveFirewall()
+}
+
+// handOverDNS leaves the DNS of the LAN to the next backend (releaseFor); told is whether the log
+// says so: the release command after the stop has nothing to add.
+func (s *Supervisor) handOverDNS(told bool) {
+	givenBack, err := s.options.System.HandOverDNS()
 	if err != nil {
-		s.log("error", "remove the firewall table: ", err)
+		s.log("error", "leave the DNS of the LAN to the next backend: ", err)
 	}
-	s.firewallSeen = firewall.Fingerprint{}
-	s.bitTorrent.released(err == nil)
-	err = s.options.System.RemoveRouting()
-	if err != nil {
-		s.log("error", "remove the routing: ", err)
+	if givenBack {
+		s.log("info", "the DNS of the LAN is as it was before the backend")
+		s.kickDnsmasq(dnsmasqAfterChange)
+	} else if told {
+		s.log("info", "a restart: the DNS of the LAN goes on asking podkop, where the next backend answers")
 	}
 }
 

@@ -455,6 +455,11 @@ func (r *tapeSystem) TakeOverDNS() (bool, error) {
 	return changed, nil
 }
 
+func (r *tapeSystem) HandOverDNS() (bool, error) {
+	r.tape.add("system HandOverDNS")
+	return false, nil
+}
+
 func (r *tapeSystem) RestoreDNS() (bool, error) {
 	changed := r.dnsOurs
 	r.dnsOurs = false

@@ -168,9 +168,10 @@ jobs:
   # iproute2 7.3.0), so the Alpine release is pinned with the Go release. Started by a step: the
   # actions (checkout, cache) stay on the runner, where they need neither a node of musl nor GNU
   # tar in the container. Any skip but those of the studies run by hand fails the job. 56 s on
-  # nexus with an empty build cache.
+  # nexus with an empty build cache. The functions of /etc/init.d/podkop are tested here as well,
+  # for the shell of the container (.github/ci/init-test.sh, 1 s).
   kernel:
-    name: go test of the firewall, the routing and the traces (kernel)
+    name: go test of the firewall, the routing and the traces (kernel), the init script
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -186,7 +187,7 @@ jobs:
           key: tests-kernel-${{ hashFiles('src/backend/go.sum') }}
           restore-keys: tests-kernel-
 
-      - name: go test SLIM of firewall, netcfg, diag, engine/bittorrent
+      - name: The init script; go test SLIM of firewall, netcfg, diag, engine/bittorrent
         env:
           # the studies, run by hand (POLLCOST=1, A6=1)
           ALLOW: '^(firewall\.TestBitTorrentPollCost: .*: POLLCOST not set|engine/bittorrent\.TestA6: .*: A6=1 runs study A6|engine/bittorrent\.TestA6Endpoints: .*: A6''s child)$'

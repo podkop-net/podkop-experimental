@@ -568,7 +568,7 @@ func Restore(system System) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	fileTaken := file.taken() || current.marked && file.ours()
+	fileTaken := takenInFile(file, current)
 	if !current.taken() && !fileTaken {
 		return false, nil
 	}
@@ -580,16 +580,7 @@ func Restore(system System) (bool, error) {
 		return true, system.Apply()
 	}
 	changes := giveBack(file, system.Exists(resolvFile))
-	err = system.EditFile(func(parsed *uci.Package) error {
-		first := firstDnsmasq(parsed)
-		if first == nil {
-			return E.New("the settings have no dnsmasq")
-		}
-		for _, change := range changes {
-			change.on(first)
-		}
-		return nil
-	})
+	err = system.EditFile(onFirst(changes))
 	if err == nil {
 		return true, system.Apply()
 	}
@@ -607,6 +598,59 @@ func Restore(system System) (bool, error) {
 		return true, E.Cause(err, kept.Error())
 	}
 	return true, kept
+}
+
+// takenInFile tells whether the settings file itself holds a take-over (Restore).
+func takenInFile(file *state, current *state) bool {
+	return file.taken() || current.marked && file.ours()
+}
+
+// onFirst makes the changes in the first dnsmasq of a settings file (System.EditFile).
+func onFirst(changes []change) func(parsed *uci.Package) error {
+	return func(parsed *uci.Package) error {
+		first := firstDnsmasq(parsed)
+		if first == nil {
+			return E.New("the settings have no dnsmasq")
+		}
+		for _, change := range changes {
+			change.on(first)
+		}
+		return nil
+	}
+}
+
+// HandOver leaves dnsmasq asking the address of the backend, for one that comes in a moment (a
+// restart): dnsmasq runs on with what it has. Only a take-over the settings file holds is taken out
+// of it, as Restore does it, and staged again: every package apk installs commits what is staged
+// (default_postinst), and the restart that follows an update of podkop itself took it out of the
+// flash before. When it cannot be staged again (a full /tmp), dnsmasq is given back after all, and
+// HandOver tells so.
+func HandOver(system System) (givenBack bool, err error) {
+	current, err := read(system)
+	if err != nil {
+		return false, err
+	}
+	file, err := readFile(system)
+	if err != nil {
+		return false, err
+	}
+	if !takenInFile(file, current) || !current.ours() {
+		return false, nil
+	}
+	err = system.EditFile(onFirst(giveBack(file, system.Exists(resolvFile))))
+	if err != nil {
+		// it stays in the file, and the next give-back tries it again
+		return false, E.Cause(err, "take podkop's settings out of ", SettingsFile)
+	}
+	err = system.Revert(staged)
+	if err == nil {
+		_, err = TakeOver(notApplied{system})
+	}
+	if err == nil {
+		return false, nil
+	}
+	removeLines(system)
+	return true, E.Errors(err, system.Revert(staged), system.Apply())
 }
 
 // change is one command of "uci batch" for an option of the first dnsmasq.
