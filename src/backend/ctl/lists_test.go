@@ -27,7 +27,8 @@ import (
 // pagePrograms are the commands the page runs with /usr/bin/podkop that the backend does not
 // answer itself (Method.InProcess): the call to ubus is refused, and the page starts the program.
 var pagePrograms = map[string]string{
-	"global_check": "rare and long: in a program of its own a mistake in it cannot take the backend down (Method.InProcess)",
+	"global_check":      "rare and long: in a program of its own a mistake in it cannot take the backend down (Method.InProcess)",
+	"check_browser_dns": "asked only when a browser does not use podkop's DNS; it traces packets as global_check does, in a program of its own for the same reason",
 }
 
 // runWrites are the commands of the class Write the backend answers itself: the ACL grants "run"

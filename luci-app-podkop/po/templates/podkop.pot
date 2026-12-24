@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 23:44+0000\n"
-"PO-Revision-Date: 2026-12-23 23:44+0000\n"
+"POT-Creation-Date: 2026-12-24 23:23+0000\n"
+"PO-Revision-Date: 2026-12-24 23:23+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -291,6 +291,10 @@ msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:474
 msgid "A check is not possible now: this address was checked recently or is waiting in the queue, or the queue is full. Try again in %d s."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:60
+msgid "A DNS server answers this router, but the router's own DNS does not. Run the check once more; if this stays, restart podkop. If that does not help, attach the global check to an issue."
 msgstr ""
 
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:395
@@ -667,19 +671,20 @@ msgstr ""
 msgid "blocked on the way (HTTP 451)"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:53
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:111
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:121
 msgid "Browser DNS is not routed through podkop"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:52
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:120
 msgid "Browser DNS is routed through podkop"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:60
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:132
 msgid "Browser is not using FakeIP"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:59
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:127
 msgid "Browser is using FakeIP correctly"
 msgstr ""
 
@@ -721,7 +726,11 @@ msgstr ""
 msgid "cannot be used: %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:113
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:40
+msgid "cannot be used: the port is not a number from 1 to 65535"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:132
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25
 #: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:188
 #: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40
@@ -778,8 +787,8 @@ msgstr ""
 msgid "Checking the servers"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:101
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:13
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:120
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:150
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13
 #: src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:176
 #: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28
@@ -930,7 +939,7 @@ msgstr ""
 msgid "Devices with no other sign of a client: connections confirmed as BitTorrent: %d, devices told by them: %d"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:174
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:199
 msgid "DHCP has DNS server"
 msgstr ""
 
@@ -984,11 +993,11 @@ msgstr ""
 msgid "DNS"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:49
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:67
 msgid "DNS %d"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:48
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:66
 msgid "DNS %d of %d, %s"
 msgstr ""
 
@@ -996,7 +1005,7 @@ msgstr ""
 msgid "DNS checks"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:169
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:194
 msgid "DNS on router"
 msgstr ""
 
@@ -1443,6 +1452,14 @@ msgstr ""
 msgid "HTTP error"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:35
+msgid "If %s is the device you are on now, set its DNS to automatic; if it is automatic already, the router hands out that server: look at the DHCP and IPv6 settings of the router. If it is a DNS filter of your home (AdGuard Home, Pi-hole), give it the router as its only upstream server."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:55
+msgid "If that does not help, turn the rule off, or make it lead to port 53 of the router."
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:105
 msgid "If the server does not answer, it is tried through another server of yours, whose operator can see the address of this one."
 msgstr ""
@@ -1468,7 +1485,7 @@ msgstr ""
 msgid "In the settings of the earlier version a server was chosen by hand. The rule takes the fastest one now. To go through one server again, press it on the dashboard and choose “Use only this server”."
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:43
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:61
 msgid "in their order"
 msgstr ""
 
@@ -1778,7 +1795,7 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:40
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:58
 msgid "Main DNS"
 msgstr ""
 
@@ -1906,7 +1923,11 @@ msgstr ""
 msgid "Name: value is expected"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:77
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:18
+msgid "Names are looked up. When a DNS server gives no answer, podkop asks the next one of the list. There is nothing to do now; if a server stays silent for days, take it out of the list (Settings → DNS)."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:96
 msgid "Names of the DNS servers are looked up at"
 msgstr ""
 
@@ -1954,7 +1975,7 @@ msgstr ""
 msgid "No “:” in the user name: HTTP cannot send it"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:85
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:104
 msgid "no address: %s replies %s"
 msgstr ""
 
@@ -1985,8 +2006,16 @@ msgstr ""
 msgid "no connection in %d s"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:86
+msgid "No DNS question of this browser came to the router, and the router cannot tell why. Usual reasons: a secure DNS of the browser or phone (turn it off); a DNS server of your home, AdGuard Home or Pi-hole, that does not ask the router (give it the router as its only upstream server); or this page was opened from outside, over Tailscale or another VPN: then all may be well at home."
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:392
 msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS)."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:46
+msgid "No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:177
@@ -2045,7 +2074,8 @@ msgstr ""
 msgid "No record: the question stays on the router (default)"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:70
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:46
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:89
 msgid "no reply"
 msgstr ""
 
@@ -2089,7 +2119,7 @@ msgstr ""
 msgid "No server answers in any of the %d rules"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:89
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:108
 msgid "no server gave its address"
 msgstr ""
 
@@ -2141,6 +2171,22 @@ msgstr ""
 
 #: src/podkop/noticeTexts.ts:134
 msgid "None of the DNS servers of the list can be used: podkop asks the DNS servers of the internet provider."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:32
+msgid "None of your DNS servers answered in time, but names are looked up: the servers are slow, or questions get lost on the way. If this stays, try another server."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:39
+msgid "None of your DNS servers answers podkop, and the router's own DNS does not ask podkop: it looks names up elsewhere, so the sites of the lists open past podkop. Try another server or another type (DoH, DoT or UDP). If you set up the DNS of the router yourself (Dont Touch My DHCP!), give it 127.0.0.42 as its only upstream server; otherwise restart podkop."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:25
+msgid "None of your DNS servers answers. Podkop asks the DNS of your internet provider until one of them is back: sites open, and the provider sees their names. The provider may block this kind of DNS: try another server or another type (DoH, DoT or UDP)."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/dnsState.ts:53
+msgid "None of your DNS servers looks up names, and podkop does not ask the DNS of your internet provider in this case. Sites outside the lists do not open. Check the internet connection of the router and, for a server of your own, that it runs. Then try another server or another type (DoH, DoT or UDP)."
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:102
@@ -2203,7 +2249,7 @@ msgstr ""
 msgid "Not filled"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/partials/renderCheckSection.ts:205
+#: src/podkop/tabs/diagnostic/partials/renderCheckSection.ts:213
 msgid "Not implement yet"
 msgstr ""
 
@@ -2418,7 +2464,7 @@ msgstr ""
 msgid "own subnets"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:180
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:205
 msgid "Packages that change the DHCP settings: %s"
 msgstr ""
 
@@ -2521,6 +2567,7 @@ msgstr ""
 msgid "podkop gets no traffic of the LAN: the interfaces %s have no address"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:40
 #: src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:71
 msgid "Podkop is not running: press Start podkop"
 msgstr ""
@@ -2660,8 +2707,8 @@ msgstr ""
 msgid "Remove treatment"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:29
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:69
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:46
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:88
 msgid "replies %s"
 msgstr ""
 
@@ -2673,11 +2720,11 @@ msgstr ""
 msgid "Restart podkop"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:46
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:195
 msgid "Router DNS is not routed through podkop"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:45
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:194
 msgid "Router DNS is routed through podkop"
 msgstr ""
 
@@ -2958,6 +3005,10 @@ msgstr ""
 msgid "sing-box refuses it"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:33
+msgid "slow: it answered after %s s"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/verdictText.ts:64
 msgid "slowed?"
 msgstr ""
@@ -3214,6 +3265,26 @@ msgstr ""
 msgid "The deleted source was used by the rules: %s. Their rows show it as deleted: choose another source there"
 msgstr ""
 
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:69
+msgid "The device %s asks the DNS server %s, not the router, and a firewall rule of the router drops its questions. Leave the rule as it is: without it the sites of the lists would open past podkop."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:51
+msgid "The device %s asks the DNS server %s, not the router, and a firewall rule of the router sends its questions to another server, past podkop."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:43
+msgid "The device %s asks the DNS server %s, not the router, so the sites of the lists open past podkop."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:76
+msgid "The device %s asks the router, but a firewall rule of the router drops its DNS questions. Change the rule so that they come to port 53 of the router."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:61
+msgid "The device %s asks the router, but a firewall rule of the router sends its DNS questions to another server, past podkop. Turn the rule off, or make it lead to port 53 of the router. If that server is a DNS filter of your home, you can give it the router as its only upstream server instead."
+msgstr ""
+
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:332
 msgid "The devices behind these interfaces go through podkop"
 msgstr ""
@@ -3228,6 +3299,18 @@ msgstr ""
 
 #: src/podkop/backendReason.ts:24
 msgid "The DNS of the LAN does not ask podkop: %s"
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:135
+msgid "The DNS question of this browser came to podkop, its connection did not. The global check tells what became of it."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:90
+msgid "The DNS question of this browser did not come to podkop, and the router cannot tell why. The global check may tell more."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:82
+msgid "The DNS questions of the device %s reach the router, but the DNS server there does not pass them to podkop. If AdGuard Home or another DNS filter runs on the router, or you set up its DNS yourself, give it 127.0.0.42 as its only upstream server. Otherwise restart podkop."
 msgstr ""
 
 #: src/podkop/noticeTexts.ts:137
@@ -3274,7 +3357,7 @@ msgstr ""
 msgid "The download was canceled"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:43
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:61
 msgid "the fastest first"
 msgstr ""
 
@@ -3554,11 +3637,11 @@ msgstr ""
 msgid "The provider's DNS now: %s."
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:13
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:14
 msgid "The provider's DNS: %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:14
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:15
 msgid "The provider's DNS: the router knows none now"
 msgstr ""
 
@@ -3731,6 +3814,10 @@ msgstr ""
 
 #: src/podkop/tabs/dashboard/partials/renderServerWindow.ts:57
 msgid "The rule will stay on this server even if it stops answering. Open connections of the rule will break once."
+msgstr ""
+
+#: src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:34
+msgid "The rule: %s"
 msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/runNftCheck.ts:84
@@ -4011,7 +4098,7 @@ msgstr ""
 msgid "These are not links of servers: %s"
 msgstr ""
 
-#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:183
+#: src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:208
 msgid "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
 msgstr ""
 

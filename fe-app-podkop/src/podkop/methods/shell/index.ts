@@ -17,6 +17,13 @@ export const PodkopShellMethods = {
       Podkop.AvailableMethods.CHECK_FAKEIP_CLIENT,
       [label],
     ),
+  // with a label and a port this browser opens connections to meanwhile (knockFakeIpRepeatedly);
+  // the backend waits up to 5 s for one
+  checkBrowserDns: async (label: string, port: number) =>
+    callBaseMethod<Podkop.BrowserDnsResult>(
+      Podkop.AvailableMethods.CHECK_BROWSER_DNS,
+      [label, String(port)],
+    ),
   checkNftRules: async (label: string) =>
     callBaseMethod<Podkop.NftRulesCheckResult>(
       Podkop.AvailableMethods.CHECK_NFT_RULES,

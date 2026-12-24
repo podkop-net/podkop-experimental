@@ -1029,6 +1029,7 @@ var Podkop;
     AvailableMethods2["CHECK_DNS_AVAILABLE"] = "check_dns_available";
     AvailableMethods2["CHECK_FAKEIP"] = "check_fakeip";
     AvailableMethods2["CHECK_FAKEIP_CLIENT"] = "check_fakeip_client";
+    AvailableMethods2["CHECK_BROWSER_DNS"] = "check_browser_dns";
     AvailableMethods2["CHECK_NFT_RULES"] = "check_nft_rules";
     AvailableMethods2["GET_STATUS"] = "get_status";
     AvailableMethods2["CHECK_SING_BOX"] = "check_sing_box";
@@ -1084,6 +1085,12 @@ var PodkopShellMethods = {
   checkFakeIPClient: async (label) => callBaseMethod(
     Podkop.AvailableMethods.CHECK_FAKEIP_CLIENT,
     [label]
+  ),
+  // with a label and a port this browser opens connections to meanwhile (knockFakeIpRepeatedly);
+  // the backend waits up to 5 s for one
+  checkBrowserDns: async (label, port) => callBaseMethod(
+    Podkop.AvailableMethods.CHECK_BROWSER_DNS,
+    [label, String(port)]
   ),
   checkNftRules: async (label) => callBaseMethod(
     Podkop.AvailableMethods.CHECK_NFT_RULES,
@@ -9588,31 +9595,102 @@ function getMeta({ allGood, atLeastOneGood }) {
   };
 }
 
+// src/podkop/tabs/diagnostic/checks/dnsState.ts
+function dnsStateSentence(state) {
+  switch (state) {
+    case "next_server":
+      return {
+        state: "warning",
+        text: _(
+          "Names are looked up. When a DNS server gives no answer, podkop asks the next one of the list. There is nothing to do now; if a server stays silent for days, take it out of the list (Settings \u2192 DNS)."
+        )
+      };
+    case "provider":
+      return {
+        state: "warning",
+        text: _(
+          "None of your DNS servers answers. Podkop asks the DNS of your internet provider until one of them is back: sites open, and the provider sees their names. The provider may block this kind of DNS: try another server or another type (DoH, DoT or UDP)."
+        )
+      };
+    case "late":
+      return {
+        state: "warning",
+        text: _(
+          "None of your DNS servers answered in time, but names are looked up: the servers are slow, or questions get lost on the way. If this stays, try another server."
+        )
+      };
+    case "past_podkop":
+      return {
+        state: "error",
+        text: _(
+          "None of your DNS servers answers podkop, and the router's own DNS does not ask podkop: it looks names up elsewhere, so the sites of the lists open past podkop. Try another server or another type (DoH, DoT or UDP). If you set up the DNS of the router yourself (Dont Touch My DHCP!), give it 127.0.0.42 as its only upstream server; otherwise restart podkop."
+        )
+      };
+    case "silent":
+      return {
+        state: "error",
+        text: _(
+          "No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first."
+        )
+      };
+    case "no_fallback":
+      return {
+        state: "error",
+        text: _(
+          "None of your DNS servers looks up names, and podkop does not ask the DNS of your internet provider in this case. Sites outside the lists do not open. Check the internet connection of the router and, for a server of your own, that it runs. Then try another server or another type (DoH, DoT or UDP)."
+        )
+      };
+    case "router":
+      return {
+        state: "error",
+        text: _(
+          "A DNS server answers this router, but the router's own DNS does not. Run the check once more; if this stays, restart podkop. If that does not help, attach the global check to an issue."
+        )
+      };
+    default:
+      return void 0;
+  }
+}
+function dnsLooksUp(state) {
+  return state === "well" || dnsStateSentence(state)?.state === "warning";
+}
+
 // src/podkop/tabs/diagnostic/checks/runDnsCheck.ts
 function serverName2(server) {
   if (server.type !== "provider") return `${server.server} [${server.type}]`;
   return server.providers?.length ? _("The provider's DNS: %s").format(server.providers.join(", ")) : _("The provider's DNS: the router knows none now");
 }
-function serverItem(server, key) {
+function serverItem(server, key, dnsState) {
+  const name = serverName2(server);
   if (server.status)
-    return { state: "success", key, value: serverName2(server) };
-  if (!server.refusal)
-    return { state: "error", key, value: serverName2(server) };
+    return server.slow_ms ? {
+      state: "warning",
+      key,
+      value: `${name} \u2014 ${_("slow: it answered after %s s").format((server.slow_ms / 1e3).toFixed(1))}`
+    } : { state: "success", key, value: name };
+  if (server.unusable)
+    return {
+      state: "error",
+      key,
+      value: `${name} \u2014 ${_("cannot be used: the port is not a number from 1 to 65535")}`
+    };
+  if (!dnsState && !server.refusal) return { state: "error", key, value: name };
   return {
-    state: "warning",
+    state: !dnsState || dnsLooksUp(dnsState) ? "warning" : "error",
     key,
-    value: `${serverName2(server)} \u2014 ${_("replies %s").format(server.refusal)}`
+    value: `${name} \u2014 ${server.refusal ? _("replies %s").format(server.refusal) : _("no reply")}`
   };
 }
-function dnsServerItems(servers, mode) {
+function dnsServerItems(servers, mode, dnsState) {
   if (servers.length === 1) {
-    return [serverItem(servers[0], _("Main DNS"))];
+    return [serverItem(servers[0], _("Main DNS"), dnsState)];
   }
   const asked = mode === "fastest" ? _("the fastest first") : _("in their order");
   return servers.map(
     (server, index) => serverItem(
       server,
-      index === 0 ? _("DNS %d of %d, %s").format(index + 1, servers.length, asked) : _("DNS %d").format(index + 1)
+      index === 0 ? _("DNS %d of %d, %s").format(index + 1, servers.length, asked) : _("DNS %d").format(index + 1),
+      dnsState
     )
   );
 }
@@ -9674,8 +9752,9 @@ async function runDnsCheck() {
   ];
   const writers = data.dhcp_writers ?? [];
   const bootstrap = data.bootstrap_servers ?? [];
-  const allGood = Boolean(data.dns_on_router) && Boolean(data.dhcp_config_status) && Boolean(data.bootstrap_dns_status) && servers.every((server) => Boolean(server.status)) && writers.length === 0;
-  const atLeastOneGood = Boolean(data.dns_on_router) || Boolean(data.dhcp_config_status) || bootstrap.length > 0 && Boolean(data.bootstrap_dns_status) || Boolean(data.dns_status);
+  const closing = dnsStateSentence(data.dns_state);
+  const allGood = !closing && Boolean(data.dns_on_router) && Boolean(data.dhcp_config_status) && Boolean(data.bootstrap_dns_status) && servers.every((server) => Boolean(server.status) && !server.slow_ms) && writers.length === 0;
+  const atLeastOneGood = closing?.state !== "error" && (Boolean(data.dns_on_router) || Boolean(data.dhcp_config_status) || bootstrap.length > 0 && Boolean(data.bootstrap_dns_status) || Boolean(data.dns_status));
   const { state, description } = getMeta({ atLeastOneGood, allGood });
   updateCheckStore({
     order,
@@ -9689,7 +9768,7 @@ async function runDnsCheck() {
         data.bootstrap_names ?? [],
         Boolean(data.bootstrap_dns_status)
       ),
-      ...dnsServerItems(servers, data.dns_mode),
+      ...dnsServerItems(servers, data.dns_mode, data.dns_state),
       {
         state: data.dns_on_router ? "success" : "error",
         key: _("DNS on router"),
@@ -9710,7 +9789,8 @@ async function runDnsCheck() {
             "They save podkop's DNS settings to flash; a router that starts without podkop then has no DNS on its network"
           )
         }
-      ])
+      ]),
+      ...closing ? [{ state: closing.state, key: "", value: "", note: closing.text }] : []
     ]
   });
   if (!atLeastOneGood) {
@@ -9869,6 +9949,111 @@ async function runNftCheck(label) {
 }
 
 // src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts
+async function askWhy() {
+  const knock2 = RemoteFakeIPMethods.knockFakeIpRepeatedly();
+  try {
+    const answer = await PodkopShellMethods.checkBrowserDns(
+      knock2.label,
+      knock2.port
+    );
+    return answer.success && typeof answer.data?.dns === "boolean" ? answer.data : void 0;
+  } catch (_e) {
+    return void 0;
+  } finally {
+    knock2.stop();
+  }
+}
+function reasonText(why) {
+  const device = why.device ?? "";
+  const rule = _("The rule: %s").format(why.rule ?? "");
+  const askTheRouter = _(
+    "If %s is the device you are on now, set its DNS to automatic; if it is automatic already, the router hands out that server: look at the DHCP and IPv6 settings of the router. If it is a DNS filter of your home (AdGuard Home, Pi-hole), give it the router as its only upstream server."
+  ).format(device);
+  switch (why.reason) {
+    case "stopped":
+      return _("Podkop is not running: press Start podkop");
+    case "other_server":
+      return [
+        _(
+          "The device %s asks the DNS server %s, not the router, so the sites of the lists open past podkop."
+        ).format(device, why.server ?? ""),
+        askTheRouter
+      ].join(" ");
+    case "redirected":
+      return why.server ? [
+        _(
+          "The device %s asks the DNS server %s, not the router, and a firewall rule of the router sends its questions to another server, past podkop."
+        ).format(device, why.server),
+        askTheRouter,
+        _(
+          "If that does not help, turn the rule off, or make it lead to port 53 of the router."
+        ),
+        rule
+      ].join(" ") : [
+        _(
+          "The device %s asks the router, but a firewall rule of the router sends its DNS questions to another server, past podkop. Turn the rule off, or make it lead to port 53 of the router. If that server is a DNS filter of your home, you can give it the router as its only upstream server instead."
+        ).format(device),
+        rule
+      ].join(" ");
+    case "dropped":
+      return why.server ? [
+        _(
+          "The device %s asks the DNS server %s, not the router, and a firewall rule of the router drops its questions. Leave the rule as it is: without it the sites of the lists would open past podkop."
+        ).format(device, why.server),
+        askTheRouter,
+        rule
+      ].join(" ") : [
+        _(
+          "The device %s asks the router, but a firewall rule of the router drops its DNS questions. Change the rule so that they come to port 53 of the router."
+        ).format(device),
+        rule
+      ].join(" ");
+    case "router":
+      return _(
+        "The DNS questions of the device %s reach the router, but the DNS server there does not pass them to podkop. If AdGuard Home or another DNS filter runs on the router, or you set up its DNS yourself, give it 127.0.0.42 as its only upstream server. Otherwise restart podkop."
+      ).format(device);
+    case "none":
+      return _(
+        "No DNS question of this browser came to the router, and the router cannot tell why. Usual reasons: a secure DNS of the browser or phone (turn it off); a DNS server of your home, AdGuard Home or Pi-hole, that does not ask the router (give it the router as its only upstream server); or this page was opened from outside, over Tailscale or another VPN: then all may be well at home."
+      );
+    default:
+      return _(
+        "The DNS question of this browser did not come to podkop, and the router cannot tell why. The global check may tell more."
+      );
+  }
+}
+function browserItems(dns, connection, why) {
+  if (!dns && why)
+    return [
+      {
+        state: ["none", "lost", "unknown"].includes(why.reason ?? "unknown") ? "warning" : "error",
+        key: _("Browser DNS is not routed through podkop"),
+        value: "",
+        note: reasonText(why)
+      }
+    ];
+  return [
+    {
+      state: dns ? "success" : "error",
+      key: dns ? _("Browser DNS is routed through podkop") : _("Browser DNS is not routed through podkop"),
+      value: ""
+    },
+    connection ? {
+      state: "success",
+      key: _("Browser is using FakeIP correctly"),
+      value: ""
+    } : {
+      state: "error",
+      key: _("Browser is not using FakeIP"),
+      value: "",
+      ...dns && {
+        note: _(
+          "The DNS question of this browser came to podkop, its connection did not. The global check tells what became of it."
+        )
+      }
+    }
+  ];
+}
 async function runFakeIPCheck(label) {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.FAKEIP;
   updateCheckStore({
@@ -9883,14 +10068,25 @@ async function runFakeIPCheck(label) {
     PodkopShellMethods.checkFakeIP(),
     PodkopShellMethods.checkFakeIPClient(label)
   ]);
-  const checks = {
-    router: routerFakeIPResponse.success && routerFakeIPResponse.data.fakeip,
-    browserDNS: browserResponse.success && browserResponse.data.dns,
-    browserFakeIP: browserResponse.success && browserResponse.data.connection
-  };
-  const allGood = checks.router && checks.browserDNS && checks.browserFakeIP;
-  const atLeastOneGood = checks.router || checks.browserDNS || checks.browserFakeIP;
-  const { state, description } = getMeta({ atLeastOneGood, allGood });
+  const router = Boolean(
+    routerFakeIPResponse.success && routerFakeIPResponse.data.fakeip
+  );
+  let dns = Boolean(browserResponse.success && browserResponse.data.dns);
+  let connection = Boolean(
+    browserResponse.success && browserResponse.data.connection
+  );
+  let why;
+  if (!dns) {
+    why = await askWhy();
+    if (why?.dns) {
+      dns = true;
+      connection = Boolean(why.connection);
+    }
+  }
+  const { state, description } = getMeta({
+    atLeastOneGood: router || dns || connection,
+    allGood: router && dns && connection
+  });
   updateCheckStore({
     order,
     code,
@@ -9899,20 +10095,11 @@ async function runFakeIPCheck(label) {
     state,
     items: [
       {
-        state: checks.router ? "success" : "warning",
-        key: checks.router ? _("Router DNS is routed through podkop") : _("Router DNS is not routed through podkop"),
+        state: router ? "success" : "warning",
+        key: router ? _("Router DNS is routed through podkop") : _("Router DNS is not routed through podkop"),
         value: ""
       },
-      {
-        state: checks.browserDNS ? "success" : "error",
-        key: checks.browserDNS ? _("Browser DNS is routed through podkop") : _("Browser DNS is not routed through podkop"),
-        value: ""
-      },
-      {
-        state: checks.browserFakeIP ? "success" : "error",
-        key: checks.browserFakeIP ? _("Browser is using FakeIP correctly") : _("Browser is not using FakeIP"),
-        value: ""
-      }
+      ...browserItems(dns, connection, why)
     ]
   });
 }
@@ -10038,8 +10225,12 @@ function renderCheckSummary(items2) {
       },
       [
         getIcon(),
-        E("b", {}, [item.key]),
-        E("div", {}, [item.value]),
+        ...item.key || item.value ? [E("b", {}, [item.key]), E("div", {}, [item.value])] : [],
+        ...item.note ? [
+          E("div", { class: "pdk_diagnostic_alert__summary__note" }, [
+            item.note
+          ])
+        ] : [],
         ...item.servers?.length ? [
           E(
             "div",
@@ -11356,6 +11547,11 @@ var styles5 = `
 .pdk_diagnostic_alert__summary__item__icon {
     width: 16px;
     height: 16px;
+}
+
+.pdk_diagnostic_alert__summary__note {
+    grid-column: 2 / -1;
+    margin-bottom: 6px;
 }
 
 .pdk_diagnostic_alert__summary__servers {

@@ -76,6 +76,7 @@ export namespace Podkop {
     CHECK_DNS_AVAILABLE = 'check_dns_available',
     CHECK_FAKEIP = 'check_fakeip',
     CHECK_FAKEIP_CLIENT = 'check_fakeip_client',
+    CHECK_BROWSER_DNS = 'check_browser_dns',
     CHECK_NFT_RULES = 'check_nft_rules',
     GET_STATUS = 'get_status',
     CHECK_SING_BOX = 'check_sing_box',
@@ -741,6 +742,21 @@ export namespace Podkop {
     connection: boolean;
     client?: string;
     address?: string;
+  }
+
+  // Why the DNS questions of this browser do not come to podkop (check_browser_dns, 0.8.30 on):
+  // stopped (podkop does not run), other_server (another DNS server is asked), dropped and
+  // redirected (rule: the rule of the firewall that does it), router (its DNS server does not pass
+  // them on), none (none came to the router), lost and unknown (the router cannot tell why). device is
+  // who asked, the device of the browser or a DNS filter that asks for it; server the DNS server it
+  // asked, absent when that is this router
+  export interface BrowserDnsResult {
+    dns: boolean;
+    connection: boolean;
+    reason?: string;
+    device?: string;
+    server?: string;
+    rule?: string;
   }
 
   export interface GetStatus {
