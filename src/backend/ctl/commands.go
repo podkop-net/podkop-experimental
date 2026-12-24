@@ -151,6 +151,7 @@ type Call struct {
 type daemon interface {
 	Status() (*api.Status, error)
 	Facts() (*api.Facts, error)
+	ProviderDNS() ([]string, error)
 	Logs(since uint64) (*api.LogPage, error)
 	Apply() (*api.Result, error)
 	UpdateLists() (*api.ListsUpdate, error)
@@ -454,7 +455,11 @@ func (c *Call) showHWID() int {
 
 func (c *Call) checkDNS() (any, error) {
 	settings := &c.config().Settings
-	found := diag.CheckDNS(c.Context, dnsSettings(c.config()), readDHCP(c.env.Paths.DHCP))
+	status, err := c.client.Status()
+	if err != nil {
+		status = nil
+	}
+	found := diag.CheckDNS(c.Context, c.dnsSettings(status), readDHCP(c.env.Paths.DHCP))
 	// with dont_touch_dhcp podkop keeps nothing of its own in dhcp for them to write
 	if !settings.DontTouchDHCP {
 		found.DHCPWriters = diag.DHCPWriters(c.env.Paths.Root)
@@ -571,7 +576,7 @@ func (c *Call) globalCheck() int {
 	if statusErr == nil {
 		left = leftOutLines(status.Last, config)
 	}
-	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, running, cache, left, func() (bool, bool) {
+	report := globalCheck(c.Context, deadline, marks, c.env.Paths, config, c.env.Version, c.env.SingBoxVersion, c.env.Engine, running, func() diag.DNSSettings { return c.dnsSettings(status) }, cache, left, func() (bool, bool) {
 		result, err := c.client.ProbeSelf()
 		return err == nil && result.DNS && result.Connection, err == nil
 	}, func() []string {

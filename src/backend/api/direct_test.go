@@ -64,6 +64,14 @@ func (f *fixed) Facts() Facts {
 	return Facts{ClashAPI: "127.0.0.1:1", ClashSecret: "k&<>", Tags: tags}
 }
 
+func (f *fixed) ProviderDNS() []string {
+	f.note("provider dns")
+	if f.empty {
+		return nil
+	}
+	return []string{"192.0.2.53", "fe80::1%eth1"}
+}
+
 func (f *fixed) Request(context.Context) Result {
 	f.note("apply")
 	return Result{Message: "refused"}
@@ -244,6 +252,7 @@ func TestDirectAsClient(t *testing.T) {
 	type client interface {
 		Status() (*Status, error)
 		Facts() (*Facts, error)
+		ProviderDNS() ([]string, error)
 		Logs(uint64) (*LogPage, error)
 		Apply() (*Result, error)
 		UpdateLists() (*ListsUpdate, error)
@@ -274,6 +283,7 @@ func TestDirectAsClient(t *testing.T) {
 	questions := map[string]func(c client) (any, error){
 		"Status":                  func(c client) (any, error) { return c.Status() },
 		"Facts":                   func(c client) (any, error) { return c.Facts() },
+		"ProviderDNS":             func(c client) (any, error) { return c.ProviderDNS() },
 		"Logs 0":                  func(c client) (any, error) { return c.Logs(0) },
 		"Logs 1":                  func(c client) (any, error) { return c.Logs(1) },
 		"Logs 2":                  func(c client) (any, error) { return c.Logs(2) },

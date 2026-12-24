@@ -31,8 +31,10 @@ type backend struct {
 	states []api.ListState
 	probe  api.ProbeResult
 	facts  api.Facts
-	probed []string
-	asked  int
+	// provider is what ProviderDNS answers
+	provider []string
+	probed   []string
+	asked    int
 
 	subscriptions []api.SubscriptionState
 	preview       api.SubscriptionPreview
@@ -191,8 +193,9 @@ func (b *backend) CheckGroup(_ context.Context, check api.GroupCheck) api.GroupP
 	return b.group
 }
 
-func (b *backend) Status() api.Status { return b.status }
-func (b *backend) Facts() api.Facts   { return b.facts }
+func (b *backend) Status() api.Status    { return b.status }
+func (b *backend) Facts() api.Facts      { return b.facts }
+func (b *backend) ProviderDNS() []string { return b.provider }
 func (b *backend) Request(context.Context) api.Result {
 	b.asked++
 	return b.result

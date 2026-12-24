@@ -217,6 +217,8 @@ type Instance interface {
 	Traffic() (engine.Traffic, error)
 	// Cache tells where the cache file keeps what it saves when that is not its path.
 	Cache() engine.Cache
+	// ProviderDNS are the DNS servers of the internet provider the instance asks.
+	ProviderDNS() []string
 	// Connections are the open TCP connections the tracker keeps, DetectFlows what it keeps of the
 	// closed ones, DetectOutcome what the engine recorded of the handshakes with a server, StartedAt
 	// when the instance started: what the block detector reads (diagnose.go).
@@ -646,7 +648,20 @@ func (s *Supervisor) Status() Status {
 			status.Cache = &api.Cache{RAM: cacheRAM}
 		}
 	}
+	status.DNSFallbackOff = !engine.DNSFallback()
 	return status
+}
+
+// ProviderDNS are the DNS servers of the internet provider that the sing-box that runs asks
+// (engine.Instance.ProviderDNS); none when nothing runs. It may be called from any goroutine.
+func (s *Supervisor) ProviderDNS() []string {
+	s.statusAccess.Lock()
+	live := s.live
+	s.statusAccess.Unlock()
+	if live == nil {
+		return nil
+	}
+	return live.ProviderDNS()
 }
 
 // Facts tells what the commands need to know of what runs. It may be called from any

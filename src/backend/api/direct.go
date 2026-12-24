@@ -81,6 +81,11 @@ func (d Direct) Facts() (*Facts, error) {
 	})
 }
 
+// ProviderDNS is Client.ProviderDNS.
+func (d Direct) ProviderDNS() ([]string, error) {
+	return ask(d, stateWait, func(context.Context) ([]string, error) { return d.Backend.ProviderDNS(), nil })
+}
+
 // Logs is Client.Logs.
 func (d Direct) Logs(since uint64) (*LogPage, error) {
 	return ask(d, stateWait, func(context.Context) (*LogPage, error) { return logPage(d.Log, since), nil })

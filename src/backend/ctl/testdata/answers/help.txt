@@ -9,7 +9,7 @@ Commands:
     get_sing_box_status     Whether sing-box runs and the DNS of the LAN asks it
     get_system_info         Versions and the model of the device
     get_sing_box_features   What this build adds to sing-box, as a JSON list
-    check_dns_available     Whether the DNS servers of the settings answer
+    check_dns_available     Whether the DNS servers of the settings answer, and what that comes to for the names of the LAN, as JSON (dns_state: well, next_server, provider, late, silent, no_fallback, router)
     check_sing_box          Whether sing-box runs and listens
     check_nft_rules         [label]: whether the firewall table is there and counts packets; with the label of a check name a device opened a connection to, that connection is waited for where the LAN has not been counted yet
     check_fakeip            Whether a name asked on the router is answered from FakeIP and a connection of the router to it reaches sing-box

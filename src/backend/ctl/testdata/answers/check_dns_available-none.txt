@@ -14,5 +14,6 @@ exit 0
   "bootstrap_servers": [],
   "bootstrap_names": [],
   "dhcp_config_status": 0,
-  "dhcp_writers": []
+  "dhcp_writers": [],
+  "dns_state": ""
 }

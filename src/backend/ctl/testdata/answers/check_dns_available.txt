@@ -11,7 +11,8 @@ exit 0
     {
       "type": "doh",
       "server": "dns.example",
-      "status": 1
+      "status": 1,
+      "slow_ms": 2600
     },
     {
       "type": "udp",
@@ -27,6 +28,12 @@ exit 0
         "192.0.2.2"
       ],
       "status": 1
+    },
+    {
+      "type": "udp",
+      "server": "192.0.2.54:99999",
+      "status": 0,
+      "unusable": 1
     }
   ],
   "dns_on_router": 1,
@@ -66,5 +73,6 @@ exit 0
   "dhcp_config_status": 1,
   "dhcp_writers": [
     "adblock-fast"
-  ]
+  ],
+  "dns_state": "next_server"
 }

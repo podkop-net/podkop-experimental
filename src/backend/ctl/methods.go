@@ -97,7 +97,7 @@ var Methods = []Method{
 	{Name: "get_sing_box_features", Class: Read, InProcess: true, Form: Compact, Answer: (*Call).getSingBoxFeatures,
 		Help: "What this build adds to sing-box, as a JSON list"},
 	{Name: "check_dns_available", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).checkDNS,
-		Help: "Whether the DNS servers of the settings answer"},
+		Help: "Whether the DNS servers of the settings answer, and what that comes to for the names of the LAN, as JSON (dns_state: well, next_server, provider, late, silent, no_fallback, router)"},
 	{Name: "check_sing_box", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).checkSingBox,
 		Help: "Whether sing-box runs and listens"},
 	{Name: "check_nft_rules", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).checkFirewall,

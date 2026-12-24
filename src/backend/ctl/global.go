@@ -16,6 +16,7 @@ import (
 	"github.com/podkop-net/podkop-experimental/src/backend/dnsmasq"
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 	"github.com/podkop-net/podkop-experimental/src/backend/netcfg"
+	"github.com/podkop-net/podkop-experimental/src/backend/plan"
 	"github.com/podkop-net/podkop-experimental/src/backend/sockets"
 	"github.com/podkop-net/podkop-experimental/src/backend/uci"
 )
@@ -62,7 +63,9 @@ func counted(value bool, text string) string {
 //
 // leftOut are the lines of what the settings ask for and do not get (leftOutLines).
 //
-// engine tells what the sing-box inside is (podkop.Engine); outbounds tests the outbound of
+// asksDNS is what the check of the DNS takes of the settings and of the running backend
+// (Call.dnsSettings). engine tells what the
+// sing-box inside is (podkop.Engine); outbounds tests the outbound of
 // every section and the direct one (outboundLines).
 // checkDeadline is when, counted from the start of the program (processStarted), the global check
 // stops waiting for what it asks the network: what has not answered by then is told as not
@@ -97,7 +100,7 @@ func probeBy(deadline time.Time, probe func() (bool, bool)) (works bool, answere
 
 // globalCheck is the report. What waits for the network waits until deadline at the most; marks,
 // when not nil, is told when the asks have ended and when the report is made.
-func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, cache *api.Cache, leftOut []string, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
+func globalCheck(ctx context.Context, deadline time.Time, marks func(stage string), paths diag.Paths, config *model.Config, version string, singBoxVersion string, engine string, running bool, asksDNS func() diag.DNSSettings, cache *api.Cache, leftOut []string, routerFakeIP func() (works bool, answered bool), outbounds func() []string, choices func() []string, subscriptions func() []string, bitTorrent func() []string, device *deviceCheck) string {
 	settings := &config.Settings
 	var lines []string
 	add := func(text ...string) { lines = append(lines, text...) }
@@ -153,7 +156,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 		},
 		func() { system = diag.SystemInfo(ctx, version, singBoxVersion, true) },
 		func() {
-			dns = diag.CheckDNS(ctx, dnsSettings(config), dhcp)
+			dns = diag.CheckDNS(ctx, asksDNS(), dhcp)
 		},
 		func() { tables = diag.CheckFirewall(ctx, nil) },
 		func() { clockReport = clockLines(ctx, routerClockFacts) },
@@ -209,6 +212,7 @@ func globalCheck(ctx context.Context, deadline time.Time, marks func(stage strin
 	add(bootstrapLines(dns)...)
 	add(dnsServerLines(dns)...)
 	add(flag(dns.RouterAnswers, "DNS on router"))
+	add(dnsStateLines(dns.State)...)
 	if settings.DontTouchDHCP {
 		add("⚠️ dont_touch_dhcp is enabled. 📄 DHCP config:")
 		add(blocks(string(dhcpContent), func(fields []string) bool { return fields[1] == "dnsmasq" })...)
@@ -539,14 +543,36 @@ func wanBlock(content string) []string {
 	return result
 }
 
+// dnsSettings is what the check of the DNS takes of the settings and of the running backend, whose
+// status is nil when none answers. The DNS servers of the provider are those the sing-box that runs
+// asks: it leaves out the uplinks that are not its output interface and the addresses of the router.
+// Those of every uplink stand for them while nothing runs, or when the backend is one of before the
+// question.
+func (c *Call) dnsSettings(status *api.Status) diag.DNSSettings {
+	return dnsSettings(c.config(), status, func() []string {
+		if status != nil && status.Running {
+			if servers, err := c.client.ProviderDNS(); err == nil {
+				return servers
+			}
+		}
+		return netcfg.UplinkDNSServers()
+	})
+}
+
 // dnsSettings is what the check of the DNS takes of the configuration: the list, its mode, the
 // DNS servers of the interface sources that have one of their own, and the provider's servers
-// netifd knows when something asks them: a row of the provider in the list, or the name of a
+// when something asks them: a row of the provider in the list, or the name of a
 // DNS server (the provider's servers are among those that resolve it). A source no rule takes
-// is counted too, though its DNS server is not in the configuration of sing-box then.
-func dnsSettings(config *model.Config) diag.DNSSettings {
+// is counted too, though its DNS server is not in the configuration of sing-box then. status is what
+// the running backend tells of itself, nil when none answers: whether sing-box runs, and whether it
+// asks the provider's servers when those of the list are silent.
+func dnsSettings(config *model.Config, status *api.Status, providers func() []string) diag.DNSSettings {
 	settings := &config.Settings
 	result := diag.DNSSettings{Upstreams: settings.DNSUpstreams, Mode: settings.DNSMode, Bootstrap: settings.BootstrapDNSServer}
+	result.Running = status != nil && status.Running
+	if result.Running {
+		result.Fallback = dnsFallback(settings.DNSUpstreams, !status.DNSFallbackOff, providers)
+	}
 	for index := range config.Sources {
 		source := &config.Sources[index]
 		if source.Type == "interface" && source.DomainResolverEnabled && source.DomainResolverDNSServer != "" {
@@ -555,9 +581,34 @@ func dnsSettings(config *model.Config) diag.DNSSettings {
 	}
 	listed := slices.ContainsFunc(settings.DNSUpstreams, func(upstream model.DNSUpstream) bool { return upstream.Type == model.DNSTypeProvider })
 	if listed || len(result.Names()) > 0 {
-		result.Providers = netcfg.UplinkDNSServers()
+		result.Providers = providers()
 	}
 	return result
+}
+
+// dnsFallback gives the DNS servers of the provider the engine asks when the rows of the list are
+// silent, nil when it asks none: when the fallback is off, or not for these rows (plan.ProviderFallback).
+// A list with no row podkop can use is another matter: the provider is its DNS server then, whatever the
+// switch says (plan: buildDNSServers). The one server of a list is not asked again in its own place, when
+// it is among those of the provider (providersFor of the engine).
+func dnsFallback(rows []model.DNSUpstream, on bool, providers func() []string) func() []string {
+	usable := slices.DeleteFunc(slices.Clone(rows), plan.NoDNSPort)
+	switch {
+	case len(rows) > 0 && len(usable) == 0:
+		return providers
+	case !on || !plan.ProviderFallback(usable):
+		return nil
+	case len(usable) > 1:
+		return providers
+	}
+	host, _, _ := plan.SplitServer(usable[0].Server)
+	self, _ := netip.ParseAddr(host)
+	return func() []string {
+		return slices.DeleteFunc(slices.Clone(providers()), func(server string) bool {
+			address, err := netip.ParseAddr(server)
+			return err == nil && address.Unmap() == self.Unmap()
+		})
+	}
 }
 
 // dnsServerName is how the reports name a DNS server: its address and type. The provider's
@@ -610,19 +661,31 @@ func bootstrapLines(dns *diag.DNS) []string {
 }
 
 // dnsServerLines are the lines of the DNS servers of the list: the one server as before the
-// list, or how the list is asked and a line of each server in its order.
+// list, or how the list is asked and a line of each server in its order. A server that gives no
+// answer is a warning while names are looked up without it (DNSState.LooksUp), a failure otherwise; one
+// podkop cannot ask is always a failure.
 func dnsServerLines(dns *diag.DNS) []string {
-	// a server that replies, but with a refusal, is asked and skipped by sing-box each time
-	line := func(upstream diag.DNSUpstreamReport) string {
-		if upstream.Refusal != "" {
-			return dnsServerName(upstream) + " (replies " + upstream.Refusal + ")"
+	line := func(name string, upstream diag.DNSUpstreamReport) string {
+		text := name + ": " + dnsServerName(upstream)
+		switch {
+		case upstream.Unusable:
+			return "❌ " + text + " (cannot be used: the port is not a number from 1 to 65535)"
+		case upstream.Slow > 0:
+			return "⚠️ " + text + " (slow: it answered after " + strconv.FormatFloat(upstream.Slow.Seconds(), 'f', 1, 64) + " s)"
+		case upstream.Answers:
+			return "✅ " + text
+		// a server that replies, but with a refusal, is asked and skipped by sing-box each time
+		case upstream.Refusal != "":
+			text += " (replies " + upstream.Refusal + ")"
+		default:
+			text += " (no reply)"
 		}
-		return dnsServerName(upstream)
+		return mark(dns.State.LooksUp(), "⚠️ ", "❌ ") + text
 	}
-	if len(dns.Upstreams) < 2 {
-		if len(dns.Upstreams) == 1 {
-			return []string{flag(dns.ServerAnswers, "Main DNS: "+line(dns.Upstreams[0]))}
-		}
+	if len(dns.Upstreams) == 1 {
+		return []string{line("Main DNS", dns.Upstreams[0])}
+	}
+	if len(dns.Upstreams) == 0 {
 		return []string{flag(dns.ServerAnswers, "Main DNS: "+dns.Server+" ["+dns.Type+"]")}
 	}
 	mode := "in their order"
@@ -631,9 +694,31 @@ func dnsServerLines(dns *diag.DNS) []string {
 	}
 	lines := []string{"ℹ️ DNS servers: " + strconv.Itoa(len(dns.Upstreams)) + ", asked " + mode}
 	for index, upstream := range dns.Upstreams {
-		lines = append(lines, flag(upstream.Answers, "DNS "+strconv.Itoa(index+1)+": "+line(upstream)))
+		lines = append(lines, line("DNS "+strconv.Itoa(index+1), upstream))
 	}
 	return lines
+}
+
+// dnsStateTexts say what the DNS lines come to and what to do, a sentence for each state of
+// diag.DNSState but the good one.
+var dnsStateTexts = map[diag.DNSState]string{
+	diag.DNSNextServer: "Names are looked up. When a DNS server gives no answer, podkop asks the next one of the list. There is nothing to do now; if a server stays silent for days, take it out of the list (Settings → DNS).",
+	diag.DNSByProvider: "None of your DNS servers answers. Podkop asks the DNS of your internet provider until one of them is back: sites open, and the provider sees their names. The provider may block this kind of DNS: try another server or another type (DoH, DoT or UDP).",
+	diag.DNSLate:       "None of your DNS servers answered in time, but names are looked up: the servers are slow, or questions get lost on the way. If this stays, try another server.",
+	diag.DNSPastPodkop: "None of your DNS servers answers podkop, and the router's own DNS does not ask podkop: it looks names up elsewhere, so the sites of the lists open past podkop. Try another server or another type (DoH, DoT or UDP). If you set up the DNS of the router yourself (Dont Touch My DHCP!), give it 127.0.0.42 as its only upstream server; otherwise restart podkop.",
+	diag.DNSSilent:     "No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first.",
+	diag.DNSNoFallback: "None of your DNS servers looks up names, and podkop does not ask the DNS of your internet provider in this case. Sites outside the lists do not open. Check the internet connection of the router and, for a server of your own, that it runs. Then try another server or another type (DoH, DoT or UDP).",
+	diag.DNSNotRouter:  "A DNS server answers this router, but the router's own DNS does not. Run the check once more; if this stays, restart podkop. If that does not help, attach the global check to an issue.",
+}
+
+// dnsStateLines are the closing line of the DNS servers: none when all is well, or when sing-box does
+// not run.
+func dnsStateLines(state diag.DNSState) []string {
+	text, told := dnsStateTexts[state]
+	if !told {
+		return nil
+	}
+	return []string{mark(state.LooksUp(), "⚠️ ", "❌ ") + text}
 }
 
 // mixedProxyAddress is the address the mixed proxies listen on (plan: the service address

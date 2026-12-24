@@ -368,8 +368,9 @@ func TestRecordedAnswers(t *testing.T) {
 	}
 	r.keep("check_dns_available", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): the command asks the DNS servers of the settings over the network",
 		0, encodeAnswer(t, AnswerDNS(&diag.DNS{Type: "doh", Server: "dns.example", Mode: "fastest", ServerAnswers: true, RouterAnswers: true,
-			BootstrapAnswers: true, DHCPAsksBackend: true, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true},
-				{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"}, {Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}},
+			BootstrapAnswers: true, DHCPAsksBackend: true, State: diag.DNSNextServer, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true, Slow: 2600 * time.Millisecond},
+				{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"}, {Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true},
+				{Type: "udp", Server: "192.0.2.54:99999", Unusable: true}},
 			// the name of the first server: the second refuses, the provider's servers give it, the last resort is not there
 			Bootstrap: []diag.DNSUpstreamReport{{Type: "udp", Server: "192.0.2.53", Refusal: "REFUSED"},
 				{Type: "provider", Server: "", Providers: []string{"192.0.2.1", "192.0.2.2"}, Answers: true}, {Type: "udp", Server: "77.88.8.8"}},

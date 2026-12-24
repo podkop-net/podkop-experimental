@@ -57,6 +57,9 @@ func answerSingBox(found *diag.SingBox) singBoxAnswer {
 // are for the page of an earlier version: the servers in one line, and whether every name has
 // an address (1 with no name too).
 // dhcp_writers are the packages that write podkop's take-over of dnsmasq to flash (a warning).
+// dns_state is what the findings come to (diag.DNSState), a word the page has its closing sentence
+// and the colour of the silent servers by; "" while sing-box does not run. The page of 0.8.29 and
+// earlier does not read it, and the page takes a backend without it as before.
 type DNSAnswer struct {
 	DNSType            string            `json:"dns_type"`
 	DNSServer          string            `json:"dns_server"`
@@ -70,16 +73,20 @@ type DNSAnswer struct {
 	BootstrapNames     []dnsNameAnswer   `json:"bootstrap_names"`
 	DHCPConfigStatus   int               `json:"dhcp_config_status"`
 	DHCPWriters        []string          `json:"dhcp_writers"`
+	DNSState           diag.DNSState     `json:"dns_state"`
 }
 
 // dnsServerAnswer is a server of the list; providers are the servers of the provider's row,
-// refusal the rcode of a server that replied without an answer (status 0 then).
+// refusal the rcode of a server that replied without an answer (status 0 then), slow_ms how long an
+// answer took that came late (status 1).
 type dnsServerAnswer struct {
 	Type      string   `json:"type"`
 	Server    string   `json:"server"`
 	Providers []string `json:"providers,omitempty"`
 	Status    int      `json:"status"`
 	Refusal   string   `json:"refusal,omitempty"`
+	SlowMS    int64    `json:"slow_ms,omitempty"`
+	Unusable  int      `json:"unusable,omitempty"`
 }
 
 // dnsNameAnswer is what was found of the name of a DNS server: by is the place in
@@ -95,7 +102,7 @@ type dnsNameAnswer struct {
 // AnswerDNS is the answer of check_dns_available to what the check found.
 func AnswerDNS(found *diag.DNS) DNSAnswer {
 	answer := func(upstream diag.DNSUpstreamReport) dnsServerAnswer {
-		return dnsServerAnswer{Type: upstream.Type, Server: upstream.Server, Providers: upstream.Providers, Status: asNumber(upstream.Answers), Refusal: upstream.Refusal}
+		return dnsServerAnswer{Type: upstream.Type, Server: upstream.Server, Providers: upstream.Providers, Status: asNumber(upstream.Answers), Refusal: upstream.Refusal, SlowMS: upstream.Slow.Milliseconds(), Unusable: asNumber(upstream.Unusable)}
 	}
 	servers := []dnsServerAnswer{}
 	for _, upstream := range found.Upstreams {
@@ -116,6 +123,7 @@ func AnswerDNS(found *diag.DNS) DNSAnswer {
 		DNSOnRouter: asNumber(found.RouterAnswers), BootstrapDNSServer: strings.Join(bootstrapNames, ", "), BootstrapDNSStatus: asNumber(found.BootstrapAnswers),
 		BootstrapServers: bootstrap, BootstrapNames: names,
 		DHCPConfigStatus: asNumber(found.DHCPAsksBackend), DHCPWriters: append([]string{}, found.DHCPWriters...),
+		DNSState: found.State,
 	}
 }
 

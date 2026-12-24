@@ -117,6 +117,11 @@ type Status struct {
 	// put it (engine.Cache), or that the settings put it in RAM; nil while it is on flash where
 	// they put it, and while nothing runs.
 	Cache *Cache `json:"cache,omitempty"`
+	// DNSFallbackOff tells that sing-box does not ask the DNS servers of the internet provider when
+	// those of the settings are silent (podkop.settings.dns_fallback is 0, engine.DNSFallback). The
+	// switch is told when it is off: a backend of before this field answers without it, and it is on
+	// unless somebody turned it off.
+	DNSFallbackOff bool `json:"dns_fallback_off,omitempty"`
 }
 
 // Cache is where the cache file of the sing-box that runs keeps what it saves, when that is
@@ -347,6 +352,8 @@ type Backend interface {
 	Status() Status
 	// Facts tells what the commands need to know of what runs.
 	Facts() Facts
+	// ProviderDNS are the DNS servers of the internet provider the running sing-box asks.
+	ProviderDNS() []string
 	// Request applies the settings and returns what that came to.
 	Request(ctx context.Context) Result
 	// UpdateLists downloads every list now and returns what that came to.
@@ -442,6 +449,9 @@ func Serve(ctx context.Context, path string, backend Backend, logs *logbuf.Buffe
 	})
 	mux.HandleFunc("GET /facts", func(writer http.ResponseWriter, request *http.Request) {
 		answer(writer, backend.Facts())
+	})
+	mux.HandleFunc("GET /provider-dns", func(writer http.ResponseWriter, request *http.Request) {
+		answer(writer, backend.ProviderDNS())
 	})
 	mux.HandleFunc("GET /logs", func(writer http.ResponseWriter, request *http.Request) {
 		since, _ := strconv.ParseUint(request.URL.Query().Get("since"), 10, 64)
@@ -690,6 +700,17 @@ func (c Client) Facts() (*Facts, error) {
 		return nil, err
 	}
 	return facts, nil
+}
+
+// ProviderDNS returns the DNS servers of the internet provider the running sing-box asks: it may read
+// them of netifd first.
+func (c Client) ProviderDNS() ([]string, error) {
+	var servers []string
+	err := c.call(http.MethodGet, "/provider-dns", stateWait, &servers)
+	if err != nil {
+		return nil, err
+	}
+	return servers, nil
 }
 
 // Logs returns the lines of the log after the given number, and the number to ask with next.

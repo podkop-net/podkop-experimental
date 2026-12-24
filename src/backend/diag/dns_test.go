@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -158,9 +159,9 @@ func TestCheckDNS(t *testing.T) {
 	got = trusting.check(context.Background(), DNSSettings{Upstreams: []model.DNSUpstream{{Type: "provider"}}, Providers: []string{refuser, "127.0.0.1:" + closedPort}}, nil)
 	require.False(t, got.ServerAnswers)
 	require.Equal(t, "REFUSED", got.Upstreams[0].Refusal)
-	// the resolver of the router counts as there when it refuses
+	// the resolver of the router that refuses looks no name up
 	got = (&probe{localAddress: refuser}).check(context.Background(), one("udp", refuser, ""), nil)
-	require.True(t, got.RouterAnswers)
+	require.False(t, got.RouterAnswers)
 	require.False(t, got.ServerAnswers)
 }
 
@@ -198,14 +199,15 @@ func TestCheckDNSAsksAgain(t *testing.T) {
 		{Type: "udp", Server: slow, Answers: true},
 		{Type: "udp", Server: silent},
 	}, got.Upstreams)
-	require.GreaterOrEqual(t, took, probeTimeout)
-	require.Less(t, took, probeTimeout+probeRepeat)
+	// a server of a list has what the engine gives it
+	require.GreaterOrEqual(t, took, memberTimeout)
+	require.Less(t, took, memberTimeout+time.Second)
 	access.Lock()
 	defer access.Unlock()
 	require.Len(t, asked, 3, "both questions of a server are one, from one socket")
 	for key, times := range asked {
 		require.Len(t, times, 2, key)
-		require.InDelta(t, probeRepeat.Seconds(), times[1].Sub(times[0]).Seconds(), 0.5, key)
+		require.InDelta(t, probeRepeats[0].Seconds(), times[1].Sub(times[0]).Seconds(), 0.5, key)
 	}
 }
 
@@ -349,6 +351,47 @@ func TestCheckDNSNames(t *testing.T) {
 			require.Equal(t, test.names, got.Names)
 			require.Equal(t, test.answers, got.BootstrapAnswers)
 		})
+	}
+}
+
+// A server given by name while the resolver of the router gives no address, as when dnsmasq is stopped: it
+// is asked at the address its sources gave, with its name for the certificate. It is not silent for the
+// fault of the router. A name nobody has an address of leaves it silent.
+func TestCheckDNSAtTheAddressOfItsSources(t *testing.T) {
+	t.Parallel()
+	web := httptest.NewUnstartedServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		body, _ := io.ReadAll(request.Body)
+		question := new(mDNS.Msg)
+		if question.Unpack(body) != nil {
+			http.Error(writer, "no DNS message", http.StatusBadRequest)
+			return
+		}
+		packed, _ := new(mDNS.Msg).SetReply(question).Pack()
+		writer.Write(packed)
+	}))
+	web.StartTLS()
+	t.Cleanup(web.Close)
+	roots := x509.NewCertPool()
+	roots.AddCert(web.Certificate())
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: web.TLS.Certificates})
+	require.NoError(t, err)
+	overTLS := &mDNS.Server{Listener: listener, Net: "tcp-tls", Handler: mDNS.HandlerFunc(answering)}
+	go overTLS.ActivateAndServe()
+	t.Cleanup(func() { overTLS.Shutdown() })
+
+	noResolver := &net.Resolver{PreferGo: true, Dial: func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("connection refused")
+	}}
+	local := &probe{roots: roots, localAddress: notThere(t), system: noResolver}
+	source := serveUDPWith(t, replying(mDNS.RcodeSuccess, []string{"127.0.0.1"}, nil))
+	for serverType, address := range map[string]string{"udp": serveUDP(t), "dot": listener.Addr().String(), "doh": web.Listener.Addr().String()} {
+		_, port, _ := net.SplitHostPort(address)
+		settings := DNSSettings{Upstreams: []model.DNSUpstream{{Type: serverType, Server: "example.com:" + port}}, Providers: []string{source}, Running: true}
+		got := local.check(context.Background(), settings, nil)
+		require.True(t, got.Upstreams[0].Answers, serverType)
+		require.Equal(t, DNSNotRouter, got.State, serverType)
+		settings.Providers = nil
+		require.False(t, local.check(context.Background(), settings, nil).ServerAnswers, serverType)
 	}
 }
 

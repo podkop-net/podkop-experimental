@@ -300,6 +300,13 @@ func (i *fakeInstance) Cache() engine.Cache {
 	return i.engine.cache
 }
 
+func (i *fakeInstance) ProviderDNS() []string {
+	if !i.started || i.closed {
+		return nil
+	}
+	return []string{"192.0.2.53"}
+}
+
 func (i *fakeInstance) Traffic() (engine.Traffic, error) {
 	if !i.started || i.closed {
 		return engine.Traffic{}, engine.ErrClosed

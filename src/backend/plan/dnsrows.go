@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/podkop-net/podkop-experimental/src/backend/model"
 )
@@ -25,6 +26,14 @@ func dnsPort(text string, standard int) (int, error) {
 		return 0, errNoPort
 	}
 	return port, nil
+}
+
+// NoDNSPort tells whether the port in the address of a row of the DNS server list is a number and no port.
+// Such a row is left out of the list (buildDNSServers).
+func NoDNSPort(upstream model.DNSUpstream) bool {
+	_, port, _ := splitServer(upstream.Server)
+	_, err := dnsPort(port, 0)
+	return upstream.Type != model.DNSTypeProvider && errors.Is(err, errNoPort)
 }
 
 // OwnDNSRows are the rows of the DNS server list, from 1, that are the router itself while podkop sets
@@ -55,4 +64,38 @@ func OwnDNSRows(settings *model.Settings, atRouter []netip.Prefix) []int {
 		}
 	}
 	return rows
+}
+
+// ProviderFallback tells whether sing-box can ask the DNS servers of the internet provider when none
+// of upstreams answers, by the rules podkop-engine has for it (dns/client_fallback.go: fallbackExclusion,
+// dns/transport_group.go: decideNet): no row is the provider itself, and one at least is a server of the
+// internet. The questions for resolvers of the LAN (a filter, a server behind a VPN) are never sent to
+// the provider. Whether the fallback is on at all is another matter (engine.DNSFallback).
+func ProviderFallback(upstreams []model.DNSUpstream) bool {
+	ofInternet := false
+	for _, upstream := range upstreams {
+		if upstream.Type == model.DNSTypeProvider {
+			return false
+		}
+		host, _, _ := splitServer(upstream.Server)
+		ofInternet = ofInternet || publicServer(host)
+	}
+	return ofInternet
+}
+
+// not public for the engine, besides what netip reports: the addresses shared by the customers of a
+// provider (Tailscale has them too), "this network", and the names of local zones
+var (
+	sharedAddresses = []netip.Prefix{netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("0.0.0.0/8")}
+	localZones      = []string{".localhost", ".local", ".lan", ".home.arpa", ".internal"}
+)
+
+func publicServer(host string) bool {
+	if address, err := netip.ParseAddr(host); err == nil {
+		address = address.Unmap()
+		return address.IsGlobalUnicast() && !address.IsPrivate() &&
+			!slices.ContainsFunc(sharedAddresses, func(shared netip.Prefix) bool { return shared.Contains(address) })
+	}
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	return strings.Contains(name, ".") && !slices.ContainsFunc(localZones, func(zone string) bool { return strings.HasSuffix(name, zone) })
 }

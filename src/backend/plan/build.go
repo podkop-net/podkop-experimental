@@ -10,7 +10,6 @@ package plan
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net"
@@ -1077,10 +1076,9 @@ func (b *builder) buildDNSServers() error {
 		}
 		// a number that is no port refused all the settings, in the words of the reader of JSON; 0 was
 		// taken, for a server that never answers
-		_, port, _ := splitServer(upstream.Server)
-		if _, err := dnsPort(port, 0); upstream.Type != model.DNSTypeProvider && errors.Is(err, errNoPort) {
+		if NoDNSPort(upstream) {
 			b.tell(notice.Notice{Code: notice.DNSRowPort, Section: notice.SectionSettings, Field: "dns_server", Row: index + 1},
-				"DNS server ", index+1, " of the list (", upstream.Type, " ", upstream.Server, "): the port ", err, ": left out")
+				"DNS server ", index+1, " of the list (", upstream.Type, " ", upstream.Server, "): the port ", errNoPort, ": left out")
 			continue
 		}
 		if slices.Contains(upstreams, upstream) {
