@@ -746,6 +746,24 @@ reached directly, and never on ShadowTLS, whose server needs the hello in one pi
   does not answer is named (the provider may block it). The global check does the same.
   Two yellow answers are no fault of a server: "not tested: the router has no internet connection now",
   and "no answer yet, the test is not finished. Run the checks again in half a minute".
+- **DNS checks** closes with one sentence when something is wrong: whether names are looked up, and what to do.
+  Yellow means that sites open: a server of your list is silent and the next one answers, or none of them
+  answers and podkop asks the DNS of your internet provider until one is back (the option `dns_fallback` with the
+  value 0 in `/etc/config/podkop` turns that off, after a restart of podkop). A server that takes 2 seconds or
+  longer to answer is yellow as well. Red means that sites outside the lists do not open, or that they open past
+  podkop: none of your servers answers it, and the DNS of the router asks somebody else. A server that podkop cannot
+  ask at all, for example with a wrong port, is always red.
+  **DNS on router** asks for a name made up for the check, twelve random letters under `example.com`, so that
+  no DNS server can answer from its memory; that there is no such name is a good answer. The operator of your
+  DNS server sees these names. When none of your servers answers and the router looks up names all the same, the
+  router is asked for a name under `fakeipchecker.podkop.net` too: only podkop answers it with an address of its own.
+- **FakeIP checks** says why the DNS of this browser does not come to podkop. It names the device that asks and the
+  DNS server it asks, and the firewall rule that takes the questions. That device need not be yours: a DNS filter of
+  your home (AdGuard Home, Pi-hole) asks for all the devices behind it, and needs the address of the router as its
+  only upstream server. A filter that runs on the router itself needs `127.0.0.42` as its only upstream server. When
+  no question came to the router at all, the router cannot tell more: the browser has a secure DNS of its own, the
+  device asks a DNS server of your home that asks somebody else, or you opened the page from outside, over Tailscale
+  or another VPN. The last says nothing about the devices at home.
 - **Get global check** puts everything into one report, with keys and passwords masked. This is
   the report to attach to an issue. It takes 12 seconds or more; when you open another tab or a window
   meanwhile, the report waits until you are back on this tab with no window open. The addresses of the
