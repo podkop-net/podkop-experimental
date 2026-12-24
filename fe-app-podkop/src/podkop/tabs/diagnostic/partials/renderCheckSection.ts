@@ -45,8 +45,16 @@ function renderCheckSummary(items: IRenderCheckSectionProps['items']) {
       },
       [
         getIcon(),
-        E('b', {}, [item.key]),
-        E('div', {}, [item.value]),
+        ...(item.key || item.value
+          ? [E('b', {}, [item.key]), E('div', {}, [item.value])]
+          : []),
+        ...(item.note
+          ? [
+              E('div', { class: 'pdk_diagnostic_alert__summary__note' }, [
+                item.note,
+              ]),
+            ]
+          : []),
         ...(item.servers?.length
           ? [
               E(

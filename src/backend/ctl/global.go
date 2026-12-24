@@ -700,7 +700,8 @@ func dnsServerLines(dns *diag.DNS) []string {
 }
 
 // dnsStateTexts say what the DNS lines come to and what to do, a sentence for each state of
-// diag.DNSState but the good one.
+// diag.DNSState but the good one. The page has the same sentences by the same words
+// (fe-app-podkop: checks/dnsState.ts), held to these by TestDNSStateTexts.
 var dnsStateTexts = map[diag.DNSState]string{
 	diag.DNSNextServer: "Names are looked up. When a DNS server gives no answer, podkop asks the next one of the list. There is nothing to do now; if a server stays silent for days, take it out of the list (Settings → DNS).",
 	diag.DNSByProvider: "None of your DNS servers answers. Podkop asks the DNS of your internet provider until one of them is back: sites open, and the provider sees their names. The provider may block this kind of DNS: try another server or another type (DoH, DoT or UDP).",

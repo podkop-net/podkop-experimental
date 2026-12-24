@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -154,5 +155,24 @@ func TestDNSStateLines(t *testing.T) {
 			continue
 		}
 		require.Equal(t, []string{mark + dnsStateTexts[state]}, lines)
+	}
+}
+
+// The page has the same sentence for each state, and the same colours: fe-app-podkop keeps them by the
+// words of diag.DNSState in checks/dnsState.ts.
+func TestDNSStateTexts(t *testing.T) {
+	t.Parallel()
+	source, err := os.ReadFile(filepath.Join("..", "..", "..", "fe-app-podkop", "src", "podkop", "tabs", "diagnostic", "checks", "dnsState.ts"))
+	require.NoError(t, err)
+	page := make(map[diag.DNSState]string)
+	colours := make(map[diag.DNSState]string)
+	unquote := strings.NewReplacer(`\'`, "'", `\"`, `"`)
+	for _, found := range regexp.MustCompile(`case '([a-z_]+)':\s*return \{\s*state: '([a-z]+)',\s*text: _\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"),?\s*\)`).FindAllStringSubmatch(string(source), -1) {
+		state := diag.DNSState(found[1])
+		page[state], colours[state] = unquote.Replace(found[3]+found[4]), found[2]
+	}
+	require.Equal(t, dnsStateTexts, page)
+	for state, colour := range colours {
+		require.Equal(t, mark(state.LooksUp(), "warning", "error"), colour, state)
 	}
 }

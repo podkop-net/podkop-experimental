@@ -210,6 +210,11 @@ export const styles = `
     height: 16px;
 }
 
+.pdk_diagnostic_alert__summary__note {
+    grid-column: 2 / -1;
+    margin-bottom: 6px;
+}
+
 .pdk_diagnostic_alert__summary__servers {
     grid-column: 2 / -1;
     display: grid;

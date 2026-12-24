@@ -128,6 +128,8 @@ export interface IDiagnosticsChecksItem {
   value: string;
   // the servers of a URL test, the fastest first; a delay of 0 is a server that does not answer
   servers?: { name: string; delay: number }[];
+  // a sentence under the line: what it means and what to do; alone when key and value are empty
+  note?: string;
 }
 
 export interface IDiagnosticsChecksStoreItem {

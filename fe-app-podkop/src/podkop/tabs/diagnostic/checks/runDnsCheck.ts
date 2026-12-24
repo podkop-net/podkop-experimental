@@ -5,6 +5,7 @@ import { IDiagnosticsChecksItem } from '../../../services';
 import { Podkop } from '../../../types';
 import { updateCheckStore } from './updateCheckStore';
 import { getMeta } from '../helpers/getMeta';
+import { dnsLooksUp, dnsStateSentence } from './dnsState';
 
 // the name of a server of the list: its address and type, or the provider's servers
 function serverName(server: Podkop.DnsCheckServer): string {
@@ -14,19 +15,35 @@ function serverName(server: Podkop.DnsCheckServer): string {
     : _("The provider's DNS: the router knows none now");
 }
 
-// a server that replies with a refusal is there, but each query skips it: a warning
+// A server that gives no answer is a failure only when no name is looked up without it, which the
+// backend tells (dns_state). A backend of 0.8.29 or earlier does not: a silent server is a failure
+// then, and one that replies with a refusal, which each query skips, a warning. A server podkop cannot
+// ask is always a failure: it does not come back by itself.
 function serverItem(
   server: Podkop.DnsCheckServer,
   key: string,
+  dnsState: string | undefined,
 ): IDiagnosticsChecksItem {
+  const name = serverName(server);
   if (server.status)
-    return { state: 'success', key, value: serverName(server) };
-  if (!server.refusal)
-    return { state: 'error', key, value: serverName(server) };
+    return server.slow_ms
+      ? {
+          state: 'warning',
+          key,
+          value: `${name} — ${_('slow: it answered after %s s').format((server.slow_ms / 1000).toFixed(1))}`,
+        }
+      : { state: 'success', key, value: name };
+  if (server.unusable)
+    return {
+      state: 'error',
+      key,
+      value: `${name} — ${_('cannot be used: the port is not a number from 1 to 65535')}`,
+    };
+  if (!dnsState && !server.refusal) return { state: 'error', key, value: name };
   return {
-    state: 'warning',
+    state: !dnsState || dnsLooksUp(dnsState) ? 'warning' : 'error',
     key,
-    value: `${serverName(server)} — ${_('replies %s').format(server.refusal)}`,
+    value: `${name} — ${server.refusal ? _('replies %s').format(server.refusal) : _('no reply')}`,
   };
 }
 
@@ -35,9 +52,10 @@ function serverItem(
 export function dnsServerItems(
   servers: Podkop.DnsCheckServer[],
   mode: string | undefined,
+  dnsState?: string,
 ): IDiagnosticsChecksItem[] {
   if (servers.length === 1) {
-    return [serverItem(servers[0], _('Main DNS'))];
+    return [serverItem(servers[0], _('Main DNS'), dnsState)];
   }
   const asked =
     mode === 'fastest' ? _('the fastest first') : _('in their order');
@@ -47,6 +65,7 @@ export function dnsServerItems(
       index === 0
         ? _('DNS %d of %d, %s').format(index + 1, servers.length, asked)
         : _('DNS %d').format(index + 1),
+      dnsState,
     ),
   );
 }
@@ -135,19 +154,25 @@ export async function runDnsCheck() {
   // the servers that look up the names of DNS servers: none when no DNS server is given by name
   const bootstrap = data.bootstrap_servers ?? [];
 
-  // a server of the list that does not answer leaves the others: a warning
+  // what the lines come to, in a sentence
+  const closing = dnsStateSentence(data.dns_state);
+
+  // a server of the list that does not answer leaves the others, a slow one still answers: a warning
   const allGood =
+    !closing &&
     Boolean(data.dns_on_router) &&
     Boolean(data.dhcp_config_status) &&
     Boolean(data.bootstrap_dns_status) &&
-    servers.every((server) => Boolean(server.status)) &&
+    servers.every((server) => Boolean(server.status) && !server.slow_ms) &&
     writers.length === 0;
 
+  // no names at all is a failure, whatever else is in order
   const atLeastOneGood =
-    Boolean(data.dns_on_router) ||
-    Boolean(data.dhcp_config_status) ||
-    (bootstrap.length > 0 && Boolean(data.bootstrap_dns_status)) ||
-    Boolean(data.dns_status);
+    closing?.state !== 'error' &&
+    (Boolean(data.dns_on_router) ||
+      Boolean(data.dhcp_config_status) ||
+      (bootstrap.length > 0 && Boolean(data.bootstrap_dns_status)) ||
+      Boolean(data.dns_status));
 
   const { state, description } = getMeta({ atLeastOneGood, allGood });
 
@@ -163,7 +188,7 @@ export async function runDnsCheck() {
         data.bootstrap_names ?? [],
         Boolean(data.bootstrap_dns_status),
       ),
-      ...dnsServerItems(servers, data.dns_mode),
+      ...dnsServerItems(servers, data.dns_mode, data.dns_state),
       {
         state: data.dns_on_router ? 'success' : 'error',
         key: _('DNS on router'),
@@ -185,6 +210,9 @@ export async function runDnsCheck() {
           ),
         },
       ]),
+      ...(closing
+        ? [{ state: closing.state, key: '', value: '', note: closing.text }]
+        : []),
     ],
   });
 

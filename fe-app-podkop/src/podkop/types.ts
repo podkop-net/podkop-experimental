@@ -505,6 +505,10 @@ export namespace Podkop {
     status: 0 | 1;
     // the rcode of a server that replied without an answer (REFUSED, SERVFAIL), status 0
     refusal?: string;
+    // how long an answer took that came late, status 1 (0.8.30 on)
+    slow_ms?: number;
+    // podkop left the server out: the port in its address is none (0.8.30 on)
+    unusable?: 1;
   }
 
   // the name of a DNS server given by name: by is the place in bootstrap_servers of the server
@@ -534,6 +538,9 @@ export namespace Podkop {
     // the packages that commit the dhcp configuration as they run, podkop's take-over of
     // dnsmasq with it (absent from a backend before 0.8.27)
     dhcp_writers?: string[];
+    // what the findings come to (checks/dnsState.ts), '' while podkop does not run; absent from a
+    // backend before 0.8.30
+    dns_state?: string;
   }
 
   export interface NftRulesCheckResult {
