@@ -32,6 +32,7 @@ var settingsDoors = map[string][]string{
 	// what reads one option with the program, and dnsmasq's own file
 	"src/backend/ctl/btrecord.go":    {"uci program get"},
 	"src/backend/dnsmasq/dnsmasq.go": {"uci batch", "uci program batch", "uci program export"},
+	"src/backend/dnsmasq/retry.go":   {"uci program show"},
 	// the copy of the old settings, kept beside them
 	"src/backend/migrate/file.go": {"file uci.Copy"},
 	// the settings a removed package took along are put back as they were

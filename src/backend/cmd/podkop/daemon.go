@@ -103,7 +103,7 @@ var commandDaemon = &cobra.Command{
 		dnsmasqWatch := dnsmasq.NewWatch(say)
 		backend := supervisor.New(supervisor.Options{
 			SettingsPath: commandDaemonFlagUCI,
-			System:       supervisor.Router{},
+			System:       supervisor.Router{DNS: dnsmasq.Router{Log: say}},
 			Watcher:      watcher,
 			StatePath:    statePath,
 			EndsPath:     endsPath,
@@ -179,7 +179,7 @@ var commandRelease = &cobra.Command{
 			os.Stdout.WriteString("[" + level + "] " + message + "\n")
 		}
 		supervisor.New(supervisor.Options{
-			System:    supervisor.Router{},
+			System:    supervisor.Router{DNS: dnsmasq.Router{Log: say}},
 			ConfigDir: configDir,
 			Dnsmasq:   dnsmasq.NewWatch(say),
 			Log:       say,

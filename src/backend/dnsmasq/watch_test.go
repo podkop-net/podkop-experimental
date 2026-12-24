@@ -197,6 +197,12 @@ func TestWatchAbsent(t *testing.T) {
 	w.Wanted = func() bool { f.access.Lock(); defer f.access.Unlock(); return wanted }
 	w.Absent = func() bool { f.access.Lock(); defer f.access.Unlock(); return missing }
 	// the start does not take: procd gives it up again
+	dropped := 0
+	w.Drop = func() {
+		restarts, _ := f.counts()
+		require.Equal(t, dropped, restarts, "the lines of the backend go before the start")
+		dropped++
+	}
 	w.Restart = func() error { f.access.Lock(); defer f.access.Unlock(); f.restarts++; return nil }
 	set := func(w, m bool) { f.access.Lock(); defer f.access.Unlock(); wanted, missing = w, m }
 	t0 := time.Unix(1_800_000_000, 0)
@@ -235,6 +241,143 @@ func TestWatchAbsent(t *testing.T) {
 	require.Equal(t, 5*time.Minute, w.look(started.Add(5*time.Minute+14*time.Second)))
 	restarts, _ = f.counts()
 	require.Equal(t, 2, restarts)
+	require.Equal(t, 2, dropped)
+}
+
+// The first dnsmasq is gone at two pulses, with no init script at work: its configuration is looked
+// through, once in Every. One that refuses it for a line of the backend is started at once; one gone
+// for another reason is left to the look, which is asked for now and not in Every.
+func TestWatchPulse(t *testing.T) {
+	f := newWatchFixture()
+	w := f.watch
+	w.Every, w.Pulse = 5*time.Minute, 2*time.Second
+	var wanted, gone, refused bool
+	looked, asked := 0, 0
+	w.Wanted = func() bool { return wanted }
+	w.Gone = func() bool { looked++; return gone }
+	w.Refused = func() bool { asked++; return refused }
+	t0 := time.Unix(1_800_000_000, 0)
+	gone = true
+	require.Equal(t, 2*time.Second, w.pulse(t0))
+	require.Zero(t, looked, "the backend does not have the DNS of the LAN")
+	wanted, gone = true, false
+	require.Equal(t, 2*time.Second, w.pulse(t0))
+	// one that procd replaces is there again at the next pulse
+	gone = true
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(2*time.Second)))
+	gone = false
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(4*time.Second)))
+	gone = true
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(6*time.Second)))
+	require.Zero(t, asked)
+	f.set(Stale{}, false, true)
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(8*time.Second)), "an init script runs")
+	require.Zero(t, asked)
+	f.set(Stale{}, false, false)
+	refused = true
+	require.Equal(t, 6*time.Second, w.pulse(t0.Add(10*time.Second)))
+	restarts, _ := f.counts()
+	require.Equal(t, 1, restarts)
+	require.True(t, w.asked.IsZero())
+
+	// the start took, and dnsmasq goes again for a reason of its own
+	gone, refused = false, false
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(16*time.Second)))
+	gone = true
+	require.Equal(t, 2*time.Second, w.pulse(t0.Add(20*time.Second)))
+	require.Equal(t, 6*time.Second, w.pulse(t0.Add(22*time.Second)))
+	require.Equal(t, 2, asked)
+	require.False(t, w.asked.IsZero(), "the look is asked for")
+	require.Equal(t, 6*time.Second, w.pulse(t0.Add(28*time.Second)))
+	require.Equal(t, 2, asked, "that was a moment ago")
+	require.Equal(t, 6*time.Second, w.pulse(t0.Add(23*time.Second+5*time.Minute)))
+	require.Equal(t, 3, asked)
+	restarts, _ = f.counts()
+	require.Equal(t, 1, restarts)
+}
+
+// To look through the configuration may take longer than procd waits before it starts dnsmasq again (5 s
+// from its end): one that runs by then is not started a second time, whatever was found, nor is one
+// an init script starts now.
+func TestWatchPulseTooLate(t *testing.T) {
+	for _, refused := range []bool{true, false} {
+		f := newWatchFixture()
+		w := f.watch
+		w.Every, w.Pulse = 5*time.Minute, 2*time.Second
+		gone, asked := true, 0
+		var meanwhile func()
+		w.Wanted = func() bool { return true }
+		w.Gone = func() bool { return gone }
+		w.Refused = func() bool { asked++; meanwhile(); return refused }
+		t0 := time.Unix(1_800_000_000, 0)
+		meanwhile = func() { gone = false }
+		require.Equal(t, 2*time.Second, w.pulse(t0))
+		require.Equal(t, 2*time.Second, w.pulse(t0.Add(2*time.Second)))
+		require.True(t, w.asked.IsZero(), "it runs: nothing to look for")
+		// it goes again at once: a new case
+		gone, meanwhile = true, func() { f.set(Stale{}, false, true) }
+		require.Equal(t, 2*time.Second, w.pulse(t0.Add(4*time.Second)))
+		require.Equal(t, 6*time.Second, w.pulse(t0.Add(6*time.Second)))
+		require.Equal(t, 2, asked)
+		require.False(t, w.asked.IsZero(), "the look sees what comes of the init script")
+		restarts, _ := f.counts()
+		require.Zero(t, restarts)
+	}
+}
+
+// In the loop: a dnsmasq that refuses its configuration is started two pulses after it went, one gone
+// otherwise after Hold more, and nothing waits for Every.
+func TestWatchLoopPulse(t *testing.T) {
+	for _, refused := range []bool{true, false} {
+		f := newWatchFixture()
+		w := f.watch
+		w.Every, w.Hold, w.Poll, w.Pulse = time.Hour, 300*time.Millisecond, 20*time.Millisecond, 20*time.Millisecond
+		runs := func() bool { restarts, _ := f.counts(); return restarts > 0 }
+		w.Wanted = func() bool { return true }
+		w.Gone = func() bool { return !runs() }
+		w.Absent = w.Gone
+		w.Refused = func() bool { return refused }
+		w.Drop = func() {}
+		started := time.Now()
+		ctx, cancel := context.WithCancel(t.Context())
+		go w.Loop(ctx)
+		require.Eventually(t, runs, 5*time.Second, 5*time.Millisecond)
+		cancel()
+		if refused {
+			require.Less(t, time.Since(started), w.Hold)
+		} else {
+			require.GreaterOrEqual(t, time.Since(started), w.Hold)
+		}
+	}
+}
+
+// The process of the first dnsmasq is found by the configuration of its section, remembered, and
+// found again after procd replaced it. Another section's, or a dnsmasq of another program, is not it.
+func TestProcessGone(t *testing.T) {
+	root := fakeRoot(t, "")
+	asked := 0
+	name := "cfg01411c"
+	p := &process{root: root, section: func() (string, error) { asked++; return name, nil }}
+	fakeProcess(t, root, 300, "ujail", "mnt:[4026532001]", "")
+	require.True(t, p.gone())
+	fakeProcess(t, root, 310, "dnsmasq", "mnt:[4026532001]", "")
+	require.False(t, p.gone())
+	require.Equal(t, 2, asked)
+	require.False(t, p.gone())
+	require.Equal(t, 2, asked, "one that is known is looked at alone")
+	require.NoError(t, os.RemoveAll(filepath.Join(root, "proc", "310")))
+	require.True(t, p.gone())
+	// its PID taken by another program
+	fakeProcess(t, root, 320, "dnsmasq", "mnt:[4026532002]", "")
+	require.False(t, p.gone())
+	require.NoError(t, os.WriteFile(filepath.Join(root, "proc", "320", "comm"), []byte("sh\n"), 0o644))
+	require.True(t, p.gone())
+
+	require.NoError(t, os.WriteFile(filepath.Join(root, "proc", "320", "comm"), []byte("dnsmasq\n"), 0o644))
+	name = "guest"
+	require.True(t, p.gone(), "it is another section's")
+	p.section = func() (string, error) { return "", os.ErrInvalid }
+	require.False(t, p.gone(), "nobody tells which it is")
 }
 
 // At most Limit restarts in Window; the log says once that it is left as it is, and a
@@ -335,5 +478,16 @@ func TestWatchSettle(t *testing.T) {
 func BenchmarkFindStale(b *testing.B) {
 	for b.Loop() {
 		findStale("/")
+	}
+}
+
+// The cost of one pulse while the first dnsmasq runs, as above; a dnsmasq has to run there.
+func BenchmarkPulse(b *testing.B) {
+	p := &process{root: "/", section: Router{}.Section}
+	if p.gone() {
+		b.Skip("no dnsmasq runs here")
+	}
+	for b.Loop() {
+		p.gone()
 	}
 }

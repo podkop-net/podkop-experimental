@@ -28,7 +28,7 @@ calls the same commands (`podkop get_status`, `podkop check_logs`, ...).
 | `dataplane` | The values the configuration and the router agree on: the addresses and ports of the inbounds, the marks, the FakeIP range, the routing and firewall tables; the mark of the backend's own sockets (`MarkedControl`) |
 | `firewall` | The nftables table of the backend over netlink, without the `nft` program: its rules and sets, the detector of BitTorrent, the conntrack entries it marks, the trace tables of the checks |
 | `netcfg` | The routing: the rules and the route that hand marked packets to the transparent proxy, those of the uplinks, the address of the LAN, the devices interface names stand for |
-| `dnsmasq` | The DNS of the LAN pointed at the backend and back, in dnsmasq's own settings, and the watch that dnsmasq runs with them |
+| `dnsmasq` | The DNS of the LAN pointed at the backend and back, in dnsmasq's own settings; the line in RAM that has dnsmasq ask again; the watch that dnsmasq runs with them |
 | `lists` | The destinations the rule sets name, for the firewall's sets of subnets (sing-box downloads the lists itself) |
 | `subscription` | The list of a subscription: downloaded (the ways, the retries, the headers, the device), read (links, base64, Xray and sing-box JSON), checked against the engine of the build, kept |
 | `detect` | The block detector: what stops a proxy server, from what the engine observed or from an active probe; no network or engine of its own |

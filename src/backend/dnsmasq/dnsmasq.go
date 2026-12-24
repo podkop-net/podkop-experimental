@@ -26,6 +26,7 @@
 package dnsmasq
 
 import (
+	"io"
 	"os"
 	"os/exec"
 	"slices"
@@ -80,10 +81,29 @@ type System interface {
 	Apply() error
 	// Exists tells whether a file is there.
 	Exists(path string) bool
+
+	// What the lines of the backend in the configuration of dnsmasq need (line).
+
+	// Section is the name of the first section of dnsmasq, by which the init script names its files.
+	Section() (string, error)
+	// Open opens a file to read it, Names lists a folder; what is not there is os.ErrNotExist.
+	Open(name string) (io.ReadCloser, error)
+	Names(folder string) ([]string, error)
+	// WriteFile puts a file in place whole or not at all, with its folder; Remove deletes one.
+	WriteFile(name string, content string) error
+	Remove(name string) error
+	// Test has dnsmasq read a text as its whole configuration, without starting. The error is what
+	// dnsmasq says against it.
+	Test(text string) error
+	// Tell is told what the user may want to know and what is no error of the call.
+	Tell(level string, message string)
 }
 
 // Router is the System of an OpenWrt router.
-type Router struct{}
+type Router struct {
+	// Log is what Tell tells; none when nil.
+	Log func(level string, message string)
+}
 
 // stagedFile is where the uci program keeps what is staged for the settings of dnsmasq.
 const stagedFile = "/tmp/.uci/dhcp"
@@ -195,6 +215,7 @@ func (Router) Exists(path string) bool {
 
 // state is what the first dnsmasq of the settings has.
 type state struct {
+	section    *uci.Section
 	servers    []string
 	noResolv   string
 	cacheSize  string
@@ -233,6 +254,7 @@ func parse(content func() ([]byte, error)) (*state, error) {
 		return nil, E.New("the settings have no dnsmasq")
 	}
 	return &state{
+		section:    first,
 		servers:    strings.Fields(first.Get("server")),
 		noResolv:   first.Get("noresolv"),
 		cacheSize:  first.Get("cachesize"),
@@ -370,6 +392,8 @@ func Ours(system System) (bool, error) {
 // ran) keeps what was kept the first time: its "noresolv" and its cache size now are the
 // backend's own, and the servers added are kept beside the others. The servers for the names
 // of a domain that the shell backend or a release before this one kept go back to work.
+// dnsmasq asks the backend again when an answer does not come, from its next start on (retryLine).
+// The line is put in place once the settings hold: the last room of a full /tmp is theirs.
 // It tells whether anything was changed.
 func TakeOver(system System) (bool, error) {
 	current, err := read(system)
@@ -421,11 +445,16 @@ func TakeOver(system System) (bool, error) {
 		}
 		raise()
 		if script.Len() == 0 {
+			askAgain(system, current.section)
 			return false, nil
 		}
 		err = stage(system, script.String())
-		if err != nil || len(back) == 0 && current.forwardsEnough() {
+		if err != nil {
 			return false, err
+		}
+		askAgain(system, current.section)
+		if len(back) == 0 && current.forwardsEnough() {
+			return false, nil
 		}
 		return true, system.Apply()
 	}
@@ -468,6 +497,7 @@ func TakeOver(system System) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	askAgain(system, current.section)
 	return true, system.Apply()
 }
 
@@ -526,8 +556,10 @@ func (notApplied) Apply() error { return nil }
 // overlay). A file that asks the backend with nothing kept and no marker (podkop 0.7 left
 // it so, ending without its stop) is the backend's when its take-over marked it (staged):
 // 0.8.24 committed that marker, and such a file is given back as one that has it.
+// The lines of the backend in dnsmasq's configuration (line) go whatever the settings say.
 // It tells whether anything was changed.
 func Restore(system System) (bool, error) {
+	removeLines(system)
 	current, err := read(system)
 	if err != nil {
 		return false, err

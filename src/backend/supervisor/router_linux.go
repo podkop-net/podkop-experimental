@@ -19,8 +19,8 @@ import (
 	E "github.com/sagernet/sing/common/exceptions"
 )
 
-// Router is the System of an OpenWrt router.
-type Router struct{}
+// Router is the System of an OpenWrt router, DNS its dnsmasq.
+type Router struct{ DNS dnsmasq.Router }
 
 func (Router) LANAddress() string {
 	address, err := netcfg.LANAddress()
@@ -38,8 +38,8 @@ func (Router) NTPServerNames() []string { return clock.ServerNames() }
 
 func (Router) Listening() []sockets.Listener { return sockets.Bound("/") }
 
-func (Router) DNSAtRouter() []netip.Prefix {
-	if !dnsmasq.HasDNSPort(dnsmasq.Router{}) {
+func (r Router) DNSAtRouter() []netip.Prefix {
+	if !dnsmasq.HasDNSPort(r.DNS) {
 		return nil
 	}
 	return netcfg.OwnAddresses()
@@ -95,12 +95,12 @@ func (Router) BitTorrentDrops() (btstats.Drops, error) { return firewall.BitTorr
 
 func (Router) RemoveFirewall() error { return firewall.Remove() }
 
-func (Router) TakeOverDNS() (bool, error) { return dnsmasq.TakeOver(dnsmasq.Router{}) }
+func (r Router) TakeOverDNS() (bool, error) { return dnsmasq.TakeOver(r.DNS) }
 
 func (Router) DNSStamp() string { return dnsmasq.Stamp() }
 
-func (Router) RestoreDNS() (bool, error) {
-	changed, err := dnsmasq.Restore(dnsmasq.Router{})
+func (r Router) RestoreDNS() (bool, error) {
+	changed, err := dnsmasq.Restore(r.DNS)
 	markCleanShutdown()
 	return changed, err
 }

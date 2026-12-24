@@ -23,6 +23,9 @@ USE_PROCD=1
 give_back_dns() {
     local S='dhcp.@dnsmasq[0]' current servers server general noresolv cachesize forwardmax option
     nft delete table inet PodkopTable 2>/dev/null
+    # the backend's lines in dnsmasq's configuration (src/backend/dnsmasq/retry.go), out of the
+    # next start of dnsmasq
+    rm -f /tmp/dnsmasq*.d/podkop-*.conf
     case " $(uci -q get $S.server) " in
     *' 127.0.0.42 '*) ;;
     *) return 0 ;;

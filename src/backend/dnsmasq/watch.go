@@ -54,6 +54,13 @@ type Stale struct {
 // A dnsmasq stopped by hand while the backend has the DNS of the LAN is started again. Any process
 // named dnsmasq counts as running: a second instance (another section of dnsmasq, a dnsmasq in a
 // container of the router) hides the first one gone, and that is left as before.
+//
+// Meanwhile the process of the first dnsmasq is looked at every Pulse (pulse): one that is gone is
+// not found only after Every. When none came in its place by the next pulse (procd and the init script
+// replace one in less) and it does not take its configuration for a line of the backend in it, the
+// line goes and dnsmasq is started at once (Refused); gone for another reason, it is looked for as
+// above from then on, and without a line of the backend when it is started (Drop). One that procd has
+// started again by then (after 5 s) is left alone.
 type Watch struct {
 	// Find returns the first dnsmasq process that runs with an older configuration than its
 	// file has (FindStale).
@@ -64,12 +71,19 @@ type Watch struct {
 	Wanted func() bool
 	// Absent tells that dnsmasq would run and no process of it does (FindAbsent).
 	Absent func() bool
+	// Gone tells that no process of the first dnsmasq runs (process.gone; nil: not looked at).
+	Gone func() bool
+	// Refused tells that dnsmasq does not take its configuration for a line of the backend, which
+	// is taken out then (dropRefused); Drop takes them out whatever is in it (removeLines).
+	Refused func() bool
+	Drop    func()
 	// Restart restarts dnsmasq (Router.Restart).
 	Restart func() error
 	Log     func(level string, message string)
 	// Every is the time between two looks nothing asked for, Hold how long a difference has
-	// to stay, Poll the time between two looks while an init script runs.
-	Every, Hold, Poll time.Duration
+	// to stay, Poll the time between two looks while an init script runs, Pulse the time between two
+	// looks at the process of the first dnsmasq.
+	Every, Hold, Poll, Pulse time.Duration
 	// Limit restarts in Window at most.
 	Limit  int
 	Window time.Duration
@@ -88,6 +102,10 @@ type Watch struct {
 	// absentStarted the last start of a dnsmasq that did not run
 	absentSince   time.Time
 	absentStarted time.Time
+	// goneSince is since when the first dnsmasq is gone, zero when it runs; goneAsked when its
+	// configuration was looked through last (Refused)
+	goneSince time.Time
+	goneAsked time.Time
 }
 
 // NewWatch is a Watch of the router.
@@ -95,11 +113,15 @@ type Watch struct {
 // 24Kc (OpenWrt 24.10.8, a program start 9.7 ms, 5.4 times rodeo's aarch64) and an x86-64
 // VM (25.12.6); research_notes/guard/README.md has the numbers.
 func NewWatch(log func(level string, message string)) *Watch {
+	router := Router{Log: log}
 	return &Watch{
 		Find:    FindStale,
 		Absent:  FindAbsent,
 		Busy:    InitScriptRuns,
-		Restart: Router{}.Restart,
+		Gone:    (&process{root: "/", section: router.Section}).gone,
+		Refused: func() bool { return dropRefused(router) },
+		Drop:    func() { removeLines(router) },
+		Restart: router.Restart,
 		Log:     log,
 		// a look costs 35-39 ms on the emulated MIPS, 0.6 ms on x86-64: every 5 minutes is
 		// 0.013 % of the MIPS (the guard's shell look took 0.7 %)
@@ -110,7 +132,11 @@ func NewWatch(log func(level string, message string)) *Watch {
 		// process starts within 1.5 s after (MIPS)
 		Hold: 12 * time.Second,
 		// an init script of dnsmasq runs 2-4 s on the MIPS
-		Poll:   2 * time.Second,
+		Poll: 2 * time.Second,
+		// procd has a new process up 1.35-1.50 s after the start of a changed dnsmasq there (see
+		// dnsmasqAfterChange of the supervisor): one gone at two pulses is not being replaced. A
+		// pulse reads one small file of /proc
+		Pulse:  2 * time.Second,
 		Limit:  3,
 		Window: 10 * time.Minute,
 		wake:   make(chan struct{}, 1),
@@ -133,7 +159,7 @@ func (w *Watch) Kick(after time.Duration) {
 
 // Loop looks until the context ends.
 func (w *Watch) Loop(ctx context.Context) {
-	next := time.Now().Add(w.Every)
+	next, pulse := time.Now().Add(w.Every), time.Now().Add(w.Pulse)
 	for {
 		due := next
 		w.access.Lock()
@@ -141,6 +167,10 @@ func (w *Watch) Loop(ctx context.Context) {
 			due = w.asked
 		}
 		w.access.Unlock()
+		beat := w.Gone != nil && pulse.Before(due)
+		if beat {
+			due = pulse
+		}
 		timer := time.NewTimer(time.Until(due))
 		select {
 		case <-ctx.Done():
@@ -152,6 +182,10 @@ func (w *Watch) Loop(ctx context.Context) {
 		case <-timer.C:
 		}
 		now := time.Now()
+		if beat {
+			pulse = now.Add(w.pulse(now))
+			continue
+		}
 		w.access.Lock()
 		if !w.asked.IsZero() && !w.asked.After(now) {
 			w.asked = time.Time{}
@@ -159,6 +193,42 @@ func (w *Watch) Loop(ctx context.Context) {
 		w.access.Unlock()
 		next = now.Add(w.look(now))
 	}
+}
+
+// pulse looks whether the first dnsmasq runs while the backend has the DNS of the LAN, and tells
+// when the next pulse is due.
+func (w *Watch) pulse(now time.Time) time.Duration {
+	if w.Wanted == nil || !w.Wanted() || !w.Gone() {
+		w.goneSince, w.goneAsked = time.Time{}, time.Time{}
+		return w.Pulse
+	}
+	if w.goneSince.IsZero() {
+		w.goneSince = now
+		return w.Pulse
+	}
+	if w.Busy() {
+		return w.Pulse
+	}
+	if !w.goneAsked.IsZero() && now.Sub(w.goneAsked) < w.Every {
+		// the look has it in hand, and to read a blocker's list again is not cheap
+		return w.Hold
+	}
+	w.goneAsked = now
+	refused := w.Refused()
+	if !w.Gone() {
+		// that took a while (a large list, a slow processor), and dnsmasq runs again
+		w.goneSince, w.goneAsked = time.Time{}, time.Time{}
+		return w.Pulse
+	}
+	if !refused || w.Busy() {
+		// gone for another reason, or an init script starts it now: the look sees whether it comes
+		w.Kick(0)
+		return w.Hold
+	}
+	if err := w.Restart(); err != nil {
+		w.Log("error", err.Error())
+	}
+	return w.Hold
 }
 
 // look does one look and tells when the next is due.
@@ -227,6 +297,10 @@ func (w *Watch) lookAbsent(now time.Time) time.Duration {
 	}
 	w.absentStarted, w.absentSince = now, time.Time{}
 	w.Log("warn", "dnsmasq does not run while the backend has the DNS of the LAN, which has no DNS now (procd gave it up, or it was stopped): starting it again")
+	if w.Drop != nil {
+		// whatever keeps it from running, it is not a line of the backend then
+		w.Drop()
+	}
 	if err := w.Restart(); err != nil {
 		w.Log("error", err.Error())
 	}
@@ -376,6 +450,45 @@ func Jailed(root string, pid int) bool {
 	}
 	this, err := os.Readlink(filepath.Join(root, "proc", "self", "ns", "mnt"))
 	return err == nil && own != this
+}
+
+// process is the process of the first dnsmasq of the settings: procd starts one for each section, and
+// its command line names the configuration of its section. The one found is remembered, and looked at
+// again by its name alone; root is where /proc is.
+type process struct {
+	root    string
+	section func() (string, error)
+	pid     int
+}
+
+// gone tells that it does not run. When the settings do not tell which it is, it is not gone.
+func (p *process) gone() bool {
+	if p.pid != 0 && isDnsmasq(p.root, strconv.Itoa(p.pid)) {
+		return false
+	}
+	p.pid = 0
+	name, err := p.section()
+	if err != nil {
+		return false
+	}
+	entries, err := os.ReadDir(filepath.Join(p.root, "proc"))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		pid, err := strconv.Atoi(entry.Name())
+		if err == nil && isDnsmasq(p.root, entry.Name()) && ConfFile(p.root, pid) == writtenFor(name) {
+			p.pid = pid
+			return false
+		}
+	}
+	return true
+}
+
+// isDnsmasq tells whether the process with this PID runs and is named dnsmasq.
+func isDnsmasq(root string, pid string) bool {
+	name, err := os.ReadFile(filepath.Join(root, "proc", pid, "comm"))
+	return err == nil && strings.TrimSpace(string(name)) == "dnsmasq"
 }
 
 // ConfFile is the configuration file of the command line of a dnsmasq process (-C,
