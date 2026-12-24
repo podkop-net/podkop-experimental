@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.29 — 2026-12-XX
+## 0.8.29 — 2026-12-24
 
 **Why to update: a leak is closed that 0.8.28 and every release before it have.** VLESS with Vision, Shadowsocks
 2022, multiplex with `padding` and, in podkop-exp-full, VMess sent the server old memory of sing-box as their
