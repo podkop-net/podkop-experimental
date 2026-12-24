@@ -1,0 +1,6 @@
+$ podkop check_browser_dns
+# no label
+exit 1
+--- stdout
+--- stderr
+check_browser_dns <label> <port>: the label is 8 to 40 lower-case letters and digits

@@ -510,6 +510,19 @@ func (c *Call) checkFakeIPOfClient() (any, error) {
 	return result, nil
 }
 
+// checkBrowserDNS tells why the DNS question of the browser did not come to podkop (browserAnswer). It is
+// a program of its own, as the global check is: it traces the packets of the browser.
+func (c *Call) checkBrowserDNS() (any, error) {
+	device := askingDevice(c)
+	if device == nil {
+		return nil, errors.New("check_browser_dns <label> <port>: the label is 8 to 40 lower-case letters and digits")
+	}
+	if status, err := c.client.Status(); err != nil || !status.Running {
+		return browserAnswer{Reason: browserStopped}, nil
+	}
+	return device.listen().browser(), nil
+}
+
 func (c *Call) bitTorrentStats() (any, error) {
 	report, err := c.client.BitTorrentStats()
 	if err != nil {
@@ -545,12 +558,7 @@ func (c *Call) globalCheck() int {
 	config := c.config()
 	// with the label of a check name and a port: the device that asks opens
 	// connections to them while the report is made
-	var device *deviceCheck
-	if len(c.Arguments) > 1 && probe.ValidLabel(c.Arguments[0]) {
-		if port, err := strconv.ParseUint(c.Arguments[1], 10, 16); err == nil && port > 0 {
-			device = &deviceCheck{label: c.Arguments[0], port: uint16(port), probe: c.client.Probe, sources: config.Settings.SourceNetworkInterfaces}
-		}
-	}
+	device := askingDevice(c)
 	// the deadline is counted from the start of the program: its own start is part of the 19 s
 	// the page waits (checkDeadline); PODKOP_CHECK_TIMES prints when each part has ended, counted
 	// from there, on the error output

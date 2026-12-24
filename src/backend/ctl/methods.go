@@ -25,7 +25,8 @@ type Method struct {
 	// in the backend (a choice, a download). The actions on the service and the settings (start,
 	// stop, reload, list_update, restore_routing) stay programs of their own: the backend would end
 	// in the middle of its answer. global_check too: it is rare and long, and in a program of its
-	// own a mistake in it cannot take the backend down.
+	// own a mistake in it cannot take the backend down; and check_browser_dns, which traces packets
+	// as it does.
 	InProcess bool
 	// Answer gives what the command prints as JSON, in its Form; or the command writes its text
 	// itself with Print, which returns its exit status. An error of Answer ends the command with
@@ -106,6 +107,8 @@ var Methods = []Method{
 		Help: "Whether a name asked on the router is answered from FakeIP and a connection of the router to it reaches sing-box"},
 	{Name: "check_fakeip_client", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).checkFakeIPOfClient,
 		Help: "<label> [ms]: what the backend saw of the check name a device opened a connection to"},
+	{Name: "check_browser_dns", Class: Read, Form: Pretty, Answer: (*Call).checkBrowserDNS,
+		Help: "<label> <port>: why the DNS questions of a device do not come to podkop, while it opens connections to the check name of the label and that port, as JSON: {dns, connection, reason, server, rule}"},
 	{Name: "clash_api", Class: Write, InProcess: true, Print: (*Call).clashAPI,
 		Help: clashHelp()},
 	{Name: "yacd_builtin", Class: Write, Print: (*Call).restoreYACD,

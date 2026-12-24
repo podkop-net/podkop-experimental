@@ -405,11 +405,15 @@ func tcpFlagNames(value byte) string {
 // tracedPacket is what a trace tells of one packet of a check.
 type tracedPacket struct {
 	// question: a DNS question for the check name, not a TCP packet of its connection;
-	// redirected: sent to another destination by NAT
-	question, redirected bool
-	flags                string
-	// source and destination are the addresses of the packet
+	// redirected: sent to another destination by NAT; tproxied: taken by a transparent proxy, which
+	// leaves the destination in the packet as it was
+	question, redirected, tproxied bool
+	flags                          string
+	// source and destination are the addresses of the packet as it came in; arrived and port are where
+	// it was sent to in the last chain that told, after a NAT
 	source, destination netip.Addr
+	arrived             netip.Addr
+	port                string
 	// hooks are the hooks of the base chains it passed, in order
 	hooks []string
 	// marked: the rule of podkop gave it the mark; proxied: the transparent proxy rule of
@@ -503,6 +507,9 @@ func packetsOfTrace(lines []string, hooks map[string]string) []*tracedPacket {
 			if packet.oif == "" {
 				packet.oif = packetDevice(event.text, "oif")
 			}
+			if address := packetAddress(event.text, "daddr"); address.IsValid() {
+				packet.arrived, packet.port = address, packetPort(event.text)
+			}
 		case "rule":
 			switch {
 			case packet.question:
@@ -515,6 +522,7 @@ func packetsOfTrace(lines []string, hooks map[string]string) []*tracedPacket {
 				case ours:
 				case redirects.MatchString(event.text):
 					packet.redirected, packet.redirect = true, event.chain+": "+event.text
+					packet.tproxied = packet.tproxied || strings.Contains(" "+event.text, " tproxy ")
 					packet.steps = append(packet.steps, "sent elsewhere by "+packet.redirect)
 				case strings.Contains(event.text, "ct status dnat") && !packet.redirected:
 					packet.redirected, packet.redirect = true, event.chain+": "+event.text
@@ -593,6 +601,13 @@ func packetAddress(fields string, field string) netip.Addr {
 	return netip.Addr{}
 }
 
+// packetPort reads the port a traced packet of UDP or TCP is sent to.
+func packetPort(fields string) string {
+	_, after, _ := strings.Cut(fields, " dport ")
+	port, _, _ := strings.Cut(after, " ")
+	return port
+}
+
 // story tells what became of a packet, as facts in their order.
 func (p *tracedPacket) story() string {
 	var steps []string
@@ -628,51 +643,138 @@ func (p *tracedPacket) outcome() string {
 	}
 }
 
+// QuestionFate is what became of the DNS questions of a check that did not come to podkop, as a word
+// the page has a sentence for (check_browser_dns).
+type QuestionFate string
+
+const (
+	// QuestionsNone: none of them passed the router while the check ran.
+	QuestionsNone QuestionFate = "none"
+	// QuestionsDropped: a rule of the firewall (Questions.Rule) drops them.
+	QuestionsDropped QuestionFate = "dropped"
+	// QuestionsRedirected: a rule of the firewall (Questions.Rule) sends them to another DNS server.
+	QuestionsRedirected QuestionFate = "redirected"
+	// QuestionsElsewhere: the device asks another DNS server than the router (Questions.Server).
+	QuestionsElsewhere QuestionFate = "other_server"
+	// QuestionsAtRouter: they reach the router, whose DNS server does not pass them to podkop.
+	QuestionsAtRouter QuestionFate = "router"
+	// QuestionsLost: the kernel loses them after the routing.
+	QuestionsLost QuestionFate = "lost"
+)
+
+// Questions are the DNS questions of a check as a trace told of them: their fate, that of the
+// first packet of the most telling one, with who asked whom (a device, or a DNS filter that asks for the
+// devices behind it), the interface they left by, and the rule of the firewall that took them. Server of
+// those at the router is the address they reached it at.
+type Questions struct {
+	Fate   QuestionFate
+	Device netip.Addr
+	Server netip.Addr
+	Out    string
+	Rule   string
+}
+
+// TraceQuestions reads the fate of the DNS questions of a check from its trace.
+func TraceQuestions(lines []string, hooks map[string]string) Questions {
+	var packets []*tracedPacket
+	for _, packet := range packetsOfTrace(lines, hooks) {
+		if packet.question {
+			packets = append(packets, packet)
+		}
+	}
+	found := func(p *tracedPacket, fate QuestionFate, rule string) Questions {
+		return Questions{Fate: fate, Device: p.source, Server: p.destination, Out: p.oif, Rule: rule}
+	}
+	if len(packets) == 0 {
+		return Questions{Fate: QuestionsNone}
+	}
+	if p := firstPacket(packets, func(p *tracedPacket) bool { return p.dropped != "" }); p != nil {
+		return found(p, QuestionsDropped, p.dropped)
+	}
+	if p := firstPacket(packets, func(p *tracedPacket) bool { return p.redirect != "" && !p.atRouterDNS() }); p != nil {
+		return found(p, QuestionsRedirected, p.redirect)
+	}
+	if p := firstPacket(packets, (*tracedPacket).forwarded); p != nil {
+		return found(p, QuestionsElsewhere, "")
+	}
+	if p := firstPacket(packets, (*tracedPacket).delivered); p != nil {
+		questions := found(p, QuestionsAtRouter, "")
+		if p.arrived.IsValid() {
+			questions.Server = p.arrived
+		}
+		return questions
+	}
+	return found(packets[0], QuestionsLost, "")
+}
+
+func firstPacket(packets []*tracedPacket, test func(*tracedPacket) bool) *tracedPacket {
+	for _, packet := range packets {
+		if test(packet) {
+			return packet
+		}
+	}
+	return nil
+}
+
+// forwarded and delivered tell where a packet went that nothing dropped: through the router, or to
+// the router itself.
+func (p *tracedPacket) forwarded() bool {
+	return p.dropped == "" && slices.Contains(p.hooks, "forward")
+}
+
+func (p *tracedPacket) delivered() bool {
+	return p.dropped == "" && slices.Contains(p.hooks, "input") && !slices.Contains(p.hooks, "forward")
+}
+
+// atRouterDNS tells whether a packet came to the DNS port of the router itself. A rule that sends every
+// DNS question there ("Intercept DNS": redirect to :53) takes none of them past podkop: what becomes of
+// them is the matter of the DNS server that listens there.
+func (p *tracedPacket) atRouterDNS() bool {
+	return p.delivered() && !p.tproxied && p.port == "53"
+}
+
+// verdict tells the fate in a sentence of the report.
+func (q Questions) verdict() string {
+	switch q.Fate {
+	case QuestionsDropped:
+		return "a rule of the firewall drops them (" + q.Rule + ")"
+	case QuestionsRedirected:
+		return "a rule of the firewall sends them to another DNS server (" + q.Rule + ")"
+	case QuestionsElsewhere:
+		out := ""
+		if q.Out != "" {
+			out = " (out on " + q.Out + ")"
+		}
+		return "the device " + q.Device.String() + " asks the DNS server " + q.Server.String() + ", not the router: the router passes its questions on to that server" + out + ", and podkop never sees them"
+	case QuestionsAtRouter:
+		return "they reach the router (" + q.Server.String() + "), but its DNS server does not pass them to podkop: see the lines 'DNS on' above; a DNS filter on the router (AdGuard Home) needs 127.0.0.42 as its only upstream server"
+	case QuestionsLost:
+		return "the kernel loses them after the routing"
+	}
+	return ""
+}
+
 // TraceVerdict tells in a sentence why the packets of a check that did not come to podkop
 // did not, from the first packet of the most telling fate: a drop, another table that took
 // them elsewhere, podkop's mark or transparent proxy that did not take them, a destination
 // past the router. Empty when no packet of the kind was traced. sources are the interfaces
 // podkop takes traffic from.
 func TraceVerdict(lines []string, hooks map[string]string, questions bool, sources []string) string {
+	if questions {
+		return TraceQuestions(lines, hooks).verdict()
+	}
 	var packets []*tracedPacket
 	for _, packet := range packetsOfTrace(lines, hooks) {
-		if packet.question == questions {
+		if !packet.question {
 			packets = append(packets, packet)
 		}
 	}
 	if len(packets) == 0 {
 		return ""
 	}
-	first := func(test func(*tracedPacket) bool) *tracedPacket {
-		for _, packet := range packets {
-			if test(packet) {
-				return packet
-			}
-		}
-		return nil
-	}
-	forwarded := func(p *tracedPacket) bool { return p.dropped == "" && slices.Contains(p.hooks, "forward") }
-	delivered := func(p *tracedPacket) bool {
-		return p.dropped == "" && slices.Contains(p.hooks, "input") && !slices.Contains(p.hooks, "forward")
-	}
+	first := func(test func(*tracedPacket) bool) *tracedPacket { return firstPacket(packets, test) }
 	if p := first(func(p *tracedPacket) bool { return p.dropped != "" }); p != nil {
 		return "a rule of the firewall drops them (" + p.dropped + ")"
-	}
-	if questions {
-		if p := first(func(p *tracedPacket) bool { return p.redirect != "" }); p != nil {
-			return "a rule of the firewall sends them to another DNS server (" + p.redirect + ")"
-		}
-		if p := first(forwarded); p != nil {
-			out := ""
-			if p.oif != "" {
-				out = " (out on " + p.oif + ")"
-			}
-			return "the device " + p.source.String() + " asks the DNS server " + p.destination.String() + ", not the router: the router passes its questions on to that server" + out + ", and podkop never sees them"
-		}
-		if p := first(delivered); p != nil {
-			return "they reach the router (" + p.destination.String() + "), but its DNS server does not pass them to podkop: see the lines 'DNS on' above"
-		}
-		return "the kernel loses them after the routing"
 	}
 	if p := first(func(p *tracedPacket) bool { return p.otherProxy != "" }); p != nil {
 		return "another transparent proxy takes them (" + p.otherProxy + ")"
@@ -686,10 +788,10 @@ func TraceVerdict(lines []string, hooks map[string]string, questions bool, sourc
 		}
 		return "podkop's rules do not mark them"
 	}
-	if p := first(func(p *tracedPacket) bool { return p.proxied && !forwarded(p) && !delivered(p) }); p != nil {
+	if p := first(func(p *tracedPacket) bool { return p.proxied && !p.forwarded() && !p.delivered() }); p != nil {
 		return "podkop's transparent proxy takes them, but the routing does not deliver them to the router: see the line 'Marked packets' above"
 	}
-	if p := first(forwarded); p != nil {
+	if p := first((*tracedPacket).forwarded); p != nil {
 		return "they pass through the router without podkop"
 	}
 	return "they reach the router, but not podkop"

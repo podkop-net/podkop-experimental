@@ -1,0 +1,9 @@
+$ podkop check_browser_dns 0a1b2c3d4e5f 40001
+# no backend answers
+exit 0
+--- stdout
+{
+  "dns": false,
+  "connection": false,
+  "reason": "stopped"
+}

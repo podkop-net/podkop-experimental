@@ -226,8 +226,47 @@ func TestTraceVerdict(t *testing.T) {
 	require.Equal(t, "the device 192.168.78.10 asks the DNS server 8.8.8.8, not the router: the router passes its questions on to that server (out on wan), and podkop never sees them", TraceVerdict(pastOut, traceHooks, true, sources))
 	require.Equal(t, []string{"to 8.8.8.8 (1): forwarded through the router, out on wan"}, TraceStories(pastOut, traceHooks, true))
 	router := traceLines("v6", "inet PodkopTrace trace packet: "+questionRouter, "inet fw4 input packet: "+questionRouter)
-	require.Equal(t, "they reach the router (192.168.78.1), but its DNS server does not pass them to podkop: see the lines 'DNS on' above", TraceVerdict(router, traceHooks, true, sources))
+	require.Equal(t, "they reach the router (192.168.78.1), but its DNS server does not pass them to podkop: see the lines 'DNS on' above; a DNS filter on the router (AdGuard Home) needs 127.0.0.42 as its only upstream server", TraceVerdict(router, traceHooks, true, sources))
 	require.Empty(t, TraceVerdict(nil, traceHooks, true, sources))
+}
+
+// The fate of the DNS questions as a word, with the facts of the packet it was read from: what the page
+// makes its sentence of. The most telling fate is told: a drop before a redirect before another server.
+func TestQuestionFate(t *testing.T) {
+	device, router, server := netip.MustParseAddr("192.168.78.10"), netip.MustParseAddr("192.168.78.1"), netip.MustParseAddr("8.8.8.8")
+	past := traceLines("q1", "inet PodkopTrace trace packet: "+questionPast, "inet fw4 forward packet: "+questionPast+` oif "wan"`)
+	dropped := traceLines("q2", "inet PodkopTrace trace packet: "+questionPast, "inet foreign pre packet: "+questionPast, "inet foreign pre rule udp dport 53 drop (verdict drop)")
+	redirected := traceLines("q3", "inet PodkopTrace trace packet: "+questionRouter, "inet fw4 dstnat packet: "+questionRouter,
+		"inet fw4 dstnat rule udp dport 53 dnat ip to 192.168.78.5 (verdict accept)", "inet fw4 forward packet: "+questionRouter)
+	atRouter := traceLines("q4", "inet PodkopTrace trace packet: "+questionRouter, "inet fw4 input packet: "+questionRouter)
+	lost := traceLines("q5", "inet PodkopTrace trace packet: "+questionPast)
+	// the usual rule "Intercept DNS": every question comes to port 53 of the router, whose DNS server is the
+	// one that does not pass it on; the packet has its new destination in the chains after the rule
+	reached := func(id string, rule string, packet string) []string {
+		return traceLines(id, "inet PodkopTrace trace packet: "+questionPast, "inet fw4 dstnat packet: "+questionPast,
+			"inet fw4 dstnat_lan rule "+rule+" (verdict accept)", "inet fw4 input packet: "+packet)
+	}
+	intercepted := reached("q7", `meta nfproto ipv4 udp dport 53 redirect to :53 comment "!fw4: Intercept-DNS"`, questionRouter)
+	toFilter := reached("q8", "udp dport 53 redirect to :5353", strings.Replace(questionRouter, "udp dport 53", "udp dport 5353", 1))
+	// a transparent proxy leaves the destination in the packet
+	proxied := reached("q9", "udp dport 53 tproxy ip to 127.0.0.1:53", questionPast)
+	for name, test := range map[string]struct {
+		lines []string
+		want  Questions
+	}{
+		"none":                       {nil, Questions{Fate: QuestionsNone}},
+		"packets of the connections": {start("q6", packetSYN, true), Questions{Fate: QuestionsNone}},
+		"another server":             {past, Questions{Fate: QuestionsElsewhere, Device: device, Server: server, Out: "wan"}},
+		"dropped":                    {join(past, dropped), Questions{Fate: QuestionsDropped, Device: device, Server: server, Rule: "inet foreign pre: udp dport 53 drop"}},
+		"redirected":                 {redirected, Questions{Fate: QuestionsRedirected, Device: device, Server: router, Rule: "inet fw4 dstnat: udp dport 53 dnat ip to 192.168.78.5"}},
+		"at the router":              {atRouter, Questions{Fate: QuestionsAtRouter, Device: device, Server: router}},
+		"intercepted, at the router": {intercepted, Questions{Fate: QuestionsAtRouter, Device: device, Server: router}},
+		"to another port":            {toFilter, Questions{Fate: QuestionsRedirected, Device: device, Server: server, Rule: "inet fw4 dstnat_lan: udp dport 53 redirect to :5353"}},
+		"another transparent proxy":  {proxied, Questions{Fate: QuestionsRedirected, Device: device, Server: server, Rule: "inet fw4 dstnat_lan: udp dport 53 tproxy ip to 127.0.0.1:53"}},
+		"lost":                       {lost, Questions{Fate: QuestionsLost, Device: device, Server: server}},
+	} {
+		require.Equal(t, test.want, TraceQuestions(test.lines, traceHooks), name)
+	}
 }
 
 func TestTCPFlags(t *testing.T) {

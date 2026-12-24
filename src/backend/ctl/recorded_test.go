@@ -393,6 +393,8 @@ func TestRecordedAnswers(t *testing.T) {
 	r.record("check_fakeip_client-no-connection", "the device asked the name, its connection did not come", running, "check_fakeip_client", "0a1b2c3d4e5f")
 	r.record("check_fakeip-stopped", "no backend answers", stopped, "check_fakeip")
 	r.record("check_fakeip_client-bad-label", "a label that is no label", running, "check_fakeip_client", "UPPER")
+	r.keep("check_browser_dns", "$ podkop check_browser_dns 0a1b2c3d4e5f 40001", "the answer to fixed findings (browserAnswer): the command traces the packets of the browser in the kernel",
+		0, encodeAnswer(t, browserAnswer{Reason: string(diag.QuestionsElsewhere), Device: "192.168.1.40", Server: "8.8.8.8"}), "")
 	r.recordWith("check_logs", "the log of the backend and of sing-box (the times of the lines made fixed)", func(text string) string {
 		return logTimes.ReplaceAllString(text, "<time> ")
 	}, running, "check_logs")
@@ -478,6 +480,8 @@ func recordActions(t *testing.T, r *recorder, fake *backend, running Environment
 	r.record("device-none", "no address", running, "device")
 	r.record("check_fakeip_client-none", "no label", running, "check_fakeip_client")
 	r.record("check_fakeip_client-stopped", "no backend answers", stopped, "check_fakeip_client", "0a1b2c3d4e5f")
+	r.record("check_browser_dns-none", "no label", running, "check_browser_dns")
+	r.record("check_browser_dns-stopped", "no backend answers", stopped, "check_browser_dns", "0a1b2c3d4e5f", "40001")
 	r.record("group_check-stopped", "no backend answers", stopped, "group_check", `{"subscriptions":["prov1"],"include":[],"exclude":[]}`)
 	r.recordWith("check_logs-since", "the lines after a number of another run: all of this one (the times of the lines and the run made fixed)", func(text string) string {
 		return runOfLog.ReplaceAllString(logLineTimes.ReplaceAllString(text, `"<time> `), `"run":"<run>"`)
