@@ -107,7 +107,7 @@ type RuleState struct {
 	// somebody asks for a test of its Selector (clash_api get_proxy_latency): the open page does.
 	AtRest  bool `json:"at_rest,omitempty"`
 	TestDue bool `json:"test_due,omitempty"`
-	// Now is what the TCP of the rule goes to; none for StateNoServers.
+	// Now is the outbound the rule has chosen for TCP; none for StateNoServers.
 	Now *RuleNow `json:"now,omitempty"`
 	// Pinned tells that Now was chosen by hand on the dashboard.
 	Pinned bool `json:"pinned,omitempty"`

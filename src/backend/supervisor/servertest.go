@@ -107,14 +107,14 @@ func serverTestOf(tested engine.ServerTest) api.ServerTest {
 	return answer
 }
 
-// throughRule is a rule whose connections go to a server: its URL test, whether that server was chosen by
+// throughRule is a rule that has chosen a server: its URL test, whether that server was chosen by
 // hand, and whether it is one of a fallback.
 type throughRule struct {
 	test             string
 	pinned, fallback bool
 }
 
-// through are the rules with a URL test whose connections go to the server of a tag, or the rule the tag
+// through are the rules with a URL test that have chosen the server of a tag, or the rule the tag
 // is the selector or the URL test of. A rule of one server and no fallback is left out: the test of that
 // server is all a round of it could find.
 func (r *ruleSet) through(tag string, look func(tag string) engine.OutboundState) []throughRule {
