@@ -578,7 +578,8 @@ func (w tapeDnsmasq) Settle(budget time.Duration) { w.tape.add("dnsmasq Settle w
 
 type tapeClock struct{ tape *tape }
 
-func (c tapeClock) Kick() { c.tape.add("clock Kick") }
+func (c tapeClock) AtStart(context.Context) { c.tape.add("clock AtStart") }
+func (c tapeClock) Kick()                   { c.tape.add("clock Kick") }
 
 // feeds are the providers of the subscriptions of a scenario, by address: a download waits at its
 // provider until a step lets it answer (feed.gate), or the scenario ends.

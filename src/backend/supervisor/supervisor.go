@@ -137,9 +137,11 @@ type System interface {
 	EndCause(pid int) string
 }
 
-// Clock is the help the router's NTP service gets (clock.Keeper): kicked when sing-box has
-// started and when an interface comes up, it runs in the background.
+// Clock is the help the router's NTP service gets (clock.Keeper): it looks before the backend
+// comes up, for some seconds at the most (AtStart), and kicked when sing-box has started and when
+// an interface comes up it runs in the background.
 type Clock interface {
+	AtStart(ctx context.Context)
 	Kick()
 }
 
@@ -340,7 +342,8 @@ type Options struct {
 	// gets their rules, and sing-box shows the watcher the connections it routes. Who
 	// sets it serves the dead end of those connections (probe.ServeDeadEnd).
 	Watcher *probe.Watcher
-	// Clock, when set, is kicked after a start of sing-box and when an interface comes up.
+	// Clock, when set, looks at the clock before the backend comes up, and is kicked after a start
+	// of sing-box and when an interface comes up.
 	Clock Clock
 	// Dnsmasq is the watch of dnsmasq; none in a test or a command.
 	Dnsmasq DnsmasqWatch
@@ -451,6 +454,8 @@ type Supervisor struct {
 	// few, a try waits longer each time (retryPause)
 	failures int
 	failedAt time.Time
+	// endWait is the constant of that name, shorter in a test
+	endWait time.Duration
 	// rolledBack tells that the last apply ended with the configuration before it started
 	// again: the new one did not come up (done)
 	rolledBack bool
@@ -593,7 +598,7 @@ func New(options Options) *Supervisor {
 	if options.Engine == nil {
 		options.Engine = realEngine{services: options.EngineServices}
 	}
-	s := &Supervisor{options: options, derive: make(chan struct{}, 1), requests: make(chan chan Result), updates: make(chan chan ListsUpdate), probes: make(chan probeRequest), statuses: make(chan chan []ListState), restoreDue: make(chan struct{}, 1), checkDue: make(chan struct{}, 1)}
+	s := &Supervisor{options: options, derive: make(chan struct{}, 1), requests: make(chan chan Result), updates: make(chan chan ListsUpdate), probes: make(chan probeRequest), statuses: make(chan chan []ListState), restoreDue: make(chan struct{}, 1), checkDue: make(chan struct{}, 1), endWait: endWait}
 	s.subscriptions = newSubscriptionRuntime(&s.options, s)
 	s.bitTorrent = newBitTorrentRuntime(&s.options, s)
 	s.detector = newDetectorRuntime(&s.options, s)
@@ -1508,7 +1513,7 @@ func (s *Supervisor) answerProbe(request probeRequest) {
 // rule set that sing-box reloaded refills the firewall sets. At the end everything is
 // taken back.
 func (s *Supervisor) Run(ctx context.Context, reload <-chan struct{}) error {
-	s.Begin()
+	s.Begin(ctx)
 	go s.bitTorrent.poll(ctx)
 	// a download brings several rule sets one after another: the firewall is refilled
 	// once, deriveMerge after the last of them (deriveMergeLimit after the first at the

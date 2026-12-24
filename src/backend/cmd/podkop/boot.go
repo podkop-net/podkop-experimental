@@ -27,7 +27,7 @@ var commandBootDNS = &cobra.Command{
 		"ended without its stop left asking it is given back before it starts.",
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
-		lock := func() (io.Closer, error) { return takeLock(false) }
+		lock := func() (io.Closer, error) { return takeLock(0) }
 		if commandBootDNSFlagGiveBack {
 			os.Exit(bootGiveBack(os.Stdout, dnsmasq.Router{}, lock))
 		}

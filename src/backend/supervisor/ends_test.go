@@ -1,9 +1,11 @@
 package supervisor
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -24,6 +26,7 @@ func endsFixture(t *testing.T, directory string, log *[]string) (*Supervisor, *f
 		ReadyTimeout: time.Second, System: system, Engine: fake,
 		Log: func(level string, message string) { *log = append(*log, "["+level+"] "+message) },
 	})
+	s.endWait = time.Millisecond
 	text := "config settings 'settings'\n\toption dns_type 'udp'\n\toption dns_server '127.0.0.1:9'\n\toption dns_rewrite_ttl '60'\n" +
 		"\toption cache_path '" + filepath.Join(directory, "cache.db") + "'\n\toption yacd_secret_key 'k'\n" +
 		"\nconfig section 'main'\n\toption connection_type 'proxy'\n\toption proxy_config_type 'url'\n\toption proxy_string 'socks5://203.0.113.15:1080'\n" +
@@ -64,44 +67,49 @@ func endsAt(t *testing.T, directory string, count int, last time.Time) {
 	}
 }
 
-// A backend that ended without its stop is started again at once the first few times; after
-// them the router is given back before anything else and the start waits. An end long after
-// the one before (and its wait) starts the count again, and so does a stop.
+// A backend that ended without its stop is started again at once the first time and after a short
+// wait the next few times; after them the router is given back before anything else and the start
+// waits. An end long after the one before (and its wait) starts the count again, and so does a stop.
 func TestBeginEnds(t *testing.T) {
 	directory := t.TempDir()
 	var log []string
 	// the first start since boot: no state file
 	s, _, _ := endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Equal(t, "none", endsCount(t, directory))
 	s.Stop()
 
-	// three ends in a row, each soon after the backend came up: started again
-	for round := 1; round <= 3; round++ {
+	// four ends in a row, each soon after the backend came up: started again
+	for round := 1; round <= 4; round++ {
 		log = nil
 		ended(t, directory, stateRunning, 30*time.Second)
 		s, fake, _ := endsFixture(t, directory, &log)
-		require.True(t, s.Begin().OK, "%v", log)
+		require.True(t, s.Begin(t.Context()).OK, "%v", log)
 		require.Len(t, fake.built, 1)
 		require.Equal(t, strconv.Itoa(round), endsCount(t, directory))
-		require.Contains(t, log[0], "[warn] the backend before this one (pid 999999) ended without its stop, running for 30s: memory 241 MB, available 12 MB; procd started this one")
+		told := "[warn] the backend before this one (pid 999999) ended without its stop, running for 30s: memory 241 MB, available 12 MB; "
+		if round == 1 {
+			require.Equal(t, told+"procd started this one", log[0])
+		} else {
+			require.Equal(t, told+strconv.Itoa(round)+" such ends in a row: procd started this one, which waits 1ms before it comes up", log[0])
+		}
 		s.Stop()
 	}
 
-	// the fourth: the router is given back, nothing starts, the start waits a minute
+	// the fifth: the router is given back, nothing starts, the start waits a minute
 	log = nil
 	ended(t, directory, stateRunning, 30*time.Second)
 	s, fake, system := endsFixture(t, directory, &log)
 	system.dnsOurs = true
-	result := s.Begin()
+	result := s.Begin(t.Context())
 	require.False(t, result.OK)
-	require.Equal(t, "4 ends without a stop in a row: the router is given back", result.Message)
+	require.Equal(t, "5 ends without a stop in a row: the router is given back", result.Message)
 	require.Empty(t, fake.built)
 	require.Equal(t, []string{"no dns", "no firewall", "no routing"}, system.take())
 	require.False(t, system.dnsOurs)
 	require.Equal(t, stateFailed, state(t, s))
 	require.Contains(t, log[len(log)-1], "[error] the backend before this one (pid 999999) ended without its stop, running for 30s: memory 241 MB, available 12 MB; "+
-		"4 such ends in a row: the router is given back, the DNS of the LAN is its own, the next start at ")
+		"5 such ends in a row: the router is given back, the DNS of the LAN is its own, the next start at ")
 	due, ok := s.retryDue()
 	require.True(t, ok)
 	require.Equal(t, s.failedAt.Add(time.Minute), due)
@@ -113,28 +121,91 @@ func TestBeginEnds(t *testing.T) {
 	require.True(t, s.Running())
 	s.Stop()
 
-	// the fifth, from a backend that was trying again, soon after: two minutes
+	// the sixth, from a backend that was trying again, soon after: two minutes
 	log = nil
 	ended(t, directory, stateBooting, 5*time.Second)
 	s, _, _ = endsFixture(t, directory, &log)
-	require.False(t, s.Begin().OK)
-	require.Equal(t, "5", endsCount(t, directory))
+	require.False(t, s.Begin(t.Context()).OK)
+	require.Equal(t, "6", endsCount(t, directory))
 	due, _ = s.retryDue()
 	require.Equal(t, s.failedAt.Add(2*time.Minute), due)
 
 	// an end that came a while after the one before and its wait does not count with it
 	log = nil
 	ended(t, directory, stateRunning, endWindow)
-	endsAt(t, directory, 5, time.Now().Add(-endWindow-retryPause(5)-time.Second))
+	endsAt(t, directory, 6, time.Now().Add(-endWindow-2*time.Minute-time.Second))
 	s, _, _ = endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Equal(t, "1", endsCount(t, directory))
 	// and a stop forgets it
 	s.Stop()
 	s, _, _ = endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Equal(t, "none", endsCount(t, directory))
 	s.Stop()
+}
+
+// looks is a Clock whose look before the start runs a function.
+type looks func(ctx context.Context)
+
+func (l looks) AtStart(ctx context.Context) { l(ctx) }
+func (looks) Kick()                         {}
+
+// The wait of a backend after the second end in a row or a later one, the constant of the
+// product: endWait and procd's 1 s are the 5 s that lay between two starts before.
+func TestEndWait(t *testing.T) {
+	require.Equal(t, 4*time.Second, New(Options{}).endWait)
+	directory := t.TempDir()
+	var log []string
+	// the first end: no wait
+	ended(t, directory, stateRunning, 30*time.Second)
+	s, _, _ := endsFixture(t, directory, &log)
+	s.endWait = time.Hour
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
+	s.Stop()
+	// the second: it waits, and what can end it meanwhile is counted, also in the look at the clock
+	ended(t, directory, stateRunning, 30*time.Second)
+	s, fake, _ := endsFixture(t, directory, &log)
+	s.endWait = 300 * time.Millisecond
+	looked := ""
+	s.options.Clock = looks(func(context.Context) { looked = state(t, s) + " " + endsCount(t, directory) })
+	started := time.Now()
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
+	require.GreaterOrEqual(t, time.Since(started), s.endWait)
+	require.Equal(t, stateBooting+" 2", looked)
+	require.Len(t, fake.built, 1)
+	s.Stop()
+
+	// a stop meanwhile ends the wait, and nothing is brought up
+	for _, count := range []int{2, 0} {
+		log = nil
+		ended(t, directory, stateRunning, 30*time.Second)
+		endsAt(t, directory, count, time.Now())
+		s, fake, _ = endsFixture(t, directory, &log)
+		ctx, cancel := context.WithCancel(t.Context())
+		if count > 0 {
+			s.endWait = time.Hour
+			time.AfterFunc(10*time.Millisecond, cancel)
+			s.options.Clock = looks(func(context.Context) { t.Error("the clock is looked at in a stop") })
+		} else {
+			s.options.Clock = looks(func(context.Context) { cancel() })
+		}
+		require.False(t, s.Begin(ctx).OK)
+		require.Empty(t, fake.built)
+		require.False(t, s.Running())
+		_, due := s.retryDue()
+		require.False(t, due)
+		cancel()
+	}
+
+	// a router given back: the clock is looked at all the same, for the start to come
+	ended(t, directory, stateRunning, 30*time.Second)
+	endsAt(t, directory, 4, time.Now())
+	s, fake, system := endsFixture(t, directory, &log)
+	s.options.Clock = looks(func(context.Context) { looked = strings.Join(system.calls, ", ") })
+	require.False(t, s.Begin(t.Context()).OK)
+	require.Equal(t, "no dns, no firewall, no routing", looked)
+	require.Empty(t, fake.built)
 }
 
 // A start that failed is tried again by the clock: a minute after the first few failures,
@@ -175,20 +246,20 @@ func TestBeginEndUnrecorded(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	s.options.EndsPath = filepath.Join(blocker, "ends")
 	system.dnsOurs = true
-	result := s.Begin()
+	result := s.Begin(t.Context())
 	require.False(t, result.OK)
-	require.Equal(t, "4 ends without a stop in a row: the router is given back", result.Message)
+	require.Equal(t, "5 ends without a stop in a row: the router is given back", result.Message)
 	require.Empty(t, fake.built)
 	require.False(t, system.dnsOurs)
-	require.Contains(t, log[len(log)-1], "; its end could not be recorded in "+s.options.EndsPath+" (no inode left in its file system?), so it counts as 4; "+
-		"4 such ends in a row: the router is given back")
+	require.Contains(t, log[len(log)-1], "; its end could not be recorded in "+s.options.EndsPath+" (no inode left in its file system?), so it counts as 5; "+
+		"5 such ends in a row: the router is given back")
 
 	// the file of the count of an older backend
 	log = nil
 	require.NoError(t, os.WriteFile(filepath.Join(directory, "ends"), []byte("2 1700000000\n"), 0o600))
 	ended(t, directory, stateRunning, 30*time.Second)
 	s, _, _ = endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Equal(t, "1", endsCount(t, directory))
 	s.Stop()
 }

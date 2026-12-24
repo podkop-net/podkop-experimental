@@ -56,7 +56,7 @@ var commandDaemon = &cobra.Command{
 			os.Exit(1)
 		}
 		// one backend at a time, and a way for the release command to know this one is gone
-		lock, err := takeLock(false)
+		lock, err := takeLock(lockPatience)
 		if err != nil {
 			os.Stderr.WriteString("error: another backend runs: " + err.Error() + "\n")
 			os.Exit(1)
@@ -92,13 +92,12 @@ var commandDaemon = &cobra.Command{
 			logs.Write("backend", level, message)
 		}
 		go probe.ServeDeadEnd(ctx, say)
-		// the clock, before sing-box downloads lists and speaks TLS (see clock)
+		// the clock; the supervisor has it looked at before sing-box downloads lists and speaks TLS
 		keeper := &clock.Keeper{
 			Log:       say,
 			DoH:       func() []string { return clockServers(commandDaemonFlagUCI) },
 			UplinkDNS: netcfg.UplinkDNSServers,
 		}
-		keeper.AtStart(ctx)
 		go keeper.Loop(ctx)
 		// dnsmasq running with the configuration written for it (see dnsmasq.Watch)
 		dnsmasqWatch := dnsmasq.NewWatch(say)
@@ -170,7 +169,7 @@ var commandRelease = &cobra.Command{
 		"nothing when there is nothing to give back.",
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
-		lock, err := takeLock(true)
+		lock, err := takeLock(releasePatience)
 		if err != nil {
 			os.Stderr.WriteString("error: the backend still runs: " + err.Error() + "\n")
 			os.Exit(1)
@@ -267,20 +266,31 @@ func clockServers(path string) []string {
 // lockPath is the file a running backend holds locked.
 const lockPath = "/var/run/podkop.lock"
 
-// lock takes the lock of the backend. With patience it waits for a backend that is
-// ending, as long as the service manager gives one to end and a little more.
-func takeLock(patience bool) (*os.File, error) {
+// How long the lock of the backend is waited for.
+const (
+	// lockPatience is that of a backend that starts. procd starts one that did not get the lock
+	// again 1 s after it ended, for good, and each start costs the processor what loading sing-box's
+	// packages takes (72 ms on x86-64, lab/v0830/D, d4.py): with this wait it is one start in 6 s, as
+	// few as with the 5 s procd waited before. Nothing counts such an end (Supervisor.Begin).
+	lockPatience = 5 * time.Second
+	// releasePatience is that of the release command, for a backend that is ending: as long as
+	// the service manager gives one to end (term_timeout) and a little more.
+	releasePatience = 40 * time.Second
+)
+
+// takeLock takes the lock of the backend, waiting for it as long as patience.
+func takeLock(patience time.Duration) (*os.File, error) {
 	file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
-	deadline := time.Now().Add(40 * time.Second)
+	deadline := time.Now().Add(patience)
 	for {
 		err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		if err == nil {
 			return file, nil
 		}
-		if !patience || time.Now().After(deadline) {
+		if time.Now().After(deadline) {
 			file.Close()
 			return nil, err
 		}

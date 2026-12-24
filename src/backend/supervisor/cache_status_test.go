@@ -19,7 +19,7 @@ func TestStatusTellsTheCache(t *testing.T) {
 	directory := t.TempDir()
 	var log []string
 	s, fake, _ := endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.Nil(t, s.Status().Cache)
 	fake.cache = engine.Cache{Moved: "/tmp/sing-box-0/cache-1a2b.db", Reason: "read-only file system"}
 	require.Equal(t, &api.Cache{Moved: "/tmp/sing-box-0/cache-1a2b.db", Reason: "read-only file system"}, s.Status().Cache)
@@ -41,7 +41,7 @@ func TestStatusTellsACachePathInRAM(t *testing.T) {
 	directory := t.TempDir()
 	var log []string
 	s, fake, _ := endsFixture(t, directory, &log)
-	require.True(t, s.Begin().OK, "%v", log)
+	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.NotEmpty(t, asked)
 	path := asked[len(asked)-1]
 	require.NotEmpty(t, path)

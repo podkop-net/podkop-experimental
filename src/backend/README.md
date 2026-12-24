@@ -102,9 +102,10 @@ first (the Dockerfiles run it).
 ## On the router
 
 - `/etc/init.d/podkop` runs `podkop daemon` under procd, which starts a backend that ended
-  without its stop again for good. The backend started tells by `/var/run/podkop/state` that
-  the one before ended so, and after a few such ends in a row gives the router its own DNS
-  back and tries again later (`/var/run/podkop/ends` counts them).
+  without its stop again after 1 s, for good. The backend started tells by `/var/run/podkop/state`
+  that the one before ended so; from the second such end in a row on it waits 4 s before it comes
+  up, and after a few more it gives the router its own DNS back and tries again later
+  (`/var/run/podkop/ends` counts them).
 - The running backend listens on `/var/run/podkop/ctl.sock`; the commands of the program ask
   it there. Those it answers itself on ubus (`ubus call podkop run`, as the page does) ask it
   with no socket.

@@ -98,7 +98,7 @@ write_dhcp() {
 }
 
 start_service() {
-    # A binary that does not run would be started again every 5 s for good (respawn below),
+    # A binary that does not run would be started again every second for good (respawn below),
     # with the DNS of the LAN still asking it: not started, and the DNS given back.
     if ! /usr/bin/podkop show_version >/dev/null 2>&1; then
         logger -t podkop "/usr/bin/podkop does not run: podkop is not started"
@@ -110,11 +110,12 @@ start_service() {
     procd_set_param stdout 1
     procd_set_param stderr 1
     # A backend that ends without its stop (a panic, the OOM-killer) is started again after
-    # 5 s, for good: the one started tells by the state of the one before that it ended,
-    # and after a few such ends in a row gives the LAN the router's own DNS back itself and
-    # tries again later (Supervisor.Begin in src/backend). A procd that gave up would leave
+    # 1 s, the shortest pause of procd but none, for good: the one started tells by the state of
+    # the one before that it ended, waits some seconds more itself when that was not the first
+    # such end in a row, and after a few of them gives the LAN the router's own DNS back itself
+    # and tries again later (Supervisor.Begin in src/backend). A procd that gave up would leave
     # the LAN asking a DNS that is never there, with nothing left to give it back.
-    procd_set_param respawn 600 5 0
+    procd_set_param respawn 600 1 0
     # the backend raises the limit itself as well: an init script kept from another package
     # would not set it
     procd_set_param limits nofile="65536 65536"
