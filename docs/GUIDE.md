@@ -114,8 +114,9 @@ HTTP/3 need.
 | SSH | does not suit it: it says openly that it is SSH | no |
 | Tor | does not suit it: the addresses of its servers are public | no |
 
-The middle column rests on public reports up to December 2026 and on the code. We did not try these
-protocols on a filtered line. If you can choose, take VLESS with REALITY for such a line: both
+The middle column rests on public reports up to December 2026 and on the code. We have no long test of
+these protocols on a filtered line; in a short one, VMess without TLS stopped on one line and worked on
+another. If you can choose, take VLESS with REALITY for such a line: both
 packages have it.
 
 **ShadowTLS never works alone.** It is only a cover for another protocol, usually Shadowsocks. Make
@@ -151,6 +152,12 @@ before anybody reads it. podkop limits that by the free memory: 8 to 64 MB with 
 paused downloads (a video on pause) fill it, the one that has waited longest is closed so that the others go
 on; a player asks for the rest again. Each server has a limit of its own, and several NaiveProxy servers at once
 can take the sum. `insecure-concurrency` is 4 at most.
+
+**NaiveProxy over HTTP/2 or over QUIC.** A link that begins with `naive+https://` goes over HTTP/2, one with
+`naive+quic://` over QUIC (in an outbound JSON: `"quic": true`), if the server has it. On a router with a Filogic
+820 and a line of 100 Mbit/s HTTP/2 filled only 86 % of the line downwards in our test, with 0.8.28's engine as
+well; QUIC filled the whole line. QUIC works only where the provider lets it through, and not on a line of 1280 bytes
+([small MTU](#a-line-with-a-small-mtu)).
 
 **SSH: put the key of the server into the JSON** as `host_key`. Without it podkop takes any server that
 answers, and whoever stands on the way gets the password. The page marks such a source, and the log has the
@@ -844,9 +851,13 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
 - `--release 0.8.19` at the end of the command installs that release, an older one too (0.8.8 or
   newer). Your settings stay in the format of podkop-exp; an older release does not know the options
   added after it.
-- **Before you go back to 0.8.28 or older,** repair or remove the links and outbound JSON that podkop
-  [left out](#what-was-left-out). An older release refuses all the settings because of one of them: podkop
-  does not run, and the sites of all rules open directly.
+- **During the update all sites open directly for some seconds,** those of a rule with **Block** too. With opkg
+  (OpenWrt 24.10) it was 2.7 to 5.3 s in containers (x86-64), and a slow router needs longer: opkg stops podkop
+  before it unpacks the new files. With apk (OpenWrt 25.12) it takes about as long as a restart of podkop.
+- **Before you go back to 0.8.28 or older,** repair or remove the links, outbound JSON and DNS servers that podkop
+  [left out](#what-was-left-out), and shorten a **Server check interval** of more than 30 minutes (`45m`, say; only
+  the settings file can have one). An older release refuses all the settings because of one broken link or such an
+  interval: podkop does not run, and the sites of all rules open directly.
 - What an update changes on a router, and what may need you, is at the top of the release in the
   [changelog](../CHANGELOG.md).
 - When GitHub refuses ("GitHub refused the request": its API allows 60 requests an hour from one

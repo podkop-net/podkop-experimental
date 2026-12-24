@@ -9,6 +9,14 @@ notes, with the measurements and the limits, are on the
 
 ## 0.8.29 — 2026-12-XX
 
+**Why to update: a leak is closed that 0.8.28 and every release before it have.** VLESS with Vision, Shadowsocks
+2022, multiplex with `padding` and, in podkop-exp-full, VMess sent the server old memory of sing-box as their
+padding, and in it pieces of other connections, also of those that go through another server or directly. The
+operator of a server could read them; nobody on the way could. It concerns you if you use a free or shared server
+beside one of your own. In containers with two VLESS servers, 231 of 800 blocks of padding held a piece of a page
+opened over plain HTTP through the other server; now none does. What a site sends over HTTPS stays encrypted in such
+a piece too, but the name of the site can be in it. There is nothing to configure.
+
 **After the update from 0.8.28.** The settings stay, and on most routers there is nothing to do but to
 clear the browser's cache of the page. What you may notice, and what may need you:
 
@@ -33,8 +41,11 @@ clear the browser's cache of the page. What you may notice, and what may need yo
 - **Things have moved:** BitTorrent and its statistics to a tab of their own; Settings into the tabs DNS,
   Network, Checks and Advanced; in the window of a rule the server choice to **Servers** and the devices to
   **Devices**. A tap on a server opens its window and no longer pins it.
+- **During the update itself all sites open directly for some seconds.** On OpenWrt 24.10 (opkg) it was 2.7 to 5.3 s
+  in containers (x86-64), and a slow router needs longer: opkg stops podkop before it unpacks the new files. It was so
+  with 0.8.28 too. On OpenWrt 25.12 (apk) it takes about as long as a restart of podkop.
 
-Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
+Engine r35 (sing-box 1.14.11; 0.8.28 had r34 with 1.14.10). Through the engine, besides the leak:
 - The TLS hello goes out as the browser of the fingerprint sends it, with the X25519MLKEM768 key share; the
   one without it comes second. A REALITY server on Xray 26.9.8 or newer takes the first one. An old server
   (25.4.30 and older) may refuse it once and is remembered. Each new connection sends about 1.2 kB more and
@@ -43,6 +54,18 @@ Engine r35 (sing-box 1.14.10, as in 0.8.28). Through the engine:
   still goes first, and a connection costs what it did in 0.8.28: on one line the full hello of Safari froze the
   server.
 - ChaCha20 first on a CPU without AES holds for Firefox's fingerprint, for REALITY in every case and for SSH.
+- **The rule of the name a device asked for counts,** also when its connection then shows another name, as that of
+  a proxy program or a Telegram proxy on the device can. Such a connection went out directly, past your servers, when
+  no rule had the shown name. The order of the rules decides as before.
+- **A damaged file no longer does lasting harm.** A damaged `cache.db` could keep sing-box from starting; now it is
+  replaced: the lists are downloaded again, and a server chosen by hand has to be chosen again. A damaged copy of a
+  binary list (`.srs`) is noticed and downloaded again; the names it had lost went directly until the list changed at
+  its source. While its source cannot be reached, such a list is empty.
+- A list that once came wrong (an old copy, a page of the provider in its place) could stay until it changed at its
+  source, after a restart too. Now the next download of the right list replaces it.
+- A broken answer of a DNS over HTTPS server no longer ends sing-box or fills the memory.
+- A server with podkop's own address (`127.0.0.1:1602`) in a subscription just does not work. Before, sing-box
+  connected to itself without end: more than 12 thousand open files and 120 MB of memory within 2 s.
 
 Only in podkop-exp-full:
 - VMess: calls and games that use several addresses at once work with Xray and sing-box servers.
@@ -62,7 +85,8 @@ The details are in
   and why. A rule that loses its servers this way goes through its fallbacks or refuses its connections; it does
   not go out directly unless its fallback is **Directly**. As before, a rule without fallbacks whose sources are
   all deleted or empty does nothing, and its sites open directly. 0.8.28 still refuses everything: before you go
-  back to it, repair or remove such a link or outbound JSON.
+  back to it, repair or remove such a link or outbound JSON. It also refuses everything for a **Server check
+  interval** of more than 30 minutes, `45m` say, which only the settings file can have: write a shorter one first.
 - **The router's own address as a DNS server is left out.** Such a row (UDP, port 53: `192.168.1.1`, `127.0.0.1`)
   sent every question round between dnsmasq and podkop: no new name was resolved in the whole network, and the
   dashboard stayed green. The other servers of the list are asked, or those of the provider when it has no other.
