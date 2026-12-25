@@ -28,7 +28,8 @@ Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35). In the mode **Balance b
   when a device opens a new UDP connection and gets no answer: a call that is cut in the middle is not noticed until
   then. In containers, where each device opened a new connection every second, UDP worked again 11 to 26 s after it
   was cut.
-- The number of devices on the tile of a server (`⇄N`) counts addresses: a device with IPv4 and IPv6 is two.
+- The number of devices on the tile of a server (`⇄N`) counts addresses: a device with IPv4 and IPv6 is two. Each
+  server with a device now has the frame and the words "in use", not only one of the balance.
 
 The modes **Fastest** and **Fastest, avoiding loss** work as before.
 

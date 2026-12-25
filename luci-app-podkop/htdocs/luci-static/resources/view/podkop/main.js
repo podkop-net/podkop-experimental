@@ -4567,9 +4567,17 @@ function chosenByHand(section, outbound) {
 function opensWindow(outbound) {
   return outbound.code !== "direct-out" && outbound.type !== "Block" && outbound.type !== "Reject";
 }
+function carriesRule(section, outbound) {
+  const { route } = section;
+  const hasDevice = ({ tier, balanced, devices }) => !!balanced && !!devices && (tier ?? 0) === route?.tier;
+  if (route?.mode === "auto" && route.balance && section.outbounds.some(hasDevice)) {
+    return hasDevice(outbound);
+  }
+  return outbound.active ?? outbound.selected;
+}
 function inUseText(section, outbound) {
   if (chosenByHand(section, outbound)) return _("in use, chosen by hand");
-  return outbound.active ?? outbound.selected ? _("in use") : "";
+  return carriesRule(section, outbound) ? _("in use") : "";
 }
 function serverView(input, rule, tag) {
   const { sections, detect } = input;
@@ -4695,7 +4703,7 @@ function renderDefaultState({
     const inUse = inUseText(section, outbound);
     const classes = [
       "pdk_dashboard-page__outbound-grid__item",
-      ...outbound.active ?? outbound.selected ? ["pdk_dashboard-page__outbound-grid__item--active"] : [],
+      ...carriesRule(section, outbound) ? ["pdk_dashboard-page__outbound-grid__item--active"] : [],
       ...outbound.pick ? ["pdk_dashboard-page__outbound-grid__item--pick"] : [],
       ...opens ? ["pdk_dashboard-page__outbound-grid__item--opens"] : []
     ];

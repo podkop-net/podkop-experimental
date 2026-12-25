@@ -687,7 +687,7 @@ use, it says that the connections of the rule go directly. **Servers ▾** opens
 browser remembers which blocks you left open.
 
 - The servers are shown as tiles, in tiers: the fastest, then fallback 1, fallback 2 … The tile of the
-  server the rule uses says "in use".
+  server the rule uses says "in use"; with **Balance between the best** the tile of each server with a device does.
 - A tile shows the delay, the median of the last checks. With a loss mode it also shows the loss (`~`
   while the checks are few) and the devices in the balance (`⇄N`).
 - **A grey number is old.** Nobody tests this server now, and the tile says how long ago the last test

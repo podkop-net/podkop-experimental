@@ -183,6 +183,55 @@ describe('the tile of a server', () => {
     ).toEqual([['in use, chosen by hand'], []]);
   });
 
+  it('says it of each server of a balance that has a device', () => {
+    const IN_USE = 'pdk_dashboard-page__outbound-grid__item__in-use';
+    const route = (change: Partial<Podkop.OutboundRoute> = {}) =>
+      ({ mode: 'auto', tier: 0, balance: ['a', 'b', 'c'], ...change }) as never;
+    // the first is what the engine names as the choice of the group
+    const marked = (
+      devices: (number | undefined)[],
+      change?: Partial<Podkop.OutboundRoute>,
+      tier: number[] = [],
+    ) => {
+      const { root } = render(
+        devices.map((count, index) =>
+          outbound('abcd'[index], {
+            active: index === 0,
+            selected: index === 0,
+            balanced: count !== undefined,
+            devices: count,
+            tier: tier[index] ?? 0,
+          }),
+        ),
+        {},
+        { route: route(change) },
+      );
+      return byClass(root, TILE).map((tile) => {
+        const words = byClass(tile, IN_USE).flatMap((node) => node.children);
+        const frame = String(tile.attr.class).includes('--active');
+        expect(frame).toBe(words.length > 0);
+        return words.join();
+      });
+    };
+    expect(marked([5, 2, 3])).toEqual(['in use', 'in use', 'in use']);
+    expect(marked([0, 2, 3, undefined])).toEqual(['', 'in use', 'in use', '']);
+    // no device is counted yet: the choice of the group
+    expect(marked([0, 0, 0])).toEqual(['in use', '', '']);
+    // chosen by hand: all go through one, the devices of before are still counted
+    expect(marked([1, 2, 3], { mode: 'manual' })).toEqual([
+      'in use, chosen by hand',
+      '',
+      '',
+    ]);
+    // the balance of a fallback counts nothing for the rule until its turn has come
+    expect(marked([0, 2, 3], {}, [0, 1, 1])).toEqual(['in use', '', '']);
+    expect(marked([undefined, 2, 3], { balance: undefined })).toEqual([
+      'in use',
+      '',
+      '',
+    ]);
+  });
+
   it('has its chip as a word, out of the footer', () => {
     const { root } = render([outbound('a')], {
       verdicts: { a: { block: 'limit', source: 'passive', kb: 18 } },

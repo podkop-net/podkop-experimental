@@ -7,7 +7,7 @@ import {
   tileChip,
 } from '../helpers/detectWidget';
 import type { OldTest } from '../helpers/testAge';
-import { inUseText, opensWindow } from '../helpers/serverView';
+import { carriesRule, inUseText, opensWindow } from '../helpers/serverView';
 import { cureBadge, throughName } from '../helpers/verdictText';
 
 // what the detector adds to the tiles of a section
@@ -115,7 +115,7 @@ export function renderDefaultState({
     const inUse = inUseText(section, outbound);
     const classes = [
       'pdk_dashboard-page__outbound-grid__item',
-      ...((outbound.active ?? outbound.selected)
+      ...(carriesRule(section, outbound)
         ? ['pdk_dashboard-page__outbound-grid__item--active']
         : []),
       ...(outbound.pick

@@ -83,12 +83,32 @@ export function opensWindow(outbound: Podkop.Outbound): boolean {
   );
 }
 
+// carriesRule tells that connections of the rule go through this server of it. In a balance that is each
+// server with a device, not only the one the engine names as its choice; until a device is counted it is
+// that one.
+export function carriesRule(
+  section: Podkop.OutboundGroup,
+  outbound: Podkop.Outbound,
+): boolean {
+  const { route } = section;
+  const hasDevice = ({ tier, balanced, devices }: Podkop.Outbound) =>
+    !!balanced && !!devices && (tier ?? 0) === route?.tier;
+  if (
+    route?.mode === 'auto' &&
+    route.balance &&
+    section.outbounds.some(hasDevice)
+  ) {
+    return hasDevice(outbound);
+  }
+  return outbound.active ?? outbound.selected;
+}
+
 export function inUseText(
   section: Podkop.OutboundGroup,
   outbound: Podkop.Outbound,
 ): string {
   if (chosenByHand(section, outbound)) return _('in use, chosen by hand');
-  return (outbound.active ?? outbound.selected) ? _('in use') : '';
+  return carriesRule(section, outbound) ? _('in use') : '';
 }
 
 // serverView is what the window of a server of a rule shows; a text when the rule does not have it any
