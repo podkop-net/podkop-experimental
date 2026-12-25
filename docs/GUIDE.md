@@ -224,6 +224,11 @@ Server choice:
 | Fastest, avoiding loss | the delay weighed by the loss that downloads of 256 KB count, through the server in use and the three next best | about 50 MB a day per rule at the default 30 minutes |
 | Balance between the best | devices are spread over the best servers and keep theirs; a server with high loss gets no devices | about 60 MB a day per rule (five servers checked) |
 
+In **Balance between the best** a device keeps its server while it is in use and for five minutes after that, its TCP
+and its UDP alike. Later it can get another one, when others have become better, and then a site that ties a login to
+an address may ask to sign in again. An address counts as a device: one with IPv4 and IPv6 can use two servers and is
+two in the number on the tile. From 0.8.25 to 0.8.29 all devices used one server in this mode; 0.8.30 repairs that.
+
 Loss is checked only while the servers are in use: that of the fallbacks only after the rule has
 switched to them, and that of a rule without traffic not at all.
 
@@ -237,7 +242,8 @@ sites that answers quickly. Left empty, the rule is checked as every other.
 UDP is watched apart from TCP. When packets sent through the server in use get no answers (QUIC,
 calls, games), podkop asks 77.88.8.8, 1.1.1.1 and 8.8.8.8 a DNS question over UDP through that server.
 If none answers, the rule's UDP goes through another server whose UDP works, while TCP stays where
-it is; the server is asked again from time to time and takes UDP back when it answers.
+it is; the server is asked again from time to time and takes UDP back when it answers. In
+**Balance between the best** the UDP of the devices of that server goes through another server of the balance.
 
 ### What the server checks cost
 
