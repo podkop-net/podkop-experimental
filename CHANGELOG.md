@@ -7,6 +7,59 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
+## 0.8.30 — not released
+
+**Why to update: the server choice "Balance between the best" works again.** From 0.8.25 to 0.8.29 it sent all
+devices through one and the same server, which need not have been the fastest one, and when that server failed, all
+devices moved at once. If you do not use this mode, a restart of podkop and the DNS checks are what changes for you.
+The settings stay, and there is nothing to configure.
+
+Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35). In the mode **Balance between the best**:
+- **Each device has a server of its own again** and keeps it while it is in use, for TCP and UDP alike. In containers
+  with three servers, 24 devices were spread 8, 9 and 7, and when one server stopped, only its 7 devices moved; with
+  the engine of 0.8.29 all 24 were on one server.
+- **After the update some devices change their server, once:** about half of them with two servers, about two of three
+  with three. A device that was silent for five minutes can get another server later too, when others have become
+  better. A site that ties a login to an address may then ask to sign in again.
+- **Servers whose names differ only at the end** (NL-1, NL-2, NL-3) get even shares of the devices. By the formula of
+  the releases before 0.8.25 one of these three had half of them.
+- **Calls, games and QUIC no longer stay on a server that passes TCP only.** When podkop's check finds such a server,
+  the UDP of its devices goes through another server of the balance, and their TCP stays where it is. The check starts
+  when a device opens a new UDP connection and gets no answer: a call that is cut in the middle is not noticed until
+  then. In containers, where each device opened a new connection every second, UDP worked again 11 to 26 s after it
+  was cut.
+- The number of devices on the tile of a server (`⇄N`) counts addresses: a device with IPv4 and IPv6 is two.
+
+The modes **Fastest** and **Fastest, avoiding loss** work as before.
+
+Restart, update and DNS:
+- **A restart of podkop no longer gives devices the real addresses of the sites in your rules.** For a moment (a
+  quarter of a second in containers, 3.4 s on a very slow processor) the router answered with them, and a device kept
+  such an address for minutes and went past podkop. Now the device waits for that moment instead. If podkop does not
+  come back within 15 seconds, the router's own DNS answers again.
+- **After a crash podkop is back after 1 second,** not after 5.
+- **Pages open at once after Save & Apply.** A question asked while sing-box starts is asked again after 0.1 s.
+  Before, a page could wait for up to 2 s.
+- **While opkg updates podkop (OpenWrt 24.10), devices keep the real addresses for 10 seconds at most.** This works
+  from the next update on: during the update to 0.8.30 the old version is still the one that stops.
+- **If dnsmasq was stopped, podkop starts it again after about 15 seconds,** not after up to 5 minutes. It does so once
+  in 5 minutes at most, as before.
+
+Diagnostics:
+- **The DNS card says what the lines come to.** When something is wrong, it closes with one sentence: whether names are
+  looked up, and what to do. A silent DNS server is yellow while podkop asks the next one or the DNS of your provider,
+  and red when sites outside the lists do not open or everything opens past podkop. The global check says the same.
+- **"DNS on router" asks for a new made-up name each time** and waits up to 7 seconds. Before, it could be green from a
+  cache while no server answered, and red at the first check after a start while podkop was passing a silent server.
+- **A browser that does not use podkop's DNS gets one line with the reason** instead of two red ones: which device asks
+  which DNS server, the firewall rule that takes its questions, or that no question came. The line says what to do,
+  also for AdGuard Home or Pi-hole at home or on the router. For such a browser the check takes about 8 seconds instead
+  of 3.
+- When podkop runs but has nothing to route yet, because no rule has a server for example, the checks say that. Before,
+  they told you to press **Start podkop**, which changed nothing.
+- A DNS server whose port is not a number from 1 to 65535 is shown as such.
+- The global check no longer blames the rule "Intercept DNS" when the questions reach the router's own DNS.
+
 ## 0.8.29 — 2026-12-24
 
 **Why to update: a leak is closed that 0.8.28 and every release before it have.** VLESS with Vision, Shadowsocks
