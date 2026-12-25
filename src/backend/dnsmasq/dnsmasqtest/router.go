@@ -32,8 +32,9 @@ type Router struct {
 	// EditError makes EditFile fail (a full overlay); Edits counts the edits written.
 	EditError error
 	Edits     int
-	// Applies counts the starts of dnsmasq.
+	// Applies counts the starts of dnsmasq; Stopped tells that it does not run, until the next one.
 	Applies int
+	Stopped bool
 	// ResolvFile tells that netifd's resolv file is there.
 	ResolvFile bool
 
@@ -128,7 +129,9 @@ func (r *Router) EditFile(edit func(parsed *uci.Package) error) error {
 	return nil
 }
 
-func (r *Router) Apply() error { r.Applies++; return nil }
+func (r *Router) Apply() error { r.Applies, r.Stopped = r.Applies+1, false; return nil }
+
+func (r *Router) Gone() bool { return r.Stopped }
 
 func (r *Router) Exists(string) bool { return r.ResolvFile }
 

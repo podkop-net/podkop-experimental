@@ -79,6 +79,8 @@ type System interface {
 	EditFile(edit func(parsed *uci.Package) error) error
 	// Apply has dnsmasq take its settings now.
 	Apply() error
+	// Gone tells that no process of the first dnsmasq runs.
+	Gone() bool
 	// Exists tells whether a file is there.
 	Exists(path string) bool
 
@@ -207,6 +209,8 @@ func (Router) Apply() error {
 	}
 	return nil
 }
+
+func (r Router) Gone() bool { return (&process{root: "/", section: r.Section}).gone() }
 
 func (Router) Exists(path string) bool {
 	_, err := os.Stat(path)
@@ -643,6 +647,11 @@ func onFirst(changes []change) func(parsed *uci.Package) error {
 // (default_postinst), and the restart that follows an update of podkop itself took it out of the
 // flash before. When it cannot be staged again (a full /tmp), dnsmasq is given back after all, and
 // HandOver tells so.
+//
+// A dnsmasq that does not run is started: the page advises to restart podkop then, and a restart that
+// gave the DNS back started dnsmasq as well. Left to the Watch of the next backend, the LAN had its DNS
+// back 17 s after the restart (OpenWrt 24.10.8 in a container, dnsmasq stopped by hand; lab/v0830/J,
+// gr.sh).
 func HandOver(system System) (givenBack bool, err error) {
 	current, err := read(system)
 	if err != nil {
@@ -652,8 +661,12 @@ func HandOver(system System) (givenBack bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	if !takenInFile(file, current) || !current.ours() {
+	inFile := takenInFile(file, current)
+	if !current.ours() || !inFile && !current.taken() {
 		return false, nil
+	}
+	if !inFile {
+		return false, startGone(system)
 	}
 	err = system.EditFile(onFirst(giveBack(file, system.Exists(resolvFile))))
 	if err != nil {
@@ -665,10 +678,18 @@ func HandOver(system System) (givenBack bool, err error) {
 		_, err = TakeOver(notApplied{system})
 	}
 	if err == nil {
-		return false, nil
+		return false, startGone(system)
 	}
 	removeLines(system)
 	return true, E.Errors(err, system.Revert(staged), system.Apply())
+}
+
+// startGone starts a dnsmasq that does not run (HandOver).
+func startGone(system System) error {
+	if !system.Gone() {
+		return nil
+	}
+	return system.Apply()
 }
 
 // change is one command of "uci batch" for an option of the first dnsmasq.

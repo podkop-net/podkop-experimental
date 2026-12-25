@@ -451,12 +451,33 @@ func TestHandOver(t *testing.T) {
 	require.Equal(t, 2, system.Applies)
 	require.Empty(t, ownLines(system))
 
-	// a dnsmasq that is not taken is nobody's to hand over
-	for _, file := range []string{user, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"} {
-		system = &router{File: file}
+	// one that does not run is started, whether or not the file has the take-over; one that runs is not
+	for _, committed := range []bool{false, true} {
+		system = &router{File: user}
+		_, err = TakeOver(system)
+		require.NoError(t, err)
+		if committed {
+			commit(system)
+		}
+		system.Stopped = true
 		givenBack, err = HandOver(system)
 		require.NoError(t, err)
 		require.False(t, givenBack)
+		require.Equal(t, 2, system.Applies)
+		require.False(t, system.Stopped)
+		require.True(t, gets(t, system).ours())
+		_, err = HandOver(system)
+		require.NoError(t, err)
+		require.Equal(t, 2, system.Applies)
+	}
+
+	// a dnsmasq that is not taken is nobody's to hand over
+	for _, file := range []string{user, "config dnsmasq\n\tlist server '127.0.0.42'\n\toption noresolv '1'\n\toption cachesize '0'\n"} {
+		system = &router{File: file, Stopped: true}
+		givenBack, err = HandOver(system)
+		require.NoError(t, err)
+		require.False(t, givenBack)
+		require.True(t, system.Stopped)
 		require.Empty(t, system.Scripts)
 		require.Empty(t, system.Files)
 		require.Equal(t, file, system.File)
