@@ -289,7 +289,8 @@ feeds() {
 # computed for r34 and 0.8.28 in blocks of 4 KB. So what goes and what comes in its place are
 # counted by the same share, but for SPREAD (gives, measured): counting the one at its least and
 # the other at its most refused an upgrade that fits.
-# opkg compares the unpacked size with the free space: on a compressing flash it is told not to.
+# opkg compares the unpacked size with the free space: on a compressing flash it is told not to,
+# elsewhere when the package takes the place of itself (in_place).
 FS=$(awk '$2 == "/overlay" { o = $3 } $2 == "/" { r = $3 } END { print (o != "" ? o : r) }' /proc/mounts)
 case "$FS" in
 ubifs | jffs2) SHARE=60 FREED=40 SPREAD=4 FORCE_SPACE=--force-space ;;
@@ -691,6 +692,16 @@ room() {
     fi
     msg "The flash is short. $WANT has sing-box inside and does not use $BOXES; nothing else installed needs it."
     ask "Remove $BOXES to make room for $WANT?" "Удалить $BOXES, чтобы освободить место для $WANT?" || die "$(short)"
+}
+# in_place: whether WANT takes the place of the same package, an older or a newer one, on a flash with
+# room for what it is larger by. opkg puts the new files in the place of the old ones, but it asks for
+# as much free space as if both stayed: podkop-exp-full of 42 MB was refused with 39 MB free beside
+# the 42 MB it had.
+in_place() {
+    [ -z "$SWAP" ] && has "$WANT" || return 1
+    more=$((UNPACKED - $(size_kb "$WANT")))
+    [ "$more" -gt 0 ] || more=0
+    [ "$(free_kb)" -ge $((more * SHARE / 100 + RESERVE_KB)) ]
 }
 # short [TEXT]: the message of a flash that does not hold WANT (FREE of NEED): before the removals
 # (GIVE) what is installed stays; after them, BACK tells how the one removed is installed again
@@ -1121,16 +1132,32 @@ STATUS=$(/usr/bin/podkop get_status 2>/dev/null)
 FIRST_OLD=$(first_at)
 subs_back || note "The lists of the subscriptions stay in $SUBS_ASIDE: the next run of install.sh puts them back"
 msg "Installing $WANT $TAG..."
-set -- "$PKGF" "$PAGEF"
+set -- "$PAGEF"
 [ -n "$RUF" ] && set -- "$@" "$RUF"
-[ "$EXT" = ipk ] && [ -n "$FROM$REL" ] && set -- --force-downgrade "$@"
 # podkop-exp-full is installed again with --full: with nothing installed, the default is podkop-exp
 AGAIN="run install.sh again"
 [ "$WANT" = podkop-exp-full ] && AGAIN="$AGAIN with --full"
-run add "$@" || die "The install failed (the output is above): $AGAIN"
+if [ "$EXT" = ipk ]; then
+    # opkg goes on with the next package when it could not install one, and the page would be of
+    # another release than podkop: podkop first, and its page when that is installed
+    DOWN=
+    [ -n "$FROM$REL" ] && DOWN=--force-downgrade
+    HAD=$(version_of "$WANT")
+    in_place && FORCE_SPACE=--force-space
+    # shellcheck disable=SC2086
+    if ! run add $DOWN "$PKGF"; then
+        grep -q 'available on filesystem' "$D/log" && AGAIN="free some of the flash and $AGAIN"
+        [ "$(version_of "$WANT")" = "$HAD" ] || changed "$WANT was replaced, in part"
+        die "The install failed (the output is above): $AGAIN"
+    fi
+else
+    run add "$PKGF" "$@" || die "The install failed (the output is above): $AGAIN"
+fi
 GOT=$(bare "$(version_of "$WANT")")
 [ -n "$GOT" ] || die "$WANT is not installed (the output of $PM is above): $AGAIN"
 changed "$WANT v$GOT was installed"
+# shellcheck disable=SC2086
+[ "$EXT" != ipk ] || run add $DOWN "$@" || die "The page could not be installed (the output is above): $AGAIN"
 if ! WHY=$(/usr/bin/podkop show_version 2>&1); then
     WHY=$(echo "$WHY" | tail -n 1)
     die "$WANT v$GOT is installed, but its program /usr/bin/podkop does not run${WHY:+ ($WHY)}: $AGAIN"
