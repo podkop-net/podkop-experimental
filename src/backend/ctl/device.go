@@ -83,10 +83,11 @@ func routerAddresses() []netip.Addr {
 
 // browserAnswer is the answer of check_browser_dns: whether the DNS question of the browser for the
 // check name and its connection came to podkop, and why the question did not, as a word the page has a
-// sentence for: "stopped" (podkop does not run), "unknown" (its packets could not be traced), or a
-// diag.QuestionFate. With it come the device that asked, which is not that of the browser when a DNS
-// filter of the home asks for it, the DNS server it asked when that is not this router, and the rule of
-// the firewall that took its questions (dropped, redirected).
+// sentence for: "stopped" (podkop does not run), "idle" (it runs, and sing-box does not:
+// singBoxAnswer.Idle), "unknown" (its packets could not be traced), or a diag.QuestionFate. With it come
+// the device that asked, which is not that of the browser when a DNS filter of the home asks for it, the
+// DNS server it asked when that is not this router, and the rule of the firewall that took its questions
+// (dropped, redirected).
 type browserAnswer struct {
 	DNS        bool   `json:"dns"`
 	Connection bool   `json:"connection"`
@@ -99,6 +100,7 @@ type browserAnswer struct {
 // The reasons of browserAnswer beside those of diag.QuestionFate.
 const (
 	browserStopped = "stopped"
+	browserIdle    = "idle"
 	browserUnknown = "unknown"
 )
 

@@ -4,6 +4,7 @@ import { IDiagnosticsChecksItem } from '../../../services';
 import { Podkop } from '../../../types';
 import { updateCheckStore } from './updateCheckStore';
 import { getMeta } from '../helpers/getMeta';
+import { idleText } from './runSingBoxCheck';
 
 // Why the DNS question of this browser did not come to podkop: the router traces the questions of a
 // second check name, which this browser asks for meanwhile. Nothing from a backend that has no such
@@ -38,6 +39,8 @@ function reasonText(why: Podkop.BrowserDnsResult): string {
   switch (why.reason) {
     case 'stopped':
       return _('Podkop is not running: press Start podkop');
+    case 'idle':
+      return idleText();
     case 'other_server':
       return [
         _(

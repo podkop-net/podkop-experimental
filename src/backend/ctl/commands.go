@@ -468,7 +468,10 @@ func (c *Call) checkDNS() (any, error) {
 }
 
 func (c *Call) checkSingBox() (any, error) {
-	return answerSingBox(diag.CheckSingBox(c.running())), nil
+	status, err := c.client.Status()
+	answer := answerSingBox(diag.CheckSingBox(err == nil && status.Running))
+	answer.Idle = asNumber(err == nil && !status.Running)
+	return answer, nil
 }
 
 func (c *Call) checkFirewall() (any, error) {
@@ -517,8 +520,11 @@ func (c *Call) checkBrowserDNS() (any, error) {
 	if device == nil {
 		return nil, errors.New("check_browser_dns <label> <port>: the label is 8 to 40 lower-case letters and digits")
 	}
-	if status, err := c.client.Status(); err != nil || !status.Running {
+	switch status, err := c.client.Status(); {
+	case err != nil:
 		return browserAnswer{Reason: browserStopped}, nil
+	case !status.Running:
+		return browserAnswer{Reason: browserIdle}, nil
 	}
 	return device.listen().browser(), nil
 }

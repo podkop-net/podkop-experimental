@@ -35,7 +35,9 @@ func answerFirewall(found *diag.Firewall) firewallAnswer {
 }
 
 // singBoxAnswer has what the shell backend checked of a sing-box package and service of
-// its own: here they are a part of the backend, and so always there.
+// its own: here they are a part of the backend, and so always there. Idle tells that the backend runs and
+// sing-box does not: no rule has a server yet, the settings cannot be used, or the start has not come
+// through (api.Outcome). To press Start, which helps a podkop that does not run, does nothing then.
 type singBoxAnswer struct {
 	Installed        int `json:"sing_box_installed"`
 	VersionOK        int `json:"sing_box_version_ok"`
@@ -43,6 +45,7 @@ type singBoxAnswer struct {
 	AutostartDisable int `json:"sing_box_autostart_disabled"`
 	ProcessRunning   int `json:"sing_box_process_running"`
 	PortsListening   int `json:"sing_box_ports_listening"`
+	Idle             int `json:"sing_box_idle,omitempty"`
 }
 
 func answerSingBox(found *diag.SingBox) singBoxAnswer {

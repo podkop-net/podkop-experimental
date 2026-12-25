@@ -59,6 +59,7 @@ describe('the lines of this browser', () => {
       [{ reason: 'redirected', device, rule: 'a rule' }, 'error', 'a rule'],
       [{ reason: 'router', device }, 'error', '127.0.0.42'],
       [{ reason: 'stopped' }, 'error', 'press Start podkop'],
+      [{ reason: 'idle' }, 'error', 'no rule has a server'],
       [{ reason: 'none' }, 'warning', 'Tailscale'],
       [{ reason: 'unknown' }, 'warning', 'cannot tell why'],
       [{ reason: 'lost' }, 'warning', 'cannot tell why'],
@@ -74,7 +75,7 @@ describe('the lines of this browser', () => {
       expect(card.state).toBe('warning');
     }
     expect(methods.checkBrowserDns).toHaveBeenCalledWith('0a1b2c3d4e5f', 40001);
-    expect(stop).toHaveBeenCalledTimes(9);
+    expect(stop).toHaveBeenCalledTimes(10);
   });
 
   // the one who asks is told by its address: a DNS filter of the home asks for all its devices

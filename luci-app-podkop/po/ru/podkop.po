@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 01:54+0000\n"
-"PO-Revision-Date: 2026-12-25 01:54+0000\n"
+"POT-Creation-Date: 2026-12-25 01:56+0000\n"
+"PO-Revision-Date: 2026-12-25 01:56+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1861,6 +1861,9 @@ msgstr "podkop работает на прежних настройках: пос
 
 msgid "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop"
 msgstr "podkop работает, но не принимает DNS-запросы сети или соединения прозрачного прокси: нажмите «Перезапустить Podkop»"
+
+msgid "Podkop runs, but routes nothing yet: no rule has a server, the settings cannot be used, or sing-box has not started. The top of the Dashboard tells which."
+msgstr "podkop запущен, но пока ничего не направляет: ни у одного правила нет сервера, настройки нельзя использовать или sing-box не запустился. Что именно, написано вверху вкладки «Дашборд»."
 
 msgid "Podkop Settings"
 msgstr "Настройки podkop"

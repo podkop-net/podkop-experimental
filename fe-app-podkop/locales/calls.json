@@ -1129,29 +1129,29 @@
     "call": "Browser DNS is not routed through podkop",
     "key": "Browser DNS is not routed through podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:111",
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:121"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:114",
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:124"
     ]
   },
   {
     "call": "Browser DNS is routed through podkop",
     "key": "Browser DNS is routed through podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:120"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:123"
     ]
   },
   {
     "call": "Browser is not using FakeIP",
     "key": "Browser is not using FakeIP",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:132"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:135"
     ]
   },
   {
     "call": "Browser is using FakeIP correctly",
     "key": "Browser is using FakeIP correctly",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:127"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:130"
     ]
   },
   {
@@ -1233,7 +1233,7 @@
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:132",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:25",
       "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:188",
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:40"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:48"
     ]
   },
   {
@@ -1327,10 +1327,10 @@
     "key": "Checking, please wait",
     "places": [
       "src/podkop/tabs/diagnostic/checks/runDnsCheck.ts:120",
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:150",
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:153",
       "src/podkop/tabs/diagnostic/checks/runNftCheck.ts:13",
       "src/podkop/tabs/diagnostic/checks/runSectionsCheck.ts:176",
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:28"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:36"
     ]
   },
   {
@@ -2453,14 +2453,14 @@
     "call": "If %s is the device you are on now, set its DNS to automatic; if it is automatic already, the router hands out that server: look at the DHCP and IPv6 settings of the router. If it is a DNS filter of your home (AdGuard Home, Pi-hole), give it the router as its only upstream server.",
     "key": "If %s is the device you are on now, set its DNS to automatic; if it is automatic already, the router hands out that server: look at the DHCP and IPv6 settings of the router. If it is a DNS filter of your home (AdGuard Home, Pi-hole), give it the router as its only upstream server.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:35"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:36"
     ]
   },
   {
     "call": "If that does not help, turn the rule off, or make it lead to port 53 of the router.",
     "key": "If that does not help, turn the rule off, or make it lead to port 53 of the router.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:55"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:58"
     ]
   },
   {
@@ -3403,7 +3403,7 @@
     "call": "No DNS question of this browser came to the router, and the router cannot tell why. Usual reasons: a secure DNS of the browser or phone (turn it off); a DNS server of your home, AdGuard Home or Pi-hole, that does not ask the router (give it the router as its only upstream server); or this page was opened from outside, over Tailscale or another VPN: then all may be well at home.",
     "key": "No DNS question of this browser came to the router, and the router cannot tell why. Usual reasons: a secure DNS of the browser or phone (turn it off); a DNS server of your home, AdGuard Home or Pi-hole, that does not ask the router (give it the router as its only upstream server); or this page was opened from outside, over Tailscale or another VPN: then all may be well at home.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:86"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:89"
     ]
   },
   {
@@ -4363,8 +4363,8 @@
     "call": "Podkop is not running: press Start podkop",
     "key": "Podkop is not running: press Start podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:40",
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:71"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:41",
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:81"
     ]
   },
   {
@@ -4387,7 +4387,7 @@
     "call": "Podkop is running",
     "key": "Podkop is running",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:70"
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:78"
     ]
   },
   {
@@ -4444,6 +4444,13 @@
     "key": "Podkop runs, but does not listen for the DNS of the LAN or the transparent proxy: press Restart podkop",
     "places": [
       "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:13"
+    ]
+  },
+  {
+    "call": "Podkop runs, but routes nothing yet: no rule has a server, the settings cannot be used, or sing-box has not started. The top of the Dashboard tells which.",
+    "key": "Podkop runs, but routes nothing yet: no rule has a server, the settings cannot be used, or sing-box has not started. The top of the Dashboard tells which.",
+    "places": [
+      "src/podkop/tabs/diagnostic/checks/runSingBoxCheck.ts:24"
     ]
   },
   {
@@ -4627,14 +4634,14 @@
     "call": "Router DNS is not routed through podkop",
     "key": "Router DNS is not routed through podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:195"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:198"
     ]
   },
   {
     "call": "Router DNS is routed through podkop",
     "key": "Router DNS is routed through podkop",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:194"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:197"
     ]
   },
   {
@@ -5562,35 +5569,35 @@
     "call": "The device %s asks the DNS server %s, not the router, and a firewall rule of the router drops its questions. Leave the rule as it is: without it the sites of the lists would open past podkop.",
     "key": "The device %s asks the DNS server %s, not the router, and a firewall rule of the router drops its questions. Leave the rule as it is: without it the sites of the lists would open past podkop.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:69"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:72"
     ]
   },
   {
     "call": "The device %s asks the DNS server %s, not the router, and a firewall rule of the router sends its questions to another server, past podkop.",
     "key": "The device %s asks the DNS server %s, not the router, and a firewall rule of the router sends its questions to another server, past podkop.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:51"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:54"
     ]
   },
   {
     "call": "The device %s asks the DNS server %s, not the router, so the sites of the lists open past podkop.",
     "key": "The device %s asks the DNS server %s, not the router, so the sites of the lists open past podkop.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:43"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:46"
     ]
   },
   {
     "call": "The device %s asks the router, but a firewall rule of the router drops its DNS questions. Change the rule so that they come to port 53 of the router.",
     "key": "The device %s asks the router, but a firewall rule of the router drops its DNS questions. Change the rule so that they come to port 53 of the router.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:76"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:79"
     ]
   },
   {
     "call": "The device %s asks the router, but a firewall rule of the router sends its DNS questions to another server, past podkop. Turn the rule off, or make it lead to port 53 of the router. If that server is a DNS filter of your home, you can give it the router as its only upstream server instead.",
     "key": "The device %s asks the router, but a firewall rule of the router sends its DNS questions to another server, past podkop. Turn the rule off, or make it lead to port 53 of the router. If that server is a DNS filter of your home, you can give it the router as its only upstream server instead.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:61"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:64"
     ]
   },
   {
@@ -5625,21 +5632,21 @@
     "call": "The DNS question of this browser came to podkop, its connection did not. The global check tells what became of it.",
     "key": "The DNS question of this browser came to podkop, its connection did not. The global check tells what became of it.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:135"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:138"
     ]
   },
   {
     "call": "The DNS question of this browser did not come to podkop, and the router cannot tell why. The global check may tell more.",
     "key": "The DNS question of this browser did not come to podkop, and the router cannot tell why. The global check may tell more.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:90"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:93"
     ]
   },
   {
     "call": "The DNS questions of the device %s reach the router, but the DNS server there does not pass them to podkop. If AdGuard Home or another DNS filter runs on the router, or you set up its DNS yourself, give it 127.0.0.42 as its only upstream server. Otherwise restart podkop.",
     "key": "The DNS questions of the device %s reach the router, but the DNS server there does not pass them to podkop. If AdGuard Home or another DNS filter runs on the router, or you set up its DNS yourself, give it 127.0.0.42 as its only upstream server. Otherwise restart podkop.",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:82"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:85"
     ]
   },
   {
@@ -6521,7 +6528,7 @@
     "call": "The rule: %s",
     "key": "The rule: %s",
     "places": [
-      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:34"
+      "src/podkop/tabs/diagnostic/checks/runFakeIPCheck.ts:35"
     ]
   },
   {

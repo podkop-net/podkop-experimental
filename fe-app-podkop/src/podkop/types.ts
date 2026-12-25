@@ -562,6 +562,8 @@ export namespace Podkop {
     sing_box_autostart_disabled: 0 | 1;
     sing_box_process_running: 0 | 1;
     sing_box_ports_listening: 0 | 1;
+    // 0.8.30 on: podkop runs and sing-box does not (no rule has a server yet, say)
+    sing_box_idle?: 1;
   }
 
   export interface FakeIPCheckResult {
@@ -745,11 +747,11 @@ export namespace Podkop {
   }
 
   // Why the DNS questions of this browser do not come to podkop (check_browser_dns, 0.8.30 on):
-  // stopped (podkop does not run), other_server (another DNS server is asked), dropped and
-  // redirected (rule: the rule of the firewall that does it), router (its DNS server does not pass
-  // them on), none (none came to the router), lost and unknown (the router cannot tell why). device is
-  // who asked, the device of the browser or a DNS filter that asks for it; server the DNS server it
-  // asked, absent when that is this router
+  // stopped (podkop does not run), idle (it runs, and sing-box in it does not), other_server (another
+  // DNS server is asked), dropped and redirected (rule: the rule of the firewall that does it), router
+  // (its DNS server does not pass them on), none (none came to the router), lost and unknown (the router
+  // cannot tell why). device is who asked, the device of the browser or a DNS filter that asks for it;
+  // server the DNS server it asked, absent when that is this router
   export interface BrowserDnsResult {
     dns: boolean;
     connection: boolean;

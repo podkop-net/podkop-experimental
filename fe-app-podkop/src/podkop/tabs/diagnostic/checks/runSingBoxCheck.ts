@@ -18,6 +18,14 @@ function listeningText(running: boolean, listening: boolean): string {
       );
 }
 
+// a podkop whose sing-box does not run (0.8.30 on tells it apart from one that is stopped): to press
+// Start does nothing then
+export function idleText(): string {
+  return _(
+    'Podkop runs, but routes nothing yet: no rule has a server, the settings cannot be used, or sing-box has not started. The top of the Dashboard tells which.',
+  );
+}
+
 export async function runSingBoxCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.SINGBOX;
 
@@ -68,7 +76,9 @@ export async function runSingBoxCheck() {
         state: running ? 'success' : 'error',
         key: running
           ? _('Podkop is running')
-          : _('Podkop is not running: press Start podkop'),
+          : data.sing_box_idle
+            ? idleText()
+            : _('Podkop is not running: press Start podkop'),
         value: '',
       },
       {

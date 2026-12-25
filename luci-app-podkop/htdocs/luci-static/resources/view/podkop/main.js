@@ -9809,6 +9809,11 @@ function listeningText(running2, listening) {
     "Podkop does not listen for the DNS of the LAN and the transparent proxy"
   );
 }
+function idleText() {
+  return _(
+    "Podkop runs, but routes nothing yet: no rule has a server, the settings cannot be used, or sing-box has not started. The top of the Dashboard tells which."
+  );
+}
 async function runSingBoxCheck() {
   const { order, title, code } = DIAGNOSTICS_CHECKS_MAP.SINGBOX;
   updateCheckStore({
@@ -9846,7 +9851,7 @@ async function runSingBoxCheck() {
     items: [
       {
         state: running2 ? "success" : "error",
-        key: running2 ? _("Podkop is running") : _("Podkop is not running: press Start podkop"),
+        key: running2 ? _("Podkop is running") : data.sing_box_idle ? idleText() : _("Podkop is not running: press Start podkop"),
         value: ""
       },
       {
@@ -9972,6 +9977,8 @@ function reasonText(why) {
   switch (why.reason) {
     case "stopped":
       return _("Podkop is not running: press Start podkop");
+    case "idle":
+      return idleText();
     case "other_server":
       return [
         _(

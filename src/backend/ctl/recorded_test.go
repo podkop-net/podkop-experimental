@@ -361,11 +361,17 @@ func TestRecordedAnswers(t *testing.T) {
 	// the diagnostics
 	if diag.CheckSingBox(false).Listening {
 		t.Logf("check_sing_box not recorded: this host listens where sing-box does")
-		r.written["check_sing_box-running"], r.written["check_sing_box-stopped"] = true, true
+		r.written["check_sing_box-running"], r.written["check_sing_box-stopped"], r.written["check_sing_box-idle"] = true, true, true
 	} else {
 		r.record("check_sing_box-running", "the backend tells that sing-box runs; nothing listens on this host (/proc/net)", running, "check_sing_box")
 		r.record("check_sing_box-stopped", "no backend answers", stopped, "check_sing_box")
+		fake.status.Running = false
+		r.record("check_sing_box-idle", "the backend runs and sing-box in it does not: no rule has a server yet", running, "check_sing_box")
+		fake.status.Running = true
 	}
+	fake.status.Running = false
+	r.record("check_browser_dns-idle", "the backend runs and sing-box in it does not", running, "check_browser_dns", "0a1b2c3d4e5f", "40001")
+	fake.status.Running = true
 	r.keep("check_dns_available", "$ podkop check_dns_available", "the answer to fixed findings (AnswerDNS): the command asks the DNS servers of the settings over the network",
 		0, encodeAnswer(t, AnswerDNS(&diag.DNS{Type: "doh", Server: "dns.example", Mode: "fastest", ServerAnswers: true, RouterAnswers: true,
 			BootstrapAnswers: true, DHCPAsksBackend: true, State: diag.DNSNextServer, Upstreams: []diag.DNSUpstreamReport{{Type: "doh", Server: "dns.example", Answers: true, Slow: 2600 * time.Millisecond},

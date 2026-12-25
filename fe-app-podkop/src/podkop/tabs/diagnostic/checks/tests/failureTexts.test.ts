@@ -58,6 +58,17 @@ describe('the lines of a failed check', () => {
     items.forEach(({ key }) => expect(good).not.toContain(key));
     expect(items[0].key).toContain('press Start podkop');
 
+    // a podkop that runs and has no server yet: Start does not help
+    const idle = singBox(0, 0);
+    methods.checkSingBox.mockResolvedValue({
+      ...idle,
+      data: { ...idle.data, sing_box_idle: 1 },
+    });
+    await runSingBoxCheck().catch(() => undefined);
+    expect(items.map(({ state }) => state)).toEqual(['error', 'error']);
+    expect(items[0].key).toContain('no rule has a server');
+    expect(items[0].key).not.toContain('press Start');
+
     methods.checkSingBox.mockResolvedValue(singBox(1, 0));
     await runSingBoxCheck();
     expect(items[0].key).toBe(good[0]);
