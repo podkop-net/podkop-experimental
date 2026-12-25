@@ -323,6 +323,16 @@ func TestRouterFiles(t *testing.T) {
 	names, err = system.Names(filepath.Join(directory, "full"))
 	require.NoError(t, err)
 	require.Equal(t, []string{"podkop-retry.conf"}, names)
+	// a file that cannot be written whole (a full /tmp; /dev/full takes nothing) leaves the one that was
+	// there as it was, and nothing beside it: dnsmasq does not start with half an option
+	require.NoError(t, os.Symlink("/dev/full", filepath.Join(filepath.Dir(name), ".podkop-retry.conf")))
+	require.ErrorIs(t, system.WriteFile(name, "fast-dns-retry=200,4000\n"), syscall.ENOSPC)
+	content, err = readAll(system, name)
+	require.NoError(t, err)
+	require.Equal(t, retryText, content)
+	names, err = system.Names(filepath.Dir(name))
+	require.NoError(t, err)
+	require.Equal(t, []string{"podkop-retry.conf"}, names)
 	require.NoError(t, system.Remove(name))
 	system.Tell("info", "nobody listens")
 }

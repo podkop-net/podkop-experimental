@@ -101,40 +101,7 @@ var commandDaemon = &cobra.Command{
 		go keeper.Loop(ctx)
 		// dnsmasq running with the configuration written for it (see dnsmasq.Watch)
 		dnsmasqWatch := dnsmasq.NewWatch(say)
-		backend := supervisor.New(supervisor.Options{
-			SettingsPath: commandDaemonFlagUCI,
-			System:       supervisor.Router{DNS: dnsmasq.Router{Log: say}},
-			Watcher:      watcher,
-			StatePath:    statePath,
-			EndsPath:     endsPath,
-			// what a stop is for: before a restart the DNS of the LAN stays
-			StopReasonPath: stopReasonPath,
-			// the dashboard of the package, served from a copy sing-box may write
-			YACDBuiltinDir: yacd.BuiltinDir,
-			YACDServedDir:  yacd.ServedDir,
-			ConfigDir:      configDir,
-			DownloadURL:    downloadURL,
-			Clock:          keeper,
-			Dnsmasq:        dnsmasqWatch,
-			// the lists of the subscriptions stay over a reboot: a start without the
-			// network has the servers
-			SubscriptionDir: dataplane.DataDir + "/subscriptions",
-			// the names of the community lists of the latest release of allow-domains, over a
-			// reboot too: a list the release added stays offered and taken
-			CommunityListsPath: dataplane.DataDir + "/" + lists.CommunityFile,
-			Device:             subscription.ReadDevice("/"),
-			Version:            podkop.Version,
-			SingBoxVersion:     C.Version,
-			EngineBuild:        podkop.Engine(C.Version),
-			Log:                say,
-			EngineLog: func(level string, message string) {
-				logs.Write("sing-box", level, message)
-			},
-			// the BitTorrent module ends the older connections of a suspect it told (the
-			// suspicion by fan-out: dataplane.Fan) and keeps a device whose handshakes it
-			// confirms known to the firewall, both by the firewall's own code
-			EngineServices: engine.Services{BitTorrent: bittorrent.Hooks{EndOlder: firewall.EndUndecidedFlows, KeepKnown: firewall.KnowBitTorrentHost}},
-		})
+		backend := supervisor.New(daemonOptions(say, logs, watcher, keeper, dnsmasqWatch))
 		// a dnsmasq that does not run while the backend has the DNS of the LAN is started again
 		dnsmasqWatch.Wanted = backend.DNSTaken
 		go dnsmasqWatch.Loop(ctx)
@@ -180,14 +147,58 @@ var commandRelease = &cobra.Command{
 		say := func(level string, message string) {
 			os.Stdout.WriteString("[" + level + "] " + message + "\n")
 		}
-		supervisor.New(supervisor.Options{
-			System:         supervisor.Router{DNS: dnsmasq.Router{Log: say}},
-			StopReasonPath: stopReasonPath,
-			ConfigDir:      configDir,
-			Dnsmasq:        dnsmasq.NewWatch(say),
-			Log:            say,
-		}).Release()
+		supervisor.New(releaseOptions(say)).Release()
 	},
+}
+
+// daemonOptions is what the supervisor of the running backend works with; say is its log, logs the one of
+// the page.
+func daemonOptions(say func(level string, message string), logs *logbuf.Buffer, watcher *probe.Watcher, keeper *clock.Keeper, watch *dnsmasq.Watch) supervisor.Options {
+	return supervisor.Options{
+		SettingsPath: commandDaemonFlagUCI,
+		System:       supervisor.Router{DNS: dnsmasq.Router{Log: say}},
+		Watcher:      watcher,
+		StatePath:    statePath,
+		EndsPath:     endsPath,
+		// what a stop is for: before a restart the DNS of the LAN stays
+		StopReasonPath: stopReasonPath,
+		// the dashboard of the package, served from a copy sing-box may write
+		YACDBuiltinDir: yacd.BuiltinDir,
+		YACDServedDir:  yacd.ServedDir,
+		ConfigDir:      configDir,
+		DownloadURL:    downloadURL,
+		Clock:          keeper,
+		Dnsmasq:        watch,
+		// the lists of the subscriptions stay over a reboot: a start without the
+		// network has the servers
+		SubscriptionDir: dataplane.DataDir + "/subscriptions",
+		// the names of the community lists of the latest release of allow-domains, over a
+		// reboot too: a list the release added stays offered and taken
+		CommunityListsPath: dataplane.DataDir + "/" + lists.CommunityFile,
+		Device:             subscription.ReadDevice("/"),
+		Version:            podkop.Version,
+		SingBoxVersion:     C.Version,
+		EngineBuild:        podkop.Engine(C.Version),
+		Log:                say,
+		EngineLog: func(level string, message string) {
+			logs.Write("sing-box", level, message)
+		},
+		// the BitTorrent module ends the older connections of a suspect it told (the
+		// suspicion by fan-out: dataplane.Fan) and keeps a device whose handshakes it
+		// confirms known to the firewall, both by the firewall's own code
+		EngineServices: engine.Services{BitTorrent: bittorrent.Hooks{EndOlder: firewall.EndUndecidedFlows, KeepKnown: firewall.KnowBitTorrentHost}},
+	}
+}
+
+// releaseOptions is that of the release command.
+func releaseOptions(say func(level string, message string)) supervisor.Options {
+	return supervisor.Options{
+		System:         supervisor.Router{DNS: dnsmasq.Router{Log: say}},
+		StopReasonPath: stopReasonPath,
+		ConfigDir:      configDir,
+		Dnsmasq:        dnsmasq.NewWatch(say),
+		Log:            say,
+	}
 }
 
 const (
@@ -284,8 +295,10 @@ const (
 )
 
 // takeLock takes the lock of the backend, waiting for it as long as patience.
-func takeLock(patience time.Duration) (*os.File, error) {
-	file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
+func takeLock(patience time.Duration) (*os.File, error) { return lockFile(lockPath, patience) }
+
+func lockFile(path string, patience time.Duration) (*os.File, error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
