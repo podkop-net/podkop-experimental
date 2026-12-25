@@ -206,8 +206,8 @@ github.com/podkop-net/crypto v0.57.0-pdk.3 h1:PzDeE+NwqRR5gCfpEFGkyybbEQku+Ifr0P
 github.com/podkop-net/crypto v0.57.0-pdk.3/go.mod h1:Fdz0i5U6CoizGwLda9DttjSk6qlZo25zYNtR+ycvuZA=
 github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.3 h1:FVrZWD4Xzr4AABsI2TGAdJPivfoFAe/X7bphGGJOuRE=
 github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.3/go.mod h1:hmLC8GJPp+BrpBgrgJnacvI4fZGIhasuy1ROJJ8GR4E=
-github.com/podkop-net/sing-box v0.0.0-20261223232150-e3b4eb31bf4e h1:xh9MQzOsL5o6/g7kbViosn7RoGSeqIX6DHM8PPh82ds=
-github.com/podkop-net/sing-box v0.0.0-20261223232150-e3b4eb31bf4e/go.mod h1:cFlm61TlCtL0aNO9ZpRlkYi+6pbORMe9emq7yPEXImU=
+github.com/podkop-net/sing-box v0.0.0-20261224195022-837b71f36c87 h1:xftlKWH6RF9x2iRY9fDI51BqFu67AaNGlmb0ubbohmw=
+github.com/podkop-net/sing-box v0.0.0-20261224195022-837b71f36c87/go.mod h1:cFlm61TlCtL0aNO9ZpRlkYi+6pbORMe9emq7yPEXImU=
 github.com/podkop-net/sing-quic v0.7.2-pdk.6 h1:QHeox+wMglqpiPDmBndUwDc32/v6Zv5OKNOt5VYeMas=
 github.com/podkop-net/sing-quic v0.7.2-pdk.6/go.mod h1:UosVu7aIq9mn6AFJrMRXLkAYDTF+W/iYXDsr9fJ4Xe4=
 github.com/podkop-net/utls v1.9.0-alpha.1-pdk.2 h1:bDiuT0JGdJTjgauito/XesAdvTMeDqEHWn0ds352oJE=

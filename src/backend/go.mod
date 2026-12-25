@@ -188,8 +188,8 @@ require (
 )
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
-// podkop-net/sing-box (podkop-engine r35, sing-box 1.14.11)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261223232150-e3b4eb31bf4e
+// podkop-net/sing-box (podkop-engine r36, sing-box 1.14.11)
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261224195022-837b71f36c87
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
 // main module)
@@ -217,7 +217,7 @@ replace github.com/metacubex/utls => github.com/podkop-net/utls v1.9.0-alpha.1-p
 // x/crypto v0.57.0 as it is
 replace golang.org/x/crypto => github.com/podkop-net/crypto v0.57.0-pdk.3
 
-// the fork podkop-engine r35 builds with (its go.mod has it; a replace counts only in the main
+// the fork podkop-engine r36 builds with (its go.mod has it; a replace counts only in the main
 // module), for NaiveProxy in podkop-exp-full: upstream's main with the generated headers, and the
 // receive windows of a stream and of the connection apart. The modules cronet-go/all and
 // cronet-go/lib/... stay upstream's
