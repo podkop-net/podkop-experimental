@@ -108,7 +108,7 @@ var Methods = []Method{
 	{Name: "check_fakeip_client", Class: Read, InProcess: true, Form: Pretty, Answer: (*Call).checkFakeIPOfClient,
 		Help: "<label> [ms]: what the backend saw of the check name a device opened a connection to"},
 	{Name: "check_browser_dns", Class: Read, Form: Pretty, Answer: (*Call).checkBrowserDNS,
-		Help: "<label> <port>: why the DNS questions of a device do not come to podkop, while it opens connections to the check name of the label and that port, as JSON: {dns, connection, reason, server, rule}"},
+		Help: "<label> <port>: why the DNS questions of a device do not come to podkop, while it opens connections to the check name of the label and that port, as JSON: {dns, connection, reason, device, server, rule}"},
 	{Name: "clash_api", Class: Write, InProcess: true, Print: (*Call).clashAPI,
 		Help: clashHelp()},
 	{Name: "yacd_builtin", Class: Write, Print: (*Call).restoreYACD,
