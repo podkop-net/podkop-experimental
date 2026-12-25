@@ -44,7 +44,7 @@ export function dnsStateSentence(
       return {
         state: 'error',
         text: _(
-          'No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first.',
+          'No DNS server looks up names for this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first; if that works, try another server or another type (DoH, DoT or UDP).',
         ),
       };
     case 'no_fallback':

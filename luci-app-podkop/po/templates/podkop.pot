@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 23:23+0000\n"
-"PO-Revision-Date: 2026-12-24 23:23+0000\n"
+"POT-Creation-Date: 2026-12-25 01:54+0000\n"
+"PO-Revision-Date: 2026-12-25 01:54+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -2015,7 +2015,7 @@ msgid "No DNS server answered, so the address of the server is not known. This s
 msgstr ""
 
 #: src/podkop/tabs/diagnostic/checks/dnsState.ts:46
-msgid "No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first."
+msgid "No DNS server looks up names for this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first; if that works, try another server or another type (DoH, DoT or UDP)."
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:177

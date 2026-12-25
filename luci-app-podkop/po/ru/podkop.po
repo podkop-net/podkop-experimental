@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 23:23+0000\n"
-"PO-Revision-Date: 2026-12-24 23:23+0000\n"
+"POT-Creation-Date: 2026-12-25 01:54+0000\n"
+"PO-Revision-Date: 2026-12-25 01:54+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1368,7 +1368,7 @@ msgid "Name: value is expected"
 msgstr "Нужно Имя: значение"
 
 msgid "Names are looked up. When a DNS server gives no answer, podkop asks the next one of the list. There is nothing to do now; if a server stays silent for days, take it out of the list (Settings → DNS)."
-msgstr "Имена находятся. Если DNS-сервер не отвечает, podkop спрашивает следующий из списка. Сейчас делать ничего не нужно; если сервер молчит несколько дней, уберите его из списка (Настройки → DNS)."
+msgstr "DNS работает. Если один DNS-сервер не отвечает, podkop спрашивает следующий из списка. Сейчас делать ничего не нужно; если сервер молчит несколько дней, уберите его из списка (Настройки → DNS)."
 
 msgid "Names of the DNS servers are looked up at"
 msgstr "Имена DNS-серверов разрешаются через"
@@ -1433,8 +1433,8 @@ msgstr "Ни один DNS-запрос этого браузера не приш
 msgid "No DNS server answered, so the address of the server is not known. This says nothing about the server itself: check the DNS servers (Settings → DNS)."
 msgstr "Ни один DNS-сервер не ответил, поэтому адрес сервера неизвестен. О самом сервере это ничего не говорит: проверьте DNS-серверы (Настройки → DNS)."
 
-msgid "No DNS server answers this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first."
-msgstr "Роутеру не отвечает ни один DNS-сервер, даже DNS провайдера. Сайты вне списков не открываются. Сначала проверьте, есть ли у роутера интернет."
+msgid "No DNS server looks up names for this router, not even the one of your internet provider. Sites outside the lists do not open. Check the internet connection of the router first; if that works, try another server or another type (DoH, DoT or UDP)."
+msgstr "Ни один DNS-сервер не находит имена для роутера, даже DNS провайдера. Сайты вне списков не открываются. Сначала проверьте, есть ли у роутера интернет; если есть, попробуйте другой сервер или другой тип (DoH, DoT или UDP)."
 
 msgid "No DNS server: add one."
 msgstr "Нет ни одного DNS-сервера: добавьте сервер."
@@ -1551,7 +1551,7 @@ msgid "None of the DNS servers of the list can be used: podkop asks the DNS serv
 msgstr "Ни один DNS-сервер из списка использовать нельзя: podkop спрашивает DNS-серверы провайдера."
 
 msgid "None of your DNS servers answered in time, but names are looked up: the servers are slow, or questions get lost on the way. If this stays, try another server."
-msgstr "Ни один из ваших DNS-серверов не ответил вовремя, но имена находятся: серверы медленные или запросы теряются в пути. Если так и останется, попробуйте другой сервер."
+msgstr "Ни один из ваших DNS-серверов не ответил вовремя, но DNS работает: серверы медленные или запросы теряются в пути. Если так и останется, попробуйте другой сервер."
 
 msgid "None of your DNS servers answers podkop, and the router's own DNS does not ask podkop: it looks names up elsewhere, so the sites of the lists open past podkop. Try another server or another type (DoH, DoT or UDP). If you set up the DNS of the router yourself (Dont Touch My DHCP!), give it 127.0.0.42 as its only upstream server; otherwise restart podkop."
 msgstr "Ни один из ваших DNS-серверов не отвечает podkop, а собственный DNS роутера podkop не спрашивает: он находит имена в другом месте, поэтому сайты из списков открываются мимо podkop. Попробуйте другой сервер или другой тип (DoH, DoT или UDP). Если вы настроили DNS роутера сами (Dont Touch My DHCP!), укажите в нём 127.0.0.42 как единственный вышестоящий (upstream) сервер; иначе перезапустите podkop."

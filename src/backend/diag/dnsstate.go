@@ -30,7 +30,7 @@ const (
 	// DNSPastPodkop: no server of the list answered, and the resolver of the router answers without
 	// podkop: it does not ask podkop (asksPodkop), a dnsmasq or a filter that was set up by hand.
 	DNSPastPodkop DNSState = "past_podkop"
-	// DNSSilent: nobody answers, the provider was asked too.
+	// DNSSilent: nobody looks up names, the provider was asked too: no reply came, or a refusal.
 	DNSSilent DNSState = "silent"
 	// DNSNoFallback: no server of the list answers, and sing-box does not ask the provider in their
 	// place: the fallback is off, no DNS server of the provider is known, the servers are resolvers of
