@@ -6,6 +6,7 @@ ARG PODKOP_VERSION
 ARG PACKAGES="podkop luci-app-podkop"
 
 COPY ./sdk/golang-feed.sh /builder/golang-feed.sh
+COPY ./sdk/golang-patches /builder/golang-patches
 RUN sh /builder/golang-feed.sh
 
 COPY ./podkop /builder/package/feeds/utilities/podkop

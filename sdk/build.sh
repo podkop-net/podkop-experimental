@@ -91,6 +91,8 @@ rm -rf bin/packages
 if ! PODKOP_VERSION=$version make package/podkop/compile -j"$(nproc)" V=s > "$OUT/build.log" 2>&1; then
 	echo "BUILD FAILED ($pkgarch)"
 	tail -40 "$OUT/build.log"
+	# a patch that does not apply is not in the tail: the other jobs of make go on for a while
+	grep 'Patch failed!' "$OUT/build.log" || :
 	exit 1
 fi
 found=0

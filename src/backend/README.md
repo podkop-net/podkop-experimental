@@ -97,7 +97,9 @@ The tag `lab` adds commands for test stands (`render`, `check-dns`, `dnsmasq`, `
 
 The package (`podkop/Makefile`) builds the same in the OpenWrt SDK. The Go of the 24.10 SDK
 is too old: `sdk/golang-feed.sh` puts `lang/golang` of a later packages feed into the SDK
-first (the Dockerfiles run it).
+first (the Dockerfiles run it), with the repairs of `sdk/golang-patches`, which that Go does
+not have yet (one, for MIPS alone: golang/go#82913). A patch whose repair a newer Go has is
+deleted: with it the build stops at "Patch failed!".
 
 ## On the router
 
