@@ -169,7 +169,7 @@ jobs:
   # actions (checkout, cache) stay on the runner, where they need neither a node of musl nor GNU
   # tar in the container. Any skip but those of the studies run by hand fails the job. 56 s on
   # nexus with an empty build cache. The functions of /etc/init.d/podkop are tested here as well,
-  # for the shell of the container (.github/ci/init-test.sh, 1 s).
+  # for the shell of the container (.github/ci/init-test.sh, 12 s).
   kernel:
     name: go test of the firewall, the routing and the traces (kernel), the init script
     runs-on: ubuntu-latest
