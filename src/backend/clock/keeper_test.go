@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -287,7 +288,7 @@ func (f keeperFixture) restarts() int {
 func TestKeeperFromNTP(t *testing.T) {
 	routerDNS := func(name string) []netip.Addr { return []netip.Addr{netip.MustParseAddr("192.0.2.123")} }
 	fixture := newKeeperFixture(t, fakeServer(t, 2*time.Hour), routerDNS)
-	fixture.keeper.AtStart(context.Background())
+	fixture.keeper.AtStart(context.Background(), false)
 	require.WithinDuration(t, time.Now().Add(2*time.Hour), *fixture.setTo, 2*time.Second)
 	require.Len(t, *fixture.lines, 1)
 	require.Contains(t, (*fixture.lines)[0], "warn the clock was 2h0m0s behind; it is set from the NTP server 127.0.0.1:")
@@ -403,7 +404,7 @@ func TestKeeperFailedCheckAgainAtTheNextKick(t *testing.T) {
 	require.NoError(t, err)
 	defer silent.Close()
 	fixture := newKeeperFixture(t, silent.LocalAddr().String(), func(string) []netip.Addr { return nil })
-	fixture.keeper.AtStart(context.Background())
+	fixture.keeper.AtStart(context.Background(), false)
 	require.True(t, fixture.setTo.IsZero())
 	require.True(t, fixture.keeper.failed)
 
@@ -424,13 +425,120 @@ func TestKeeperFailedCheckAgainAtTheNextKick(t *testing.T) {
 	require.True(t, fixture.setTo.IsZero(), "the gap holds after a check that found the time")
 }
 
+// A start the DNS of the LAN waits for does not wait for time servers that were silent in the look
+// before, of the backend before this one in the same boot; the kick after the start looks, and sets a
+// clock that is wrong once a server answers. Every other start looks first: a clock nobody has looked
+// at, a look too long ago, one that ended soon (a server that answered, no uplink) or was cut short, a
+// file that tells no time.
+func TestKeeperStartOfAWaitingLAN(t *testing.T) {
+	silent, err := net.ListenPacket("udp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer silent.Close()
+	path := filepath.Join(t.TempDir(), "clock-unanswered")
+	up := 10 * time.Minute
+	// a backend: a process of its own, with what the one before left in the file
+	backend := func(ntpServer string) (keeperFixture, *int) {
+		fixture := newKeeperFixture(t, ntpServer, func(string) []netip.Addr { return nil })
+		asked := new(int)
+		lookup := fixture.keeper.lookup
+		fixture.keeper.lookup = func(ctx context.Context, server string, name string) ([]netip.Addr, error) {
+			if server != "" {
+				*asked++
+			}
+			return lookup(ctx, server, name)
+		}
+		fixture.keeper.askWait = 100 * time.Millisecond
+		fixture.keeper.UnansweredPath = path
+		fixture.keeper.uptime = func() time.Duration { return up }
+		return fixture, asked
+	}
+	looksFirst := func(why string, ntpServer string) keeperFixture {
+		fixture, asked := backend(ntpServer)
+		fixture.keeper.AtStart(context.Background(), true)
+		require.Equal(t, 1, *asked, why)
+		return fixture
+	}
+
+	// nobody has looked: an older podkop before this one, or the first start after the boot
+	looksFirst("no look before", silent.LocalAddr().String())
+	require.FileExists(t, path)
+
+	// the restart after it
+	up += time.Hour
+	fixture, asked := backend(fakeServer(t, 2*time.Hour))
+	began := time.Now()
+	fixture.keeper.AtStart(context.Background(), true)
+	require.Less(t, time.Since(began), fixture.keeper.askWait)
+	require.Zero(t, *asked, "the LAN waits for the time servers")
+	require.Equal(t, []string{"info the clock is looked at after the start: the time servers were silent 1h0m0s ago, and the DNS of the LAN waits for sing-box"}, *fixture.lines)
+	// a restart before the kick has looked: the same
+	fixture, asked = backend(fakeServer(t, 2*time.Hour))
+	fixture.keeper.AtStart(context.Background(), true)
+	require.Zero(t, *asked)
+	// sing-box runs: the clock is looked at, and set
+	fixture.keeper.run.Lock()
+	fixture.keeper.check(context.Background(), true)
+	fixture.keeper.run.Unlock()
+	require.WithinDuration(t, time.Now().Add(2*time.Hour), *fixture.setTo, 2*time.Second)
+
+	// a server answered in the last look: the next start asks it first, which takes no time
+	require.NoFileExists(t, path)
+	fixture = looksFirst("the servers answer", fakeServer(t, 2*time.Hour))
+	require.False(t, fixture.setTo.IsZero())
+	require.NoFileExists(t, path)
+
+	// a start nobody waits for looks, whatever the look before came to
+	looksFirst("no look before", silent.LocalAddr().String())
+	fixture, asked = backend(silent.LocalAddr().String())
+	fixture.keeper.AtStart(context.Background(), false)
+	require.Equal(t, 1, *asked)
+
+	// as old as the daily check lets a look become
+	up += dailyCheck - time.Second
+	fixture, asked = backend(silent.LocalAddr().String())
+	fixture.keeper.AtStart(context.Background(), true)
+	require.Zero(t, *asked)
+	up += time.Second
+	looksFirst("a day ago", silent.LocalAddr().String())
+
+	// no uplink yet: the look ends at once, and the next start looks again
+	fixture, _ = backend(silent.LocalAddr().String())
+	fixture.keeper.UplinkDNS = func() []string { return nil }
+	fixture.keeper.AtStart(context.Background(), false)
+	require.NoFileExists(t, path)
+	looksFirst("there was no uplink", silent.LocalAddr().String())
+
+	// a stop cuts the look short: it says nothing, neither for a clock nobody has looked at
+	require.NoError(t, os.Remove(path))
+	fixture, _ = backend(silent.LocalAddr().String())
+	fixture.keeper.askWait = time.Minute
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	fixture.keeper.AtStart(ctx, true)
+	require.NoFileExists(t, path)
+
+	// what tells no time of this boot
+	for _, content := range []string{"", "x\n", "99999999\n"} {
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+		looksFirst("the file says "+strconv.Quote(content), silent.LocalAddr().String())
+	}
+	require.GreaterOrEqual(t, uptime(), time.Second)
+
+	// sysntpd has set the clock: nothing to look at and nothing to tell
+	fixture, asked = backend(silent.LocalAddr().String())
+	*fixture.synced = true
+	fixture.keeper.AtStart(context.Background(), true)
+	require.Zero(t, *asked)
+	require.Empty(t, *fixture.lines)
+}
+
 // sysntpd turned off by the user: nothing is asked, set or restarted, and that is told once.
 func TestKeeperSysntpdOff(t *testing.T) {
 	fixture := newKeeperFixture(t, fakeServer(t, 2*time.Hour), func(string) []netip.Addr { return nil })
 	service, commands := fakeSysntpd(t, sysntpdService, strings.Replace(systemSettings, "option enabled '1'", "option enabled '0'", 1))
 	fixture.keeper.sysntpd, fixture.commands = service, commands
-	fixture.keeper.AtStart(context.Background())
-	fixture.keeper.AtStart(context.Background())
+	fixture.keeper.AtStart(context.Background(), false)
+	fixture.keeper.AtStart(context.Background(), false)
 	require.True(t, fixture.setTo.IsZero())
 	require.Equal(t, []string{"info the clock is not checked: the NTP service of the router (sysntpd) is off"}, *fixture.lines)
 	require.Equal(t, []string{"enabled", "enabled"}, *fixture.commands)

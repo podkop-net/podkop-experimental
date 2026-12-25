@@ -5,6 +5,8 @@ import (
 	"crypto/x509"
 	"net"
 	"net/netip"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,6 +14,8 @@ import (
 
 	"github.com/podkop-net/podkop-experimental/src/backend/dataplane"
 	"github.com/sagernet/sing/common/ntp"
+
+	"golang.org/x/sys/unix"
 )
 
 // Keeper runs the steps of the package documentation while sysntpd has not set the clock
@@ -24,6 +28,9 @@ type Keeper struct {
 	DoH func() []string
 	// UplinkDNS tells the DNS servers of the uplinks (netcfg.UplinkDNSServers).
 	UplinkDNS func() []string
+	// UnansweredPath is a file in RAM that tells the next backend that the last look waited its whole
+	// time for an answer, and when (AtStart); none when empty.
+	UnansweredPath string
 
 	// what a test replaces: the router, the clock, the network
 	state     func() State
@@ -37,6 +44,7 @@ type Keeper struct {
 	askWait   time.Duration
 	checkGap  time.Duration
 	restartAt time.Duration
+	uptime    func() time.Duration
 
 	// run is held by a check; what follows it is read and written under it
 	run       sync.Mutex
@@ -101,15 +109,81 @@ func (k *Keeper) defaults() {
 	if k.restartAt == 0 {
 		k.restartAt = restartGap
 	}
+	if k.uptime == nil {
+		k.uptime = uptime
+	}
 }
 
 // AtStart runs A and C before sing-box starts; it holds the start for some seconds at the
 // most, and not at all when sysntpd has set the clock.
-func (k *Keeper) AtStart(ctx context.Context) {
+//
+// lanWaits tells that the DNS of the LAN asks this backend already (a restart, or the backend
+// before ended without its stop): a look that waits is a time in which no page opens, 1.7 s in
+// containers with a time server that is silent, 4.8 s when the HTTPS servers are too (G-3). When the
+// look before this one waited its whole time as well, sing-box starts first, and the kick that
+// follows its start looks. That look was made in this boot (the file is in RAM) and is no older than
+// the daily check lets one become, so the clock is no worse than the one the backend before worked
+// with. Everything else is looked at first, as at the boot: a clock nobody has looked at (the first
+// start, an older podkop before this one, a look that a stop cut short), and one whose last look
+// ended soon, with the time or because there was no uplink to ask through. It costs little again.
+func (k *Keeper) AtStart(ctx context.Context, lanWaits bool) {
 	k.run.Lock()
 	defer k.run.Unlock()
 	k.defaults()
+	if lanWaits && !k.state().Synced {
+		if ago, waited := k.waitedBefore(); waited {
+			k.log("info", "the clock is looked at after the start: the time servers were silent "+
+				ago.Round(time.Second).String()+" ago, and the DNS of the LAN waits for sing-box")
+			return
+		}
+	}
 	k.check(ctx, false)
+}
+
+// waitedBefore tells how long ago the last look waited its whole time for an answer; false when it
+// did not, when that is longer ago than dailyCheck, and when nothing tells it.
+func (k *Keeper) waitedBefore() (time.Duration, bool) {
+	if k.UnansweredPath == "" {
+		return 0, false
+	}
+	content, err := os.ReadFile(k.UnansweredPath)
+	if err != nil {
+		return 0, false
+	}
+	seconds, err := strconv.ParseInt(strings.TrimSpace(string(content)), 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	ago := k.uptime() - time.Duration(seconds)*time.Second
+	return ago, ago >= 0 && ago < dailyCheck
+}
+
+// keepWaited writes down for the next backend whether a look waited its whole time, askWait of A or
+// of C, by the time since the boot: the clock is what is in question here. A look that was cut short
+// says nothing.
+func (k *Keeper) keepWaited(ctx context.Context, took time.Duration) {
+	if k.UnansweredPath == "" || ctx.Err() != nil {
+		return
+	}
+	if took < k.askWait {
+		_ = os.Remove(k.UnansweredPath)
+		return
+	}
+	err := os.WriteFile(k.UnansweredPath, []byte(strconv.FormatInt(int64(k.uptime()/time.Second), 10)+"\n"), 0o600)
+	if err != nil {
+		// half a line would be another time
+		_ = os.Remove(k.UnansweredPath)
+	}
+}
+
+// uptime is the time since the boot, which no change of the clock moves; negative when the kernel
+// does not tell it.
+func uptime() time.Duration {
+	var now unix.Timespec
+	if unix.ClockGettime(unix.CLOCK_BOOTTIME, &now) != nil {
+		return -1
+	}
+	return time.Duration(now.Nano())
 }
 
 // Kick runs A and C, when due, and B, in the background, while sing-box runs: after its
@@ -182,6 +256,7 @@ func (k *Keeper) check(ctx context.Context, restart bool) {
 		if !k.failed {
 			k.warned = ""
 		}
+		k.keepWaited(ctx, time.Since(k.checked))
 	}
 	if restart && time.Since(k.restarted) >= k.restartAt && k.dnsAnswers(ctx, servers) {
 		// what is read after the wait: sysntpd may have set the clock meanwhile

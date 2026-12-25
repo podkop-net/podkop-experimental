@@ -143,9 +143,10 @@ type System interface {
 
 // Clock is the help the router's NTP service gets (clock.Keeper): it looks before the backend
 // comes up, for some seconds at the most (AtStart), and kicked when sing-box has started and when
-// an interface comes up it runs in the background.
+// an interface comes up it runs in the background. lanWaits tells that the DNS of the LAN asks this
+// backend already, so that every second before the start is one without DNS.
 type Clock interface {
-	AtStart(ctx context.Context)
+	AtStart(ctx context.Context, lanWaits bool)
 	Kick()
 }
 

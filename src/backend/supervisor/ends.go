@@ -164,7 +164,7 @@ func (s *Supervisor) Begin(ctx context.Context) Result {
 	// an end from here on is counted by the next backend: whatever can end this one comes after
 	s.writeState(stateBooting)
 	if !ended {
-		return s.comeUp(ctx, 0)
+		return s.comeUp(ctx, 0, s.awaited)
 	}
 	told := "the backend before this one (pid " + strconv.Itoa(before.pid) + ") ended without its stop, " +
 		before.state + " for " + time.Since(before.since).Truncate(time.Second).String()
@@ -177,11 +177,11 @@ func (s *Supervisor) Begin(ctx context.Context) Result {
 	pause := givenBackFor(count)
 	if pause == 0 && count == 1 {
 		s.log("warn", told, "; procd started this one")
-		return s.comeUp(ctx, 0)
+		return s.comeUp(ctx, 0, true)
 	}
 	if pause == 0 {
 		s.log("warn", told, "; ", count, " such ends in a row: procd started this one, which waits ", s.endWait, " before it comes up")
-		return s.comeUp(ctx, s.endWait)
+		return s.comeUp(ctx, s.endWait, true)
 	}
 	s.retireConfig()
 	s.release()
@@ -189,13 +189,14 @@ func (s *Supervisor) Begin(ctx context.Context) Result {
 	s.failed, s.failures, s.failedAt = true, count-1, time.Now()
 	s.log("error", told, "; ", count, " such ends in a row: the router is given back, the DNS of the LAN is its own, the next start at ",
 		time.Now().Add(pause).In(zone.Local()).Format(time.TimeOnly))
-	s.setClock(ctx)
+	s.setClock(ctx, false)
 	return s.done(api.OutcomeRetrying, false, count, " ends without a stop in a row: the router is given back")
 }
 
 // comeUp brings the router up (Boot) after a wait and with the clock looked at; not when the
-// context ends meanwhile (a stop).
-func (s *Supervisor) comeUp(ctx context.Context, wait time.Duration) Result {
+// context ends meanwhile (a stop). lanWaits tells that the DNS of the LAN asks this backend already:
+// the one before it left it so for a restart, or by ending without its stop.
+func (s *Supervisor) comeUp(ctx context.Context, wait time.Duration, lanWaits bool) Result {
 	if wait > 0 {
 		select {
 		case <-time.After(wait):
@@ -203,7 +204,7 @@ func (s *Supervisor) comeUp(ctx context.Context, wait time.Duration) Result {
 		}
 	}
 	if ctx.Err() == nil {
-		s.setClock(ctx)
+		s.setClock(ctx, lanWaits)
 	}
 	if ctx.Err() != nil {
 		return Result{Message: "the backend is stopping"}
@@ -213,9 +214,9 @@ func (s *Supervisor) comeUp(ctx context.Context, wait time.Duration) Result {
 
 // setClock sets a clock that is wrong before sing-box downloads lists and speaks TLS
 // (Options.Clock).
-func (s *Supervisor) setClock(ctx context.Context) {
+func (s *Supervisor) setClock(ctx context.Context, lanWaits bool) {
 	if s.options.Clock != nil {
-		s.options.Clock.AtStart(ctx)
+		s.options.Clock.AtStart(ctx, lanWaits)
 	}
 }
 

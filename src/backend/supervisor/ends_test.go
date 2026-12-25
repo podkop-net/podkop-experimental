@@ -246,10 +246,51 @@ func TestStopReason(t *testing.T) {
 }
 
 // looks is a Clock whose look before the start runs a function.
-type looks func(ctx context.Context)
+type looks func(ctx context.Context, lanWaits bool)
 
-func (l looks) AtStart(ctx context.Context) { l(ctx) }
-func (looks) Kick()                         {}
+func (l looks) AtStart(ctx context.Context, lanWaits bool) { l(ctx, lanWaits) }
+func (looks) Kick()                                        {}
+
+// The look at the clock before the start is told whether the DNS of the LAN waits for this backend:
+// at a restart and after an end without a stop it does; at the first start, at a start after a stop
+// and when the router has been given back it does not.
+func TestLookOfAWaitingLAN(t *testing.T) {
+	for name, test := range map[string]struct {
+		before string
+		ends   int
+		reason bool
+		want   bool
+	}{
+		"the first start":                    {},
+		"a start after a stop":               {before: stateStopped},
+		"a restart":                          {before: stateStopped, reason: true, want: true},
+		"an end without a stop":              {before: stateRunning, want: true},
+		"the second in a row":                {before: stateRunning, ends: 1, want: true},
+		"an end in the midst of a restart":   {before: stateRunning, reason: true, want: true},
+		"the router has been given back":     {before: stateRunning, ends: 4},
+		"given back, and a restart asked it": {before: stateRunning, ends: 4, reason: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			directory := t.TempDir()
+			var log []string
+			if test.before != "" {
+				ended(t, directory, test.before, 30*time.Second)
+			}
+			if test.ends > 0 {
+				endsAt(t, directory, test.ends, time.Now())
+			}
+			if test.reason {
+				stopsFor(t, directory, "restart", os.Getpid())
+			}
+			s, _, _ := endsFixture(t, directory, &log)
+			var told []bool
+			s.options.Clock = looks(func(_ context.Context, lanWaits bool) { told = append(told, lanWaits) })
+			s.Begin(t.Context())
+			require.Equal(t, []bool{test.want}, told, "%v", log)
+			s.Stop()
+		})
+	}
+}
 
 // The wait of a backend after the second end in a row or a later one, the constant of the
 // product: endWait and procd's 1 s are the 5 s that lay between two starts before.
@@ -268,7 +309,7 @@ func TestEndWait(t *testing.T) {
 	s, fake, _ := endsFixture(t, directory, &log)
 	s.endWait = 300 * time.Millisecond
 	looked := ""
-	s.options.Clock = looks(func(context.Context) { looked = state(t, s) + " " + endsCount(t, directory) })
+	s.options.Clock = looks(func(context.Context, bool) { looked = state(t, s) + " " + endsCount(t, directory) })
 	started := time.Now()
 	require.True(t, s.Begin(t.Context()).OK, "%v", log)
 	require.GreaterOrEqual(t, time.Since(started), s.endWait)
@@ -286,9 +327,9 @@ func TestEndWait(t *testing.T) {
 		if count > 0 {
 			s.endWait = time.Hour
 			time.AfterFunc(10*time.Millisecond, cancel)
-			s.options.Clock = looks(func(context.Context) { t.Error("the clock is looked at in a stop") })
+			s.options.Clock = looks(func(context.Context, bool) { t.Error("the clock is looked at in a stop") })
 		} else {
-			s.options.Clock = looks(func(context.Context) { cancel() })
+			s.options.Clock = looks(func(context.Context, bool) { cancel() })
 		}
 		require.False(t, s.Begin(ctx).OK)
 		require.Empty(t, fake.built)
@@ -302,7 +343,7 @@ func TestEndWait(t *testing.T) {
 	ended(t, directory, stateRunning, 30*time.Second)
 	endsAt(t, directory, 4, time.Now())
 	s, fake, system := endsFixture(t, directory, &log)
-	s.options.Clock = looks(func(context.Context) { looked = strings.Join(system.calls, ", ") })
+	s.options.Clock = looks(func(context.Context, bool) { looked = strings.Join(system.calls, ", ") })
 	require.False(t, s.Begin(t.Context()).OK)
 	require.Equal(t, "no dns, no firewall, no routing", looked)
 	require.Empty(t, fake.built)

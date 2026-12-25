@@ -43,6 +43,9 @@ func TestOptionsOfTheInitScript(t *testing.T) {
 	require.Equal(t, statePath, daemon.StatePath)
 	require.Equal(t, endsPath, daemon.EndsPath)
 	require.Same(t, watch, daemon.Dnsmasq)
+	// beside the others in RAM: a look at the clock of the boot before says nothing
+	require.Equal(t, clockPath, clockKeeper(say).UnansweredPath)
+	require.Equal(t, filepath.Dir(statePath), filepath.Dir(clockPath))
 	release := releaseOptions(say)
 	require.NotNil(t, release.Dnsmasq)
 	for name, options := range map[string]supervisor.Options{"daemon": daemon, "release": release} {

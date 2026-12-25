@@ -93,11 +93,7 @@ var commandDaemon = &cobra.Command{
 		}
 		go probe.ServeDeadEnd(ctx, say)
 		// the clock; the supervisor has it looked at before sing-box downloads lists and speaks TLS
-		keeper := &clock.Keeper{
-			Log:       say,
-			DoH:       func() []string { return clockServers(commandDaemonFlagUCI) },
-			UplinkDNS: netcfg.UplinkDNSServers,
-		}
+		keeper := clockKeeper(say)
 		go keeper.Loop(ctx)
 		// dnsmasq running with the configuration written for it (see dnsmasq.Watch)
 		dnsmasqWatch := dnsmasq.NewWatch(say)
@@ -149,6 +145,16 @@ var commandRelease = &cobra.Command{
 		}
 		supervisor.New(releaseOptions(say)).Release()
 	},
+}
+
+// clockKeeper is the look at the clock of the running backend.
+func clockKeeper(say func(level string, message string)) *clock.Keeper {
+	return &clock.Keeper{
+		Log:            say,
+		DoH:            func() []string { return clockServers(commandDaemonFlagUCI) },
+		UplinkDNS:      netcfg.UplinkDNSServers,
+		UnansweredPath: clockPath,
+	}
 }
 
 // daemonOptions is what the supervisor of the running backend works with; say is its log, logs the one of
@@ -207,6 +213,8 @@ const (
 	statePath = dataplane.RunDir + "/state"
 	// endsPath counts the ends of the backend without its stop in a row.
 	endsPath = dataplane.RunDir + "/ends"
+	// clockPath tells the next backend that no time server answered the last look at the clock.
+	clockPath = dataplane.RunDir + "/clock-unanswered"
 	// stopReasonPath is where the init script tells what a stop is for (STOP_REASON).
 	stopReasonPath = dataplane.RunDir + "/stop-reason"
 	// configDir keeps the configuration that runs and the last one refused, for
