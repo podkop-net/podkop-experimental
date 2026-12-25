@@ -228,6 +228,10 @@ stop_for() {
         read -r state pid _ 2>/dev/null </var/run/podkop/state
         [ "$state" = running ] && [ -d "/proc/${pid:-none}" ] && procd_says respawn && exit 0
         give_back_dns "$why"
+        # a slow processor needs 3 to 15 s for that. A backend that came up in these seconds had taken
+        # the DNS already, and it was taken out again under it: its regular check sees that and takes
+        # it again, up to 30 s later. It is asked to look now (one that still starts looks after it).
+        [ ! -S /var/run/podkop/ctl.sock ] || /usr/bin/podkop check_dataplane
     ) </dev/null >/dev/null 2>&1 1000>&- &
     echo "$1 $!" 2>/dev/null >"$STOP_REASON"
     # half a file on a full /tmp: none

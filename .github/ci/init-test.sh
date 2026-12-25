@@ -170,6 +170,22 @@ given_back() { # by the script, dnsmasq started once with what the user had
 	[ ! -e "$retry" ] || fail "the line of the repeat is still there"
 	is "starts of dnsmasq" "$(called '^dnsmasq restart')" 1
 }
+backend_socket() { # that of the backend for commands: any socket will do. OpenWrt has ubusd, Alpine syslogd
+	if [ -x /sbin/ubusd ]; then
+		/sbin/ubusd -s "$T/socket" &
+		listens=$!
+	else
+		syslogd && ln -s /dev/log "$T/socket"
+		listens=
+	fi
+	i=0
+	until [ -S "$T/socket" ] || [ $i -ge 10 ]; do
+		i=$((i + 1))
+		command sleep 1
+	done
+	ln -s "$T/socket" /var/run/podkop/ctl.sock
+	[ -S /var/run/podkop/ctl.sock ] || fail "no socket for the test"
+}
 # shellcheck disable=SC2034 # the script reads it
 stops() { action=$1 && stop_service; }
 waits() { # the one behind the file, its word, and that it runs
@@ -223,6 +239,15 @@ given_back
 [ ! -e "$STOP_REASON" ] || fail "the file is still there"
 is "the log" "$(called "log -t podkop podkop is not back 15 s after the restart: dnsmasq asks the router's servers again")" 1
 is "the table of the firewall is a new backend's" "$(called ^nft)" 0
+
+router "a backend that comes up while the DNS is given back" staged
+backend_socket
+stops restart
+waits restart
+passes 15
+given_back
+[ -z "$listens" ] || kill "$listens"
+is "the backend is asked to look, after the DNS is given back" "$(grep -E '^(podkop|dnsmasq) ' "$T/calls" | tr '\n' ' ')" "dnsmasq restart podkop check_dataplane "
 
 router "a restart whose backend does not come, the take-over committed" committed
 stops restart
