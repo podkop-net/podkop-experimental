@@ -877,8 +877,9 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
   added after it.
 - **With opkg (OpenWrt 24.10) all sites open directly for some seconds during the update,** those of a rule with
   **Block** too. It was 2.7 to 5.3 s in containers (x86-64), and a slow router needs longer: opkg stops podkop
-  before it unpacks the new files. A device keeps an address it got in these seconds for 10 s at most, then it asks
-  again and the site goes by its rule. With apk (OpenWrt 25.12) the update is a restart of podkop. For that moment the
+  before it unpacks the new files. The router's answers of these seconds live for 10 s, not for minutes. A browser can
+  keep such an address for about a minute, and a page that stays open keeps its connection: close it, and it opens by
+  its rule. With apk (OpenWrt 25.12) the update is a restart of podkop. For that moment the
   sites a rule knows by name do not open; what a rule catches by address (its subnets, the devices in its **Fully
   Routed IPs**) goes directly, as at every restart. This is true for an update *from* 0.8.30 or newer: an older podkop,
   stopped for the update, still lets all sites open directly with apk too, and a device may keep an address for as

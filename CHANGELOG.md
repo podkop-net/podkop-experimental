@@ -40,8 +40,9 @@ Restart, update and DNS:
 - **After a crash podkop is back after 1 second,** not after 5.
 - **Pages open at once after Save & Apply.** A question asked while sing-box starts is asked again after 0.1 s.
   Before, a page could wait for up to 2 s.
-- **While opkg updates podkop (OpenWrt 24.10), devices keep the real addresses for 10 seconds at most.** This works
-  from the next update on: during the update to 0.8.30 the old version is still the one that stops.
+- **While opkg updates podkop (OpenWrt 24.10), the real addresses the router gives out live for 10 seconds,** not for
+  minutes. A browser can keep one for about a minute. This works from the next update on: during the update to 0.8.30
+  the old version is still the one that stops.
 - **If dnsmasq was stopped, podkop starts it again after about 15 seconds,** not after up to 5 minutes. It does so once
   in 5 minutes at most, as before.
 
