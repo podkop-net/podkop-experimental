@@ -45,7 +45,7 @@ var singBoxDenied = map[string]string{
 	"bind_address_no_port": "the local route", "reuse_addr": "the local route", "routing_mark": "the local route",
 	"protect_path": "the local route", "network_strategy": "the local route", "network_type": "the local route",
 	"fallback_network_type": "the local route", "fallback_delay": "the local route",
-	"engine": "the system", "kernel_tx": "the system", "kernel_rx": "the system",
+	"engine": "the system", "kernel_tx": "the system", "kernel_rx": "the system", "io_mode": "the system",
 	"handshake_timeout": "a limit of this host", "fragment_fallback_delay": "a limit of this host",
 	"realm":           "another service",
 	"domain_strategy": "deprecated", "pq_signature_schemes_enabled": "deprecated", "dynamic_record_sizing_disabled": "deprecated",

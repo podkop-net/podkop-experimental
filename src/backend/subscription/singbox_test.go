@@ -252,6 +252,23 @@ func TestSingBoxPolicy(t *testing.T) {
 	}
 }
 
+// How the engine moves the bytes of Hysteria 2 (io_mode) is a setting of the host it runs on: the
+// provider's is left out with a note, and the server is the one of the outbound without it. The
+// decoder refuses a link that sets it, so without this the server would be lost.
+func TestSingBoxIOMode(t *testing.T) {
+	t.Parallel()
+	read := func(extra string) Server {
+		return readSingBoxBody(t, `{"outbounds":[{"type":"hysteria2","tag":"H","server":"h.example.net","server_port":443,"password":"p"`+extra+`,
+			"tls":{"enabled":true,"server_name":"h.example.net"}}]}`)["H"]
+	}
+	plain, set := read(""), read(`,"io_mode":"one"`)
+	require.True(t, plain.Usable(), plain.Reason)
+	require.True(t, set.Usable(), set.Reason)
+	require.Equal(t, []string{"io_mode is a setting of the provider's app and is left out"}, set.Notes)
+	require.Nil(t, outboundAt(t, set, "io_mode"))
+	require.Equal(t, plain.ID, set.ID)
+}
+
 // Groups, direct, block and dns are skipped; a type the links do not carry, an option of another
 // syntax and one a link cannot carry give that server a reason, and the rest of the list stays.
 func TestSingBoxTypes(t *testing.T) {
