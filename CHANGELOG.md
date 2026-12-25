@@ -34,13 +34,16 @@ Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35). In the mode **Balance b
 The modes **Fastest** and **Fastest, avoiding loss** work as before.
 
 Restart, update and DNS:
-- **A restart of podkop no longer gives devices the real addresses of the sites in your rules.** For a moment (a
-  quarter of a second in containers, 3.4 s on a very slow processor) the router answered with them, and a device kept
-  such an address for minutes and went past podkop. Now the device waits for that moment instead. If podkop does not
-  come back within 15 seconds, the router's own DNS answers again.
-- **After a crash podkop is back after 1 second,** not after 5.
+- **A restart of podkop no longer gives devices the real addresses of the sites in your rules.** For a short time (0.6
+  to 1 s on virtual x86-64 machines, 8 to 12 s on an emulated router with a slow MIPS processor) the router answered with
+  them, and a device kept such an address for minutes and went past podkop. Now a page waits instead: 0.3 to 1.6 s on
+  the x86-64 machines, 3 to 7 s on the slow router. If podkop does not come back within 15 seconds, the router's own
+  DNS answers again.
+- **After a crash podkop is started again after 1 second,** not after 5. A slow router then needs some seconds more
+  until podkop runs.
 - **Pages open at once after Save & Apply.** A question asked while sing-box starts is asked again after 0.1 s.
-  Before, a page could wait for up to 2 s.
+  Before, a page could wait for up to 2 s. On a slow router it can still wait: 1 to 2 s on the emulated one, and 7 s
+  with long lists, as before.
 - **While opkg updates podkop (OpenWrt 24.10), the real addresses the router gives out live for 10 seconds,** not for
   minutes. A browser can keep one for about a minute. This works from the next update on: during the update to 0.8.30
   the old version is still the one that stops.

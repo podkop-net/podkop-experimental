@@ -882,10 +882,11 @@ on the Diagnostics tab), or the browser keeps the page from before a downgrade.
   `confdir`: then they live for as long as the site allows, and the log says so.) A browser can keep such an address for
   about a minute, and an open connection for some minutes, even after the page is closed: close the whole browser and
   open it again, and the site goes by its rule. With apk (OpenWrt 25.12) the update is a restart of podkop. For that
-  moment the sites a rule knows by name do not open; what a rule catches by address (its subnets, the devices in its
-  **Fully Routed IPs**) goes directly, as at every restart. This is true for an update *from* 0.8.30 or newer: an older
-  podkop, stopped for the update, still lets all sites open directly with apk too, and a device may keep an address for
-  as long as the site allows (minutes).
+  moment (less than 2 s on x86 machines, 3 to 7 s on an emulated router with a slow processor) the sites a rule knows
+  by name do not open; what a rule catches by address (its subnets, the devices in its **Fully Routed IPs**) goes
+  directly, as at every restart. This is true for an update *from* 0.8.30 or newer: an older podkop, stopped for the
+  update, still lets all sites open directly with apk too, and a device may keep an address for as long as the site
+  allows (minutes).
 - **Before you go back to 0.8.28 or older,** repair or remove the links, outbound JSON and DNS servers that podkop
   [left out](#what-was-left-out), and shorten a **Server check interval** of more than 30 minutes (`45m`, say; only
   the settings file can have one). An older release refuses all the settings because of one broken link or such an
