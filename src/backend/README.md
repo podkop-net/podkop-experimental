@@ -99,11 +99,11 @@ The package (`podkop/Makefile`) builds the same in the OpenWrt SDK. The Go of th
 is too old: `sdk/golang-feed.sh` puts `lang/golang` of a later packages feed into the SDK
 first (the Dockerfiles run it), with the changes of `sdk/golang-patches` (two files, the same as in
 podkop-engine: `001` is Go's repair of golang/go#82913, for MIPS alone, which that Go does not have
-yet; `002` makes the watchdog of the runtime sleep 1 ms at the least on every processor while Go runs
-goroutines on two or more, and its head tells what that costs). They are changed in podkop-engine and
-copied here byte for byte: `sdk/check-engine.sh` ends the build of a tag when they are not those of the
-podkop-engine release `go.mod` pins. With a Go that has the repair the build stops at "Patch failed!":
-`001` goes then, and `002` stays.
+yet; `002` makes the watchdog of the runtime sleep 1 ms at the least, on every architecture, while Go
+has two processors (P) or more and one of them is idle, and its head tells why). They are changed in
+podkop-engine and copied here byte for byte: `sdk/check-engine.sh` ends the build of a tag when they
+are not those of the podkop-engine release `go.mod` pins. With a Go that has the repair the build stops
+at "Patch failed!": `001` goes then, and `002` stays.
 
 ## On the router
 
