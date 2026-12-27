@@ -3,9 +3,12 @@
 # replaces sing-box with must be SB_1_14_FORK_COMMIT of the podkop-engine tag
 # v<sing-box version>-<ENGINE_RELEASE> (a release rN or a pre-release rN-rcM), and go.mod must
 # have every replace the go.mod of that fork commit has. podkop/files/LICENSE.cronet, the notices of the
-# library podkop-exp-full links, must be the file of that tag (sdk/cronet-license.sh).
+# library podkop-exp-full links, must be the file of that tag (sdk/cronet-license.sh), and the changes of
+# Go in sdk/golang-patches must be those of the tag (openwrt/golang-patches), file for file and byte for
+# byte: the engine is tested and measured with the runtime they make.
 #   sdk/check-engine.sh            run from the root of the repository
 # ENGINE_REPO overrides podkop-net/podkop-engine, FORK_REPO podkop-net/sing-box.
+# ENGINE_GIT: the repository of the engine git fetches the tag from (a local one for a test)
 set -eu
 repo=${ENGINE_REPO:-podkop-net/podkop-engine}
 # ENGINE_URL: where the tags are read (a file:// tree for a test)
@@ -49,9 +52,29 @@ echo "go.mod has the $(printf '%s\n' "$forkmod" | replaces | grep -c .) replace(
 
 notices=podkop/files/LICENSE.cronet
 theirs=$(mktemp)
-trap 'rm -f "$theirs"' EXIT
+tree=$(mktemp -d)
+trap 'rm -rf "$theirs" "$tree"' EXIT
 curl -fsSL --retry 3 -o "$theirs" "$url/$tag/openwrt/podkop-engine/files/LICENSE.cronet" || {
   echo "$tag has no openwrt/podkop-engine/files/LICENSE.cronet: no notices for the cronet of podkop-exp-full" >&2; exit 1; }
 sh sdk/cronet-license.sh < "$theirs" | cmp -s - "$notices" || {
   echo "$notices is not that of $repo $tag: make it with sdk/cronet-license.sh" >&2; exit 1; }
 echo "$notices is that of $repo $tag"
+
+# git names a file by the digest of its bytes: the tree of the tag has them all, no file is fetched
+git -C "$tree" init -q
+git -C "$tree" remote add origin "${ENGINE_GIT:-https://github.com/$repo.git}"
+n=0
+until git -C "$tree" fetch -q --depth 1 --filter=blob:none origin "refs/tags/$tag"; do
+  n=$((n + 1)); [ $n -lt 3 ] || { echo "the fetch of $repo $tag failed $n times" >&2; exit 1; }
+  sleep 10
+done
+go_theirs=$(git -C "$tree" ls-tree FETCH_HEAD openwrt/golang-patches/ |
+  awk '$2 == "blob" && $4 ~ /[.]patch$/ { sub(/.*\//, "", $4); print $4, $3 }' | sort)
+go_ours=$(for f in sdk/golang-patches/*.patch; do
+  [ -f "$f" ] || continue
+  echo "$(basename "$f") $(git hash-object --no-filters "$f")"
+done | sort)
+[ "$go_ours" = "$go_theirs" ] || {
+  printf 'sdk/golang-patches is not openwrt/golang-patches of %s %s: copy the files\n here: %s\n there: %s\n' \
+    "$repo" "$tag" "$(echo $go_ours)" "$(echo $go_theirs)" >&2; exit 1; }
+echo "sdk/golang-patches: the $(printf '%s\n' "$go_ours" | grep -c .) change(s) of Go of $repo $tag"
