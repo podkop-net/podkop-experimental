@@ -404,11 +404,13 @@ on every router we measured the processor has less to do; the figures are in the
 have the new mode after the update. Turn the switch on when Hysteria2 servers stop, stall or get slower after the
 update to 0.8.30 and other servers do not.
 
-- It works from Save & Apply on, for all Hysteria2 servers. What is open goes on in the old way until it ends.
+- It works from Save & Apply on, for all Hysteria2 servers. What is open goes on as it began until it ends.
 - If it helps, please write to us which router and which line you have. If it does not, turn it off again: the cause
   is another one.
 - A Hysteria2 server that connects through another server (**Through**) has the previous mode in any case. Through an
   interface it has the new one. Hysteria (1) and TUIC have no such mode.
+- An **Outbound JSON** that sets `io_mode` itself keeps its value, whatever the switch says. So `"io_mode": "off"`
+  in it gives the previous mode to this server alone.
 
 **Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
 network too, and gives the names of the lists FakeIP addresses there as well. Such an address

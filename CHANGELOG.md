@@ -30,8 +30,8 @@ routers, six runs against the engine of 0.8.29 on each:
   for 15 % less processor time. With an upload beside it a third less, and the upload runs at 11.4 MB/s instead of 9.1.
   **Some things are a little slower there** while a download and an upload fill the line together: a small request is
   answered after 69 ms instead of 62, and the packets of a call need 67 ms instead of 62 (nine of ten: up to 76 instead
-  of 67), though fewer of them are lost. An upload that begins beside a running download probably needs 0.1 to 0.3 s
-  longer for its first 2 to 5 MB.
+  of 67), though probably fewer of them are lost. An upload that begins beside a running download probably needs 0.1
+  to 0.3 s longer for its first 2 to 5 MB.
 - Uploads alone were measured with a test build that differs from this release in one part. They run at 5.8 MB/s
   instead of 4.0 on the MT7621 and as fast as before on the other two, and take 17 to 40 % less processor time.
 - A Hysteria2 server that is connected **through** another server works as before. Through an interface it has the new
