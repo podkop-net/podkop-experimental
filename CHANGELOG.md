@@ -21,7 +21,8 @@ not notice them:
 - **YACD opens as before, by its key.** For the live data of a dashboard, too, sing-box now keeps to a list of allowed web
   pages, if it has one. podkop has no such list and needs none: without the key no page gets anything.
 
-The speeds and times below were measured before that step, with r36 on sing-box 1.14.11.
+The speeds and times below were measured before that step, on sing-box 1.14.11. Two things were measured after it, on
+1.14.12: the uploads a site refuses, and most of what is said of a router with one processor.
 
 **Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
 JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three
@@ -58,6 +59,50 @@ test build, for a megabyte of one download (for Vision, of a site over HTTPS), a
   are those of before on the two Filogic routers, and on the MT7621 the downloads vary too much to tell.
 - A little slower on the MT7621: a small request beside an XHTTP download is answered after 27 ms instead of 25, and
   beside four REALITY uploads probably after 38 instead of 35, while these uploads run 9 % faster.
+- Newer code for the cipher of routers with an MT7621 came after these measurements. The cipher alone is 8.6 % faster on that
+  router; by calculation this is about 1 to 3 % of the processor time of a whole transfer.
+
+**When a site refuses an upload, its answer now arrives.** If a file is too large or a login is missing, a site answers
+while your device is still sending. Through servers of Hysteria2 and TUIC, of VLESS over QUIC and of Hysteria 1 (podkop-exp-full)
+the connection was often closed before that answer had come, and you saw a broken connection instead of the reason. In
+containers with a Hysteria2 server 900 of 3,840 such answers were lost with the engine of 0.8.29, and none of 7,680 now. If the site
+closes the connection right behind its answer, up to 12 % of these answers are still lost; it was up to 36 %. A long answer
+(100,000 bytes) is always cut then, as before.
+**What is worse:** if the site has answered, a program that only sends and never reads the answer learns up to 30 s later than
+before that the site takes nothing more, and not at all if it has sent everything by then. If no answer came, it gets an error
+at once, as before.
+
+**On a router with one processor** a small request waits less behind a running transfer. On two emulated ones (MIPS 24Kc) nine
+of ten requests beside REALITY transfers at full speed were answered within 4 to 74 ms instead of 12 to 126.
+**What is worse there:** while podkop reads a long list, one single upload over REALITY is about 5 % slower than with 0.8.29.
+With the previous mode of Hysteria2, half of the small requests beside a download are then answered after about 110 ms instead
+of 80. And when somebody opens pages during four downloads, half of the small requests are answered after 207 ms instead of
+122, while the downloads run 2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router. But
+on one processor of a fast ARM64 machine with a line of 2 Gbit/s one download ran at 105 MB/s instead of 114, and beside four
+downloads half of the small requests were answered after 117 ms instead of 67 (the server was the limit there). No real router
+with one processor has run it yet.
+
+**Repaired in sing-box:**
+- **A site through a server with Vision could fail to load** or show "bad record MAC". It was one in 256 of the connections
+  whose data had been cut in an unlucky place.
+- **A server could crash podkop** by asking for a new TLS handshake, and all connections broke. It had to be a server with
+  TLS 1.2 and a link with the fingerprint of a browser; REALITY was not concerned. We know of no server that does this.
+- **Calls, games and DNS lose fewer packets while another device sends fast.** All devices share one buffer for UDP. It held
+  39 packets of 1200 bytes and now holds 460 (measured on a virtual machine with OpenWrt).
+- **Many small uploads in a row** through Hysteria2 and TUIC no longer drop to a fraction of their speed for seconds after one
+  lost packet. For Hysteria2 this is about servers without a set speed, for TUIC about those with `bbr`.
+
+**Two things that can be worse:**
+- **If an nginx in front of your server forwards TLS by the server's name** (`ssl_preread`), a program that closes its sending
+  side before its download is complete loses the rest of it. Most programs do not do that. `proxy_half_close on` in that
+  nginx cures it, and so does the fingerprint `firefox`. With REALITY nothing changes: there such a program loses the rest in
+  every version.
+- **If your line suddenly becomes much slower right after a row of small uploads,** for example with a change to a second
+  provider or to LTE, uploads through these Hysteria2 and TUIC servers lose more packets for two seconds: 38 % instead of 10 %
+  in a model of a line that becomes four times slower. No router has run this.
+
+The details are in
+[podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
 
 In the mode **Balance between the best**:
 - **Each device has a server of its own again** and keeps it while it is in use, for TCP and UDP alike. In containers
