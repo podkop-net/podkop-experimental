@@ -204,10 +204,10 @@ github.com/podkop-net/cronet-go v0.0.0-pdk.1 h1:DDi17+J69SuHCC1XuRXHml7uz2wujEa6
 github.com/podkop-net/cronet-go v0.0.0-pdk.1/go.mod h1:AvxQMXY0QF4aJPiDbR7LR7NMGi4xiPWSZEgnWYIwJHU=
 github.com/podkop-net/crypto v0.57.0-pdk.3 h1:PzDeE+NwqRR5gCfpEFGkyybbEQku+Ifr0Pb9XUxFPMg=
 github.com/podkop-net/crypto v0.57.0-pdk.3/go.mod h1:Fdz0i5U6CoizGwLda9DttjSk6qlZo25zYNtR+ycvuZA=
-github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.4 h1:m7MgriBjJErc6bGxlYxHb+Nf4EC0Cup1oRFBCuf8GZs=
+github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.4 h1:+4qFlpETvmrhF0v7ct8RK/cNT2ihnluSeJ8PmejnTMI=
 github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.4/go.mod h1:hmLC8GJPp+BrpBgrgJnacvI4fZGIhasuy1ROJJ8GR4E=
-github.com/podkop-net/sing-box v0.0.0-20261229092700-89059b42fa9c h1:LxrB1XSeedRdmPmUcnjRkjP7kanM75leqqzumm5H1iU=
-github.com/podkop-net/sing-box v0.0.0-20261229092700-89059b42fa9c/go.mod h1:7BJbSptWzIl9NBHEljTULUv0zfCW00BBtFIgTjnW8qA=
+github.com/podkop-net/sing-box v0.0.0-20261229160120-6bd278fb369e h1:X4z4LBSYeS8Iv+puW5ERIZBXvTtwN5QkWVRbKD19FgQ=
+github.com/podkop-net/sing-box v0.0.0-20261229160120-6bd278fb369e/go.mod h1:YPvxlSPf+OxYQ0KC9A2Pw/hLeYtpB8Z3ORjYonA5i9c=
 github.com/podkop-net/sing-quic v0.7.2-pdk.7 h1:SLa6tn25YOY2p+ehB+yYgXNGE1gfYB15xHCwPqw33xE=
 github.com/podkop-net/sing-quic v0.7.2-pdk.7/go.mod h1:UosVu7aIq9mn6AFJrMRXLkAYDTF+W/iYXDsr9fJ4Xe4=
 github.com/podkop-net/utls v1.9.0-alpha.1-pdk.3 h1:V3HAyaES4lqACEOeftkCy5Ua3f8nwrXXGKbGT08X3Fc=

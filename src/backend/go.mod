@@ -189,7 +189,7 @@ require (
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
 // podkop-net/sing-box (podkop-engine r36, sing-box 1.14.12)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261229092700-89059b42fa9c
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261229160120-6bd278fb369e
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
 // module): Vision's padding as that of Xray 26.12.22, two corrections of Vision, waits without a
