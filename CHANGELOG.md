@@ -31,8 +31,9 @@ routers, six runs against the engine of 0.8.29 on each:
   A small request beside them is answered after 43 to 47 ms instead of 74 to 84.
 - **Filogic 830** (GL.iNet MT6000, a line of about 530 Mbit/s): half the processor time for a megabyte. An upload
   beside a download runs at 35 MB/s instead of 18, the download at 47 instead of 41, and a call beside them, which lost
-  13 % of its packets, loses none. One thing is open: a single download was faster in five of six runs, and in one it
-  was slower than before (41 MB/s instead of 55). We do not know the reason yet.
+  13 % of its packets, loses none. A single download was faster in five of six runs, and in one it was slower than before
+  (41 MB/s instead of 55): the garbage collector of Go stopped the connection again and again. The packages of 0.8.30
+  have Go's own repair of that; it has not run on this router yet.
 - **Filogic 820** (Routerich AX3000, a line of 100 Mbit/s): the line is the limit, so a download is as fast as before,
   for 15 % less processor time. With an upload beside it a third less, and the upload runs at 11.4 MB/s instead of 9.1.
   **Some things are a little slower there** while a download and an upload fill the line together: a small request is
