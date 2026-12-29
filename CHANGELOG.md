@@ -14,7 +14,14 @@ best" works again.** On a slow router (MT7621) Hysteria2 downloads twice as fast
 devices through one and the same server from 0.8.25 to 0.8.29, which need not have been the fastest one, and when that
 server failed, all devices moved at once. The settings stay, and there is nothing to configure.
 
-Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35).
+Engine r36 (sing-box 1.14.12; 0.8.29 had r35 with 1.14.11). Two things come with sing-box 1.14.12, and most people will
+not notice them:
+- **A name with a dot at its end** (`example.com.`, as some programs write it) goes by your rules like the name without
+  the dot, also when the device did not ask the router's DNS for it.
+- **YACD opens as before, by its key.** For the live data of a dashboard, too, sing-box now keeps to a list of allowed web
+  pages, if it has one. podkop has no such list and needs none: without the key no page gets anything.
+
+The speeds and times below were measured before that step, with the same engine on sing-box 1.14.11.
 
 **Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
 JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three

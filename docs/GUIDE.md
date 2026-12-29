@@ -176,7 +176,8 @@ wins; drag ☰ to change the order. The window of a rule has five tabs:
 
 - **Main**: the lists of the rule. They can be community lists, your own domains and subnets (a
   **Dynamic List** or a **Text List**) and lists by link. Subnets may be IPv6 (see [IPv6](#ipv6)). A
-  domain may be pasted as an address: podkop takes off `https://`, the port, the path and `*.`.
+  domain may be pasted as an address: podkop takes off `https://`, the port, the path, `*.` and a dot at the end. A
+  program that asks for `example.com.` with such a dot goes by the rule of `example.com`.
 - **Servers**: one or more rows. A row is a source with optional filters. **Name contains** and
   **Name does not contain** match the start of a word, so `NL` finds `NL-1` and `Amsterdam NL` but
   not `RU2NL`. The **Protocols** column keeps only the servers of the chosen protocols (an interface
@@ -377,7 +378,7 @@ The tab has four inner tabs.
 | Checks | Encryption of connections to servers | shown only on a router whose processor has no AES instructions. See below |
 | Checks | Public lists of masks | where "Find a mask" takes the names of whitelisted sites |
 | Advanced | List Update Frequency, Log Level, Cache File Path, DNS Rewrite TTL | the lists of the rules; the log; where podkop keeps the lists, the FakeIP addresses and the servers you chose by hand; how long a device remembers a FakeIP address |
-| Advanced | YACD | the YACD dashboard: on or off, the interfaces it opens from, its key |
+| Advanced | YACD | the YACD dashboard: on or off, the interfaces it opens from, its key, without which no page gets its data |
 | Advanced | Previous mode of Hysteria2 | for the case that Hysteria2 misbehaves after the update to 0.8.30. See below |
 | Advanced | Let a Tor server start other programs | only in podkop-exp-full. See [its protocols](#the-protocols-of-podkop-exp-full) |
 
