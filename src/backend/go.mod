@@ -16,8 +16,8 @@ require (
 	github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b
 	github.com/sagernet/quic-go v0.61.0-sing-box-mod.16
 	github.com/sagernet/sing v0.9.7-0.20261215065025-7151e5119da6
-	github.com/sagernet/sing-box v1.14.11
-	github.com/sagernet/sing-tun v0.9.7-0.20261215065133-72d5a0b1f096
+	github.com/sagernet/sing-box v1.14.12
+	github.com/sagernet/sing-tun v0.9.7-0.20261226025414-09853d2cb194
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	go4.org/netipx v0.0.0-20231129151722-fdeea329fbba
@@ -139,7 +139,7 @@ require (
 	github.com/sagernet/sing-mux v0.3.10-0.20261222105445-e0956bd0503b // indirect
 	github.com/sagernet/sing-openconnect v0.1.1-0.20261219010209-89c742e08215 // indirect
 	github.com/sagernet/sing-openvpn v0.1.1-0.20261215040643-541f0c235023 // indirect
-	github.com/sagernet/sing-quic v0.7.2-0.20261222105445-4e091c605615 // indirect
+	github.com/sagernet/sing-quic v0.7.2-0.20261225235405-bde8d2c8158b // indirect
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87 // indirect
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261222105445-5a07ac6276e6 // indirect
 	github.com/sagernet/sing-shadowtls v0.2.2-0.20261130041900-48a23e99c5db // indirect
@@ -147,7 +147,7 @@ require (
 	github.com/sagernet/sing-usbip v0.0.0-20261215065319-9b98aa2e5327 // indirect
 	github.com/sagernet/sing-vmess v0.2.9-0.20261222105445-389585b06e6f // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
-	github.com/sagernet/tailscale v1.102.1-sing-box-1.14-mod.5.0.20261213132550-c303525bc0f0 // indirect
+	github.com/sagernet/tailscale v1.102.1-sing-box-1.14-mod.5.0.20261224081547-4fb5ace8dccd // indirect
 	github.com/sagernet/wireguard-go v0.0.8-0.20261213132849-e688beddfd07 // indirect
 	github.com/sagernet/ws v0.0.0-20231204124109-acfe8907c854 // indirect
 	github.com/smallstep/pkcs7 v0.1.1 // indirect
@@ -188,27 +188,30 @@ require (
 )
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
-// podkop-net/sing-box (podkop-engine r36, sing-box 1.14.11)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261224195022-837b71f36c87
+// podkop-net/sing-box (podkop-engine r36, sing-box 1.14.12)
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261229092700-89059b42fa9c
 
-// the fork podkop-engine builds with (its go.mod has it; a replace counts only in the
-// main module)
-replace github.com/sagernet/sing-vmess => github.com/FiyeroT/sing-vmess v0.2.9-pdk.5
+// the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
+// module): Vision's padding as that of Xray 26.12.22, two corrections of Vision, waits without a
+// buffer (r36)
+replace github.com/sagernet/sing-vmess => github.com/FiyeroT/sing-vmess v0.2.9-pdk.6
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
 // module): Chrome's QUIC ClientHello in the order of the CPU, ChaCha20 first without AES hardware
 // (r26); the count of the peer's packets of a connection (r27); downloads nobody reads no longer stop
-// the connection (r31)
-replace github.com/sagernet/quic-go => github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.3
+// the connection (r31); the work of a client's connection on one goroutine (Config.IOMode, r36)
+replace github.com/sagernet/quic-go => github.com/podkop-net/quic-go v0.61.0-sing-box-mod.16-pdk.4
 
-// the fork podkop-engine r27 builds with (its go.mod has it; a replace counts only in the main
-// module): the statistics of the current QUIC connection of a hysteria2 or tuic client; the
-// port mapping of a Hysteria2 realm left out of a build with podkop_slim (r32)
-replace github.com/sagernet/sing-quic => github.com/podkop-net/sing-quic v0.7.2-pdk.6
+// the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
+// module): the statistics of the current QUIC connection of a hysteria2 or tuic client (r27); the
+// port mapping of a Hysteria2 realm left out of a build with podkop_slim (r32); the io_mode of a
+// Hysteria2 client and corrections of BBR (r36)
+replace github.com/sagernet/sing-quic => github.com/podkop-net/sing-quic v0.7.2-pdk.7
 
-// the fork podkop-engine r34 builds with (its go.mod has it; a replace counts only in the main
+// the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
 // module): the ClientHellos of Chrome 155, Firefox 162 and Edge 159, the ClientHello transcript fix
-replace github.com/metacubex/utls => github.com/podkop-net/utls v1.9.0-alpha.1-pdk.2
+// (r34); every record at hand read at once, a new handshake a server asks for refused (r36)
+replace github.com/metacubex/utls => github.com/podkop-net/utls v1.9.0-alpha.1-pdk.3
 
 // the fork podkop-engine r34 builds with (its go.mod has it; a replace counts only in the main
 // module): on 32-bit MIPS only, Poly1305 on 26-bit limbs and a ChaCha20 quarter round the
