@@ -80,6 +80,10 @@ func routeOf(rules []adapter.Rule, inbound string, source string, destination st
 		metadata.Destination = M.Socksaddr{Fqdn: destination, Port: 443}
 		metadata.Domain = destination
 	}
+	return routeOfConnection(rules, metadata)
+}
+
+func routeOfConnection(rules []adapter.Rule, metadata adapter.InboundContext) string {
 	for _, entry := range rules {
 		metadata.ResetRuleCache()
 		if !entry.Match(&metadata) {

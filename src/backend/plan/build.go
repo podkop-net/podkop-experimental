@@ -1401,6 +1401,9 @@ func (b *builder) buildExperimental() {
 	// the API has the key of the settings whether YACD is on or not: a device of the LAN
 	// that has no key reads no connection and switches no outbound. The backend makes a
 	// key when the settings have none (supervisor); the page sends it as the token.
+	// It names no origins (access_control_allow_origin): sing-box takes every one then, its check
+	// of the origin of a WebSocket (1.14.12) too, and YACD is let in by the key wherever it is
+	// opened from (engine.TestDashboardComesInByTheKey).
 	if settings.YACDSecretKey != "" {
 		clashAPI.set("secret", settings.YACDSecretKey)
 		b.clashSecret = settings.YACDSecretKey
