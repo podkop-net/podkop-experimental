@@ -49,7 +49,7 @@ routers, six runs against the engine of 0.8.29 on each:
   back to them, it stays in the file and does nothing.
 
 **REALITY, Vision, WebSocket and XHTTP take less processor time too.** Measured on the same routers with an earlier
-test build, for a megabyte of one download, against 0.8.29:
+test build, for a megabyte of one download (for Vision, of a site over HTTPS), against 0.8.29:
 - MT7621: REALITY 34 % less, Vision 35 %, WebSocket 46 %, XHTTP 57 %. One upload takes 28 to 36 % less.
 - Filogic 820: REALITY 12 % less, Vision 36 %, WebSocket 16 %, XHTTP 41 %.
 - Filogic 830: REALITY 7 % less, WebSocket 30 %, XHTTP 41 %; Vision shows no sure difference.
