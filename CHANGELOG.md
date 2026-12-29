@@ -9,12 +9,49 @@ notes, with the measurements and the limits, are on the
 
 ## 0.8.30 — not released
 
-**Why to update: the server choice "Balance between the best" works again.** From 0.8.25 to 0.8.29 it sent all
-devices through one and the same server, which need not have been the fastest one, and when that server failed, all
-devices moved at once. If you do not use this mode, a restart of podkop and the DNS checks are what changes for you.
-The settings stay, and there is nothing to configure.
+**Why to update: servers cost the router less work, Hysteria2 most of all, and the server choice "Balance between the
+best" works again.** On a slow router (MT7621) Hysteria2 downloads twice as fast. "Balance between the best" sent all
+devices through one and the same server from 0.8.25 to 0.8.29, which need not have been the fastest one, and when that
+server failed, all devices moved at once. The settings stay, and there is nothing to configure.
 
-Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35). In the mode **Balance between the best**:
+Engine r36 (sing-box 1.14.11 as before; 0.8.29 had r35).
+
+**Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
+JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three
+routers, six runs against the engine of 0.8.29 on each:
+- **MT7621** (Beeline SmartBox TURBO+): a download runs at 8.1 MB/s instead of 3.9 and takes a fifth of the processor
+  time for a megabyte. With a download and an upload at once it is 4.5 MB/s down and 3.5 up instead of 3.2 and 0.75.
+  A small request beside them is answered after 43 to 47 ms instead of 74 to 84.
+- **Filogic 830** (GL.iNet MT6000, a line of about 530 Mbit/s): half the processor time for a megabyte. An upload
+  beside a download runs at 35 MB/s instead of 18, the download at 47 instead of 41, and a call beside them, which lost
+  13 % of its packets, loses none. One thing is open: a single download was faster in five of six runs, and in one it
+  was slower than before (41 MB/s instead of 55). We do not know the reason yet.
+- **Filogic 820** (Routerich AX3000, a line of 100 Mbit/s): the line is the limit, so a download is as fast as before,
+  for 15 % less processor time. With an upload beside it a third less, and the upload runs at 11.4 MB/s instead of 9.1.
+  **Some things are a little slower there** while a download and an upload fill the line together: a small request is
+  answered after 69 ms instead of 62, and the packets of a call need 67 ms instead of 62 (nine of ten: up to 76 instead
+  of 67), though fewer of them are lost. An upload that begins beside a running download probably needs 0.1 to 0.3 s
+  longer for its first 2 to 5 MB.
+- Uploads alone were measured with a test build that differs from this release in one part. They run at 5.8 MB/s
+  instead of 4.0 on the MT7621 and as fast as before on the other two, and take 17 to 40 % less processor time.
+- A Hysteria2 server that is connected **through** another server works as before. Through an interface it has the new
+  mode.
+- **If Hysteria2 misbehaves after the update,** turn on Settings → Advanced → **Previous mode of Hysteria2** and tell
+  us. It works from Save & Apply on; downloads that are open go on. 0.8.29 and older do not know the setting: if you go
+  back to them, it stays in the file and does nothing.
+
+**REALITY, Vision, WebSocket and XHTTP take less processor time too.** Measured on the same routers with an earlier
+test build, for a megabyte of one download, against 0.8.29:
+- MT7621: REALITY 34 % less, Vision 35 %, WebSocket 46 %, XHTTP 57 %. One upload takes 28 to 36 % less.
+- Filogic 820: REALITY 12 % less, Vision 36 %, WebSocket 16 %, XHTTP 41 %.
+- Filogic 830: REALITY 7 % less, WebSocket 30 %, XHTTP 41 %; Vision shows no sure difference.
+- With four REALITY downloads at once the gain is smaller: 27 % on the MT7621, 5 % on the 820, none on the 830.
+- Uploads over XHTTP are faster, by about a fifth on the MT7621 and by about a half on the Filogic 830. The other speeds
+  are those of before on the two Filogic routers, and on the MT7621 the downloads vary too much to tell.
+- A little slower on the MT7621: a small request beside an XHTTP download is answered after 27 ms instead of 25, and
+  beside four REALITY uploads probably after 38 instead of 35, while these uploads run 9 % faster.
+
+In the mode **Balance between the best**:
 - **Each device has a server of its own again** and keeps it while it is in use, for TCP and UDP alike. In containers
   with three servers, 24 devices were spread 8, 9 and 7, and when one server stopped, only its 7 devices moved; with
   the engine of 0.8.29 all 24 were on one server.

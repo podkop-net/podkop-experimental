@@ -378,6 +378,7 @@ The tab has four inner tabs.
 | Checks | Public lists of masks | where "Find a mask" takes the names of whitelisted sites |
 | Advanced | List Update Frequency, Log Level, Cache File Path, DNS Rewrite TTL | the lists of the rules; the log; where podkop keeps the lists, the FakeIP addresses and the servers you chose by hand; how long a device remembers a FakeIP address |
 | Advanced | YACD | the YACD dashboard: on or off, the interfaces it opens from, its key |
+| Advanced | Previous mode of Hysteria2 | for the case that Hysteria2 misbehaves after the update to 0.8.30. See below |
 | Advanced | Let a Tor server start other programs | only in podkop-exp-full. See [its protocols](#the-protocols-of-podkop-exp-full) |
 
 **Encryption of connections to servers.** Processors without AES instructions (MT7621 and other MIPS,
@@ -395,6 +396,19 @@ for example the same without the large X25519MLKEM768 key, or that of firefox. W
 safari and randomized the one without the large key goes first. podkop remembers the first that passes
 and looks again once a day. This is always on. A `utls_fallback 'disabled'` left in the settings by an
 older version has no effect, and the log says so.
+
+**Previous mode of Hysteria2.** Since 0.8.30 one worker of sing-box handles the data of a Hysteria2 connection,
+where several handed it on to each other. On a slow router (MT7621) downloads are about twice as fast for that, and
+on every router we measured the processor has less to do; the figures are in the
+[changelog](../CHANGELOG.md). You need not configure anything: links, subscriptions and JSON
+have the new mode after the update. Turn the switch on when Hysteria2 servers stop, stall or get slower after the
+update to 0.8.30 and other servers do not.
+
+- It works from Save & Apply on, for all Hysteria2 servers. What is open goes on in the old way until it ends.
+- If it helps, please write to us which router and which line you have. If it does not, turn it off again: the cause
+  is another one.
+- A Hysteria2 server that connects through another server (**Through**) has the previous mode in any case. Through an
+  interface it has the new one. Hysteria (1) and TUIC have no such mode.
 
 **Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
 network too, and gives the names of the lists FakeIP addresses there as well. Such an address
