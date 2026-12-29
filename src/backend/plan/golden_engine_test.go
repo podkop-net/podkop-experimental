@@ -54,6 +54,7 @@ func checkWithEngine(t *testing.T, c *goldenCase) (checked bool, refusal error) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	hysteria2Servers(t, staged.Config, read.settings.Settings.Hysteria2OldMode)
 	if missing := leftOutOfBuild(staged.Config); missing != "" {
 		t.Logf("not checked by sing-box: this build has no %s outbound", missing)
 		return false, nil

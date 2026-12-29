@@ -294,7 +294,12 @@ type Settings struct {
 	// default, and then such a source has no server (podkop-engine r35, experimental.
 	// tor_unrestricted). It does nothing for a subscription: a list brings no Tor server.
 	TorUnrestricted bool
-	DisableQUIC     bool
+	// Hysteria2OldMode has sing-box move the data of the Hysteria2 servers as before 0.8.30, each step
+	// in a goroutine of its own ("hysteria2_old_mode" '1'); off by default, and then one goroutine does
+	// it (podkop-engine r36, io_mode; plan, builder.hysteria2ByOne). It is there for a line or a server
+	// the new way does not work with. 0.8.29 and earlier do not know the option and leave it in the file.
+	Hysteria2OldMode bool
+	DisableQUIC      bool
 	// BitTorrent is what becomes of the traffic of BitTorrent clients that the backend takes
 	// (devices routed whole, the addresses of the lists), told by the firewall: BitTorrentOff,
 	// BitTorrentBypass (past podkop: forwarded, and the router may offload it),
@@ -351,6 +356,12 @@ const (
 	TLSCipherOrderAES    = "aes_first"
 	TLSCipherOrderChaCha = "chacha20_first"
 )
+
+// Hysteria2IOMode is the io_mode of the Hysteria2 servers (podkop-engine r36): one goroutine receives and
+// sends the packets of a connection and moves its data to and from the device. Each hand-over between
+// goroutines can wake another thread, which costs a router more than the work itself. A server without
+// the option has a goroutine for each step (Settings.Hysteria2OldMode).
+const Hysteria2IOMode = "one"
 
 // The values of "dns_other_types" (Settings.DNSOtherTypes).
 const (
@@ -469,6 +480,7 @@ func Load(parsed *uci.Package) (*Config, error) {
 		UTLSFallbackDisabled:    !settings.Bool("utls_fallback", true),
 		TLSCipherOrder:          get(settings, "tls_cipher_order", TLSCipherOrderAuto),
 		TorUnrestricted:         settings.Bool("tor_unrestricted", false),
+		Hysteria2OldMode:        settings.Bool("hysteria2_old_mode", false),
 		DisableQUIC:             settings.Bool("disable_quic", false),
 		BitTorrent:              get(settings, "bittorrent", BitTorrentOff),
 		BitTorrentBlockLAN:      settings.Get("bittorrent_block_scope") == "lan",

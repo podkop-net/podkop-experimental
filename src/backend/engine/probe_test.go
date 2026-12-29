@@ -251,6 +251,14 @@ func TestDecodeProbeOutbound(t *testing.T) {
 		require.Equal(t, "chrome", legs.Transport.XHTTPOptions.Download.TLS.UTLS.Fingerprint)
 	}
 
+	// a copy of a Hysteria2 server moves its data as the one of the configuration does
+	for _, mode := range []string{"", "one"} {
+		copied, err := instance.decodeProbeOutbound([]byte(`{"type": "hysteria2", "tag": "a", "server": "192.0.2.1", "server_port": 443, "password": "p", "io_mode": "`+mode+`",
+			"tls": {"enabled": true, "server_name": "a.example"}}`), ProbeOptions{Detour: "direct-out"})
+		require.NoError(t, err)
+		require.Equal(t, mode, copied.Options.(*option.Hysteria2OutboundOptions).IOMode)
+	}
+
 	// Spoof sets tls.spoof on the copy, for SuggestMask to probe a whitelisted name
 	spoofed, err := instance.decodeProbeOutbound(content, ProbeOptions{Spoof: "packagist.org"})
 	require.NoError(t, err)

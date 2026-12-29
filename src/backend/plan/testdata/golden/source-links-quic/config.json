@@ -132,7 +132,8 @@
       "tls": {
         "enabled": true,
         "server_name": "hy.example.org"
-      }
+      },
+      "io_mode": "one"
     },
     {
       "type": "tuic",

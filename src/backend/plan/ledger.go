@@ -137,6 +137,10 @@ import (
 //     engine keeps what the checks find of a server by its tag, and a server checked with the
 //     URLs of two rules would be found up and down in turn. A URL that is no http or https
 //     URL with a host is left out with a warning.
+// 24. A Hysteria2 server has io_mode 'one' (0.8.30, podkop-engine r36; builder.hysteria2ByOne):
+//     one goroutine of sing-box moves its data, where every step had one of its own. With the
+//     setting hysteria2_old_mode '1' nothing is written and it has them, as with the shell
+//     backend. An outbound JSON that says io_mode itself keeps it.
 
 // Shell is what FromShell has to know besides the configuration: the settings it was made
 // of, and how the generator reads and names the local lists (Options: RuleSetDir,

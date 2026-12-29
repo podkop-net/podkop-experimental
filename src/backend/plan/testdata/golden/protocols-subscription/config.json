@@ -162,7 +162,8 @@
       "tls": {
         "enabled": true,
         "server_name": "hy.example.org"
-      }
+      },
+      "io_mode": "one"
     },
     {
       "type": "hysteria2",
@@ -173,7 +174,8 @@
       "tls": {
         "enabled": true,
         "server_name": "se.example.org"
-      }
+      },
+      "io_mode": "one"
     },
     {
       "type": "shadowsocks",

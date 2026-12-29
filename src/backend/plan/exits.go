@@ -601,10 +601,14 @@ func (b *builder) addServer(section *model.Section, server sourceServer, via str
 	outbound := server.outbound
 	aesFirst := b.aesFirst()
 	standsIn := b.facts.NoAES && !aesFirst
-	if via != "" || tag != server.tag || cure != nil || sourceCut || aesFirst || standsIn || check != "" {
+	byOne := b.hysteria2ByOne(outbound)
+	if via != "" || tag != server.tag || cure != nil || sourceCut || aesFirst || standsIn || byOne || check != "" {
 		outbound = cloneObject(server.outbound)
 	}
 	outbound.set("tag", tag)
+	if byOne {
+		outbound.set("io_mode", model.Hysteria2IOMode)
+	}
 	if aesFirst {
 		orderCiphers(outbound)
 	}
@@ -830,6 +834,18 @@ func orderCiphers(outbound *object) {
 			outbound.set("cipher", slices.Clone(sshCiphersAESFirst))
 		}
 	}
+}
+
+// hysteria2ByOne tells a server whose data one goroutine of sing-box moves (model.Hysteria2IOMode): every
+// Hysteria2 server, unless the settings ask for the way of before or its outbound JSON says io_mode
+// itself. sing-box does it where it has the UDP socket to the server, and moves the data as before where
+// it has none: for a server reached through another one (podkop-engine r36, sing-quic dialSwitch).
+func (b *builder) hysteria2ByOne(outbound *object) bool {
+	if kind, _ := outbound.get("type"); kind != "hysteria2" {
+		return false
+	}
+	_, own := outbound.get("io_mode")
+	return !own && !b.config.Settings.Hysteria2OldMode
 }
 
 // oldServerOwner is the owner of a server by the tag it had while tags were made of sections:
