@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 01:56+0000\n"
-"PO-Revision-Date: 2026-12-25 01:56+0000\n"
+"POT-Creation-Date: 2026-12-29 08:11+0000\n"
+"PO-Revision-Date: 2026-12-29 08:11+0000\n"
 "Last-Translator: FiyeroT <me@fiyero.xyz>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -64,7 +64,7 @@ msgstr ""
 msgid "%d min ago"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:140
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:160
 msgid "%d ms"
 msgstr ""
 
@@ -423,7 +423,7 @@ msgstr ""
 msgid "Addresses of the lists of masks"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:909
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:921
 msgid "Advanced"
 msgstr ""
 
@@ -779,7 +779,7 @@ msgid "Checked just now"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:615
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:150
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:170
 msgid "Checking now…"
 msgstr ""
 
@@ -799,7 +799,7 @@ msgstr ""
 msgid "checking…"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:908
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:920
 msgid "Checks"
 msgstr ""
 
@@ -989,7 +989,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:906
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:918
 msgid "DNS"
 msgstr ""
 
@@ -1351,7 +1351,7 @@ msgstr ""
 msgid "Fingerprint %s does not pass or hangs with several connections at once, another one passes. It looks like a DPI block by fingerprint. The connections to this server use this very fingerprint, so pages may hang when many connections open at once. Choose a treatment below."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:892
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:904
 msgid "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this"
 msgstr ""
 
@@ -1476,7 +1476,7 @@ msgstr ""
 msgid "In order: a row is used only while nothing before it answers. The others choose among the servers of all the rows together, and Directly or Block comes last. Loss is checked only while the rule goes through its fallbacks, as often as the tab Servers says"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:147
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:167
 #: src/podkop/tabs/dashboard/partials/renderSections.ts:135
 msgid "In the balance: %d devices"
 msgstr ""
@@ -1497,11 +1497,11 @@ msgstr ""
 msgid "In their order: a server is asked only when the ones above it do not answer. The fastest first: the server that answered fastest lately is asked, the next fastest when it does not answer."
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:91
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:111
 msgid "in use"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:90
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:110
 msgid "in use, chosen by hand"
 msgstr ""
 
@@ -1742,7 +1742,7 @@ msgstr ""
 msgid "Left out: {names}. This package has no protocol {1}: {2}."
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903
 msgid "Let a Tor server start other programs"
 msgstr ""
 
@@ -1943,7 +1943,7 @@ msgstr ""
 msgid "neither method:password@server nor base64 of it"
 msgstr ""
 
-#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:907
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:919
 msgid "Network"
 msgstr ""
 
@@ -2644,6 +2644,10 @@ msgstr ""
 
 #: src/podkop/methods/custom/ruleTiles.ts:108
 msgid "preliminary: too few probes yet"
+msgstr ""
+
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891
+msgid "Previous mode of Hysteria2"
 msgstr ""
 
 #: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:953
@@ -4275,6 +4279,10 @@ msgstr ""
 msgid "TTL value cannot be empty"
 msgstr ""
 
+#: ../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:892
+msgid "Turn it on if Hysteria2 misbehaves after the update to 0.8.30: podkop then moves the data of Hysteria2 servers the way it did before, which loads the processor more and can be slower"
+msgstr ""
+
 #: src/podkop/tabs/dashboard/helpers/ruleBlock.ts:196
 msgid "Turn on UDP over TCP in the source, if the server supports it."
 msgstr ""
@@ -4478,7 +4486,7 @@ msgstr ""
 msgid "Waiting for a link"
 msgstr ""
 
-#: src/podkop/tabs/dashboard/helpers/serverView.ts:152
+#: src/podkop/tabs/dashboard/helpers/serverView.ts:172
 msgid "Waiting for its turn."
 msgstr ""
 

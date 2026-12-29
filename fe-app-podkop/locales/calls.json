@@ -87,7 +87,7 @@
     "call": "%d ms",
     "key": "%d ms",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:140"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:160"
     ]
   },
   {
@@ -710,7 +710,7 @@
     "call": "Advanced",
     "key": "Advanced",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:909"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:921"
     ]
   },
   {
@@ -1312,7 +1312,7 @@
     "key": "Checking now…",
     "places": [
       "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/source.js:615",
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:150"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:170"
     ]
   },
   {
@@ -1344,7 +1344,7 @@
     "call": "Checks",
     "key": "Checks",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:908"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:920"
     ]
   },
   {
@@ -1666,7 +1666,7 @@
     "call": "DNS",
     "key": "DNS",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:906"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:918"
     ]
   },
   {
@@ -2277,7 +2277,7 @@
     "call": "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this",
     "key": "For a Tor server given as JSON: bridges (obfs4), a program of its own, extra arguments. They run as root, so turn it on only for a JSON you trust. Servers of a subscription never get this",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:892"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:904"
     ]
   },
   {
@@ -2495,7 +2495,7 @@
     "call": "In the balance: %d devices",
     "key": "In the balance: %d devices",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:147",
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:167",
       "src/podkop/tabs/dashboard/partials/renderSections.ts:135"
     ]
   },
@@ -2531,14 +2531,14 @@
     "call": "in use",
     "key": "in use",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:91"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:111"
     ]
   },
   {
     "call": "in use, chosen by hand",
     "key": "in use, chosen by hand",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:90"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:110"
     ]
   },
   {
@@ -2950,7 +2950,7 @@
     "call": "Let a Tor server start other programs",
     "key": "Let a Tor server start other programs",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:903"
     ]
   },
   {
@@ -3295,7 +3295,7 @@
     "call": "Network",
     "key": "Network",
     "places": [
-      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:907"
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:919"
     ]
   },
   {
@@ -4493,6 +4493,13 @@
     "key": "preliminary: too few probes yet",
     "places": [
       "src/podkop/methods/custom/ruleTiles.ts:108"
+    ]
+  },
+  {
+    "call": "Previous mode of Hysteria2",
+    "key": "Previous mode of Hysteria2",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:891"
     ]
   },
   {
@@ -7319,6 +7326,13 @@
     ]
   },
   {
+    "call": "Turn it on if Hysteria2 misbehaves after the update to 0.8.30: podkop then moves the data of Hysteria2 servers the way it did before, which loads the processor more and can be slower",
+    "key": "Turn it on if Hysteria2 misbehaves after the update to 0.8.30: podkop then moves the data of Hysteria2 servers the way it did before, which loads the processor more and can be slower",
+    "places": [
+      "../luci-app-podkop/htdocs/luci-static/resources/view/podkop/settings.js:892"
+    ]
+  },
+  {
     "call": "Turn on UDP over TCP in the source, if the server supports it.",
     "key": "Turn on UDP over TCP in the source, if the server supports it.",
     "places": [
@@ -7654,7 +7668,7 @@
     "call": "Waiting for its turn.",
     "key": "Waiting for its turn.",
     "places": [
-      "src/podkop/tabs/dashboard/helpers/serverView.ts:152"
+      "src/podkop/tabs/dashboard/helpers/serverView.ts:172"
     ]
   },
   {

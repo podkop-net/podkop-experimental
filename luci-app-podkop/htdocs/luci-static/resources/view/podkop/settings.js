@@ -882,6 +882,18 @@ function advancedTab(section, singBoxFeatures) {
     return true;
   };
 
+  // the way back from the new way sing-box moves the data of Hysteria2 (0.8.30); off writes nothing,
+  // no option is the new way
+  o = section.taboption(
+    "advanced",
+    form.Flag,
+    "hysteria2_old_mode",
+    _("Previous mode of Hysteria2"),
+    _(
+      "Turn it on if Hysteria2 misbehaves after the update to 0.8.30: podkop then moves the data of Hysteria2 servers the way it did before, which loads the processor more and can be slower",
+    ),
+  );
+
   // only podkop-exp-full has the outbound of Tor; off writes nothing, no option is off
   if (singBoxFeatures.includes("outbounds.full")) {
     o = section.taboption(

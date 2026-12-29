@@ -80,6 +80,7 @@ describe('the inner tabs of Settings', () => {
       'log_level',
       'cache_path',
       'dns_rewrite_ttl',
+      'hysteria2_old_mode',
       'tor_unrestricted',
     ],
   };
@@ -253,6 +254,18 @@ describe('the settings for the protocols', () => {
       expect(uci.get('podkop', 'settings', 'tls_cipher_order')).toBe(stored);
     },
   );
+
+  // the new mode is what a file without the option has: the switch is off then, whatever the engine
+  // has, and off leaves no option behind
+  it('have the previous mode of Hysteria2 as a switch that is off by default', () => {
+    const { section } = open(FRESH, []);
+    const field = section.lookup('hysteria2_old_mode');
+    expect(field.tab).toBe('advanced');
+    expect(field.default).toBeUndefined();
+    expect(field.rmempty).toBeUndefined();
+    expect(field.deps).toBeUndefined();
+    expect(field.description).toContain('after the update to 0.8.30');
+  });
 
   it('take AES back when the user chooses the default', () => {
     const { section, uci } = open({

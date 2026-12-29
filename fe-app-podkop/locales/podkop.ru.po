@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PODKOP\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 01:56+0000\n"
-"PO-Revision-Date: 2026-12-25 01:56+0000\n"
+"POT-Creation-Date: 2026-12-29 08:11+0000\n"
+"PO-Revision-Date: 2026-12-29 08:11+0000\n"
 "Last-Translator: FiyeroT\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -1883,6 +1883,9 @@ msgstr "Предпочитать IPv4: IPv6 только для имени бе�
 msgid "preliminary: too few probes yet"
 msgstr "предварительно: проб пока мало"
 
+msgid "Previous mode of Hysteria2"
+msgstr "Прежний режим Hysteria2"
+
 msgid "Protocol"
 msgstr "Протокол"
 
@@ -3076,6 +3079,9 @@ msgstr "TTL должен быть целым числом секунд"
 
 msgid "TTL value cannot be empty"
 msgstr "Значение TTL не может быть пустым"
+
+msgid "Turn it on if Hysteria2 misbehaves after the update to 0.8.30: podkop then moves the data of Hysteria2 servers the way it did before, which loads the processor more and can be slower"
+msgstr "Включите, если после обновления до 0.8.30 Hysteria2 работает неправильно: podkop будет передавать данные серверов Hysteria2 так, как раньше, — это сильнее нагружает процессор и может быть медленнее"
 
 msgid "Turn on UDP over TCP in the source, if the server supports it."
 msgstr "Включите «UDP через TCP» в источнике, если сервер это поддерживает."
