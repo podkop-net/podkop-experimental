@@ -21,7 +21,7 @@ not notice them:
 - **YACD opens as before, by its key.** For the live data of a dashboard, too, sing-box now keeps to a list of allowed web
   pages, if it has one. podkop has no such list and needs none: without the key no page gets anything.
 
-The speeds and times below were measured before that step, with the same engine on sing-box 1.14.11.
+The speeds and times below were measured before that step, with r36 on sing-box 1.14.11.
 
 **Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
 JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three
@@ -29,11 +29,11 @@ routers, six runs against the engine of 0.8.29 on each:
 - **MT7621** (Beeline SmartBox TURBO+): a download runs at 8.1 MB/s instead of 3.9 and takes a fifth of the processor
   time for a megabyte. With a download and an upload at once it is 4.5 MB/s down and 3.5 up instead of 3.2 and 0.75.
   A small request beside them is answered after 43 to 47 ms instead of 74 to 84.
-- **Filogic 830** (GL.iNet MT6000, a line of about 530 Mbit/s): half the processor time for a megabyte. An upload
-  beside a download runs at 35 MB/s instead of 18, the download at 47 instead of 41, and a call beside them, which lost
-  13 % of its packets, loses none. A single download was faster in five of six runs, and in one it was slower than before
-  (41 MB/s instead of 55): the garbage collector of Go stopped the connection again and again. The packages of 0.8.30
-  have Go's own repair of that; it has not run on this router yet.
+- **Filogic 830** (GL.iNet MT6000, a line of about 530 Mbit/s): half the processor time for a megabyte. An upload beside
+  a download runs at 35 MB/s instead of 18, the download at 47 instead of 41, and a call beside them, which lost 13 % of
+  its packets, loses none. A single download was faster in five of six runs, and in one it was slower than before (41
+  MB/s instead of 55): Go, the language sing-box is written in, stopped the connection again and again while it tidied
+  its memory. 0.8.30 has Go's own repair of that, but this router has not run it yet.
 - **Filogic 820** (Routerich AX3000, a line of 100 Mbit/s): the line is the limit, so a download is as fast as before,
   for 15 % less processor time. With an upload beside it a third less, and the upload runs at 11.4 MB/s instead of 9.1.
   **Some things are a little slower there** while a download and an upload fill the line together: a small request is
