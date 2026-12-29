@@ -5,7 +5,8 @@
 # have every replace the go.mod of that fork commit has. podkop/files/LICENSE.cronet, the notices of the
 # library podkop-exp-full links, must be the file of that tag (sdk/cronet-license.sh), and the changes of
 # Go in sdk/golang-patches must be those of the tag (openwrt/golang-patches), file for file and byte for
-# byte: the engine is tested and measured with the runtime they make.
+# byte: the engine is tested and measured with the runtime they make. podkop/files/NOTICE.mipsle, the notices of
+# the assembly in the packages for mipsel, must be the file of the tag too.
 #   sdk/check-engine.sh            run from the root of the repository
 # ENGINE_REPO overrides podkop-net/podkop-engine, FORK_REPO podkop-net/sing-box.
 # ENGINE_GIT: the repository of the engine git fetches the tag from (a local one for a test)
@@ -78,3 +79,9 @@ done | sort)
   printf 'sdk/golang-patches is not openwrt/golang-patches of %s %s: copy the files\n here: %s\n there: %s\n' \
     "$repo" "$tag" "$(echo $go_ours)" "$(echo $go_theirs)" >&2; exit 1; }
 echo "sdk/golang-patches: the $(printf '%s\n' "$go_ours" | grep -c .) change(s) of Go of $repo $tag"
+
+mips=podkop/files/NOTICE.mipsle
+mips_ours=$(git hash-object --no-filters "$mips")
+[ "$mips_ours" = "$(git -C "$tree" rev-parse -q --verify FETCH_HEAD:openwrt/podkop-engine/files/NOTICE.mipsle)" ] || {
+  echo "$mips is not openwrt/podkop-engine/files/NOTICE.mipsle of $repo $tag: copy the file" >&2; exit 1; }
+echo "$mips is that of $repo $tag"

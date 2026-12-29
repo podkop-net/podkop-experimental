@@ -203,4 +203,6 @@ uci commit podkop
 
 podkop-exp распространяется по GPL-2.0-or-later ([LICENSE](LICENSE)), sing-box внутри него — по
 GPL-3.0-or-later. В podkop-exp-full с NaiveProxy входит ещё сетевой стек Chromium: лицензии его частей лежат на
-роутере в `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`.
+роутере в `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`. На 32-битных little-endian MIPS (`mipsel`) в обоих
+пакетах есть ассемблерный код других авторов для ChaCha20 (MIT) и Poly1305 (BSD-3-Clause): лицензии лежат на роутере в
+файле `NOTICE.mipsle`, в `/usr/share/licenses/`, в папке с именем пакета.

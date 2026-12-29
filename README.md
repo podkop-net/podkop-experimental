@@ -203,4 +203,6 @@ says.
 
 podkop-exp is under GPL-2.0-or-later ([LICENSE](LICENSE)), sing-box inside it under GPL-3.0-or-later.
 podkop-exp-full with NaiveProxy also contains Chromium's network stack: the licences of its parts are on the
-router in `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`.
+router in `/usr/share/licenses/podkop-exp-full/LICENSE.cronet`. On 32-bit little-endian MIPS (`mipsel`) both
+packages contain assembly of other authors for ChaCha20 (MIT) and Poly1305 (BSD-3-Clause): the licences are on the
+router in `NOTICE.mipsle`, in `/usr/share/licenses/` under the name of the package.
