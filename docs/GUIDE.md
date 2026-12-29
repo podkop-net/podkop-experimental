@@ -410,7 +410,8 @@ update to 0.8.30 and other servers do not.
 - A Hysteria2 server that connects through another server (**Through**) has the previous mode in any case. Through an
   interface it has the new one. Hysteria (1) and TUIC have no such mode.
 - An **Outbound JSON** that sets `io_mode` itself keeps its value, whatever the switch says. So `"io_mode": "off"`
-  in it gives the previous mode to this server alone.
+  in it gives the previous mode to this server alone. Take `io_mode` out again before you go back to 0.8.29 or older:
+  they do not know it and do not take the server.
 
 **Networks podkop does not serve.** The router's DNS answers every network it serves, a guest
 network too, and gives the names of the lists FakeIP addresses there as well. Such an address
