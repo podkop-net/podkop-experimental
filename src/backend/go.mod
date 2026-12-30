@@ -189,7 +189,7 @@ require (
 
 // podkop-engine, the sing-box of podkop: the branch podkop-engine-1.14 of the fork
 // podkop-net/sing-box (podkop-engine r36, sing-box 1.14.12)
-replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261229160120-6bd278fb369e
+replace github.com/sagernet/sing-box => github.com/podkop-net/sing-box v0.0.0-20261230021000-e01bbc4d12e0
 
 // the fork podkop-engine builds with (its go.mod has it; a replace counts only in the main
 // module): Vision's padding as that of Xray 26.12.22, two corrections of Vision, waits without a
@@ -213,12 +213,12 @@ replace github.com/sagernet/sing-quic => github.com/podkop-net/sing-quic v0.7.2-
 // (r34); every record at hand read at once, a new handshake a server asks for refused (r36)
 replace github.com/metacubex/utls => github.com/podkop-net/utls v1.9.0-alpha.1-pdk.3
 
-// the fork podkop-engine r34 builds with (its go.mod has it; a replace counts only in the main
+// the fork podkop-engine r36 builds with (its go.mod has it; a replace counts only in the main
 // module): on 32-bit MIPS only, Poly1305 on 26-bit limbs and a ChaCha20 quarter round the
-// compiler inlines, and on mipsle the assembly of both from Go CL 585755 (the form of ChaCha20
+// compiler inlines, and on mipsle assembly for both, after the Linux kernel's (the form of ChaCha20
 // chosen from the CPU, XCRYPTO_CHACHA20_MIPS=r1 or go chooses another); every other target builds
 // x/crypto v0.57.0 as it is
-replace golang.org/x/crypto => github.com/podkop-net/crypto v0.57.0-pdk.3
+replace golang.org/x/crypto => github.com/podkop-net/crypto v0.57.0-pdk.4
 
 // the fork podkop-engine r36 builds with (its go.mod has it; a replace counts only in the main
 // module), for NaiveProxy in podkop-exp-full: upstream's main with the generated headers, and the
