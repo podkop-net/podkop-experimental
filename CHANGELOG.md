@@ -21,46 +21,49 @@ not notice them:
 - **YACD opens as before, by its key.** For the live data of a dashboard, too, sing-box now keeps to a list of allowed web
   pages, if it has one. podkop has no such list and needs none: without the key no page gets anything.
 
-The speeds and times below were measured before that step, on sing-box 1.14.11. Two things were measured after it, on
-1.14.12: the uploads a site refuses, and most of what is said of a router with one processor.
+The speeds and times on the three routers below were measured on 30 December 2026 with the engine of this release
+(sing-box 1.14.12). The uploads a site refuses and most of what is said of a router with one processor were measured on
+1.14.12 too, the rest before that step, on 1.14.11.
 
 **Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
 JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three
-routers, six runs against the engine of 0.8.29 on each:
-- **MT7621** (Beeline SmartBox TURBO+): a download runs at 8.1 MB/s instead of 3.9 and takes a fifth of the processor
-  time for a megabyte. With a download and an upload at once it is 4.5 MB/s down and 3.5 up instead of 3.2 and 0.75.
-  A small request beside them is answered after 43 to 47 ms instead of 74 to 84.
-- **Filogic 830** (GL.iNet MT6000, a line of about 530 Mbit/s): half the processor time for a megabyte. An upload beside
-  a download runs at 35 MB/s instead of 18, the download at 47 instead of 41, and a call beside them, which lost 13 % of
-  its packets, loses none. A single download was faster in five of six runs, and in one it was slower than before (41
-  MB/s instead of 55): Go, the language sing-box is written in, stopped the connection again and again while it tidied
-  its memory. 0.8.30 has Go's own repair of that, but this router has not run it yet.
+routers, in turns with the engine of 0.8.29, over test servers on the internet: two runs of a good hour on the MT7621,
+one run of an hour on each of the other two; each figure comes from 14 to 17 pairs of measurements on the first and from
+8 to 10 on the others.
+- **MT7621** (Beeline SmartBox TURBO+): a download runs at 8.2 MB/s instead of 3.9 and takes a fifth of the processor
+  time for a megabyte. An upload runs at 5.7 MB/s instead of 3.6. With a download and an upload at once it is 4.5 MB/s
+  down and 3.5 up instead of 3.2 and 0.8, and a small request beside them is answered after 43 ms instead of 73. A call
+  beside four downloads and other UDP traffic was hardly possible before, with 44 % of its packets lost and 1.7 s there
+  and back; now it loses none and needs 37 ms.
+- **Filogic 830** (GL.iNet MT6000, a line of 500 Mbit/s): half the processor time for a megabyte of a download, and it
+  runs at 64 MB/s instead of 54. An upload beside a download runs at 33.5 MB/s instead of 16.2, the download at 46
+  instead of 41. A call beside them, which lost 13 % of its packets, loses none. **A little slower there:** a small
+  request beside a single upload is answered after 29 ms instead of 24, while the upload runs 23 % faster.
 - **Filogic 820** (Routerich AX3000, a line of 100 Mbit/s): the line is the limit, so a download is as fast as before,
-  for 15 % less processor time. With an upload beside it a third less, and the upload runs at 11.4 MB/s instead of 9.1.
-  **Some things are a little slower there** while a download and an upload fill the line together: a small request is
-  answered after 69 ms instead of 62, and the packets of a call need 67 ms instead of 62 (nine of ten: up to 76 instead
-  of 67), though probably fewer of them are lost. An upload that begins beside a running download probably needs 0.1
-  to 0.3 s longer for its first 2 to 5 MB.
-- Uploads alone were measured with a test build that differs from this release in one part. They run at 5.8 MB/s
-  instead of 4.0 on the MT7621 and as fast as before on the other two, and take 17 to 40 % less processor time.
+  for 14 % less processor time. A small request beside an upload is answered after 61 ms instead of 97. With a download
+  and an upload at once it takes 28 % less processor time, and the upload runs at 11.4 MB/s instead of 10.3. **Some
+  answers come later there** while uploads and downloads fill the line together: beside four of each a small request is
+  answered after 100 ms instead of 86, and beside one of each the packets of a call need 89 ms instead of 79 (nine of
+  ten: up to 105 instead of 86). The uploads run 18 % faster then, so the line is fuller.
 - A Hysteria2 server that is connected **through** another server works as before. Through an interface it has the new
   mode.
 - **If Hysteria2 misbehaves after the update,** turn on Settings → Advanced → **Previous mode of Hysteria2** and tell
   us. It works from Save & Apply on; downloads that are open go on. 0.8.29 and older do not know the setting: if you go
   back to them, it stays in the file and does nothing.
 
-**REALITY, Vision, WebSocket and XHTTP take less processor time too.** Measured on the same routers with an earlier
-test build, for a megabyte of one download (for Vision, of a site over HTTPS), against 0.8.29:
-- MT7621: REALITY 34 % less, Vision 35 %, WebSocket 46 %, XHTTP 57 %. One upload takes 28 to 36 % less.
-- Filogic 820: REALITY 12 % less, Vision 36 %, WebSocket 16 %, XHTTP 41 %.
-- Filogic 830: REALITY 7 % less, WebSocket 30 %, XHTTP 41 %; Vision shows no sure difference.
-- With four REALITY downloads at once the gain is smaller: 27 % on the MT7621, 5 % on the 820, none on the 830.
-- Uploads over XHTTP are faster, by about a fifth on the MT7621 and by about a half on the Filogic 830. The other speeds
-  are those of before on the two Filogic routers, and on the MT7621 the downloads vary too much to tell.
-- A little slower on the MT7621: a small request beside an XHTTP download is answered after 27 ms instead of 25, and
-  beside four REALITY uploads probably after 38 instead of 35, while these uploads run 9 % faster.
-- Newer code for the cipher of routers with an MT7621 came after these measurements. The cipher alone is 8.6 % faster on that
-  router; by calculation this is about 1 to 3 % of the processor time of a whole transfer.
+**REALITY, Vision, WebSocket and XHTTP take less processor time too.** Measured in the same runs, for a megabyte of one
+download (for Vision, of a site over HTTPS), against 0.8.29:
+- MT7621: REALITY 40 % less, Vision 36 %, WebSocket 49 %, XHTTP 56 %. One upload takes 30 to 39 % less.
+- Filogic 820: REALITY 17 % less, Vision 20 %, WebSocket 15 %, XHTTP 39 %.
+- Filogic 830: REALITY 12 % less, WebSocket 28 %, XHTTP 44 %; Vision shows no sure difference.
+- With four REALITY downloads at once the gain is smaller: 29 % on the MT7621, 11 % on the 820, 5 % on the 830.
+- On the MT7621 uploads are faster too: by 24 % over XHTTP, by 6 % over REALITY and WebSocket. The speed of downloads
+  varies too much there and on the 830 to tell; on the 820 the line is the limit.
+- **An upload over XHTTP that begins right behind a full download** from a server that is far away (55 to 90 ms there
+  and back) gets going about 0.7 s later than before. After a pause of one second it gets going about 0.7 s sooner. This
+  was measured on a test machine with a line of 100 Mbit/s.
+- These figures include newer code for the cipher on routers with an MT7621. The cipher alone is 8.6 % faster there; by
+  calculation this is about 1 to 3 % of the processor time of a whole transfer.
 
 **When a site refuses an upload, its answer now arrives.** If a file is too large or a login is missing, a site answers
 while your device is still sending. Through servers of Hysteria2 and TUIC, of VLESS over QUIC and of Hysteria 1 (podkop-exp-full)
