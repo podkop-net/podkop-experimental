@@ -95,7 +95,7 @@ with one processor has run it yet.
 - **Many small uploads in a row** through Hysteria2 and TUIC no longer drop to a fraction of their speed for seconds after one
   lost packet. For Hysteria2 this is about servers without a set speed, for TUIC about those with `bbr`.
 
-**Two things that can be worse:**
+**Two more things that can be worse:**
 - **If an nginx in front of your server forwards TLS by the server's name** (`ssl_preread`), a program that closes its sending
   side before its download is complete loses the rest of it. Most programs do not do that. `proxy_half_close on` in that
   nginx cures it, and so does the fingerprint `firefox`. With REALITY nothing changes: there such a program loses the rest in
