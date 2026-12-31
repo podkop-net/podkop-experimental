@@ -12,7 +12,8 @@ notes, with the measurements and the limits, are on the
 **Why to update: servers cost the router less work, Hysteria2 most of all, and the server choice "Balance between the
 best" works again.** On a slow router (MT7621) Hysteria2 downloads twice as fast. "Balance between the best" sent all
 devices through one and the same server from 0.8.25 to 0.8.29, which need not have been the fastest one, and when that
-server failed, all devices moved at once. The settings stay, and there is nothing to configure.
+server failed, all devices moved at once. On a router with only one processor several uploads at once can be slower
+than before (see below). The settings stay, and there is nothing to configure.
 
 Engine r36 (sing-box 1.14.12; 0.8.29 had r35 with 1.14.11). Two things come with sing-box 1.14.12, and most people will
 not notice them:
@@ -22,8 +23,8 @@ not notice them:
   pages, if it has one. podkop has no such list and needs none: without the key no page gets anything.
 
 The speeds and times on the three routers below were measured on 30 December 2026 with the engine of this release
-(sing-box 1.14.12). The uploads a site refuses and most of what is said of a router with one processor were measured on
-1.14.12 too, the rest before that step, on 1.14.11.
+(sing-box 1.14.12). The uploads a site refuses, the XHTTP upload behind a download and most of what is said of a router
+with one processor were measured on 1.14.12 too, the rest before that step, on 1.14.11.
 
 **Hysteria2 has a new mode, and every Hysteria2 server uses it after the update,** from a link, a subscription or a
 JSON: one worker of sing-box does what several did, each waking the next. Measured with the engine by itself on three
@@ -76,19 +77,25 @@ before that the site takes nothing more, and not at all if it has sent everythin
 at once, as before.
 
 **On a router with one processor** a small request waits less behind a running transfer. On two emulated ones (MIPS 24Kc) nine
-of ten requests beside REALITY transfers at full speed were answered within 4 to 74 ms instead of 12 to 126.
-**What is worse there:** while podkop reads a long list, one single upload over REALITY is about 5 % slower than with 0.8.29.
-With the previous mode of Hysteria2, half of the small requests beside a download are then answered after about 110 ms instead
-of 80. And when somebody opens pages during four downloads, half of the small requests are answered after 207 ms instead of
-122, while the downloads run 2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router.
-On fast machines with one processor some things are worse: on ARM64 with a line of 2 Gbit/s one Hysteria2 download ran at
-105 MB/s instead of 114, and beside four downloads half of the small requests were answered after 117 ms instead of 67 (the
-server was the limit there); in the previous mode of Hysteria2 both were as before. On x86-64 with a full processor half of the
-small requests beside four downloads were answered after 81 ms instead of 71, and nine of ten as soon as before; there the previous
-mode has this too, so switching back does not help. At full speed an upload takes up to 14 % more processor time on such fast
-machines, at the same speed: over REALITY and XHTTP on x86-64 and ARM64, over Vision and WebSocket on x86-64. A REALITY upload
-limited to 3 MB/s takes about 17 % more (x86-64). On an emulated MIPS router uploads over REALITY, WebSocket and XHTTP take less.
-No real router with one processor has run it yet.
+of ten requests beside REALITY transfers at full speed were answered within 4 to 74 ms instead of 12 to 126 (the engine by
+itself, without podkop).
+**What is worse there:** several uploads at once over REALITY and WebSocket are slower. With podkop as a whole on an emulated
+MIPS router (virtual machine, OpenWrt 24.10) four uploads at once took 15 % more processor time than with 0.8.29 and ran 13 %
+slower; over XHTTP they were as before. With one upload at a time the middle values were worse too, 6 to 10 % more processor
+time and 5 to 9 % less speed, but the measurements vary too much to be sure. When the engine was measured by itself, uploads had
+taken less processor time there; why podkop as a whole takes more we do not know yet.
+While podkop reads a long list, one single upload over REALITY is about 5 % slower than with 0.8.29. With the previous mode of
+Hysteria2, half of the small requests beside a download are then answered after about 110 ms instead of 80. And when somebody
+opens pages during four downloads, half of the small requests are answered after 207 ms instead of 122, while the downloads run
+2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router while one transfer ran; with four
+uploads at once there was no sure difference. On fast machines with one processor some things are worse: on ARM64 with a line of
+2 Gbit/s one Hysteria2 download ran at 105 MB/s instead of 114, and beside four downloads half of the small requests were
+answered after 117 ms instead of 67 (the server was the limit there); in the previous mode of Hysteria2 both were as before. On
+x86-64 with a full processor half of the small requests beside four downloads were answered after 81 ms instead of 71, and nine
+of ten as soon as before; there the previous mode has this too, so switching back does not help. At full speed an upload takes
+up to 14 % more processor time on such fast machines, at the same speed: over REALITY and XHTTP on x86-64 and ARM64, over Vision
+and WebSocket on x86-64. A REALITY upload limited to 3 MB/s takes about 17 % more (x86-64). No real router with one processor
+has run it yet.
 
 **Repaired in sing-box:**
 - **A site through a server with Vision could fail to load** or show "bad record MAC". It was one in 256 of the connections
@@ -144,9 +151,17 @@ Restart, update and DNS:
   with long lists, as before.
 - **While opkg updates podkop (OpenWrt 24.10), the real addresses the router gives out live for 10 seconds,** not for
   minutes. A browser can keep one for about a minute. This works from the next update on: during the update to 0.8.30
-  the old version is still the one that stops.
+  the old version is still the one that stops, and a device may keep a real address for minutes, on OpenWrt 25.12 (apk)
+  too.
 - **If dnsmasq was stopped, podkop starts it again after about 15 seconds,** not after up to 5 minutes. It does so once
   in 5 minutes at most, as before.
+
+Settings page:
+- **"Edit" and "Add" open the window of a rule or a server again (issue #14).** Since 0.8.29 it could stay shut, with
+  a script error in the browser's console. This happened when **Source Network Interface** or **YACD Network
+  Interfaces** had two or more interfaces, for example the LAN and a guest network, and the page listed them in
+  another order than the saved one; switching the guest network on or off was enough. It also happened after a change
+  to an interface that was not saved yet.
 
 Diagnostics:
 - **The DNS card says what the lines come to.** When something is wrong, it closes with one sentence: whether names are
