@@ -108,7 +108,7 @@ has run it yet.
 - **Many small uploads in a row** through Hysteria2 and TUIC no longer drop to a fraction of their speed for seconds after one
   lost packet. For Hysteria2 this is about servers without a set speed, for TUIC about those with `bbr`.
 
-**Two more things that can be worse:**
+**Three more things that can be worse:**
 - **If an nginx in front of your server forwards TLS by the server's name** (`ssl_preread`), a program that closes its sending
   side before its download is complete loses the rest of it. Most programs do not do that. `proxy_half_close on` in that
   nginx cures it, and so does the fingerprint `firefox`. With REALITY nothing changes: there such a program loses the rest in
@@ -116,6 +116,10 @@ has run it yet.
 - **If your line suddenly becomes much slower right after a row of small uploads,** for example with a change to a second
   provider or to LTE, uploads through these Hysteria2 and TUIC servers lose more packets for two seconds: 38 % instead of 10 %
   in a model of a line that becomes four times slower. No router has run this.
+- **On x86-64 podkop can hold more memory for some minutes after very fast Hysteria2 downloads:** 27 MB instead of 13, two to
+  four minutes after transfers with four Hysteria2 downloads at once at 157 to 192 MB/s (two virtual machines, eight
+  measurements with each version). In the one run that was watched for longer, it was free again after about six minutes.
+  The previous mode of Hysteria2 did not show this, and on an emulated MIPS router there was no difference.
 
 The details are in
 [podkop-engine's changelog](https://github.com/podkop-net/podkop-engine/blob/main/CHANGELOG.md).
