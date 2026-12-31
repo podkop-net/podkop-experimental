@@ -79,11 +79,12 @@ at once, as before.
 **On a router with one processor** a small request waits less behind a running transfer. On two emulated ones (MIPS 24Kc) nine
 of ten requests beside REALITY transfers at full speed were answered within 4 to 74 ms instead of 12 to 126 (the engine by
 itself, without podkop).
-**What is worse there:** several uploads at once over REALITY and WebSocket are slower. With podkop as a whole on an emulated
-MIPS router (virtual machine, OpenWrt 24.10) four uploads at once took 15 % more processor time than with 0.8.29 and ran 13 %
-slower; over XHTTP they were as before. With one upload at a time the middle values were worse too, 6 to 10 % more processor
-time and 5 to 9 % less speed, but the measurements vary too much to be sure. When the engine was measured by itself, uploads had
-taken less processor time there; why podkop as a whole takes more we do not know yet.
+**What is worse there:** several uploads at once over REALITY and WebSocket can be slower. With podkop as a whole on an
+emulated MIPS router (virtual machine, OpenWrt 24.10) four uploads at once took 15 % more processor time than with 0.8.29 and
+ran 13 % slower; over XHTTP they were as before. With one upload at a time the middle values were worse too, 6 to 10 % more
+processor time and 5 to 9 % less speed, but the measurements vary too much to be sure. Earlier the engine had been measured by
+itself, on another emulated MIPS machine and over a line with a delay; there uploads took less processor time. Why the two
+measurements differ we do not know yet.
 While podkop reads a long list, one single upload over REALITY is about 5 % slower than with 0.8.29. With the previous mode of
 Hysteria2, half of the small requests beside a download are then answered after about 110 ms instead of 80. And when somebody
 opens pages during four downloads, half of the small requests are answered after 207 ms instead of 122, while the downloads run
@@ -160,8 +161,8 @@ Settings page:
 - **"Edit" and "Add" open the window of a rule or a server again (issue #14).** Since 0.8.29 it could stay shut, with
   a script error in the browser's console. This happened when **Source Network Interface** or **YACD Network
   Interfaces** had two or more interfaces, for example the LAN and a guest network, and the page listed them in
-  another order than the saved one; switching the guest network on or off was enough. It also happened after a change
-  to an interface that was not saved yet.
+  another order than the saved one; switching the guest network on or off was enough. It also happened while a change
+  in a field for interfaces was not saved yet.
 
 Diagnostics:
 - **The DNS card says what the lines come to.** When something is wrong, it closes with one sentence: whether names are
