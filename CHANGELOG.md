@@ -166,7 +166,8 @@ Settings page:
   a script error in the browser's console. This happened when **Source Network Interface** or **YACD Network
   Interfaces** had two or more interfaces, for example the LAN and a guest network, and the page listed them in
   another order than the saved one; switching the guest network on or off was enough. It also happened while a change
-  in a field for interfaces was not saved yet.
+  in a field for interfaces was not saved yet. "Delete" did nothing then, for the same reason. If podkop's page is open
+  during the update, load it again afterwards (F5).
 
 Diagnostics:
 - **The DNS card says what the lines come to.** When something is wrong, it closes with one sentence: whether names are
