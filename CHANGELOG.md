@@ -83,10 +83,12 @@ of 80. And when somebody opens pages during four downloads, half of the small re
 122, while the downloads run 2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router.
 On fast machines with one processor some things are worse: on ARM64 with a line of 2 Gbit/s one Hysteria2 download ran at
 105 MB/s instead of 114, and beside four downloads half of the small requests were answered after 117 ms instead of 67 (the
-server was the limit there). On x86-64 with a full processor it was 81 ms instead of 71, and nine of ten came as soon as before;
-the previous mode of Hysteria2 has this there too, so switching back does not help. An upload over REALITY, Vision, WebSocket or
-XHTTP takes 5 to 14 % more processor time on such fast machines, at the same speed; on an emulated MIPS router it takes less. No
-real router with one processor has run it yet.
+server was the limit there); in the previous mode of Hysteria2 both were as before. On x86-64 with a full processor half of the
+small requests beside four downloads were answered after 81 ms instead of 71, and nine of ten as soon as before; there the previous
+mode has this too, so switching back does not help. At full speed an upload takes up to 14 % more processor time on such fast
+machines, at the same speed: over REALITY and XHTTP on x86-64 and ARM64, over Vision and WebSocket on x86-64. A REALITY upload
+limited to 3 MB/s takes about 17 % more (x86-64). On an emulated MIPS router uploads over REALITY, WebSocket and XHTTP take less.
+No real router with one processor has run it yet.
 
 **Repaired in sing-box:**
 - **A site through a server with Vision could fail to load** or show "bad record MAC". It was one in 256 of the connections
