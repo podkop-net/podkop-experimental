@@ -7,7 +7,7 @@ What changed in each release of podkop-exp, newest first. The engine is the sing
 notes, with the measurements and the limits, are on the
 [releases page](https://github.com/podkop-net/podkop-experimental/releases).
 
-## 0.8.30 — not released
+## 0.8.30 — 2026-12-31
 
 **Why to update: servers cost the router less work, Hysteria2 most of all, and the server choice "Balance between the
 best" works again.** On a slow router (MT7621) Hysteria2 downloads twice as fast. "Balance between the best" sent all
