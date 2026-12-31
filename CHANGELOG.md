@@ -80,10 +80,13 @@ of ten requests beside REALITY transfers at full speed were answered within 4 to
 **What is worse there:** while podkop reads a long list, one single upload over REALITY is about 5 % slower than with 0.8.29.
 With the previous mode of Hysteria2, half of the small requests beside a download are then answered after about 110 ms instead
 of 80. And when somebody opens pages during four downloads, half of the small requests are answered after 207 ms instead of
-122, while the downloads run 2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router. But
-on one processor of a fast ARM64 machine with a line of 2 Gbit/s one download ran at 105 MB/s instead of 114, and beside four
-downloads half of the small requests were answered after 117 ms instead of 67 (the server was the limit there). No real router
-with one processor has run it yet.
+122, while the downloads run 2.7 times as fast. Hysteria2 in its new mode was faster than before on an emulated MIPS router.
+On fast machines with one processor some things are worse: on ARM64 with a line of 2 Gbit/s one Hysteria2 download ran at
+105 MB/s instead of 114, and beside four downloads half of the small requests were answered after 117 ms instead of 67 (the
+server was the limit there). On x86-64 with a full processor it was 81 ms instead of 71, and nine of ten came as soon as before;
+the previous mode of Hysteria2 has this there too, so switching back does not help. An upload over REALITY, Vision, WebSocket or
+XHTTP takes 5 to 14 % more processor time on such fast machines, at the same speed; on an emulated MIPS router it takes less. No
+real router with one processor has run it yet.
 
 **Repaired in sing-box:**
 - **A site through a server with Vision could fail to load** or show "bad record MAC". It was one in 256 of the connections
