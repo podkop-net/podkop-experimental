@@ -94,13 +94,24 @@ function sameValue(a, b) {
 // touched it: one written by hand that is none of the choices. podkop leaves it out and uses the default,
 // which the list shows. That is no change of the user's: staged by an opened window, it hid the notice
 // that tells of the value behind "Changes saved but not applied".
-function showsAnother(option, section_id, saved) {
-  return (
-    option instanceof form.ListValue &&
-    saved != null &&
-    !option.keylist.includes(String(saved)) &&
-    !option.getUIElement(section_id).isChanged()
-  );
+// A list of interfaces (DeviceSelect) is a ListValue too, but its choices are the devices of the router
+// and it has no keylist (issue 14). It shows several interfaces in the order of its choices, the absent
+// ones last, not in that of the file. The order is never the user's, not even when LuCI takes the field
+// for changed because the list was opened and closed.
+function showsAnother(option, section_id, saved, shown) {
+  if (!(option instanceof form.ListValue) || saved == null) {
+    return false;
+  }
+  if (!option.keylist) {
+    const anyOrder = (value) => [...L.toArray(value)].sort();
+    if (sameValue(anyOrder(shown), anyOrder(saved))) {
+      return true;
+    }
+  } else if (option.keylist.includes(String(saved))) {
+    return false;
+  }
+  const element = option.getUIElement(section_id);
+  return !element || !element.isChanged();
 }
 
 // The form is staged as LuCI stages a section added or removed (the change is saved to the
@@ -134,7 +145,7 @@ function stage(map, render) {
         const shown = option.formvalue(section_id);
         if (
           !sameValue(shown, saved != null ? saved : option.default) &&
-          !showsAnother(option, section_id, saved)
+          !showsAnother(option, section_id, saved, shown)
         ) {
           // The form holds what is staged now, as after a load. LuCI writes a field at a save only
           // when it differs from what the form holds: typed back to the value of the file after a

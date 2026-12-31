@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { VIEWS } from './viewHarness';
+import { toArray, VIEWS } from './viewHarness';
 
 // stage() of view/podkop/podkop.js: what is typed on the page is staged before a window of a
 // source or of a rule opens, because the window draws the page again from the staged settings.
@@ -11,7 +11,8 @@ class GridSection {}
 class SectionValue {}
 class ListValue {}
 
-type Fields = Record<string, { saved?: string; shown: string }>;
+type Value = string | string[];
+type Fields = Record<string, { saved?: Value; shown: Value | null }>;
 
 // an option of LuCI: cfgvalue() is what the form holds of the settings, set by a second argument
 function field(name: string, { saved, shown }: Fields[string]) {
@@ -33,12 +34,15 @@ function stageOf(children: unknown[]) {
     /return view\.extend\(EntryPoint\);\s*$/,
     'return stage;',
   );
-  const stage = new Function('form', text)({
-    DummyValue,
-    GridSection,
-    SectionValue,
-    ListValue,
-  }) as (map: unknown) => Promise<unknown>;
+  const stage = new Function('form', 'L', text)(
+    {
+      DummyValue,
+      GridSection,
+      SectionValue,
+      ListValue,
+    },
+    { toArray },
+  ) as (map: unknown) => Promise<unknown>;
   const save = vi.fn(() => Promise.resolve());
   return stage({ checkDepends: () => {}, children, data: { save } });
 }
@@ -112,5 +116,75 @@ describe('what is staged before a window opens', () => {
     expect(byHand.parse).not.toHaveBeenCalled();
     expect(chosen.parse).toHaveBeenCalled();
     expect(known.parse).toHaveBeenCalled();
+  });
+
+  // the list of interfaces of LuCI (DeviceSelect) is a ListValue without a keylist. It shows several in the
+  // order of its choices, the absent ones last; opened and closed, it counts as changed (issue 14)
+  describe('of a list of interfaces', () => {
+    const interfaces = (
+      saved: Value | undefined,
+      shown: Value | null,
+      changed = false,
+    ) =>
+      Object.assign(
+        new ListValue(),
+        field('source_network_interfaces', {
+          // the page's own copy of the settings: nobody but the user may change it
+          saved: Array.isArray(saved)
+            ? (Object.freeze(saved) as string[])
+            : saved,
+          shown,
+        }),
+        {
+          default: 'br-lan',
+          // no widget, no value
+          getUIElement: () => (shown ? { isChanged: () => changed } : null),
+        },
+      );
+    const staged = async (option: ReturnType<typeof interfaces>) => {
+      await stageOf([
+        {
+          sectiontype: 'settings',
+          cfgsections: () => ['settings'],
+          children: [option],
+        },
+      ]);
+      return option.parse.mock.calls.length > 0;
+    };
+
+    it.each<[string, Value | undefined, Value | null, boolean]>([
+      ['one, as saved', ['br-lan'], ['br-lan'], false],
+      ['none saved: the default', undefined, ['br-lan'], false],
+      ['two in another order', ['wg0', 'br-lan'], ['br-lan', 'wg0'], false],
+      ['an absent one saved first', ['awg0', 'br-a'], ['br-a', 'awg0'], false],
+      ['the same one twice', ['br-lan', 'br-lan'], ['br-lan'], false],
+      ['several in one option', 'wg0 br-lan', ['br-lan', 'wg0'], false],
+      ['one the list does not offer', ['br-guest'], [], false],
+      ['a field without its widget', ['br-lan'], null, false],
+      ['only looked at', ['wg0', 'br-lan'], ['br-lan', 'wg0'], true],
+    ])('is nothing: %s', async (_case, saved, shown, changed) => {
+      expect(await staged(interfaces(saved, shown, changed))).toBe(false);
+    });
+
+    it.each<[string, Value | undefined, Value]>([
+      ['one more', ['br-lan'], ['br-lan', 'wg0']],
+      ['one less', ['wg0', 'br-lan'], ['br-lan']],
+      ['another', ['br-lan'], ['wg0']],
+      ['none', ['br-lan'], []],
+      ['the first ones chosen', undefined, ['br-lan', 'wg0']],
+    ])('is what the user chose: %s', async (_case, saved, shown) => {
+      const option = interfaces(saved, shown, true);
+      expect(await staged(option)).toBe(true);
+      expect(option.cfgvalue('settings')).toEqual(shown);
+    });
+
+    it('is the choice typed back after it was staged', async () => {
+      const option = interfaces(['br-lan', 'wg0'], ['br-lan'], true);
+      expect(await staged(option)).toBe(true);
+      option.parse.mockClear();
+      option.formvalue = () => ['br-lan', 'wg0'];
+      expect(await staged(option)).toBe(true);
+      expect(option.cfgvalue('settings')).toEqual(['br-lan', 'wg0']);
+    });
   });
 });
